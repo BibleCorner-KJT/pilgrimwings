@@ -49,14 +49,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 12), (_) => _load());
-    filter.addListener(_filtered);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    filter.removeListener(_filtered);
     _timer?.cancel();
     _soon?.cancel();
     super.dispose();
@@ -68,18 +66,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) _load();
   }
 
-  void _filtered() {
-    if (filter.needsRoutes) _load();
-  }
-
   Future<void> _load() async {
     if (!_awake || !mounted) return;
     final mine = ++_round;
     final (w, h) = mainCamera.halfKm;
     await live.refresh(mainCamera.centre, w, h, () => mounted && mine == _round);
-    if (filter.needsRoutes && mounted && mine == _round) {
-      await live.loadRoutes(live.planes.values.toList());
-    }
   }
 
   void _moved() {
@@ -94,10 +85,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     });
   }
 
-  void _pick(Aircraft a) {
-    selected.value = a;
-    live.loadRoutes([a]);
-  }
+  void _pick(Aircraft a) => selected.value = a;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

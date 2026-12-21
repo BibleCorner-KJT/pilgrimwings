@@ -95,7 +95,6 @@ class Watcher extends ChangeNotifier {
       say(s);
       Native.notify('Safe Travels', s);
     }
-    live.loadRoutes([a]);
     notifyListeners();
   }
 

@@ -22,7 +22,8 @@ class AirportScreen extends StatefulWidget {
 
 class _AirportScreenState extends State<AirportScreen> {
   Weather? wx;
-  bool wxDone = false, loaded = false;
+  bool wxDone = false, loaded = false, allPlaces = false;
+  late final places = offline.routes.from(a.icao);
   int side = 0;
   Timer? _t;
   Airport get a => widget.a;
@@ -38,8 +39,7 @@ class _AirportScreenState extends State<AirportScreen> {
   }
 
   Future<void> _load() async {
-    final near = await live.around(a.at, 250);
-    await live.loadRoutes(near);
+    await live.around(a.at, 250);
     if (mounted) setState(() => loaded = true);
   }
 
@@ -168,6 +168,20 @@ class _AirportScreenState extends State<AirportScreen> {
                                 Text(
                                     'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Schedules and gates are not free data, so they are not shown.',
                                     style: txt(14, c: pal.muted)),
+                                if (places.isNotEmpty) ...[
+                                  Heading('Direct flights to ${places.length} airports'),
+                                  Text('From the public route list. Some may be seasonal or out of date.',
+                                      style: txt(14, c: pal.muted)),
+                                  for (final (code, lines) in places.take(allPlaces ? 400 : 6))
+                                    if (offline.airport(code) case final to?)
+                                      _PlaceRow(a, to, lines),
+                                  if (places.length > 6)
+                                    Padding(
+                                        padding: const EdgeInsets.only(top: 12),
+                                        child: BigButton(allPlaces ? 'Show fewer' : 'Show all',
+                                            () => setState(() => allPlaces = !allPlaces),
+                                            quiet: true)),
+                                ],
                                 const Heading('Airport'),
                                 Stats([
                                   ('Codes', [a.iata, a.icao].where((s) => s.isNotEmpty).join(' ')),
@@ -260,6 +274,39 @@ class _Row extends StatelessWidget {
               Text(note, style: txt(14, w: 700, c: pal.accent)),
             ])));
   }
+}
+
+class _PlaceRow extends StatelessWidget {
+  final Airport from, to;
+  final List<String> lines;
+  const _PlaceRow(this.from, this.to, this.lines);
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+      onTap: () => go(AirportScreen(to)),
+      child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration:
+              BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+          child: Row(children: [
+            SizedBox(width: 62, child: Text(to.code, style: figure(17))),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(to.place,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(16, w: 700)),
+                  Text(
+                      {for (final l in lines) offline.airlines[l]?.name ?? l}.take(5).join(', '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: txt(14, c: pal.muted)),
+                ])),
+            const SizedBox(width: 8),
+            Text(distText(distanceKm(from.at, to.at)),
+                style: txt(14, w: 600, c: pal.muted)),
+          ])));
 }
 
 /// The airport's real runways to scale, north up, with the wind blowing

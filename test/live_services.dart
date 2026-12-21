@@ -17,7 +17,6 @@ void main() {
     for (final code in ['ATH', 'YUL', 'LHR']) {
       final a = o.airport(code)!;
       final p = await l.around(a.at, 250);
-      await l.loadRoutes(p);
       final routed = p.where((x) => l.routeOf(x) != null).length;
       final typed = p.where((x) => x.type.isNotEmpty).length;
       final w = await l.weather(a);
@@ -33,8 +32,6 @@ void main() {
     // Each fallback on its own.
     for (final u in [
       'https://api.adsb.lol/v2/lat/51.470/lon/-0.460/dist/50',
-      'https://vrs-standing-data.adsb.lol/routes/BA/BAW117.json',
-      'https://api.adsb.lol/api/0/route/BAW117/51.4/-0.4',
       'https://opendata.adsb.fi/api/v3/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v2/registration/${some.reg}',
     ]) {

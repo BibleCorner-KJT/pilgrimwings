@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'geo.dart';
+import 'route_book.dart';
 
 class Runway {
   final String a, b, surface;
@@ -119,10 +120,11 @@ class Offline {
   final Map<String, PlaneShape> shapes;
   final Map<String, dynamic> _typeShape, _descShape, _catShape;
   final List<MapTier> tiers;
+  final RouteBook routes;
   final Map<String, Airport> _byCode = {};
 
   Offline._(this.airports, this.airlines, this.types, this.places, this.shapes,
-      this._typeShape, this._descShape, this._catShape, this.tiers) {
+      this._typeShape, this._descShape, this._catShape, this.tiers, this.routes) {
     for (final a in airports.reversed) {
       _byCode[a.icao] = a;
       if (a.iata.isNotEmpty) _byCode[a.iata] = a;
@@ -162,7 +164,8 @@ class Offline {
         [
           for (final f in ['map0', 'map1', 'map2'])
             MapTier(await rootBundle.load('assets/$f.bin'))
-        ]);
+        ],
+        RouteBook(await rootBundle.load('assets/routes.bin')));
   }
 
   Airport? airport(String code) => _byCode[code.toUpperCase()];

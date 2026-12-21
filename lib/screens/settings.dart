@@ -206,7 +206,8 @@ class ShapesScreen extends StatelessWidget {
 class CreditsScreen extends StatelessWidget {
   const CreditsScreen({super.key});
   static const _items = [
-    ('Live planes and routes', 'adsb.lol contributors, under the Open Database License (ODbL). Backups: airplanes.live and adsb.fi (adsb.fi, for personal use).'),
+    ('Live planes', 'adsb.lol contributors, under the Open Database License (ODbL). Backup: adsb.fi (https://adsb.fi), for personal, non-commercial use.'),
+    ('Flight routes', 'Virtual Radar Server standing data, public domain (CC0). Built into the app.'),
     ('Airport weather', 'Aviation Weather Center, US National Weather Service.'),
     ('Airports and runways', 'OurAirports, public domain.'),
     ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),

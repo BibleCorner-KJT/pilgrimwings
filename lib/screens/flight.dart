@@ -54,7 +54,6 @@ class _FlightScreenState extends State<FlightScreen> {
   @override
   void initState() {
     super.initState();
-    live.loadRoutes([a]).then((_) => _frame());
     WidgetsBinding.instance.addPostFrameCallback((_) => _frame());
     _t = Timer.periodic(const Duration(seconds: 12), (_) => live.byHex(a.hex));
   }
@@ -172,9 +171,9 @@ class _FlightScreenState extends State<FlightScreen> {
                                   ]),
                                 ] else
                                   Text(
-                                      live.routeKnown(a) || line == null
-                                          ? 'The route of this flight is not published.'
-                                          : 'Looking up the route',
+                                      line == null
+                                          ? 'No published route: this is not an airline flight.'
+                                          : 'The route of this flight is not in the public list.',
                                       style: txt(15, c: pal.muted)),
                                 const SizedBox(height: 18),
                                 Divider(color: pal.line, height: 1),

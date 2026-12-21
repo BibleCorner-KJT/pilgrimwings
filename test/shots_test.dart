@@ -84,18 +84,6 @@ void main() {
     ];
     live.ingest(jsonEncode({'ac': ac}));
     live.lastUpdate = DateTime.now();
-    live.takeRoutes(
-        jsonEncode([
-          for (final f in _f)
-            {
-              'callsign': f[0],
-              '_airports': [
-                {'icao': offline.airport(f[2] as String)!.icao},
-                {'icao': offline.airport(f[3] as String)!.icao}
-              ]
-            }
-        ]),
-        {for (final a in live.planes.values) a.callsign: a});
     store.theme = theme;
     store.viewLat = 44;
     store.viewLon = 12;

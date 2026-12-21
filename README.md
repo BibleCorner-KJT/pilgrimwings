@@ -2,7 +2,8 @@
 
 A live flight map for Android and Linux. Native, open source, no account, no ads, no tracking.
 
-- Live planes from volunteer receivers (adsb.lol, with airplanes.live and adsb.fi as fallbacks), no key needed
+- Live planes from volunteer receivers (adsb.lol, with adsb.fi as the fallback), no key needed
+- Likely routes for over 600,000 flights built in, so route lookups send nothing
 - 129 aircraft outlines matched to the real aircraft type
 - Airports with real runway layouts, weather, and live arriving and leaving flights
 - Follow and tag flights, aircraft and airports; filters by route, airline, aircraft and altitude

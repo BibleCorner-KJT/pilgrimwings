@@ -72,14 +72,21 @@ void main() {
 
   test('routes: right leg, and nothing when the plane is nowhere near', () {
     final a = live.ingest(body).first;
-    live.takeRoutes(
-        '[{"callsign":"AEE602","_airports":[{"icao":"LGAV"},{"icao":"EGLL"}]}]',
-        {'AEE602': a});
     final r = live.routeOf(a)!;
     expect(r.from.iata, 'ATH');
     expect(r.progress(a.at), inInclusiveRange(.3, .7));
     expect(r.timeLeft(a, a.at)!.inMinutes, inInclusiveRange(70, 130));
     expect(pickLeg([offline.airport('YUL')!, offline.airport('YVR')!], a.at), isNull);
+  });
+
+  test('the built-in route list', () {
+    expect(offline.routes.find('BAW117'), ['EGLL', 'KJFK']);
+    expect(offline.routes.find('AEE602').length, greaterThan(1));
+    expect(offline.routes.find('ZZZ1'), isEmpty);
+    expect(offline.routes.find('BAW99999'), isEmpty);
+    final from = offline.routes.from('CYUL');
+    expect(from.length, greaterThan(50));
+    expect(from.map((e) => e.$1), contains('CYYZ'));
   });
 
   test('a wide map is covered by several circles, a close one by one', () {

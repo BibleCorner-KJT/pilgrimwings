@@ -39,8 +39,7 @@ class Aircraft {
   static double? _d(dynamic v) => v is num ? v.toDouble() : null;
   static String _s(dynamic v) => v is String ? v.trim() : '';
 
-  /// Reads one record of the format shared by adsb.lol, airplanes.live and
-  /// adsb.fi. Returns false when there is no usable position.
+  /// Reads one record of the format shared by adsb.lol and adsb.fi. Returns false when there is no usable position.
   bool update(Map<String, dynamic> j, DateTime now) {
     final la = _d(j['lat']), lo = _d(j['lon']);
     if (la == null || lo == null || la.abs() > 90 || lo.abs() > 180) return false;
@@ -171,8 +170,7 @@ class Weather {
 class Live extends ChangeNotifier {
   final Offline offline;
   final Map<String, Aircraft> planes = {};
-  final Map<String, FlightRoute?> _routes = {};
-  final Map<String, DateTime> _routeAsked = {};
+  final Map<String, (DateTime, FlightRoute?)> _routes = {};
   final Map<String, (DateTime, Weather?)> _weather = {};
   final HttpClient _http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
@@ -193,23 +191,14 @@ class Live extends ChangeNotifier {
         (la, lo, r) => 'https://api.adsb.lol/v2/lat/$la/lon/$lo/dist/$r',
         (w, v) => 'https://api.adsb.lol/v2/$w/$v'),
     _Source(
-        'airplanes.live',
-        (la, lo, r) => 'https://api.airplanes.live/v2/point/$la/$lo/$r',
-        (w, v) => 'https://api.airplanes.live/v2/$w/$v'),
-    _Source(
         'adsb.fi',
         (la, lo, r) => 'https://opendata.adsb.fi/api/v3/lat/$la/lon/$lo/dist/$r',
         (w, v) => 'https://opendata.adsb.fi/api/v2/${w == 'reg' ? 'registration' : w}/$v'),
   ];
 
-  Future<String> _get(String url, {Object? post}) async {
-    final u = Uri.parse(url);
-    final req = post == null ? await _http.getUrl(u) : await _http.postUrl(u);
+  Future<String> _get(String url) async {
+    final req = await _http.getUrl(Uri.parse(url));
     req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    if (post != null) {
-      req.headers.contentType = ContentType.json;
-      req.write(jsonEncode(post));
-    }
     final res = await req.close().timeout(const Duration(seconds: 15));
     final body = await res
         .transform(const Utf8Decoder(allowMalformed: true))
@@ -318,57 +307,19 @@ class Live extends ChangeNotifier {
     return l == null || l.isEmpty ? null : l.first;
   }
 
-  FlightRoute? routeOf(Aircraft a) => _routes[a.callsign];
-  bool routeKnown(Aircraft a) => _routes.containsKey(a.callsign);
-
-  /// Looks up likely routes, up to 100 flights at a time.
-  Future<void> loadRoutes(Iterable<Aircraft> list) async {
-    if (paused) return;
-    final now = DateTime.now();
-    final want = <String, Aircraft>{};
-    for (final a in list) {
-      if (offline.airlineOf(a.callsign) == null) continue;
-      final asked = _routeAsked[a.callsign];
-      if (asked != null && now.difference(asked).inMinutes < 20) continue;
-      want[a.callsign] = a;
+  /// The likely route, from the built-in list. Nothing is sent anywhere.
+  /// Looked at again every few minutes, for flights with several legs.
+  FlightRoute? routeOf(Aircraft a) {
+    final now = DateTime.now(), c = _routes[a.callsign];
+    if (c != null && now.difference(c.$1).inMinutes < 5) return c.$2;
+    final stops = <Airport>[];
+    for (final code in offline.routes.find(a.callsign)) {
+      final p = offline.airport(code);
+      if (p != null) stops.add(p);
     }
-    final all = want.values.toList();
-    for (var i = 0; i < all.length; i += 100) {
-      final part = all.skip(i).take(100).toList();
-      for (final a in part) {
-        _routeAsked[a.callsign] = now;
-      }
-      try {
-        final body = await _get('https://api.adsb.lol/api/0/routeset', post: {
-          'planes': [
-            for (final a in part)
-              {'callsign': a.callsign, 'lat': a.lat, 'lng': a.lon}
-          ]
-        });
-        takeRoutes(body, {for (final a in part) a.callsign: a});
-      } catch (_) {
-        for (final a in part) {
-          _routeAsked.remove(a.callsign);
-        }
-        break;
-      }
-      notifyListeners();
-    }
-  }
-
-  @visibleForTesting
-  void takeRoutes(String body, Map<String, Aircraft> asked) {
-    for (final r in jsonDecode(body) as List) {
-      final cs = (r['callsign'] ?? '').toString();
-      final a = asked[cs];
-      if (a == null) continue;
-      final stops = <Airport>[];
-      for (final p in (r['_airports'] ?? const []) as List) {
-        final known = offline.airport((p['icao'] ?? '').toString());
-        if (known != null) stops.add(known);
-      }
-      _routes[cs] = pickLeg(stops, a.at);
-    }
+    final r = pickLeg(stops, a.at);
+    _routes[a.callsign] = (now, r);
+    return r;
   }
 
   Future<Weather?> weather(Airport a) async {
