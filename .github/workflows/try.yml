@@ -47,9 +47,9 @@ jobs:
           adb logcat -c; adb shell am start -W -n $APP/.MainActivity
           sleep 80; adb exec-out screencap -p > out/android-1.png
           adb shell am force-stop $APP; sleep 2; adb shell am start -W -n $APP/.MainActivity
-          sleep 25; adb exec-out screencap -p > out/android-2-restarted.png
+          sleep 90; adb exec-out screencap -p > out/android-2-restarted.png
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
-          adb shell input tap $((W*36/100)) $((H*26/100)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
+          adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|safe_travels" | tail -80 > out/android.txt
           adb shell pidof $APP >> out/android.txt
           S

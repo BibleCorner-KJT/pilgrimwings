@@ -278,20 +278,26 @@ class Live extends ChangeNotifier {
 
   static const maxCircles = 9;
 
-  Future<void> refresh(LatLon mid, double halfWkm, double halfHkm,
-      bool Function() stillWanted) async {
+  /// Fills the view circle by circle, starting at number [from]. Returns
+  /// where to go on next time when the networks asked for a pause, or 0 when
+  /// the whole view is done.
+  Future<int> refresh(LatLon mid, double halfWkm, double halfHkm,
+      bool Function() stillWanted, {int from = 0}) async {
     final all = circles(mid, halfWkm, halfHkm);
     partial = all.length > maxCircles;
-    for (final (c, r) in all.take(maxCircles)) {
-      if (!stillWanted()) return;
+    final some = all.take(maxCircles).toList();
+    for (var i = from < some.length ? from : 0; i < some.length; i++) {
+      final (c, r) = some[i];
+      if (!stillWanted()) return 0;
       final got = await _ask((s) =>
           s.area(c.lat.toStringAsFixed(3), c.lon.toStringAsFixed(3), r));
       notifyListeners();
-      if (got == null) return;
+      if (got == null) return i;
     }
     final old = DateTime.now().subtract(const Duration(seconds: 180));
     planes.removeWhere((_, a) => a.seen.isBefore(old));
     notifyListeners();
+    return 0;
   }
 
   Future<List<Aircraft>> around(LatLon p, int nm) async =>
