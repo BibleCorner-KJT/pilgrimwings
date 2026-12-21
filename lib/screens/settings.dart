@@ -99,10 +99,11 @@ class SettingsScreen extends StatelessWidget {
             Segments(const ['Metric', 'Feet, knots'], store.metric ? 0 : 1,
                 (i) => store.change(() => store.metric = i == 0)),
             const Heading('Privacy'),
-            Container(
+            Material(
+                color: pal.raised,
+                borderRadius: BorderRadius.circular(22),
+                child: Padding(
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                    color: pal.raised, borderRadius: BorderRadius.circular(22)),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -134,7 +135,7 @@ class SettingsScreen extends StatelessWidget {
                         Expanded(
                             child: BigButton('Restore', () => _restore(context), quiet: true)),
                       ]),
-                    ])),
+                    ]))),
             const Heading('About'),
             ListTile(
                 contentPadding: EdgeInsets.zero,
