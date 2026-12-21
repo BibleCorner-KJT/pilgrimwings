@@ -1,0 +1,53 @@
+// Asks the real services once, with the app's own code. Not part of the
+// normal tests, because those services can be down for reasons of their own.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:safe_travels/geo.dart';
+import 'package:safe_travels/live.dart';
+import 'package:safe_travels/offline.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides.global = null;
+
+  test('live services', () async {
+    final o = await Offline.load();
+    final l = Live(o);
+    for (final code in ['ATH', 'YUL', 'LHR']) {
+      final a = o.airport(code)!;
+      final p = await l.around(a.at, 250);
+      await l.loadRoutes(p);
+      final routed = p.where((x) => l.routeOf(x) != null).length;
+      final typed = p.where((x) => x.type.isNotEmpty).length;
+      final w = await l.weather(a);
+      print('$code: ${p.length} planes from ${l.sourceName}, $typed with a type, '
+          '$routed with a route, to $code: '
+          '${p.where((x) => l.routeOf(x)?.to.icao == a.icao).length}; '
+          'weather ${w?.tempC} ${w?.sky} wind ${w?.windDir} ${w?.windKmh?.round()}');
+    }
+    final some = l.planes.values.firstWhere((x) => o.airlineOf(x.callsign) != null && x.reg.isNotEmpty);
+    print('by callsign: ${(await l.byCallsign(some.callsign))?.hex == some.hex}');
+    print('by registration: ${(await l.byReg(some.reg))?.hex == some.hex}');
+    print('by radio code: ${(await l.byHex(some.hex))?.hex == some.hex}');
+    // Each fallback on its own.
+    for (final u in [
+      'https://api.airplanes.live/v2/point/51.470/-0.460/50',
+      'https://opendata.adsb.fi/api/v3/lat/51.470/lon/-0.460/dist/50',
+      'https://api.airplanes.live/v2/reg/${some.reg}',
+      'https://opendata.adsb.fi/api/v2/registration/${some.reg}',
+    ]) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      final c = HttpClient()..userAgent = 'SafeTravels/0.1 (check)';
+      final res = await (await c.getUrl(Uri.parse(u))).close();
+      final body = await res.transform(const SystemEncoding().decoder).join();
+      var n = -1;
+      try {
+        n = Live(o).ingest(body).length;
+      } catch (_) {}
+      print('${res.statusCode} $n planes  ${body.length > 90 ? body.substring(0, 90) : body}'
+          .replaceAll('\n', ' '));
+    }
+    expect(distanceKm(const LatLon(0, 0), const LatLon(0, 1)), greaterThan(100));
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}

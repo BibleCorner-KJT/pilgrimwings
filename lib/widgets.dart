@@ -133,9 +133,11 @@ class BigButton extends StatelessWidget {
                             const SizedBox(width: 8)
                           ],
                           Flexible(
-                              child: Text(text,
-                                  textAlign: TextAlign.center,
-                                  style: txt(16, w: 700, c: ink)))
+                              child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(text,
+                                      maxLines: 1,
+                                      style: txt(16, w: 700, c: ink))))
                         ])))));
   }
 }

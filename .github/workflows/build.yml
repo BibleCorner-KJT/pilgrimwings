@@ -29,6 +29,7 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings > log/analyze.txt 2>&1; echo "analyze $?" >> log/result.txt
           flutter test test/core_test.dart > log/test.txt 2>&1; echo "test $?" >> log/result.txt
           flutter test --update-goldens test/shots_test.dart > log/shots.txt 2>&1; echo "shots $?" >> log/result.txt
+          flutter test test/live_services.dart > log/live.txt 2>&1; echo "live services $? (for information)" >> log/live.txt
           cat log/*.txt
       - name: Keep the results
         if: always()
