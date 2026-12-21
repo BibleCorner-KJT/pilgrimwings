@@ -1,0 +1,328 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../app.dart';
+import '../geo.dart';
+import '../live.dart';
+import '../offline.dart';
+import '../store.dart';
+import '../widgets.dart';
+import 'flight.dart';
+import 'map_screen.dart';
+
+class AirportScreen extends StatefulWidget {
+  final Airport a;
+  const AirportScreen(this.a, {super.key});
+  @override
+  State<AirportScreen> createState() => _AirportScreenState();
+}
+
+class _AirportScreenState extends State<AirportScreen> {
+  Weather? wx;
+  bool wxDone = false, loaded = false;
+  int side = 0;
+  Timer? _t;
+  Airport get a => widget.a;
+
+  @override
+  void initState() {
+    super.initState();
+    live.weather(a).then((w) {
+      if (mounted) setState(() { wx = w; wxDone = true; });
+    });
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+  }
+
+  Future<void> _load() async {
+    final near = await live.around(a.at, 250);
+    await live.loadRoutes(near);
+    if (mounted) setState(() => loaded = true);
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  String? get localTime {
+    if (a.tz.isEmpty) return null;
+    try {
+      final t = tz.TZDateTime.now(tz.getLocation(a.tz));
+      return clock(t);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<Aircraft> _arriving() {
+    final l = live.planes.values
+        .where((p) => live.routeOf(p)?.to.icao == a.icao)
+        .toList();
+    double d(Aircraft p) => distanceKm(p.at, a.at);
+    l.sort((x, y) => d(x).compareTo(d(y)));
+    return l;
+  }
+
+  List<Aircraft> _leaving() {
+    final l = live.planes.values
+        .where((p) => live.routeOf(p)?.from.icao == a.icao)
+        .toList();
+    double d(Aircraft p) => distanceKm(p.at, a.at);
+    l.sort((x, y) => d(x).compareTo(d(y)));
+    return l;
+  }
+
+  String _note(Aircraft p) {
+    final here = p.atTime(DateTime.now());
+    if (p.onGround) return distanceKm(here, a.at) < 8 ? 'On the ground' : 'Taxiing';
+    if (side == 1) return '${distText(distanceKm(here, a.at))} away';
+    final left = live.routeOf(p)?.timeLeft(p, here);
+    return left == null ? 'In the air' : 'in ${leftText(left)}';
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([live, store]),
+      builder: (context, _) {
+        final on = store.fav(FavKind.airport, a.icao) != null;
+        final rows = side == 0 ? _arriving() : _leaving();
+        final top = MediaQuery.paddingOf(context).top;
+        final w = wx;
+        return Scaffold(
+            backgroundColor: pal.surface,
+            body: ListView(padding: EdgeInsets.zero, children: [
+              Container(
+                  height: 300 + top,
+                  color: pal.land,
+                  child: Stack(children: [
+                    Positioned(
+                        right: 12, top: top + 20, bottom: 20,
+                        width: math.min(260, MediaQuery.sizeOf(context).width * .58),
+                        child: Semantics(
+                            label: 'Runway layout',
+                            child: CustomPaint(
+                                painter: RunwayPainter(a, pal, w?.windDir)))),
+                    Positioned(
+                        left: 16, right: 16, top: top + 12,
+                        child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              SquareButton(Icons.arrow_back_rounded, 'Back',
+                                  () => Navigator.of(context).pop()),
+                              SquareButton(
+                                  on ? Icons.star_rounded : Icons.star_outline_rounded,
+                                  on ? 'Remove from favourites' : 'Add to favourites',
+                                  () => store.toggle(FavKind.airport, a.icao),
+                                  on: on),
+                            ])),
+                    Positioned(
+                        left: 20, bottom: 18,
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(a.code, style: figure(60, h: 1.05)),
+                              SizedBox(
+                                  width: 190,
+                                  child: Text(a.shortName,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: txt(18, w: 700, h: 1.2))),
+                            ])),
+                  ])),
+              Center(
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Stats([
+                                  ('Weather', w == null
+                                      ? (wxDone ? 'Not reported' : '…')
+                                      : '${_temp(w)} ${w.sky}'),
+                                  if (w?.windKmh != null) ('Wind', _wind(w!)),
+                                  if (localTime != null) ('Local time', localTime!),
+                                ]),
+                                const SizedBox(height: 16),
+                                Segments(const ['Arriving', 'Leaving'], side,
+                                    (i) => setState(() => side = i)),
+                                const SizedBox(height: 4),
+                                for (final p in rows.take(60))
+                                  _Row(p, side == 0, _note(p)),
+                                if (rows.isEmpty)
+                                  Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 24),
+                                      child: Text(
+                                          !loaded
+                                              ? 'Looking for flights'
+                                              : live.problem ??
+                                                  'No flights with a known route right now.',
+                                          style: txt(16, c: pal.muted))),
+                                const SizedBox(height: 10),
+                                Text(
+                                    'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Schedules and gates are not free data, so they are not shown.',
+                                    style: txt(14, c: pal.muted)),
+                                const Heading('Airport'),
+                                Stats([
+                                  ('Codes', [a.iata, a.icao].where((s) => s.isNotEmpty).join(' ')),
+                                  ('Height', store.metric ? '${thousands(a.elevM)} m' : '${thousands(a.elevM / .3048)} ft'),
+                                  ('Runways', '${a.runways.length}'),
+                                ]),
+                                const SizedBox(height: 8),
+                                for (final r in a.runways)
+                                  Container(
+                                      constraints: const BoxConstraints(minHeight: 48),
+                                      decoration: BoxDecoration(
+                                          border: Border(bottom: BorderSide(color: pal.line))),
+                                      child: Row(children: [
+                                        Expanded(
+                                            child: Text([r.a, r.b].where((s) => s.isNotEmpty).join(' / '),
+                                                style: figure(16))),
+                                        Text(
+                                            store.metric
+                                                ? '${thousands(r.lengthM)} m'
+                                                : '${thousands(r.lengthM / .3048)} ft',
+                                            style: txt(16)),
+                                      ])),
+                                if (w != null) ...[
+                                  const Heading('Weather report'),
+                                  if (w.visibility.isNotEmpty)
+                                    Text('Visibility ${w.visibility}', style: txt(16)),
+                                  if (w.pressure != null)
+                                    Text('Pressure ${w.pressure!.round()} hPa', style: txt(16)),
+                                  const SizedBox(height: 6),
+                                  SelectableText(w.raw,
+                                      style: figure(13, c: pal.muted, bold: false)),
+                                ],
+                                const SizedBox(height: 20),
+                                BigButton('Show on map', () {
+                                  selected.value = null;
+                                  tab.value = 0;
+                                  nav.currentState!.popUntil((r) => r.isFirst);
+                                  mainCamera.show(a.at, zoom: 11);
+                                }, quiet: true, icon: Icons.map_outlined),
+                              ])))),
+            ]));
+      });
+
+  String _temp(Weather w) => w.tempC == null
+      ? ''
+      : store.metric ? '${w.tempC!.round()}°' : '${(w.tempC! * 1.8 + 32).round()}°F';
+  String _wind(Weather w) {
+    if (w.windKmh! < 2) return 'Calm';
+    final v = store.metric ? '${w.windKmh!.round()} km/h' : '${(w.windKmh! / 1.852).round()} kt';
+    return w.windDir == null ? v : '${compass(w.windDir!)} $v';
+  }
+}
+
+class _Row extends StatelessWidget {
+  final Aircraft p;
+  final bool arriving;
+  final String note;
+  const _Row(this.p, this.arriving, this.note);
+
+  @override
+  Widget build(BuildContext context) {
+    final r = live.routeOf(p)!;
+    final other = arriving ? r.from : r.to;
+    return InkWell(
+        onTap: () => go(FlightScreen(p)),
+        child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            decoration:
+                BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+            child: Row(children: [
+              SizedBox(
+                  width: 44,
+                  child: PlaneIcon(offline.shapeFor(p.type, p.category),
+                      size: 32, color: pal.accent)),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(other.place,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(16, w: 700)),
+                    Text(
+                        '${offline.airlineOf(p.callsign)?.name ?? ''} ${offline.flightLabel(p.callsign)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: txt(14, c: pal.muted)),
+                  ])),
+              const SizedBox(width: 8),
+              Text(note, style: txt(14, w: 700, c: pal.accent)),
+            ])));
+  }
+}
+
+/// The airport's real runways to scale, north up, with the wind blowing
+/// across them.
+class RunwayPainter extends CustomPainter {
+  final Airport a;
+  final Pal p;
+  final int? wind;
+  RunwayPainter(this.a, this.p, this.wind);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = math.cos(a.lat * math.pi / 180);
+    final rs = [for (final r in a.runways) if (r.from != null && r.to != null) r];
+    Offset m(LatLon q) =>
+        Offset((q.lon - a.lon) * 111320 * k, -(q.lat - a.lat) * 111320);
+    if (rs.isNotEmpty) {
+      var box = Rect.fromPoints(m(rs.first.from!), m(rs.first.to!));
+      for (final r in rs) {
+        box = box.expandToInclude(Rect.fromPoints(m(r.from!), m(r.to!)));
+      }
+      final s = math.min(size.width / math.max(box.width, 600),
+          size.height / math.max(box.height, 600)) * .9;
+      Offset at(LatLon q) =>
+          size.center(Offset.zero) + (m(q) - box.center) * s;
+      for (final r in rs) {
+        final f = at(r.from!), t = at(r.to!);
+        canvas.drawLine(f, t, Paint()
+          ..color = p.sea
+          ..strokeWidth = 15
+          ..strokeCap = StrokeCap.butt);
+      }
+      for (final r in rs) {
+        final f = at(r.from!), t = at(r.to!), d = (t - f).distance;
+        for (var i = 8.0; i < d - 14; i += 16) {
+          canvas.drawLine(Offset.lerp(f, t, i / d)!, Offset.lerp(f, t, (i + 8) / d)!,
+              Paint()
+                ..color = p.ink
+                ..strokeWidth = 1.6);
+        }
+      }
+    }
+    if (wind != null) {
+      canvas.save();
+      canvas.translate(24, size.height * .3);
+      canvas.rotate((wind! + 180) * math.pi / 180);
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, 22)
+            ..lineTo(0, -20)
+            ..moveTo(-8, -10)
+            ..lineTo(0, -21)
+            ..lineTo(8, -10),
+          Paint()
+            ..color = p.accent
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(RunwayPainter o) => o.a != a || o.p != p || o.wind != wind;
+}

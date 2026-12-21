@@ -1,0 +1,32 @@
+name: safe_travels
+description: Safe Travels, a private, open-source live flight map.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+  cryptography: ^2.7.0
+  file_selector: ^1.0.3
+  path_provider: ^2.1.4
+  timezone: ^0.10.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+    - LICENSE
+    - fonts/OFL-B612.txt
+    - fonts/OFL-HankenGrotesk.txt
+  fonts:
+    - family: B612
+      fonts:
+        - asset: fonts/B612-Regular.ttf
+        - asset: fonts/B612-Bold.ttf
+          weight: 700
+    - family: Hanken
+      fonts:
+        - asset: fonts/HankenGrotesk.ttf

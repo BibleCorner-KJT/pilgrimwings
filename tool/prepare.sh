@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Lets Flutter create its standard Android and Linux project files, then puts our own on top.
+set -e
+cd "$(dirname "$0")/.."
+flutter create . --org today.knowingjesus --project-name safe_travels --platforms android,linux --no-pub
+rm -f test/widget_test.dart
+rm -rf android/app/src/main/res android/app/src/main/kotlin
+cp -r platform/android/. android/
+sed -i 's/set(APPLICATION_ID "[^"]*")/set(APPLICATION_ID "today.knowingjesus.SafeTravels")/' linux/CMakeLists.txt
+grep -rl '"safe_travels"' linux/runner | xargs -r sed -i 's/title(\(.*\), "safe_travels")/title(\1, "Safe Travels")/'
+flutter pub get

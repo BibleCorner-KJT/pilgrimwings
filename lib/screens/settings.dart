@@ -1,0 +1,228 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app.dart';
+import '../store.dart';
+import '../widgets.dart';
+
+const appVersion = '0.1.0';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  Future<String?> _newPassword(BuildContext context, String title, String body) async {
+    final a = await askText(context, title, secret: true, ok: 'Next', body: body);
+    if (a == null) return null;
+    if (a.length < 6) {
+      say('Use at least 6 characters');
+      return null;
+    }
+    if (!context.mounted) return null;
+    final b = await askText(context, 'Type it again', secret: true);
+    if (b == null) return null;
+    if (a != b) {
+      say('The two did not match');
+      return null;
+    }
+    return a;
+  }
+
+  Future<void> _backup(BuildContext context) async {
+    final p = await _newPassword(context, 'Password for the backup',
+        'You need this password to open the backup. It cannot be recovered.');
+    if (p == null) return;
+    say('Preparing the backup');
+    final text = await store.makeBackup(p);
+    final d = DateTime.now();
+    final name =
+        'safe-travels-${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}.backup';
+    try {
+      if (Platform.isAndroid) {
+        if (!await Native.saveFile(name, text)) return;
+      } else {
+        final to = await getSaveLocation(suggestedName: name);
+        if (to == null) return;
+        await File(to.path).writeAsString(text, flush: true);
+      }
+      say('Backup saved');
+    } catch (_) {
+      say('The backup could not be saved there');
+    }
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    try {
+      final f = await openFile();
+      if (f == null || !context.mounted) return;
+      final text = utf8.decode(await f.readAsBytes());
+      if (!context.mounted) return;
+      final p = await askText(context, 'Password of the backup',
+          secret: true, ok: 'Open', body: 'What is in the backup is added to what you have. Nothing is removed.');
+      if (p == null) return;
+      say('Opening the backup');
+      final n = await store.mergeBackup(text, p);
+      say(n == 0 ? 'Everything was already here' : 'Added $n favourites');
+    } on WrongPassword {
+      say('That password does not open this backup');
+    } catch (_) {
+      say('That file is not a Safe Travels backup');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => Page2('Settings', [
+            const Heading('Theme'),
+            Row(children: [
+              for (final (i, (k, name)) in const [
+                ('dark', 'Dark'), ('light', 'Light'), ('contrast', 'High contrast')
+              ].indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(child: _theme(k, name)),
+              ]
+            ]),
+            const Heading('Show on plane labels'),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final l in const ['Flight', 'Airline', 'Route', 'Aircraft', 'Altitude', 'Speed'])
+                Chip2(l, store.labels.contains(l), () => store.change(() {
+                      if (!store.labels.remove(l)) store.labels.add(l);
+                    })),
+            ]),
+            const SizedBox(height: 6),
+            Text('Labels appear when you zoom in.', style: txt(14, c: pal.muted)),
+            const Heading('Units'),
+            Segments(const ['Metric', 'Feet, knots'], store.metric ? 0 : 1,
+                (i) => store.change(() => store.metric = i == 0)),
+            const Heading('Privacy'),
+            Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                    color: pal.raised, borderRadius: BorderRadius.circular(22)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Private on this device', style: txt(19, w: 700)),
+                      const SizedBox(height: 6),
+                      Text(
+                          'Your favourites and tags are encrypted here. No account, no ads, no tracking. The app only asks for public flight data, for the area or flight you are looking at.',
+                          style: txt(15, c: pal.muted)),
+                      SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: store.hasPassword,
+                          title: Text('Lock with a password', style: txt(16, w: 700)),
+                          onChanged: (v) async {
+                            if (!v) {
+                              await store.setPassword(null);
+                              return;
+                            }
+                            final p = await _newPassword(context, 'Choose a password',
+                                'You type it each time the app starts. It cannot be recovered, so make a backup too.');
+                            if (p == null) return;
+                            say('Locking your data');
+                            await store.setPassword(p);
+                            say('The lock is on');
+                          }),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(child: BigButton('Save a backup', () => _backup(context))),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: BigButton('Restore', () => _restore(context), quiet: true)),
+                      ]),
+                    ])),
+            const Heading('About'),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Aircraft shapes', style: txt(16, w: 700)),
+                subtitle: Text('${offline.shapes.length} outlines used on the map',
+                    style: txt(14, c: pal.muted)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => go(const ShapesScreen())),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Data and licences', style: txt(16, w: 700)),
+                subtitle: Text('Safe Travels $appVersion, free and open source',
+                    style: txt(14, c: pal.muted)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => go(const CreditsScreen())),
+          ], back: false));
+
+  Widget _theme(String k, String name) {
+    final p = Pal.byName(k), on = store.theme == k;
+    return Semantics(
+        selected: on,
+        button: true,
+        child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => store.change(() => store.theme = k),
+            child: Column(children: [
+              Container(
+                  height: 84,
+                  decoration: BoxDecoration(
+                      color: p.land,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                          color: on ? pal.accent : pal.line, width: on ? 3 : 1.5)),
+                  child: Center(
+                      child: PlaneIcon(offline.shapes['b789']!,
+                          size: 52, turn: 50, color: p.accent))),
+              const SizedBox(height: 6),
+              Text(name, textAlign: TextAlign.center, style: txt(15, w: 600)),
+            ])));
+  }
+}
+
+class ShapesScreen extends StatelessWidget {
+  const ShapesScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      backgroundColor: pal.surface,
+      body: SafeArea(
+          child: Column(children: [
+        Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(children: [
+              SquareButton(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).pop()),
+              const SizedBox(width: 14),
+              Text('Aircraft shapes', style: txt(26, w: 700)),
+            ])),
+        Expanded(
+            child: GridView.extent(
+                maxCrossAxisExtent: 110,
+                padding: const EdgeInsets.all(12),
+                children: [
+              for (final s in offline.shapes.values)
+                Center(child: PlaneIcon(s, size: s.size * 1.6, color: pal.ink)),
+            ])),
+      ])));
+}
+
+class CreditsScreen extends StatelessWidget {
+  const CreditsScreen({super.key});
+  static const _items = [
+    ('Live planes and routes', 'adsb.lol contributors, under the Open Database License (ODbL). Backups: airplanes.live and adsb.fi (adsb.fi, for personal use).'),
+    ('Airport weather', 'Aviation Weather Center, US National Weather Service.'),
+    ('Airports and runways', 'OurAirports, public domain.'),
+    ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),
+    ('World map', 'Natural Earth, public domain.'),
+    ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
+    ('Typefaces', 'B612 and Hanken Grotesk, under the SIL Open Font License.'),
+    ('This app', 'GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
+  ];
+  @override
+  Widget build(BuildContext context) => Page2('Data and licences', [
+        for (final (t, b) in _items) ...[
+          Heading(t),
+          Text(b, style: txt(15, c: pal.muted)),
+        ],
+        const SizedBox(height: 20),
+        BigButton('Full licence texts',
+            () => showLicensePage(context: context, applicationName: 'Safe Travels', applicationVersion: appVersion),
+            quiet: true),
+      ]);
+}

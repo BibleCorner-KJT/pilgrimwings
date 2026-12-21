@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Safe Travels
+Comment=Live flight map, private and open source
+Exec=safe_travels
+Icon=today.knowingjesus.SafeTravels
+Terminal=false
+Categories=Education;Geography;
+Keywords=flight;plane;airport;travel;
+StartupWMClass=today.knowingjesus.SafeTravels
+X-Purism-FormFactor=Workstation;Mobile;

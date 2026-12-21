@@ -1,0 +1,27 @@
+id: today.knowingjesus.SafeTravels
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: safe_travels
+finish-args:
+  # the internet, the screen and the graphics card; no access to your files
+  # (backups go through the system's file picker)
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: safe-travels
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/safe_travels /app/bin
+      - cp -r bundle/. /app/lib/safe_travels/
+      - ln -s /app/lib/safe_travels/safe_travels /app/bin/safe_travels
+      - install -Dm644 today.knowingjesus.SafeTravels.desktop -t /app/share/applications
+      - install -Dm644 today.knowingjesus.SafeTravels.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/today.knowingjesus.SafeTravels.svg
+      - install -Dm644 icon-512.png /app/share/icons/hicolor/512x512/apps/today.knowingjesus.SafeTravels.png
+    sources:
+      - type: dir
+        path: .

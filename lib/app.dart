@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+
+import 'live.dart';
+import 'offline.dart';
+import 'store.dart';
+
+late Offline offline;
+late Live live;
+late Store store;
+final filter = PlaneFilter();
+final nav = GlobalKey<NavigatorState>();
+
+/// What the map leaves out.
+class PlaneFilter extends ChangeNotifier {
+  Airport? from, to;
+  final Set<String> airlines = {};
+  final Set<String> kinds = {};
+  int minAltM = 0;
+
+  int get count =>
+      (from != null ? 1 : 0) +
+      (to != null ? 1 : 0) +
+      airlines.length +
+      kinds.length +
+      (minAltM > 0 ? 1 : 0);
+  bool get needsRoutes => from != null || to != null;
+
+  void set(void Function() f) {
+    f();
+    notifyListeners();
+  }
+
+  void clear() => set(() {
+        from = to = null;
+        airlines.clear();
+        kinds.clear();
+        minAltM = 0;
+      });
+
+  bool shows(Aircraft a) {
+    if (minAltM > 0 && (a.altFt ?? 0) * .3048 < minAltM) return false;
+    if (airlines.isNotEmpty &&
+        (a.callsign.length < 3 || !airlines.contains(a.callsign.substring(0, 3)))) {
+      return false;
+    }
+    if (kinds.isNotEmpty &&
+        !kinds.contains(offline.kindOf(a.type, a.category)) &&
+        !(a.military && kinds.contains('military'))) {
+      return false;
+    }
+    if (needsRoutes) {
+      final r = live.routeOf(a);
+      if (r == null) return false;
+      if (from != null && r.from.icao != from!.icao) return false;
+      if (to != null && r.to.icao != to!.icao) return false;
+    }
+    return true;
+  }
+}
+
+class Pal {
+  final Color sea, land, shore, line, surface, raised, ink, muted, accent, onAccent, edge;
+  final Brightness brightness;
+  const Pal(this.brightness, this.sea, this.land, this.shore, this.line, this.surface,
+      this.raised, this.ink, this.muted, this.accent, this.onAccent, this.edge);
+
+  static const dark = Pal(
+      Brightness.dark, Color(0xFF0E1C20), Color(0xFF1B3036), Color(0xFF35545D),
+      Color(0xFF2B464D), Color(0xFF14252A), Color(0xFF1E343A), Color(0xFFEEF6F5),
+      Color(0xFFA3BCBE), Color(0xFF7CC7FF), Color(0xFF06243A), Color(0xFF5B7D85));
+  static const light = Pal(
+      Brightness.light, Color(0xFFD3E8EE), Color(0xFFFAFAF6), Color(0xFFA9C5CC),
+      Color(0xFFD3E0E1), Color(0xFFFFFFFF), Color(0xFFEAF2F3), Color(0xFF10262B),
+      Color(0xFF476167), Color(0xFF0B62A8), Color(0xFFFFFFFF), Color(0xFF7C979D));
+  static const contrast = Pal(
+      Brightness.dark, Color(0xFF000000), Color(0xFF2E2E2E), Color(0xFF8A8A8A),
+      Color(0xFF5A5A5A), Color(0xFF000000), Color(0xFF1C1C1C), Color(0xFFFFFFFF),
+      Color(0xFFDADADA), Color(0xFFFFFFFF), Color(0xFF000000), Color(0xFFBDBDBD));
+
+  static Pal byName(String n) =>
+      n == 'light' ? light : n == 'contrast' ? contrast : dark;
+}
+
+Pal get pal => Pal.byName(store.theme);
+
+ThemeData themeOf(Pal p) => ThemeData(
+      useMaterial3: true,
+      brightness: p.brightness,
+      fontFamily: 'Hanken',
+      scaffoldBackgroundColor: p.surface,
+      canvasColor: p.surface,
+      splashFactory: InkSparkle.splashFactory,
+      colorScheme: ColorScheme.fromSeed(
+              seedColor: p.accent, brightness: p.brightness)
+          .copyWith(
+              primary: p.accent,
+              onPrimary: p.onAccent,
+              surface: p.surface,
+              onSurface: p.ink,
+              outline: p.edge),
+    );
+
+TextStyle txt(double size, {int w = 500, Color? c, double h = 1.35}) => TextStyle(
+    fontFamily: 'Hanken',
+    fontSize: size,
+    height: h,
+    color: c ?? pal.ink,
+    fontWeight: w >= 700 ? FontWeight.w700 : w >= 600 ? FontWeight.w600 : FontWeight.w500,
+    fontVariations: [FontVariation('wght', w.toDouble())]);
+
+/// Codes, times and measurements.
+TextStyle figure(double size, {Color? c, double h = 1.3, bool bold = true}) =>
+    TextStyle(
+        fontFamily: 'B612',
+        fontSize: size,
+        height: h,
+        color: c ?? pal.ink,
+        fontWeight: bold ? FontWeight.w700 : FontWeight.w400);
+
+String thousands(num v) {
+  final s = v.round().abs().toString(), b = StringBuffer(v < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+String altText(int? ft) => ft == null
+    ? '–'
+    : store.metric
+        ? '${thousands((ft * .3048 / 10).round() * 10)} m'
+        : '${thousands(ft)} ft';
+String speedText(double? kt) => kt == null
+    ? '–'
+    : store.metric
+        ? '${thousands(kt * 1.852)} km/h'
+        : '${thousands(kt)} kt';
+String distText(double km) =>
+    store.metric ? '${thousands(km)} km' : '${thousands(km / 1.852)} nm';
+String climbText(double? fpm) => fpm == null || fpm.abs() < 150
+    ? 'Level'
+    : '${fpm > 0 ? 'Up' : 'Down'} ${store.metric ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
+String leftText(Duration d) => d.inMinutes < 60
+    ? '${d.inMinutes} min'
+    : '${d.inHours} h ${d.inMinutes % 60} min';
+String clock(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+void go(Widget page) => nav.currentState!
+    .push(MaterialPageRoute<void>(builder: (_) => page));
+
+void say(String s) {
+  final c = nav.currentContext;
+  if (c == null) return;
+  ScaffoldMessenger.maybeOf(c)
+    ?..clearSnackBars()
+    ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: pal.ink,
+        content: Text(s, style: txt(15, w: 600, c: pal.surface))));
+}

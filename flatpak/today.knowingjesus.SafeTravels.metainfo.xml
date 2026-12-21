@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>today.knowingjesus.SafeTravels</id>
+  <name>Safe Travels</name>
+  <summary>Live flight map, private and open source</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <developer id="today.knowingjesus"><name>Knowing Jesus Today</name></developer>
+  <description><p>See planes live on a map, follow flights, aircraft and airports, and tag them. No account, no ads, no tracking.</p></description>
+  <launchable type="desktop-id">today.knowingjesus.SafeTravels.desktop</launchable>
+  <url type="homepage">https://knowingjesus.today/</url>
+  <content_rating type="oars-1.1"/>
+  <requires><display_length compare="ge">360</display_length></requires>
+  <supports><control>pointing</control><control>keyboard</control><control>touch</control></supports>
+  <releases><release version="0.1.0" date="2026-12-22"/></releases>
+</component>

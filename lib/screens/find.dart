@@ -1,0 +1,329 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../live.dart';
+import '../offline.dart';
+import '../widgets.dart';
+
+class SearchField extends StatelessWidget {
+  final TextEditingController c;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  const SearchField(this.c, this.hint, this.onChanged, {super.key});
+
+  @override
+  Widget build(BuildContext context) => TextField(
+      controller: c,
+      autofocus: true,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.search,
+      onChanged: onChanged,
+      style: txt(17),
+      decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: txt(16, c: pal.muted),
+          prefixIcon: Icon(Icons.search_rounded, color: pal.muted),
+          filled: true,
+          fillColor: pal.sea,
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: pal.edge, width: 1.5)),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: pal.accent, width: 2))));
+}
+
+class FindScreen extends StatefulWidget {
+  const FindScreen({super.key});
+  @override
+  State<FindScreen> createState() => _FindScreenState();
+}
+
+class _FindScreenState extends State<FindScreen> {
+  final c = TextEditingController();
+  List<Aircraft> planes = [];
+  List<Airport> ports = [];
+  List<Airline> lines = [];
+  bool busy = false;
+  Timer? _wait;
+  int _n = 0;
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    c.dispose();
+    super.dispose();
+  }
+
+  bool _match(Aircraft a, String q) {
+    String s(String v) => v.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final k = s(q);
+    return k.length >= 2 &&
+        (s(a.callsign).startsWith(k) ||
+            s(a.reg).startsWith(k) ||
+            s(offline.flightLabel(a.callsign)).startsWith(k) ||
+            s(a.type) == k);
+  }
+
+  void _type(String q) {
+    _wait?.cancel();
+    final mine = ++_n;
+    setState(() {
+      ports = offline.searchAirports(q, limit: 8);
+      lines = offline.searchAirlines(q, limit: 5);
+      planes = live.planes.values.where((a) => _match(a, q)).take(12).toList();
+      busy = false;
+    });
+    final k = q.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '');
+    if (k.length < 3 || !k.contains(RegExp(r'[0-9-]'))) return;
+    setState(() => busy = true);
+    // Waits until typing stops, so the volunteer networks get one question.
+    _wait = Timer(const Duration(milliseconds: 700), () async {
+      final found = <String, Aircraft>{for (final a in planes) a.hex: a};
+      for (final cs in offline.callsignsFor(q)) {
+        final a = await live.byCallsign(cs);
+        if (a != null) found[a.hex] = a;
+        if (!mounted || mine != _n) return;
+      }
+      if (found.isEmpty) {
+        final a = await live.byReg(k);
+        if (a != null) found[a.hex] = a;
+      }
+      if (!mounted || mine != _n) return;
+      setState(() {
+        planes = found.values.toList();
+        busy = false;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nothing = c.text.trim().length > 1 &&
+        !busy && planes.isEmpty && ports.isEmpty && lines.isEmpty;
+    return Page2('Find', [
+      const SizedBox(height: 8),
+      SearchField(c, 'Flight, airport, airline or tail number', _type),
+      if (planes.isNotEmpty || busy) const Heading('In the air now'),
+      for (final a in planes) PlaneRow(a),
+      if (busy)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text('Searching live flights', style: txt(15, c: pal.muted))),
+      if (ports.isNotEmpty) const Heading('Airports'),
+      for (final a in ports) AirportRow(a),
+      if (lines.isNotEmpty) const Heading('Airlines'),
+      for (final l in lines)
+        ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l.name, style: txt(16, w: 700)),
+            subtitle: Text(l.country, style: txt(14, c: pal.muted)),
+            trailing: Text('Show only these', style: txt(14, w: 700, c: pal.accent)),
+            onTap: () {
+              filter.set(() => filter.airlines..clear()..add(l.icao));
+              Navigator.of(context).pop();
+            }),
+      if (nothing)
+        Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Text(
+                'Nothing found. A flight appears here only while it is in the air or taxiing.',
+                style: txt(16, c: pal.muted))),
+      if (c.text.isEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Text(
+                'Try a flight number such as AC 872, a city, an airport code or the registration painted on the tail.',
+                style: txt(16, c: pal.muted))),
+    ]);
+  }
+}
+
+class PickAirport extends StatefulWidget {
+  final String title;
+  const PickAirport(this.title, {super.key});
+  @override
+  State<PickAirport> createState() => _PickAirportState();
+}
+
+class _PickAirportState extends State<PickAirport> {
+  final c = TextEditingController();
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Page2(widget.title, [
+        const SizedBox(height: 8),
+        SearchField(c, 'City or airport code', (_) => setState(() {})),
+        const SizedBox(height: 8),
+        for (final a in offline.searchAirports(c.text))
+          AirportRow(a, onTap: () => Navigator.of(context).pop(a)),
+      ]);
+}
+
+class PickAirline extends StatefulWidget {
+  const PickAirline({super.key});
+  @override
+  State<PickAirline> createState() => _PickAirlineState();
+}
+
+class _PickAirlineState extends State<PickAirline> {
+  final c = TextEditingController();
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Page2('Airline', [
+        const SizedBox(height: 8),
+        SearchField(c, 'Airline name or code', (_) => setState(() {})),
+        for (final l in offline.searchAirlines(c.text, limit: 30))
+          ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.name, style: txt(16, w: 700)),
+              subtitle: Text(l.country, style: txt(14, c: pal.muted)),
+              onTap: () => Navigator.of(context).pop(l)),
+      ]);
+}
+
+class FilterScreen extends StatelessWidget {
+  const FilterScreen({super.key});
+
+  Future<void> _port(BuildContext context, bool from) async {
+    final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
+        builder: (_) => PickAirport(from ? 'From' : 'To')));
+    if (a != null) filter.set(() => from ? filter.from = a : filter.to = a);
+  }
+
+  Widget _end(BuildContext context, String label, Airport? a, bool from) => Expanded(
+      child: Material(
+          color: pal.raised,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _port(context, from),
+              child: Padding(
+                  padding: EdgeInsets.fromLTRB(from ? 16 : 30, 12, 8, 12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: txt(14, c: pal.muted)),
+                        Text(a?.code ?? 'Any', style: figure(26)),
+                        Text(a?.place ?? 'Choose an airport',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: txt(14, c: pal.muted)),
+                      ])))));
+
+  static const _kinds = {
+    'jet': ('Jets', 'a320'),
+    'prop': ('Propeller', 'at72'),
+    'heli': ('Helicopters', 'helicopter'),
+    'military': ('Military', 'typhoon'),
+  };
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([filter, live]),
+      builder: (context, _) => Page2('Filters', [
+            const Heading('Route'),
+            Stack(alignment: Alignment.center, children: [
+              Row(children: [
+                _end(context, 'From', filter.from, true),
+                const SizedBox(width: 8),
+                _end(context, 'To', filter.to, false),
+              ]),
+              SquareButton(Icons.swap_horiz_rounded, 'Swap from and to',
+                  () => filter.set(() {
+                        final t = filter.from;
+                        filter.from = filter.to;
+                        filter.to = t;
+                      })),
+            ]),
+            if (filter.needsRoutes)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                      'Uses likely routes, for the part of the map you are looking at.',
+                      style: txt(14, c: pal.muted))),
+            const Heading('Airline'),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final k in filter.airlines.toList())
+                Chip2('${offline.airlines[k]?.name ?? k}  ×', true,
+                    () => filter.set(() => filter.airlines.remove(k))),
+              Chip2('Add airline', false, () async {
+                final l = await Navigator.of(context).push(
+                    MaterialPageRoute<Airline>(builder: (_) => const PickAirline()));
+                if (l != null) filter.set(() => filter.airlines.add(l.icao));
+              }),
+            ]),
+            const Heading('Aircraft'),
+            Row(children: [
+              for (final (i, e) in _kinds.entries.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _kind(e.key, e.value.$1, e.value.$2)),
+              ]
+            ]),
+            const Heading('Flying above'),
+            Row(children: [
+              Expanded(
+                  child: Slider(
+                      value: filter.minAltM.toDouble(),
+                      max: 12000,
+                      divisions: 24,
+                      label: altText((filter.minAltM / .3048).round()),
+                      onChanged: (v) => filter.set(() => filter.minAltM = v.round()))),
+              SizedBox(
+                  width: 96,
+                  child: Text(altText((filter.minAltM / .3048).round()),
+                      textAlign: TextAlign.right, style: figure(16))),
+            ]),
+            const SizedBox(height: 24),
+            Row(children: [
+              Expanded(child: BigButton('Clear', filter.clear, quiet: true)),
+              const SizedBox(width: 10),
+              Expanded(
+                  flex: 2,
+                  child: BigButton(
+                      'Show ${thousands(live.planes.values.where(filter.shows).length)} on map',
+                      () => Navigator.of(context).pop())),
+            ]),
+          ]));
+
+  Widget _kind(String k, String name, String shape) {
+    final on = filter.kinds.contains(k), ink = on ? pal.onAccent : pal.ink;
+    return Semantics(
+        selected: on,
+        button: true,
+        child: Material(
+            color: on ? pal.accent : Colors.transparent,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: on ? pal.accent : pal.edge, width: 1.5)),
+            child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => filter.set(() {
+                      if (!filter.kinds.remove(k)) filter.kinds.add(k);
+                    }),
+                child: SizedBox(
+                    height: 92,
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          PlaneIcon(offline.shapes[shape]!, size: 40, color: ink),
+                          const SizedBox(height: 6),
+                          Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: FittedBox(
+                                  child: Text(name, style: txt(14, w: 600, c: ink)))),
+                        ])))));
+  }
+}

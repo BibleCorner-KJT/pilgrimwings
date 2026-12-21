@@ -1,0 +1,427 @@
+import 'package:flutter/material.dart';
+
+import 'app.dart';
+import 'live.dart';
+import 'offline.dart';
+import 'screens/airport.dart';
+import 'screens/flight.dart';
+import 'store.dart';
+
+class PlaneIcon extends StatelessWidget {
+  final PlaneShape shape;
+  final double size, turn;
+  final Color color;
+  const PlaneIcon(this.shape, {super.key, this.size = 28, this.turn = 0, required this.color});
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _PlanePainter(shape, turn, color, size)));
+}
+
+class _PlanePainter extends CustomPainter {
+  final PlaneShape s;
+  final double turn, size;
+  final Color c;
+  _PlanePainter(this.s, this.turn, this.c, this.size);
+
+  @override
+  void paint(Canvas canvas, Size sz) {
+    canvas.translate(sz.width / 2, sz.height / 2);
+    canvas.rotate(turn * 3.14159265 / 180);
+    canvas.scale(size / s.size);
+    canvas.drawPath(s.path, Paint()..color = c);
+  }
+
+  @override
+  bool shouldRepaint(_PlanePainter o) =>
+      o.s != s || o.turn != turn || o.c != c || o.size != size;
+}
+
+class SquareButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool on;
+  final int badge;
+  const SquareButton(this.icon, this.label, this.onTap,
+      {super.key, this.on = false, this.badge = 0});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+          message: label,
+          child: Material(
+              color: on ? pal.accent : pal.surface,
+              borderRadius: BorderRadius.circular(16),
+              elevation: 3,
+              shadowColor: Colors.black45,
+              child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: onTap,
+                  child: SizedBox.square(
+                      dimension: 50,
+                      child: Badge(
+                          isLabelVisible: badge > 0,
+                          label: Text('$badge'),
+                          backgroundColor: pal.accent,
+                          textColor: pal.onAccent,
+                          offset: const Offset(-8, 8),
+                          child: Center(
+                              child: Icon(icon,
+                                  color: on ? pal.onAccent : pal.ink))))))));
+}
+
+class Chip2 extends StatelessWidget {
+  final String text;
+  final bool on;
+  final VoidCallback onTap;
+  final VoidCallback? onLong;
+  const Chip2(this.text, this.on, this.onTap, {super.key, this.onLong});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      selected: on,
+      button: true,
+      child: Material(
+          color: on ? pal.accent : Colors.transparent,
+          shape: StadiumBorder(
+              side: BorderSide(color: on ? pal.accent : pal.edge, width: 1.5)),
+          child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onTap,
+              onLongPress: onLong,
+              child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(text,
+                        style: txt(15, w: 600, c: on ? pal.onAccent : pal.ink))
+                  ])))));
+}
+
+class BigButton extends StatelessWidget {
+  final String text;
+  final VoidCallback? onTap;
+  final bool quiet;
+  final IconData? icon;
+  const BigButton(this.text, this.onTap, {super.key, this.quiet = false, this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = quiet ? pal.ink : pal.onAccent;
+    return Material(
+        color: quiet ? Colors.transparent : pal.accent,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: quiet ? BorderSide(color: pal.edge, width: 1.5) : BorderSide.none),
+        child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (icon != null) ...[
+                            Icon(icon, color: ink, size: 21),
+                            const SizedBox(width: 8)
+                          ],
+                          Flexible(
+                              child: Text(text,
+                                  textAlign: TextAlign.center,
+                                  style: txt(16, w: 700, c: ink)))
+                        ])))));
+  }
+}
+
+class FollowButton extends StatelessWidget {
+  final FavKind kind;
+  final String id;
+  const FollowButton(this.kind, this.id, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (_, __) {
+        final on = store.fav(kind, id) != null;
+        return BigButton(on ? 'Following' : 'Follow', () => store.toggle(kind, id),
+            quiet: !on, icon: on ? Icons.star_rounded : Icons.star_outline_rounded);
+      });
+}
+
+class Segments extends StatelessWidget {
+  final List<String> names;
+  final int at;
+  final ValueChanged<int> pick;
+  const Segments(this.names, this.at, this.pick, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+      padding: const EdgeInsets.all(4),
+      decoration:
+          BoxDecoration(color: pal.sea, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        for (var i = 0; i < names.length; i++)
+          Expanded(
+              child: Semantics(
+                  selected: i == at,
+                  button: true,
+                  child: Material(
+                      color: i == at ? pal.ink : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => pick(i),
+                          child: SizedBox(
+                              height: 44,
+                              child: Center(
+                                  child: Text(names[i],
+                                      style: txt(15,
+                                          w: 700,
+                                          c: i == at ? pal.surface : pal.muted))))))))
+      ]));
+}
+
+class Stat extends StatelessWidget {
+  final String label, value;
+  const Stat(this.label, this.value, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: txt(14, c: pal.muted)),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, style: figure(17)))
+          ]);
+}
+
+class Stats extends StatelessWidget {
+  final List<(String, String)> items;
+  const Stats(this.items, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        for (final (i, s) in items.indexed) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: Stat(s.$1, s.$2))
+        ]
+      ]);
+}
+
+/// ATH ——✈—— LHR
+class RouteLine extends StatelessWidget {
+  final FlightRoute r;
+  final double progress;
+  final PlaneShape shape;
+  final double size;
+  const RouteLine(this.r, this.progress, this.shape, {super.key, this.size = 34});
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Row(children: [
+          Text(r.from.code, style: figure(size, h: 1.1)),
+          const SizedBox(width: 12),
+          Expanded(
+              child: SizedBox(
+                  height: 34,
+                  child: LayoutBuilder(builder: (_, b) {
+                    final x = b.maxWidth * progress;
+                    return Stack(clipBehavior: Clip.none, children: [
+                      Positioned(
+                          left: 0, right: 0, top: 15,
+                          child: Container(
+                              height: 4,
+                              decoration: BoxDecoration(
+                                  color: pal.shore,
+                                  borderRadius: BorderRadius.circular(2)))),
+                      Positioned(
+                          left: 0, width: x, top: 15,
+                          child: Container(
+                              height: 4,
+                              decoration: BoxDecoration(
+                                  color: pal.accent,
+                                  borderRadius: BorderRadius.circular(2)))),
+                      Positioned(
+                          left: (x - 15).clamp(-4.0, b.maxWidth - 26), top: 2,
+                          child: PlaneIcon(shape, size: 30, turn: 90, color: pal.accent)),
+                    ]);
+                  }))),
+          const SizedBox(width: 12),
+          Text(r.to.code, style: figure(size, h: 1.1)),
+        ]),
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(child: Text(r.from.place, style: txt(14, c: pal.muted))),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Text(r.to.place,
+                  textAlign: TextAlign.right, style: txt(14, c: pal.muted))),
+        ])
+      ]);
+}
+
+class AirportRow extends StatelessWidget {
+  final Airport a;
+  final VoidCallback? onTap;
+  final String? note;
+  const AirportRow(this.a, {super.key, this.onTap, this.note});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+      onTap: onTap ?? () => go(AirportScreen(a)),
+      child: Container(
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration:
+              BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+          child: Row(children: [
+            SizedBox(width: 70, child: Text(a.code, style: figure(18))),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                  Text(a.place,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(16, w: 700)),
+                  Text(a.shortName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: txt(14, c: pal.muted)),
+                ])),
+            if (note != null) Text(note!, style: txt(14, w: 600, c: pal.accent)),
+          ])));
+}
+
+class PlaneRow extends StatelessWidget {
+  final Aircraft a;
+  final String? right;
+  const PlaneRow(this.a, {super.key, this.right});
+
+  @override
+  Widget build(BuildContext context) {
+    final line = offline.airlineOf(a.callsign);
+    return InkWell(
+        onTap: () => go(FlightScreen(a)),
+        child: Container(
+            constraints: const BoxConstraints(minHeight: 66),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration:
+                BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+            child: Row(children: [
+              Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                      color: pal.raised, borderRadius: BorderRadius.circular(14)),
+                  child: Center(
+                      child: PlaneIcon(offline.shapeFor(a.type, a.category),
+                          size: 32, turn: a.track ?? 0, color: pal.accent))),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                    Text(
+                        a.callsign.isEmpty
+                            ? (a.reg.isEmpty ? a.hex.toUpperCase() : a.reg)
+                            : offline.flightLabel(a.callsign),
+                        style: txt(16, w: 700)),
+                    Text([if (line != null) line.name, offline.typeName(a.type)].join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: txt(14, c: pal.muted)),
+                  ])),
+              if (right != null)
+                Text(right!, style: txt(14, w: 700, c: pal.accent)),
+            ])));
+  }
+}
+
+class Heading extends StatelessWidget {
+  final String s;
+  const Heading(this.s, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 8),
+      child: Semantics(header: true, child: Text(s, style: txt(17, w: 700))));
+}
+
+/// Page with a back button and a width that stays readable on a computer.
+class Page2 extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+  final Widget? action;
+  final bool back;
+  const Page2(this.title, this.children, {super.key, this.action, this.back = true});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      backgroundColor: pal.surface,
+      body: SafeArea(
+          child: Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                      children: [
+                        Row(children: [
+                          if (back) ...[
+                            SquareButton(Icons.arrow_back_rounded, 'Back',
+                                () => Navigator.of(context).pop()),
+                            const SizedBox(width: 14)
+                          ],
+                          Expanded(
+                              child: Semantics(
+                                  header: true,
+                                  child: Text(title,
+                                      style: txt(back ? 26 : 32, w: 700, h: 1.15)))),
+                          if (action != null) action!,
+                        ]),
+                        const SizedBox(height: 8),
+                        ...children
+                      ])))));
+}
+
+Future<String?> askText(BuildContext context, String title,
+    {String hint = '', bool secret = false, String ok = 'Save', String? body}) {
+  final c = TextEditingController();
+  return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+              backgroundColor: pal.raised,
+              title: Text(title, style: txt(20, w: 700)),
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (body != null)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(body, style: txt(15, c: pal.muted))),
+                TextField(
+                    controller: c,
+                    autofocus: true,
+                    obscureText: secret,
+                    enableSuggestions: !secret,
+                    autocorrect: !secret,
+                    style: txt(16),
+                    decoration: InputDecoration(hintText: hint),
+                    onSubmitted: (v) => Navigator.pop(ctx, v)),
+              ]),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text('Cancel', style: txt(16, w: 600))),
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, c.text),
+                    child: Text(ok, style: txt(16, w: 700, c: pal.accent))),
+              ]));
+}

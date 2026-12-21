@@ -1,0 +1,138 @@
+package today.knowingjesus.safe_travels
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+class MainActivity : FlutterActivity() {
+    private var saving: Pair<MethodChannel.Result, String>? = null
+
+    override fun configureFlutterEngine(engine: FlutterEngine) {
+        super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "safe_travels/native")
+            .setMethodCallHandler { call, result ->
+                try {
+                    handle(call, result)
+                } catch (e: Exception) {
+                    result.error("failed", e.javaClass.simpleName, null)
+                }
+            }
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "wrap" -> {
+                val c = Cipher.getInstance("AES/GCM/NoPadding")
+                c.init(Cipher.ENCRYPT_MODE, key())
+                result.success(c.iv + c.doFinal(call.arguments as ByteArray))
+            }
+            "unwrap" -> {
+                val b = call.arguments as ByteArray
+                val c = Cipher.getInstance("AES/GCM/NoPadding")
+                c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
+                result.success(c.doFinal(b, 12, b.size - 12))
+            }
+            "save" -> {
+                saving?.first?.success(false)
+                saving = Pair(result, call.argument<String>("text")!!)
+                val i = Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/octet-stream")
+                    .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
+                @Suppress("DEPRECATION")
+                startActivityForResult(i, SAVE)
+            }
+            "askNotify" -> {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
+                }
+                result.success(null)
+            }
+            "notify" -> {
+                if (Build.VERSION.SDK_INT < 26) return result.success(null)
+                val m = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                m.createNotificationChannel(
+                    NotificationChannel("flights", "Flights you follow", NotificationManager.IMPORTANCE_DEFAULT)
+                )
+                val open = PendingIntent.getActivity(
+                    this, 0, Intent(this, MainActivity::class.java)
+                        .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_IMMUTABLE
+                )
+                val body = call.argument<String>("body")!!
+                m.notify(
+                    body.hashCode(),
+                    android.app.Notification.Builder(this, "flights")
+                        .setSmallIcon(R.drawable.ic_stat_plane)
+                        .setContentTitle(call.argument<String>("title"))
+                        .setContentText(body)
+                        .setContentIntent(open)
+                        .setAutoCancel(true)
+                        .build()
+                )
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /** Made inside the phone's keystore; it can be used but never read out. */
+    private fun key(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        val g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        g.init(
+            KeyGenParameterSpec.Builder(
+                ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+        )
+        return g.generateKey()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(code: Int, status: Int, data: Intent?) {
+        if (code != SAVE) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(code, status, data)
+            return
+        }
+        val (result, text) = saving ?: return
+        saving = null
+        val uri = data?.data
+        if (status != Activity.RESULT_OK || uri == null) {
+            result.success(false)
+            return
+        }
+        try {
+            contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("failed", e.javaClass.simpleName, null)
+        }
+    }
+
+    private companion object {
+        const val SAVE = 41
+        const val ALIAS = "safe_travels_device_key"
+    }
+}
