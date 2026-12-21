@@ -118,7 +118,21 @@ void main() {
     }
     await t.pump(const Duration(milliseconds: 200));
     expect(t.takeException(), isNull);
+    if (page == null && at == 0) {
+      // The map must fill the screen above the menu bar.
+      expect(t.getSize(find.byType(MapView)).height, greaterThan(size.height * .8));
+    }
+    debugDisableShadows = false;
+    await t.pump();
+    void redraw(Element e) {
+      e.renderObject?.markNeedsPaint();
+      e.visitChildren(redraw);
+    }
+
+    redraw(t.element(find.byType(SafeTravels)));
+    await t.pump();
     await expectLater(find.byType(SafeTravels), matchesGoldenFile('../shots/$name.png'));
+    debugDisableShadows = true;
     watcher.stop();
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 30));

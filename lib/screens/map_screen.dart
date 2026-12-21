@@ -6,7 +6,6 @@ import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
 import '../map_view.dart';
-import '../store.dart';
 import '../widgets.dart';
 import 'airport.dart';
 import 'find.dart';

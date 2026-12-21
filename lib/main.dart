@@ -110,6 +110,7 @@ class Shell extends StatelessWidget {
                                           child: ConstrainedBox(
                                               constraints: const BoxConstraints(minHeight: 64),
                                               child: Column(
+                                                  mainAxisSize: MainAxisSize.min,
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
                                                     Icon(i == t ? full : icon,

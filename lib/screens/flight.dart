@@ -72,10 +72,11 @@ class _FlightScreenState extends State<FlightScreen> {
     var z = 10.0;
     while (z > MapCamera.minZoom) {
       final w = 256 * math.pow(2, z);
-      if (box.width * w < cam.size.width - 90 && box.height * w < cam.size.height - 90) break;
+      if (box.width * w < cam.size.width - 90 && box.height * w < cam.size.height - 130) break;
       z -= .1;
     }
-    cam.look(box.center, z);
+    // A little lower, clear of the buttons at the top.
+    cam.look(box.center.translate(0, -26 / (256 * math.pow(2, z))), z);
   }
 
   @override

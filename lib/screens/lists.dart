@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
-import '../offline.dart';
 import '../store.dart';
 import '../widgets.dart';
 import 'find.dart';
