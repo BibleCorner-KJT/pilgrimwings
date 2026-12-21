@@ -365,7 +365,7 @@ class PlanesPainter extends CustomPainter {
         _line(canvas, pts, solid);
       }
     }
-    final k = z < 4 ? .55 : z < 5.5 ? .72 : z < 7.5 ? .86 : 1.0;
+    final k = z < 4 ? .42 : z < 5 ? .52 : z < 6 ? .68 : z < 7.5 ? .86 : 1.0;
     final fill = Paint()..color = p.ink;
     final ground = Paint()..color = p.muted;
     final alarm = Paint()..color = const Color(0xFFFF8A5C);

@@ -42,13 +42,14 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Timer? _timer, _soon;
   int _round = 0;
-  bool _awake = true;
+  bool _awake = true, _busy = false;
+  DateTime _next = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(seconds: 12), (_) => _load());
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _load(timed: true));
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -66,11 +67,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) _load();
   }
 
-  Future<void> _load() async {
+  /// A timed refresh never interrupts one that is still running, and wide
+  /// views are refreshed less often, to stay within what the networks allow.
+  Future<void> _load({bool timed = false}) async {
     if (!_awake || !mounted) return;
+    if (timed && (_busy || DateTime.now().isBefore(_next))) return;
     final mine = ++_round;
+    _busy = true;
     final (w, h) = mainCamera.halfKm;
-    await live.refresh(mainCamera.centre, w, h, () => mounted && mine == _round);
+    try {
+      await live.refresh(mainCamera.centre, w, h, () => mounted && mine == _round);
+    } finally {
+      if (mine == _round) {
+        _busy = false;
+        final n = Live.circles(mainCamera.centre, w, h).length.clamp(1, Live.maxCircles);
+        _next = DateTime.now().add(Duration(seconds: 8 + n * 4));
+      }
+    }
   }
 
   void _moved() {

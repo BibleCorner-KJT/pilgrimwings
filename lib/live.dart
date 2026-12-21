@@ -225,10 +225,14 @@ class Live extends ChangeNotifier {
         lastUpdate = DateTime.now();
         return list;
       } catch (_) {
-        s.restUntil = DateTime.now().add(const Duration(seconds: 45));
+        s.restUntil = DateTime.now().add(const Duration(seconds: 20));
       }
     }
-    problem = 'No live data right now. Trying again.';
+    // One missed answer is not worth a message while what is shown is fresh.
+    final last = lastUpdate;
+    if (last == null || DateTime.now().difference(last).inSeconds > 60) {
+      problem = 'No live data right now. Trying again.';
+    }
     return null;
   }
 
@@ -285,7 +289,7 @@ class Live extends ChangeNotifier {
       notifyListeners();
       if (got == null) return;
     }
-    final old = DateTime.now().subtract(const Duration(seconds: 150));
+    final old = DateTime.now().subtract(const Duration(seconds: 180));
     planes.removeWhere((_, a) => a.seen.isBefore(old));
     notifyListeners();
   }

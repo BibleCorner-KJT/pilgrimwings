@@ -23,7 +23,7 @@ jobs:
           tool/prepare.sh && flutter build linux --release
           export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1280x800x24 & sleep 3
           build/linux/x64/release/bundle/safe_travels > out/linux.txt 2>&1 & P=$!
-          sleep 40; import -window root out/linux.png; kill -0 $P && echo "still running" >> out/linux.txt
+          sleep 75; import -window root out/linux.png; kill -0 $P && echo "still running" >> out/linux.txt
           ls -la ~/.local/share/*afe* >> out/linux.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         with: { name: try-linux, path: out }
@@ -45,11 +45,11 @@ jobs:
           APP=today.knowingjesus.safe_travels
           adb install build/app/outputs/flutter-apk/app-release.apk
           adb logcat -c; adb shell am start -W -n $APP/.MainActivity
-          sleep 45; adb exec-out screencap -p > out/android-1.png
+          sleep 80; adb exec-out screencap -p > out/android-1.png
           adb shell am force-stop $APP; sleep 2; adb shell am start -W -n $APP/.MainActivity
           sleep 25; adb exec-out screencap -p > out/android-2-restarted.png
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
-          adb shell input tap $((W*5/8)) $((H*94/100)); sleep 4; adb exec-out screencap -p > out/android-3-favourites.png
+          adb shell input tap $((W*36/100)) $((H*26/100)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|safe_travels" | tail -80 > out/android.txt
           adb shell pidof $APP >> out/android.txt
           S
