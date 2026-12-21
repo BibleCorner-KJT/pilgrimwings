@@ -32,9 +32,10 @@ void main() {
     print('by radio code: ${(await l.byHex(some.hex))?.hex == some.hex}');
     // Each fallback on its own.
     for (final u in [
-      'https://api.airplanes.live/v2/point/51.470/-0.460/50',
+      'https://api.adsb.lol/v2/lat/51.470/lon/-0.460/dist/50',
+      'https://vrs-standing-data.adsb.lol/routes/BA/BAW117.json',
+      'https://api.adsb.lol/api/0/route/BAW117/51.4/-0.4',
       'https://opendata.adsb.fi/api/v3/lat/51.470/lon/-0.460/dist/50',
-      'https://api.airplanes.live/v2/reg/${some.reg}',
       'https://opendata.adsb.fi/api/v2/registration/${some.reg}',
     ]) {
       await Future<void>.delayed(const Duration(seconds: 2));
@@ -45,7 +46,7 @@ void main() {
       try {
         n = Live(o).ingest(body).length;
       } catch (_) {}
-      print('${res.statusCode} $n planes  ${body.length > 90 ? body.substring(0, 90) : body}'
+      print('${res.statusCode} $n planes  ${body.length > 400 ? body.substring(0, 400) : body}'
           .replaceAll('\n', ' '));
     }
     expect(distanceKm(const LatLon(0, 0), const LatLon(0, 1)), greaterThan(100));
