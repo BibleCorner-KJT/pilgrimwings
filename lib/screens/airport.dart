@@ -14,9 +14,26 @@ import '../widgets.dart';
 import 'flight.dart';
 import 'map_screen.dart';
 
+/// Roughly when a departed flight took off, from how far it has got. Climbing
+/// out is slower than cruising, so a few minutes are added.
+String leftAgo(double km, double? speedKt) {
+  if (km < 25) return 'Just left';
+  final kmh = ((speedKt ?? 400) * 1.852).clamp(250, 1000);
+  final min = (km / kmh * 60 + 4).round();
+  final m = min < 20 ? min : (min / 5).round() * 5;
+  return m < 60 ? 'left $m min ago' : 'left ${leftText(Duration(minutes: m))} ago';
+}
+
+/// Usual time in the air plus taxiing, to the nearest five minutes.
+String flightTime(double km) =>
+    leftText(Duration(minutes: ((km / 800 * 60 + 30) / 5).round() * 5));
+
 class AirportScreen extends StatefulWidget {
   final Airport a;
-  const AirportScreen(this.a, {super.key});
+
+  /// 0 opens on arriving flights, 1 on leaving ones.
+  final int startSide;
+  const AirportScreen(this.a, {super.key, this.startSide = 0});
   @override
   State<AirportScreen> createState() => _AirportScreenState();
 }
@@ -25,7 +42,7 @@ class _AirportScreenState extends State<AirportScreen> {
   Weather? wx;
   bool wxDone = false, loaded = false, allPlaces = false;
   late final places = offline.routes.from(a.icao);
-  int side = 0;
+  late int side = widget.startSide;
   Timer? _t;
   Airport get a => widget.a;
 
@@ -80,8 +97,8 @@ class _AirportScreenState extends State<AirportScreen> {
 
   String _note(Aircraft p) {
     final here = p.atTime(DateTime.now());
-    if (p.onGround) return distanceKm(here, a.at) < 8 ? 'On the ground' : 'Taxiing';
-    if (side == 1) return '${distText(distanceKm(here, a.at))} away';
+    if (p.onGround) return distanceKm(here, a.at) < 8 ? 'At the airport' : 'On the ground';
+    if (side == 1) return leftAgo(distanceKm(here, a.at), p.speedKt);
     final left = live.routeOf(p)?.timeLeft(p, here);
     return left == null ? 'In the air' : 'in ${leftText(left)}';
   }
@@ -171,7 +188,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                     style: txt(14, c: pal.muted)),
                                 if (places.isNotEmpty) ...[
                                   Heading('Direct flights to ${places.length} airports'),
-                                  Text('From the public route list. Some may be seasonal or out of date.',
+                                  Text('Usual flight time, worked out from the distance. The public route list may include seasonal or ended flights.',
                                       style: txt(14, c: pal.muted)),
                                   for (final (code, lines) in places.take(allPlaces ? 400 : 6))
                                     if (offline.airport(code) case final to?)
@@ -306,7 +323,7 @@ class _PlaceRow extends StatelessWidget {
                       style: txt(14, c: pal.muted)),
                 ])),
             const SizedBox(width: 8),
-            Text(distText(distanceKm(from.at, to.at)),
+            Text(flightTime(distanceKm(from.at, to.at)),
                 style: txt(14, w: 600, c: pal.muted)),
           ])));
 }

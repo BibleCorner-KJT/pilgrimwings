@@ -6,6 +6,7 @@ import 'package:safe_travels/app.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/offline.dart';
+import 'package:safe_travels/screens/airport.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/store.dart';
 
@@ -106,6 +107,13 @@ void main() {
         }
       }
     }
+  });
+
+  test('departures say when the flight left, not how far it is', () {
+    expect(leftAgo(5, 180), 'Just left');
+    expect(leftAgo(100, 380), 'left 13 min ago');
+    expect(leftAgo(2000, 450), 'left 2 h 30 min ago');
+    expect(flightTime(2424), '3 h 30 min');
   });
 
   test('moving a wide map keeps most pieces', () {

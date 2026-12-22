@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'package:flutter/painting.dart';
 
 /// Main and second livery colour of the larger airlines, by ICAO code.
 /// Plain colours only; no logos.
@@ -59,11 +59,12 @@ Color? planeColor(String callsign, {required bool onDark}) {
   if (v == null) return null;
   return _seen[v.$1 * 2 + (onDark ? 1 : 0)] ??= () {
     var c = Color(0xFF000000 | v.$1);
-    final to = onDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
-    for (var i = 0; i < 40; i++) {
+    // Only the lightness changes, so a dark blue becomes a clear blue.
+    for (var i = 0; i < 50; i++) {
       final l = c.computeLuminance();
       if (onDark ? l >= .3 : l <= .2) break;
-      c = Color.lerp(c, to, .08)!;
+      final h = HSLColor.fromColor(c);
+      c = h.withLightness((h.lightness + (onDark ? .02 : -.02)).clamp(0, 1)).toColor();
     }
     return c;
   }();

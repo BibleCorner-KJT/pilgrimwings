@@ -140,6 +140,7 @@ void main() {
     await shoot(t, '03-flight', page: p, size: const Size(390, 1250));
   });
   testWidgets('airport', (t) => shoot(t, '04-airport', page: AirportScreen(offline.airport('ATH')!)));
+  testWidgets('airport leaving', (t) => shoot(t, '14-airport-leaving', page: AirportScreen(offline.airport('ATH')!, startSide: 1)));
   testWidgets('airport yul', (t) => shoot(t, '05-airport-yul', page: AirportScreen(offline.airport('YUL')!), theme: 'light'));
   testWidgets('filters', (t) => shoot(t, '06-filters', page: const FilterScreen()));
   testWidgets('find', (t) => shoot(t, '07-find', page: const FindScreen()));

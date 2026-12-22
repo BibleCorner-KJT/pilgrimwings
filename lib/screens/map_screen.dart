@@ -241,7 +241,8 @@ class FlightCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: txt(15, c: pal.muted)),
                         ])),
-                    if (airlineColors(a.callsign) != null)
+                    if (airlineColors(a.callsign) != null &&
+                        MediaQuery.textScalerOf(context).scale(1) < 1.25)
                       AirlineFin(a.callsign, size: 36),
                     IconButton(
                         tooltip: 'Close',

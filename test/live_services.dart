@@ -50,7 +50,7 @@ void main() {
       'https://opendata.adsb.fi/api/v2/registration/${some.reg}',
     ]) {
       await Future<void>.delayed(const Duration(seconds: 2));
-      final c = HttpClient()..userAgent = 'SafeTravels/0.1 (check)';
+      final c = HttpClient()..userAgent = 'SafeTravels/0.1 (+https://knowingjesus.today)';
       final res = await (await c.getUrl(Uri.parse(u))).close();
       final body = await res.transform(const SystemEncoding().decoder).join();
       var n = -1;
