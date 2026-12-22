@@ -1,5 +1,5 @@
 name: Fetch open map data 2
-on: { push: { branches: [data-fetch-4] } }
+on: { push: { branches: [data-fetch-5] } }
 permissions: { contents: write }
 jobs:
   fetch:
@@ -7,8 +7,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q duckdb && python3 tool/fetch4.py
+      - run: python3 tool/fetch5.py
       - if: always()
         run: |
-          cd out && git init -q -b airport-data-4 && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Open data" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" airport-data-4
+          cd out && git init -q -b airport-data-5 && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Open data" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" airport-data-5
