@@ -8,10 +8,12 @@ import 'live.dart';
 import 'offline.dart';
 import 'screens/lists.dart';
 import 'screens/map_screen.dart';
+import 'screens/find.dart';
 import 'screens/settings.dart';
 import 'store.dart';
 import 'update.dart';
 import 'widgets.dart';
+import 'world.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,15 +21,22 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(
         ['Safe Travels', 'tar1090'], await rootBundle.loadString('LICENSE'));
     yield LicenseEntryWithLineBreaks(
+        ['Animal and weather symbols: Noto Emoji', 'Google'],
+        await rootBundle.loadString('assets/LICENSE-noto-emoji.txt'));
+    yield LicenseEntryWithLineBreaks(
+        ['Flags: flag-icons'], await rootBundle.loadString('assets/LICENSE-flag-icons.txt'));
+    yield LicenseEntryWithLineBreaks(
         ['B612'], await rootBundle.loadString('fonts/OFL-B612.txt'));
     yield LicenseEntryWithLineBreaks(['Hanken Grotesk'],
         await rootBundle.loadString('fonts/OFL-HankenGrotesk.txt'));
   });
   tzdata.initializeTimeZones();
   store = Store();
-  final data = Offline.load();
+  final data = Offline.load(), extra = World.load();
   await store.start();
   offline = await data;
+  world = await extra;
+  await world.loadIndex();
   live = Live(offline);
   runApp(const SafeTravels());
 }
@@ -72,7 +81,7 @@ class Shell extends StatelessWidget {
     (Icons.map_outlined, Icons.map_rounded, 'Map'),
     (Icons.connecting_airports_rounded, Icons.connecting_airports_rounded, 'Airports'),
     (Icons.star_outline_rounded, Icons.star_rounded, 'Favourites'),
-    (Icons.tune_rounded, Icons.tune_rounded, 'Settings'),
+    (Icons.tune_rounded, Icons.tune_rounded, 'Filters'),
   ];
 
   @override
@@ -93,7 +102,7 @@ class Shell extends StatelessWidget {
                     TickerMode(enabled: t == 0, child: const MapScreen()),
                     const AirportsScreen(),
                     const FavouritesScreen(),
-                    const SettingsScreen(),
+                    const FilterScreen(tabbed: true),
                   ]),
                   bottomNavigationBar: Container(
                       decoration: BoxDecoration(
@@ -115,8 +124,19 @@ class Shell extends StatelessWidget {
                                                   mainAxisSize: MainAxisSize.min,
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
-                                                    Icon(i == t ? full : icon,
-                                                        color: i == t ? pal.accent : pal.muted),
+                                                    ListenableBuilder(
+                                                        listenable: filter,
+                                                        builder: (_, child) => Badge(
+                                                            isLabelVisible:
+                                                                i == 3 && filter.count > 0,
+                                                            label: Text('${filter.count}'),
+                                                            backgroundColor: pal.accent,
+                                                            textColor: pal.onAccent,
+                                                            child: child),
+                                                        child: Icon(i == t ? full : icon,
+                                                            color: i == t
+                                                                ? pal.accent
+                                                                : pal.muted)),
                                                     const SizedBox(height: 2),
                                                     Text(name,
                                                         maxLines: 1,

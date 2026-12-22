@@ -1,0 +1,408 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../geo.dart';
+import '../live.dart';
+import '../offline.dart';
+import '../store.dart';
+import '../widgets.dart';
+import '../world.dart';
+import 'find.dart';
+import 'flight.dart';
+
+/// Flight numbers of the same airline that usually bring the aircraft in
+/// from the other end. Only given when the flight leaves from the far end,
+/// because at its home airport an airline can use any of its aircraft.
+List<String> inboundFor(Trip t) {
+  final line = t.callsign.length < 3 ? '' : t.callsign.substring(0, 3);
+  final r = offline.routes;
+  if (r.calls(line, t.from) * 2 > r.calls(line, t.to)) return const [];
+  return r.between(t.to, t.from, line: line, limit: 60);
+}
+
+DateTime? departure(Trip t) {
+  final a = offline.airport(t.from);
+  return a == null ? null : airportMoment(a, t.day, t.dep);
+}
+
+/// From six hours before departure until well after a long flight.
+bool activeTrip(Trip t, DateTime now) {
+  final d = departure(t);
+  return d != null &&
+      now.isAfter(d.subtract(const Duration(hours: 6))) &&
+      now.isBefore(d.add(const Duration(hours: 22)));
+}
+
+String tripWhen(Trip t) {
+  final d = DateTime.parse(t.day);
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}, ${t.dep}';
+}
+
+/// What is known today about a flight that has not left yet.
+class TripNews {
+  final Aircraft? own, inbound;
+  const TripNews(this.own, this.inbound);
+
+  String text(Trip t) {
+    final here = offline.airport(t.from);
+    if (here == null) return '';
+    if (own != null) return 'Your plane is at ${here.place} (${own!.reg.isEmpty ? own!.type : own!.reg})';
+    final a = inbound;
+    if (a == null) return '';
+    final n = offline.flightLabel(a.callsign);
+    if (a.onGround) return 'Probably your plane: $n has landed at ${here.place}';
+    final left = live.routeOf(a)?.timeLeft(a, a.atTime(DateTime.now()));
+    return 'Probably your plane: $n${left == null ? '' : ', lands in about ${leftText(left)}'}';
+  }
+}
+
+/// Looks at the departure airport for the aircraft of a coming flight.
+Future<TripNews> lookForPlane(Trip t, Set<String> inbound) async {
+  final a = offline.airport(t.from)!;
+  final l = await live.around(a.at, 220);
+  Aircraft? own, coming;
+  for (final p in l) {
+    final near = distanceKm(p.at, a.at) < 9;
+    if (p.callsign == t.callsign && p.onGround && near) own = p;
+    if (inbound.contains(p.callsign) && (!p.onGround || near)) {
+      final r = live.routeOf(p);
+      if (r != null && r.to.icao != t.from && !p.onGround) continue;
+      if (coming == null || distanceKm(p.at, a.at) < distanceKm(coming.at, a.at)) coming = p;
+    }
+  }
+  return TripNews(own, coming);
+}
+
+class TripsScreen extends StatelessWidget {
+  const TripsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => Page2('My coming flights', [
+            const SizedBox(height: 8),
+            Text(
+                'Add a flight from your ticket. You are reminded the evening before, and told when your plane is at the airport.',
+                style: txt(16, c: pal.muted)),
+            const SizedBox(height: 14),
+            BigButton('Add a flight', () => go(const TripEdit()), icon: Icons.add_rounded),
+            const SizedBox(height: 8),
+            for (final t in [...store.trips]..sort((a, b) => a.day.compareTo(b.day)))
+              TripRow(t),
+          ]));
+}
+
+class TripRow extends StatelessWidget {
+  final Trip t;
+
+  /// What is known today, on the day itself.
+  final String news;
+  const TripRow(this.t, {super.key, this.news = ''});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = offline.airport(t.from), b = offline.airport(t.to);
+    return InkWell(
+        onTap: () => go(TripEdit(trip: t)),
+        child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+            child: Row(children: [
+              Icon(Icons.event_rounded, color: pal.accent),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                    [if (t.who.isNotEmpty) '${t.who}:', offline.flightLabel(t.callsign)].join(' '),
+                    style: txt(17, w: 700)),
+                Text('${a?.place ?? t.from} to ${b?.place ?? t.to}', style: txt(15)),
+                Text(tripWhen(t), style: txt(14, c: pal.muted)),
+                if (news.isNotEmpty) Text(news, style: txt(15, w: 700, c: pal.accent)),
+              ])),
+              if (world.countryCode(b?.country) case final c?) Flag(c, width: 34),
+            ])));
+  }
+}
+
+class TripEdit extends StatefulWidget {
+  final Trip? trip;
+  const TripEdit({super.key, this.trip});
+  @override
+  State<TripEdit> createState() => _TripEditState();
+}
+
+class _TripEditState extends State<TripEdit> {
+  late final number = TextEditingController(
+      text: widget.trip == null ? '' : offline.flightLabel(widget.trip!.callsign));
+  late final who = TextEditingController(text: widget.trip?.who ?? '');
+  late String callsign = widget.trip?.callsign ?? '';
+  late DateTime day = DateTime.tryParse(widget.trip?.day ?? '') ??
+      DateTime.now().add(const Duration(days: 1));
+  late String dep = widget.trip?.dep ?? '', arr = widget.trip?.arr ?? '';
+  late Airport? from = widget.trip == null ? null : offline.airport(widget.trip!.from);
+  late Airport? to = widget.trip == null ? null : offline.airport(widget.trip!.to);
+  late bool alert = widget.trip?.alert ?? true;
+
+  @override
+  void dispose() {
+    number.dispose();
+    who.dispose();
+    super.dispose();
+  }
+
+  /// The built-in list usually knows where a flight number goes.
+  void _number(String s) => setState(() {
+        final l = offline.callsignsFor(s);
+        callsign = l.isEmpty ? '' : l.first;
+        for (final c in l) {
+          final stops = offline.routes.find(c);
+          if (stops.length < 2) continue;
+          callsign = c;
+          from = offline.airport(stops.first);
+          // An out-and-back number is taken for its first leg.
+          to = offline.airport(stops.last == stops.first ? stops[1] : stops.last);
+          return;
+        }
+      });
+
+  Future<void> _time(bool leaving) async {
+    final now = leaving ? dep : arr;
+    final m = RegExp(r'^(\d+):(\d+)$').firstMatch(now);
+    final t = await showTimePicker(
+        context: context,
+        initialTime: m == null
+            ? const TimeOfDay(hour: 12, minute: 0)
+            : TimeOfDay(hour: int.parse(m[1]!), minute: int.parse(m[2]!)));
+    if (t == null) return;
+    final s = '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}';
+    setState(() => leaving ? dep = s : arr = s);
+  }
+
+  Widget _row(IconData i, String label, String value, VoidCallback tap) => InkWell(
+      onTap: tap,
+      child: Container(
+          constraints: const BoxConstraints(minHeight: 58),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+          child: Row(children: [
+            Icon(i, color: pal.accent),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label, style: txt(16))),
+            const SizedBox(width: 12),
+            Flexible(
+                child: Text(value.isEmpty ? 'Choose' : value,
+                    textAlign: TextAlign.right,
+                    style: txt(16, w: 700, c: value.isEmpty ? pal.muted : pal.ink))),
+          ])));
+
+  Future<void> _port(bool leaving) async {
+    final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
+        builder: (_) => PickAirport(leaving ? 'Leaves from' : 'Goes to')));
+    if (a != null) setState(() => leaving ? from = a : to = a);
+  }
+
+  void _save() {
+    if (callsign.isEmpty) return say('Type the flight number first');
+    if (from == null || to == null) return say('Choose both airports');
+    if (dep.isEmpty) return say('Choose the departure time on your ticket');
+    final d = '${day.year}-${'${day.month}'.padLeft(2, '0')}-${'${day.day}'.padLeft(2, '0')}';
+    final t = Trip(callsign, d, dep, arr, from!.icao, to!.icao,
+        who: who.text.trim(), alert: alert);
+    store.change(() {
+      store.trips.remove(widget.trip);
+      store.trips.removeWhere((x) => x.key == t.key);
+      store.trips.add(t);
+    });
+    if (alert) Native.askNotify();
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Page2(widget.trip == null ? 'Add a flight' : 'Flight', [
+        const SizedBox(height: 10),
+        TextField(
+            controller: number,
+            autofocus: widget.trip == null,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: _number,
+            style: figure(22),
+            decoration: InputDecoration(
+                labelText: 'Flight number', labelStyle: txt(15, c: pal.muted), hintText: 'ME 212')),
+        const SizedBox(height: 8),
+        _row(Icons.calendar_today_rounded, 'Day',
+            tripWhen(Trip('', day.toIso8601String().substring(0, 10), '', '', '', ''))
+                .replaceAll(', ', ''), () async {
+          final now = DateTime.now();
+          final d = await showDatePicker(
+              context: context,
+              initialDate: day.isBefore(now) ? now : day,
+              firstDate: now.subtract(const Duration(days: 1)),
+              lastDate: now.add(const Duration(days: 400)));
+          if (d != null) setState(() => day = d);
+        }),
+        _row(Icons.flight_takeoff_rounded, 'Leaves from',
+            from == null ? '' : '${from!.place} (${from!.code})', () => _port(true)),
+        _row(Icons.flight_land_rounded, 'Goes to',
+            to == null ? '' : '${to!.place} (${to!.code})', () => _port(false)),
+        _row(Icons.schedule_rounded, 'Departure on the ticket', dep, () => _time(true)),
+        _row(Icons.schedule_rounded, 'Arrival on the ticket', arr, () => _time(false)),
+        const SizedBox(height: 8),
+        TextField(
+            controller: who,
+            style: txt(16),
+            decoration: InputDecoration(
+                labelText: 'Who is travelling (optional)', labelStyle: txt(15, c: pal.muted))),
+        const SizedBox(height: 8),
+        SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: alert,
+            onChanged: (v) => setState(() => alert = v),
+            title: Text('Remind and alert me', style: txt(16, w: 700)),
+            subtitle: Text(
+                Platform.isAndroid && store.background
+                    ? 'The evening before, when your plane is at the airport, at take-off and at landing. After restarting the phone, open the app once.'
+                    : 'Works while Safe Travels is open',
+                style: txt(14, c: pal.muted))),
+        const SizedBox(height: 6),
+        Text(
+            'Kept only on this device, encrypted. Which aircraft will fly is not public in advance, so the app tells you when it really sees your flight number at the airport. Always follow the airline and the airport screens for changes.',
+            style: txt(14, c: pal.muted)),
+        const SizedBox(height: 18),
+        BigButton('Save', _save),
+        if (widget.trip != null) ...[
+          const SizedBox(height: 10),
+          BigButton('Remove this flight', () {
+            final t = widget.trip!;
+            store.change(() => store.trips.remove(t));
+            Navigator.of(context).pop();
+          }, quiet: true),
+        ],
+      ]);
+}
+
+/// Every listed flight from one airport to another, and which are flying now.
+class RouteScreen extends StatefulWidget {
+  final Airport? from, to;
+  const RouteScreen({super.key, this.from, this.to});
+  @override
+  State<RouteScreen> createState() => _RouteScreenState();
+}
+
+class _RouteScreenState extends State<RouteScreen> {
+  late Airport? from = widget.from, to = widget.to;
+  List<String> found = const [];
+  bool all = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _look();
+  }
+
+  void _look() {
+    found = from == null || to == null
+        ? const []
+        : offline.routes.between(from!.icao, to!.icao);
+    all = false;
+  }
+
+  Future<void> _pick(bool leaving) async {
+    final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
+        builder: (_) => PickAirport(leaving ? 'From' : 'To')));
+    if (a == null) return;
+    setState(() {
+      leaving ? from = a : to = a;
+      _look();
+    });
+  }
+
+  Widget _end(String label, Airport? a, bool leaving) => Expanded(
+      child: Material(
+          color: pal.raised,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _pick(leaving),
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label, style: txt(14, c: pal.muted)),
+                    Text(a?.code ?? '···', style: figure(26)),
+                    Text(a?.place ?? 'Choose an airport',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: txt(14, c: pal.muted)),
+                  ])))));
+
+  Future<void> _open(String cs) async {
+    say('Looking for ${offline.flightLabel(cs)}');
+    final a = await live.byCallsign(cs);
+    if (!mounted) return;
+    if (a != null) {
+      go(FlightScreen(a));
+    } else {
+      say('${offline.flightLabel(cs)} is not in the air right now');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([live, store]),
+      builder: (context, _) {
+        final flying = {for (final a in live.planes.values) if (!a.onGround) a.callsign: a};
+        final byLine = <String, List<String>>{};
+        for (final c in found) {
+          (byLine[c.substring(0, 3)] ??= []).add(c);
+        }
+        final lines = byLine.keys.toList()
+          ..sort((a, b) => byLine[b]!.length.compareTo(byLine[a]!.length));
+        return Page2('Search by route', [
+          const SizedBox(height: 12),
+          Row(children: [
+            _end('From', from, true),
+            const SizedBox(width: 8),
+            _end('To', to, false),
+          ]),
+          const SizedBox(height: 10),
+          BigButton('Turn around', () => setState(() {
+                final t = from;
+                from = to;
+                to = t;
+                _look();
+              }), quiet: true, icon: Icons.swap_horiz_rounded),
+          if (from != null && to != null) ...[
+            Heading(found.isEmpty
+                ? 'No direct flight in the list'
+                : '${lines.length} ${lines.length == 1 ? 'airline' : 'airlines'}, ${distText(distanceKm(from!.at, to!.at))}'),
+            Text(
+                'From the built-in public list, which may include seasonal or ended flights. Nothing is sent. Tap a number to see whether it is flying now.',
+                style: txt(14, c: pal.muted)),
+            for (final l in lines.take(all ? 100 : 12)) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                AirlineBadge(l, size: 30),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(offline.airlines[l]?.name ?? l, style: txt(16, w: 700))),
+              ]),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final c in byLine[l]!.take(all ? 200 : 14))
+                  Chip2(offline.flightLabel(c), flying.containsKey(c), () => _open(c)),
+              ]),
+            ],
+            if (lines.length > 12 || byLine.values.any((v) => v.length > 14))
+              Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: BigButton(all ? 'Show fewer' : 'Show all',
+                      () => setState(() => all = !all), quiet: true)),
+          ],
+        ]);
+      });
+}

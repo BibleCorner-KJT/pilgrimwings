@@ -35,7 +35,7 @@ class PrivacyScreen extends StatelessWidget {
       builder: (context, _) => Page2('Privacy', [
             const SizedBox(height: 8),
             Text(
-                'Safe Travels has no account, no ads and no tracking, and never asks for your location. Names, tags, favourites and pickup times stay on this device, encrypted, and are never sent to anyone.',
+                'Safe Travels has no account, no ads and no tracking, and never asks for your location. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone.',
                 style: txt(16)),
             const SizedBox(height: 8),
             Text(
@@ -46,8 +46,8 @@ class PrivacyScreen extends StatelessWidget {
             _service('adsb.fi', 'Live planes, for speed and as a backup.',
                 'the same as adsb.lol.', store.backup,
                 (v) => store.change(() => store.backup = v)),
-            _service('US National Weather Service', 'Weather at airports.',
-                'which airport you open.', store.weather,
+            _service('US National Weather Service', 'Weather at airports and below a plane.',
+                'which airports you open, and with the weather layer on, the large airports on your screen.', store.weather,
                 (v) => store.change(() => store.weather = v)),
             _service('Planespotters.net',
                 'Aircraft photos. When off, a photo is fetched only if you tap the button.',
@@ -58,7 +58,7 @@ class PrivacyScreen extends StatelessWidget {
                 (v) => store.change(() => store.updates = v)),
             const Heading('Never leaves this device'),
             Text(
-                'Routes, airports, airlines and the world map are built in, so looking them up tells nobody anything.',
+                'Routes, airports, airport maps, airlines, flags and the world map are built in, so looking them up tells nobody anything.',
                 style: txt(15)),
           ]));
 }

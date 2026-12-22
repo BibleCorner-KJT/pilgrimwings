@@ -46,6 +46,16 @@ class FlightWatch : Service() {
         var told30 = false
         var toldLost = false
         var done = false
+        // Set for a flight from a ticket that has not left yet.
+        val dep = j.optLong("dep", 0L)
+        val fromPlace: String = j.optString("fromPlace")
+        val fromLat = j.optDouble("fromLat")
+        val fromLon = j.optDouble("fromLon")
+        val inbound: Set<String> = j.optJSONArray("inbound")?.let { l -> (0 until l.length()).map { l.getString(it) }.toSet() } ?: emptySet()
+        val coming = mutableSetOf<String>()
+        var toldInbound = false
+        var toldHere = false
+        val waiting get() = dep > 0 && flying != true && System.currentTimeMillis() < dep + 5 * 3600_000L
         val key get() = "$what:$id"
     }
 
@@ -73,6 +83,7 @@ class FlightWatch : Service() {
             return START_NOT_STICKY
         }
         val list = JSONArray(i.getStringExtra("items") ?: "[]")
+        val add = i.getBooleanExtra("add", false)
         backup = i.getBooleanExtra("backup", true)
         show("Starting")
         work.post {
@@ -84,9 +95,10 @@ class FlightWatch : Service() {
                     fresh.flying = o.flying; fresh.seen = o.seen; fresh.told30 = o.told30
                     fresh.toldLost = o.toldLost; fresh.done = o.done; fresh.lastAlt = o.lastAlt
                     fresh.lastKm = o.lastKm; fresh.minutes = o.minutes
+                    fresh.toldInbound = o.toldInbound; fresh.toldHere = o.toldHere; fresh.coming += o.coming
                 }
                 fresh
-            }
+            }.let { new -> if (add) old.values.filter { o -> new.none { it.key == o.key } } + new else new }
             began = System.currentTimeMillis()
             work.removeCallbacksAndMessages(null)
             round()
@@ -113,7 +125,9 @@ class FlightWatch : Service() {
         if (left.isEmpty() || System.currentTimeMillis() - began > 30 * 3600_000L) return stop()
         for (f in left) {
             try {
-                check(f, ask(f))
+                val a = ask(f)
+                check(f, a)
+                if (f.waiting) look(f, a)
             } catch (_: Exception) {
                 // No connection: not knowing is never reported as anything else.
             }
@@ -126,11 +140,50 @@ class FlightWatch : Service() {
             open.any { it.ground == 1 || it.air == 1 } -> 25L
             open.any { it.flying == true && it.minutes < 40 } -> 60L
             open.any { it.flying == false } -> 90L
+            open.any { it.waiting && System.currentTimeMillis() > it.dep - 100 * 60_000L } -> 90L
             else -> 240L
         }
         // Holds the phone awake only while waiting for the next question.
         lock?.acquire((wait + 60) * 1000)
         work.postDelayed({ round() }, wait * 1000)
+    }
+
+    /** Before departure: is the aircraft of this flight at the airport, or probably on its way there? */
+    private fun look(f: Item, own: JSONObject?) {
+        if (own != null && own.optString("alt_baro") == "ground" && !f.toldHere &&
+            km(own.getDouble("lat"), own.getDouble("lon"), f.fromLat, f.fromLon) < 9
+        ) {
+            f.toldHere = true
+            val reg = own.optString("r")
+            tell(f, "Your plane is at ${f.fromPlace}", "${f.name}: seen on the ground${if (reg.isEmpty()) "" else " ($reg)"}.")
+        }
+        if (f.toldHere || f.toldInbound || f.inbound.isEmpty()) return
+        Thread.sleep(1200)
+        val u = "https://api.adsb.lol/v2/lat/%.3f/lon/%.3f/dist/120".format(java.util.Locale.ROOT, f.fromLat, f.fromLon)
+        val l = get(u)?.optJSONArray("ac") ?: return
+        for (n in 0 until l.length()) {
+            val a = l.getJSONObject(n)
+            val cs = a.optString("flight").trim()
+            if (cs !in f.inbound || !a.has("lat")) continue
+            if (a.optString("alt_baro") != "ground") f.coming += cs
+            else if (cs in f.coming && km(a.getDouble("lat"), a.getDouble("lon"), f.fromLat, f.fromLon) < 9) {
+                f.toldInbound = true
+                tell(f, "The plane that probably flies ${f.name} has landed", "$cs is at ${f.fromPlace}. This is a likely match, not a certain one.")
+                return
+            }
+        }
+    }
+
+    private fun get(u: String): JSONObject? {
+        val c = URL(u).openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000
+        c.readTimeout = 15_000
+        c.setRequestProperty("User-Agent", "SafeTravels/0.3 (+https://knowingjesus.today)")
+        return try {
+            if (c.responseCode != 200) null else JSONObject(c.inputStream.bufferedReader().readText())
+        } finally {
+            c.disconnect()
+        }
     }
 
     /** The aircraft, or null when the networks answered but do not see it. */
@@ -146,7 +199,7 @@ class FlightWatch : Service() {
                 val c = URL(u).openConnection() as HttpURLConnection
                 c.connectTimeout = 10_000
                 c.readTimeout = 15_000
-                c.setRequestProperty("User-Agent", "SafeTravels/0.2 (+https://knowingjesus.today)")
+                c.setRequestProperty("User-Agent", "SafeTravels/0.3 (+https://knowingjesus.today)")
                 try {
                     if (c.responseCode != 200) continue
                     val j = JSONObject(c.inputStream.bufferedReader().readText())
@@ -179,6 +232,9 @@ class FlightWatch : Service() {
             }
             return
         }
+        // The same flight number flies every day: an aircraft far from the departure airport long
+        // before the ticket's time is another day's flight.
+        if (f.waiting && now < f.dep - 40 * 60_000L && a.optString("alt_baro") != "ground") return
         f.seen = now
         val onGround = a.optString("alt_baro") == "ground"
         val alt = if (onGround) 0.0 else a.optDouble("alt_baro", a.optDouble("alt_geom", 0.0))

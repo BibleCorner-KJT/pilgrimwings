@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'airline_colors.dart';
 import 'app.dart';
 import 'live.dart';
+import 'looks.dart';
 import 'offline.dart';
 import 'screens/airport.dart';
 import 'screens/flight.dart';
 import 'store.dart';
+import 'world.dart';
 
 class PlaneIcon extends StatelessWidget {
   final PlaneShape shape;
@@ -39,19 +41,58 @@ class _PlanePainter extends CustomPainter {
       o.s != s || o.turn != turn || o.c != c || o.size != size;
 }
 
-/// A plain tail fin in the airline's two colours, with its code.
+/// Whether an airline badge can be shown for this flight.
+bool hasBadge(String callsign) => offline.airlineOf(callsign) != null;
+
+/// A plain tail fin in the airline's two colours with its code, and the flag
+/// of its country. Drawn here; no airline logos.
 class AirlineFin extends StatelessWidget {
   final String callsign;
   final double size;
   const AirlineFin(this.callsign, {super.key, this.size = 40});
 
   @override
+  Widget build(BuildContext context) => hasBadge(callsign)
+      ? AirlineBadge(callsign.substring(0, 3), size: size)
+      : const SizedBox.shrink();
+}
+
+/// Airlines whose fin simply shows their country's flag.
+const _flagFins = {'MEA', 'QTR'};
+
+class AirlineBadge extends StatelessWidget {
+  final String line;
+  final double size;
+  const AirlineBadge(this.line, {super.key, this.size = 40});
+
+  @override
   Widget build(BuildContext context) {
-    final c = airlineColors(callsign), a = offline.airlineOf(callsign);
-    if (c == null || a == null) return const SizedBox.shrink();
+    final a = offline.airlines[line];
+    final flag = world.countryOfAirline(a);
+    final c = airlineColors('${line}1') ??
+        world.flagColors(flag) ??
+        (const Color(0xFF5B7D85), const Color(0xFFA3BCBE));
+    if (_flagFins.contains(line) && flag != null) {
+      return Semantics(
+          label: a?.name ?? line,
+          child: CustomPaint(
+              size: Size(size * 1.2, size),
+              painter: _FinPainter(c.$1, c.$2, pal.edge, flag: world.flagRect(flag))));
+    }
+    return SizedBox(
+        width: size * 1.36,
+        height: size * 1.08,
+        child: Stack(children: [
+          _fin(a, c),
+          if (flag != null)
+            Positioned(right: 0, bottom: 0, child: Flag(flag, width: size * .52)),
+        ]));
+  }
+
+  Widget _fin(Airline? a, (Color, Color) c) {
     final light = c.$1.computeLuminance() > .4;
     return Semantics(
-        label: a.name,
+        label: a?.name ?? line,
         child: CustomPaint(
             painter: _FinPainter(c.$1, c.$2, pal.edge),
             child: SizedBox(
@@ -60,7 +101,7 @@ class AirlineFin extends StatelessWidget {
                 child: Align(
                     alignment: const Alignment(.45, -.35),
                     child: ExcludeSemantics(
-                        child: Text(a.iata,
+                        child: Text(a == null || a.iata.isEmpty ? line : a.iata,
                             textScaler: TextScaler.noScaling,
                             style: figure(size * .34,
                                 c: light ? const Color(0xFF101010) : Colors.white)))))));
@@ -69,7 +110,8 @@ class AirlineFin extends StatelessWidget {
 
 class _FinPainter extends CustomPainter {
   final Color main, second, edge;
-  _FinPainter(this.main, this.second, this.edge);
+  final Rect? flag;
+  _FinPainter(this.main, this.second, this.edge, {this.flag});
 
   @override
   void paint(Canvas canvas, Size s) {
@@ -84,14 +126,22 @@ class _FinPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(fin);
     canvas.drawRect(Offset.zero & s, Paint()..color = main);
-    canvas.drawPath(
-        Path()
-          ..moveTo(0, h * .84)
-          ..lineTo(w, h * .7)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close(),
-        Paint()..color = second);
+    if (flag case final r?) {
+      // The flag fills the fin, wide enough to keep its proportions.
+      final fw = h * 4 / 3;
+      canvas.drawImageRect(world.flags, r, Rect.fromLTWH(w * .6 - fw / 2, 0, fw, h),
+          Paint()..filterQuality = FilterQuality.medium);
+    }
+    if (flag == null) {
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, h * .84)
+            ..lineTo(w, h * .7)
+            ..lineTo(w, h)
+            ..lineTo(0, h)
+            ..close(),
+          Paint()..color = second);
+    }
     canvas.restore();
     canvas.drawPath(
         fin,
@@ -102,7 +152,7 @@ class _FinPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FinPainter o) => o.main != main || o.second != second;
+  bool shouldRepaint(_FinPainter o) => o.main != main || o.second != second || o.flag != flag;
 }
 
 class SquareButton extends StatelessWidget {
@@ -354,7 +404,9 @@ class AirportRow extends StatelessWidget {
           decoration:
               BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
           child: Row(children: [
-            SizedBox(width: 70, child: Text(a.code, style: figure(18))),
+            SizedBox(width: 62, child: Text(a.code, style: figure(18))),
+            Flag(world.countryCode(a.country), width: 26),
+            const SizedBox(width: 12),
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,7 +414,7 @@ class AirportRow extends StatelessWidget {
                     children: [
                   Text(a.place,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(16, w: 700)),
-                  Text(a.shortName,
+                  Text('${a.shortName}, ${world.country(a.country)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: txt(14, c: pal.muted)),
@@ -394,7 +446,7 @@ class PlaneRow extends StatelessWidget {
                       color: pal.raised, borderRadius: BorderRadius.circular(14)),
                   child: Center(
                       child: PlaneIcon(offline.shapeFor(a.type, a.category),
-                          size: 32, turn: a.track ?? 0, color: pal.accent))),
+                          size: 32, turn: a.track ?? 0, color: colorOf(a)))),
               const SizedBox(width: 12),
               Expanded(
                   child: Column(
@@ -411,7 +463,7 @@ class PlaneRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: txt(14, c: pal.muted)),
                   ])),
-              if (airlineColors(a.callsign) != null) ...[
+              if (hasBadge(a.callsign)) ...[
                 AirlineFin(a.callsign, size: 28),
                 const SizedBox(width: 10),
               ],
@@ -497,4 +549,18 @@ Future<String?> askText(BuildContext context, String title,
                     onPressed: () => Navigator.pop(ctx, c.text),
                     child: Text(ok, style: txt(16, w: 700, c: pal.accent))),
               ]));
+}
+
+/// The colours that tell groups of planes apart.
+class ClassLegend extends StatelessWidget {
+  const ClassLegend({super.key});
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 18, runSpacing: 10, children: [
+        for (final e in planeClasses.entries)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            PlaneIcon(offline.shapes[e.value.$2]!, size: 28, color: classColor(e.key)),
+            const SizedBox(width: 6),
+            Text(e.value.$1, style: txt(15, w: 600)),
+          ])
+      ]);
 }

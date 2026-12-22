@@ -95,4 +95,52 @@ class RouteBook {
           )
     ];
   }
+
+  /// Every flight that goes from [from] to [to] without a stop. With [line]
+  /// only that airline is looked through.
+  List<String> between(String from, String to, {String? line, int limit = 400}) {
+    final a = codes.indexOf(from), b = codes.indexOf(to);
+    if (a < 0 || b < 0) return const [];
+    final hit = <int, bool>{};
+    final out = <String>[];
+    for (final e in _airlines.entries) {
+      if (line != null && e.key != line) continue;
+      for (var r = e.value.$1; r < e.value.$1 + e.value.$2; r++) {
+        final yes = hit[_start(r)] ??= () {
+          final l = _airportsAt(_start(r));
+          for (var i = 0; i + 1 < l.length; i++) {
+            if (l[i] == a && l[i + 1] == b) return true;
+          }
+          return false;
+        }();
+        if (!yes) continue;
+        out.add('${e.key}${_text(_records + r * 8, 5)}');
+        if (out.length >= limit) return out;
+      }
+    }
+    return out;
+  }
+
+  /// How many of an airline's flights call at an airport, which shows
+  /// whether that is one of its home airports.
+  int calls(String line, String code) {
+    final span = _airlines[line], me = codes.indexOf(code);
+    if (span == null || me < 0) return 0;
+    var n = 0;
+    for (var r = span.$1; r < span.$1 + span.$2; r++) {
+      if (_airportsAt(_start(r)).contains(me)) n++;
+    }
+    return n;
+  }
+
+  /// All flights of one airline.
+  List<String> ofAirline(String line) {
+    final span = _airlines[line];
+    return span == null
+        ? const []
+        : [
+            for (var r = span.$1; r < span.$1 + span.$2; r++)
+              '$line${_text(_records + r * 8, 5)}'
+          ];
+  }
 }

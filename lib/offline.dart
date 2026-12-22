@@ -66,16 +66,17 @@ class PlaneShape {
 class MapTier {
   static const double unit = 1000;
   final ByteData _d;
-  final int n;
+  final int n, kinds, closed;
   final List<int> _start;
   final Map<int, Path?> _cache = {};
-  MapTier._(this._d, this.n, this._start);
+  MapTier._(this._d, this.n, this.kinds, this.closed, this._start);
 
-  factory MapTier(ByteData d) {
+  /// [kinds] layers per cell, of which the first [closed] are areas.
+  factory MapTier(ByteData d, {int kinds = 4, int closed = 2}) {
     final n = d.getUint32(0, Endian.little);
     final start = <int>[];
     var o = 4;
-    for (var i = 0; i < n * n * 4; i++) {
+    for (var i = 0; i < n * n * kinds; i++) {
       start.add(o);
       final rings = d.getUint32(o, Endian.little);
       o += 4;
@@ -83,12 +84,12 @@ class MapTier {
         o += 4 + d.getUint32(o, Endian.little) * 4;
       }
     }
-    return MapTier._(d, n, start);
+    return MapTier._(d, n, kinds, closed, start);
   }
 
   /// kind: 0 land, 1 lakes, 2 shores, 3 borders.
   Path? cell(int i, int j, int kind) {
-    final k = (j * n + i) * 4 + kind;
+    final k = (j * n + i) * kinds + kind;
     if (_cache.containsKey(k)) return _cache[k];
     if (_cache.length > 900) _cache.clear();
     var o = _start[k];
@@ -105,7 +106,7 @@ class MapTier {
         o += 4;
         q == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
       }
-      if (kind < 2) p.close();
+      if (kind < closed) p.close();
     }
     return _cache[k] = p;
   }
@@ -119,12 +120,13 @@ class Offline {
   final List<Place> places;
   final Map<String, PlaneShape> shapes;
   final Map<String, dynamic> _typeShape, _descShape, _catShape;
-  final List<MapTier> tiers;
+  /// The world map, and the same world with every country in its own colour.
+  final List<MapTier> tiers, fills;
   final RouteBook routes;
   final Map<String, Airport> _byCode = {};
 
   Offline._(this.airports, this.airlines, this.types, this.places, this.shapes,
-      this._typeShape, this._descShape, this._catShape, this.tiers, this.routes) {
+      this._typeShape, this._descShape, this._catShape, this.tiers, this.fills, this.routes) {
     for (final a in airports.reversed) {
       _byCode[a.icao] = a;
       if (a.iata.isNotEmpty) _byCode[a.iata] = a;
@@ -164,6 +166,10 @@ class Offline {
         [
           for (final f in ['map0', 'map1', 'map2'])
             MapTier(await rootBundle.load('assets/$f.bin'))
+        ],
+        [
+          for (final f in ['fill0', 'fill1', 'fill2'])
+            MapTier(await rootBundle.load('assets/$f.bin'), kinds: 7, closed: 7)
         ],
         RouteBook(await rootBundle.load('assets/routes.bin')));
   }
@@ -213,6 +219,34 @@ class Offline {
       if (s != null) return s;
     }
     return get(_catShape[category]) ?? shapes['airliner']!;
+  }
+
+  static const _cargoLines = {
+    'FDX', 'UPS', 'GTI', 'GEC', 'CLX', 'CKS', 'BOX', 'BCS', 'DHK', 'DHL', 'DAE', 'ABW',
+    'ICV', 'CJT', 'MPH', 'TAY', 'SQC', 'NCA', 'PAC', 'SOO', 'ABX', 'ATN', 'CKK', 'CAO',
+    'LCO', 'TGX', 'CSS', 'CSG', 'CYZ', 'HYT', 'ADB', 'ASL', 'ABR', 'BDA', 'DHX', 'SRR',
+    'SWN', 'MNB', 'KYE', 'KMI', 'CLU', 'AZG', 'AZQ', 'ICL', 'CVK', 'GSS', 'WGN', 'NPT',
+    'AJT', 'AIH', 'MTN', 'PCM', 'CFS', 'BVN', 'AMF', 'RAX', 'GLJ', 'LHC', 'CMB', 'UPJ',
+  };
+  final Map<String, bool> _cargo = {};
+  bool isCargoLine(String line) => _cargo[line] ??= _cargoLines.contains(line) ||
+      RegExp('cargo|freight|logistic', caseSensitive: false)
+          .hasMatch(airlines[line]?.name ?? '');
+
+  /// airliner, cargo, private, small, heli or military.
+  String classOf(String callsign, String type, String category, bool military) {
+    if (military) return 'military';
+    final k = kindOf(type, category), v = types[type];
+    if (k == 'heli') return 'heli';
+    if (airlineOf(callsign) != null && isCargoLine(callsign.substring(0, 3))) return 'cargo';
+    if (v != null && v.length > 3) return 'private';
+    if (k == 'prop' && (v == null || v[2] == 'L')) return 'small';
+    if (k == 'other' && !const ['A2', 'A3', 'A4', 'A5'].contains(category)) {
+      return const ['B1', 'B2', 'B3', 'B4', 'A1'].contains(category) || v?[2] == 'L'
+          ? 'small'
+          : 'airliner';
+    }
+    return 'airliner';
   }
 
   /// jet, prop, heli or other.

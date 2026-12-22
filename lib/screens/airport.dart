@@ -3,13 +3,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../airline_colors.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
+import '../looks.dart';
 import '../offline.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../world.dart';
+import 'trips.dart';
 import 'flight.dart';
 import 'map_screen.dart';
 
@@ -89,6 +91,20 @@ class _AirportScreenState extends State<AirportScreen> {
     return l;
   }
 
+  List<Aircraft> _ground() {
+    final l = live.planes.values
+        .where((p) => p.onGround && distanceKm(p.at, a.at) < 7)
+        .toList();
+    int rank(Aircraft p) => (p.speedKt ?? 0) > 3 ? 0 : p.callsign.isNotEmpty ? 1 : 2;
+    l.sort((x, y) => rank(x).compareTo(rank(y)));
+    return l;
+  }
+
+  static const _spots = {
+    'A388': 'Airbus A380', 'B74': 'Boeing 747', 'A124': 'Antonov An-124',
+    'military': 'Military', 'emergency': 'Emergency signal'
+  };
+
   String _note(Aircraft p) {
     final here = p.atTime(DateTime.now());
     if (p.onGround) return distanceKm(here, a.at) < 8 ? 'At the airport' : 'On the ground';
@@ -102,7 +118,8 @@ class _AirportScreenState extends State<AirportScreen> {
       listenable: Listenable.merge([live, store]),
       builder: (context, _) {
         final on = store.fav(FavKind.airport, a.icao) != null;
-        final rows = side == 0 ? _arriving() : _leaving();
+        final rows = side == 0 ? _arriving() : side == 1 ? _leaving() : _ground();
+        final fav = store.fav(FavKind.airport, a.icao);
         final top = MediaQuery.paddingOf(context).top;
         final w = wx;
         return Scaffold(
@@ -137,13 +154,22 @@ class _AirportScreenState extends State<AirportScreen> {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(a.code, style: figure(60, h: 1.05)),
+                              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                Text(a.code, style: figure(56, h: 1.05)),
+                                const SizedBox(width: 10),
+                                Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: Flag(world.countryCode(a.country), width: 36)),
+                              ]),
                               SizedBox(
                                   width: 190,
                                   child: Text(a.shortName,
                                       maxLines: 3,
                                       overflow: TextOverflow.ellipsis,
                                       style: txt(18, w: 700, h: 1.2))),
+                              const SizedBox(height: 2),
+                              Text('${a.place}, ${world.country(a.country)}',
+                                  style: txt(15, w: 600, c: pal.muted)),
                             ])),
                   ])),
               Center(
@@ -162,11 +188,16 @@ class _AirportScreenState extends State<AirportScreen> {
                                   if (localTime != null) ('Local time', localTime!),
                                 ]),
                                 const SizedBox(height: 16),
-                                Segments(const ['Arriving', 'Leaving'], side,
+                                Segments(const ['Arriving', 'Leaving', 'Ground'], side,
                                     (i) => setState(() => side = i)),
                                 const SizedBox(height: 4),
-                                for (final p in rows.take(60))
-                                  _Row(p, side == 0, _note(p)),
+                                if (side == 2)
+                                  for (final p in rows.take(80))
+                                    PlaneRow(p,
+                                        right: (p.speedKt ?? 0) > 3 ? 'Taxiing' : 'Parked')
+                                else
+                                  for (final p in rows.take(60))
+                                    _Row(p, side == 0, _note(p)),
                                 if (rows.isEmpty)
                                   Padding(
                                       padding: const EdgeInsets.symmetric(vertical: 24),
@@ -174,12 +205,35 @@ class _AirportScreenState extends State<AirportScreen> {
                                           !loaded
                                               ? 'Looking for flights'
                                               : live.problem ??
-                                                  'No flights with a known route right now.',
+                                                  (side == 2
+                                                      ? 'No aircraft with its transmitter on is heard on the ground here.'
+                                                      : 'No flights with a known route right now.'),
                                           style: txt(16, c: pal.muted))),
                                 const SizedBox(height: 10),
                                 Text(
-                                    'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Schedules and gates are not free data, so they are not shown.',
+                                    side == 2 ? 'Parked aircraft usually switch their transmitter off, so many are missing.' : 'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Schedules and gates are not free data, so they are not shown.',
                                     style: txt(14, c: pal.muted)),
+                                const Heading('Tell me when one comes near'),
+                                Wrap(spacing: 8, runSpacing: 8, children: [
+                                  for (final e in _spots.entries)
+                                    Chip2(e.value, fav?.spot.contains(e.key) ?? false, () {
+                                      store.change(() {
+                                        var f = store.fav(FavKind.airport, a.icao);
+                                        if (f == null) {
+                                          store.favs.add(f = Favourite(FavKind.airport, a.icao));
+                                        }
+                                        if (!f.spot.remove(e.key)) f.spot.add(e.key);
+                                      });
+                                      Native.askNotify();
+                                    }),
+                                ]),
+                                const SizedBox(height: 6),
+                                Text('Within about 60 km, while Safe Travels is open.',
+                                    style: txt(14, c: pal.muted)),
+                                const SizedBox(height: 14),
+                                BigButton('Search a route from here',
+                                    () => go(RouteScreen(from: a)),
+                                    quiet: true, icon: Icons.alt_route_rounded),
                                 if (places.isNotEmpty) ...[
                                   Heading('Direct flights to ${places.length} airports'),
                                   Text('Usual flight time, worked out from the distance. The public route list may include seasonal or ended flights.',
@@ -227,11 +281,17 @@ class _AirportScreenState extends State<AirportScreen> {
                                       style: figure(13, c: pal.muted, bold: false)),
                                 ],
                                 const SizedBox(height: 20),
-                                BigButton('Show on map', () {
+                                BigButton(
+                                    world.mapped.contains(a.icao)
+                                        ? 'Airport map with terminals'
+                                        : 'Show on map', () {
                                   selected.value = null;
                                   tab.value = 0;
                                   nav.currentState!.popUntil((r) => r.isFirst);
-                                  mainCamera.show(a.at, zoom: 11);
+                                  chosenAirport.value = null;
+                                  following.value = false;
+                                  mainCamera.show(a.at,
+                                      zoom: world.mapped.contains(a.icao) ? 13.2 : 11.5);
                                 }, quiet: true, icon: Icons.map_outlined),
                               ])))),
             ]));
@@ -267,7 +327,7 @@ class _Row extends StatelessWidget {
               SizedBox(
                   width: 44,
                   child: PlaneIcon(offline.shapeFor(p.type, p.category),
-                      size: 32, color: pal.accent)),
+                      size: 32, color: colorOf(p))),
               const SizedBox(width: 8),
               Expanded(
                   child: Column(
@@ -282,7 +342,7 @@ class _Row extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: txt(14, c: pal.muted)),
                   ])),
-              if (airlineColors(p.callsign) != null) AirlineFin(p.callsign, size: 26),
+              if (hasBadge(p.callsign)) AirlineFin(p.callsign, size: 26),
               const SizedBox(width: 10),
               Text(note, style: txt(14, w: 700, c: pal.accent)),
             ])));

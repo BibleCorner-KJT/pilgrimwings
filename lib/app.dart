@@ -4,6 +4,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'geo.dart';
 import 'live.dart';
 import 'offline.dart';
+import 'looks.dart';
 import 'store.dart';
 
 late Offline offline;
@@ -18,6 +19,14 @@ class PlaneFilter extends ChangeNotifier {
   final Set<String> airlines = {};
   final Set<String> kinds = {};
   int minAltM = 0;
+
+  /// What can be followed all over the world.
+  Set<String> get fleet => airlines.isNotEmpty
+      ? airlines
+      : kinds.length == 1 && kinds.first == 'military' ? const {'military'} : const {};
+
+  /// Look for the chosen airlines everywhere, not only on screen.
+  bool worldwide = false;
 
   int get count =>
       (from != null ? 1 : 0) +
@@ -37,6 +46,7 @@ class PlaneFilter extends ChangeNotifier {
         airlines.clear();
         kinds.clear();
         minAltM = 0;
+        worldwide = false;
       });
 
   bool shows(Aircraft a) {
@@ -45,11 +55,7 @@ class PlaneFilter extends ChangeNotifier {
         (a.callsign.length < 3 || !airlines.contains(a.callsign.substring(0, 3)))) {
       return false;
     }
-    if (kinds.isNotEmpty &&
-        !kinds.contains(offline.kindOf(a.type, a.category)) &&
-        !(a.military && kinds.contains('military'))) {
-      return false;
-    }
+    if (kinds.isNotEmpty && !kinds.contains(classOf(a))) return false;
     if (needsRoutes) {
       final r = live.routeOf(a);
       if (r == null) return false;
@@ -63,8 +69,12 @@ class PlaneFilter extends ChangeNotifier {
 class Pal {
   final Color sea, land, shore, line, surface, raised, ink, muted, accent, onAccent, edge;
   final Brightness brightness;
+
+  /// Seven country colours, for the colourful map only.
+  final List<Color>? fills;
   const Pal(this.brightness, this.sea, this.land, this.shore, this.line, this.surface,
-      this.raised, this.ink, this.muted, this.accent, this.onAccent, this.edge);
+      this.raised, this.ink, this.muted, this.accent, this.onAccent, this.edge,
+      {this.fills});
 
   static const dark = Pal(
       Brightness.dark, Color(0xFF0E1C20), Color(0xFF1B3036), Color(0xFF35545D),
@@ -79,8 +89,21 @@ class Pal {
       Color(0xFF5A5A5A), Color(0xFF000000), Color(0xFF1C1C1C), Color(0xFFFFFFFF),
       Color(0xFFDADADA), Color(0xFFFFFFFF), Color(0xFF000000), Color(0xFFBDBDBD));
 
-  static Pal byName(String n) =>
-      n == 'light' ? light : n == 'contrast' ? contrast : dark;
+  static const colour = Pal(
+      Brightness.light, Color(0xFF9AD8EE), Color(0xFFE9E3C4), Color(0xFF5FAECB),
+      Color(0xFFFFFFFF), Color(0xFFFFFDF6), Color(0xFFEFF5E6), Color(0xFF12303A),
+      Color(0xFF3B565E), Color(0xFF0B5FA5), Color(0xFFFFFFFF), Color(0xFF6D8A90),
+      fills: [
+        Color(0xFFBFE3A5), Color(0xFFFBE39A), Color(0xFFF9C98B), Color(0xFFC9C6EE),
+        Color(0xFFA5DFC6), Color(0xFFE4EDB0), Color(0xFFE5D0A8)
+      ]);
+
+  static Pal byName(String n) => switch (n) {
+        'light' => light,
+        'contrast' => contrast,
+        'colour' => colour,
+        _ => dark
+      };
 }
 
 Pal get pal => Pal.byName(store.theme);
@@ -143,6 +166,18 @@ String distText(double km) =>
 String climbText(double? fpm) => fpm == null || fpm.abs() < 150
     ? 'Level'
     : '${fpm > 0 ? 'Up' : 'Down'} ${store.metric ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
+/// "13° clear, wind 26 km/h N"
+String weatherText(Weather w) {
+  final k = w.windKmh;
+  return [
+    '${w.tempC == null ? '' : store.metric ? '${w.tempC!.round()}° ' : '${(w.tempC! * 1.8 + 32).round()}°F '}${w.sky}',
+    if (k != null)
+      k < 2
+          ? 'no wind'
+          : 'wind ${store.metric ? '${k.round()} km/h' : '${(k / 1.852).round()} kt'}${w.windDir == null ? '' : ' ${compass(w.windDir!)}'}'
+  ].join(', ');
+}
+
 /// "18:35–18:45", in the clock of the destination when it is known.
 String landingText(FlightRoute r, Aircraft a, LatLon p, DateTime now) {
   final l = r.landing(a, p, now);
@@ -162,6 +197,43 @@ DateTime? zoneTime(Airport a, DateTime t) {
   } catch (_) {
     return null;
   }
+}
+
+/// A time read from a ticket, "18:35", on the airport's clock and on the day
+/// that puts it closest to [near].
+DateTime? ticketTime(Airport a, String hhmm, DateTime near) {
+  final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm);
+  if (m == null || a.tz.isEmpty) return null;
+  final n = zoneTime(a, near);
+  if (n == null) return null;
+  DateTime? best;
+  for (final d in const [-1, 0, 1]) {
+    final t = tz.TZDateTime(tz.getLocation(a.tz), n.year, n.month, n.day + d,
+        int.parse(m[1]!), int.parse(m[2]!));
+    if (best == null ||
+        t.difference(near).abs() < best.difference(near).abs()) {
+      best = t;
+    }
+  }
+  return best;
+}
+
+/// The moment a clock shows [day] ("2026-12-24") and [hhmm] at an airport.
+DateTime? airportMoment(Airport a, String day, String hhmm) {
+  final d = DateTime.tryParse('$day $hhmm');
+  if (d == null || a.tz.isEmpty) return null;
+  return tz.TZDateTime(tz.getLocation(a.tz), d.year, d.month, d.day, d.hour, d.minute);
+}
+
+/// "About 20 min late by your ticket". Reaching the gate takes some minutes
+/// after landing, so those are added.
+String lateText(Airport to, String ticket, DateTime landing) {
+  final gate = landing.add(const Duration(minutes: 8));
+  final t = ticketTime(to, ticket, gate);
+  if (t == null) return '';
+  final m = gate.difference(t).inMinutes, five = (m.abs() / 5).round() * 5;
+  if (five < 10) return 'About on time by your ticket ($ticket)';
+  return 'About ${leftText(Duration(minutes: five))} ${m > 0 ? 'late' : 'early'} by your ticket ($ticket)';
 }
 
 String leftText(Duration d) => d.inMinutes < 60

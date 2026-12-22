@@ -1,15 +1,20 @@
 import 'dart:io';
 
-import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/geo.dart';
+import 'package:safe_travels/journey.dart';
 import 'package:safe_travels/live.dart';
+import 'package:safe_travels/looks.dart';
+import 'package:safe_travels/map_view.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
 import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/lists.dart';
+import 'package:safe_travels/screens/trips.dart';
+import 'package:safe_travels/world.dart';
+import 'package:flutter/material.dart' hide Step;
 import 'package:safe_travels/update.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:safe_travels/store.dart';
@@ -17,7 +22,11 @@ import 'package:safe_travels/store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    tzdata.initializeTimeZones();
     offline = await Offline.load();
+    world = await World.load();
+    await world.loadIndex();
+    store = Store(testDir: Directory.systemTemp);
     live = Live(offline, paused: true);
   });
 
@@ -139,6 +148,140 @@ void main() {
       expect(h.hue > 285 && h.hue < 352, isFalse, reason: a);
       if (h.hue >= 352 || h.hue < 12) expect(h.lightness, lessThan(.62), reason: a);
     }
+  });
+
+  test('groups of planes', () {
+    String k(String cs, String t, [String cat = '', bool mil = false]) =>
+        offline.classOf(cs, t, cat, mil);
+    expect(k('ACA12', 'B789'), 'airliner');
+    expect(k('JZA12', 'DH8D'), 'airliner');
+    expect(k('FDX12', 'B763'), 'cargo');
+    expect(k('NJE4AB', 'GLF6'), 'private');
+    expect(k('CGABC', 'C172'), 'small');
+    expect(k('CGABC', 'PC12'), 'small');
+    expect(k('CGABC', 'R44'), 'heli');
+    expect(k('RCH1', 'C17', 'A5', true), 'military');
+    // Small planes no longer share one outline.
+    expect({for (final t in ['C172', 'P28A', 'BE35', 'DA40', 'PC12', 'PA34', 'DHC6', 'C208']) offline.shapeFor(t, '').id}.length, 8);
+    for (final c in planeClasses.values) {
+      expect(offline.shapes[c.$2], isNotNull);
+    }
+    store.theme = 'dark';
+    expect({for (final c in planeClasses.keys) classColor(c)}.length, 6);
+  });
+
+  test('countries, flags and airport maps', () {
+    expect(world.country('LB'), 'Lebanon');
+    expect(world.countryOfAirline(offline.airlines['MEA']), 'LB');
+    expect(world.countryOfAirline(offline.airlines['QFA']), 'AU');
+    for (final a in offline.airports) {
+      expect(world.country(a.country).length, greaterThan(2), reason: a.country);
+    }
+    expect(world.mapped, contains('CYUL'));
+    for (final h in world.hubs) {
+      expect(offline.airport(h), isNotNull, reason: h);
+    }
+  });
+
+  test('day and night', () {
+    // Midsummer noon in Greenwich: the sun is over the tropic, near longitude 0.
+    final s = sunAt(DateTime.utc(2026, 6, 21, 12));
+    expect(s.lat, closeTo(23.4, .2));
+    expect(s.lon, closeTo(0, 1.5));
+    expect(sunHeight(const LatLon(45.5, -73.6), DateTime.utc(2026, 12, 22, 17)), greaterThan(15));
+    expect(sunHeight(const LatLon(45.5, -73.6), DateTime.utc(2026, 12, 22, 4)), lessThan(-20));
+  });
+
+  test('flights between two cities', () {
+    final l = offline.routes.between('EGLL', 'OLBA');
+    expect(l.any((c) => c.startsWith('MEA')), isTrue);
+    expect(l.any((c) => c.startsWith('RYR')), isFalse);
+    for (final c in l.take(20)) {
+      final s = offline.routes.find(c);
+      expect(s.indexOf('OLBA'), greaterThan(-1), reason: c);
+    }
+  });
+
+  test('ticket times', () {
+    final bey = offline.airport('BEY')!;
+    final at = airportMoment(bey, '2026-12-29', '20:35')!;
+    expect(at.toUtc(), DateTime.utc(2026, 12, 29, 18, 35));
+    expect(lateText(bey, '20:35', at.add(const Duration(minutes: 22))), startsWith('About 30 min late'));
+    expect(lateText(bey, '20:35', at.subtract(const Duration(minutes: 28))), startsWith('About 20 min early'));
+    expect(lateText(bey, '20:35', at.subtract(const Duration(minutes: 7))), startsWith('About on time'));
+    // Just after midnight still belongs to the evening before.
+    expect(ticketTime(bey, '23:50', airportMoment(bey, '2026-12-30', '00:20')!)!.day, 29);
+  });
+
+  test('a coming flight: saved, watched on its day, its plane guessed only away from home', () {
+    const t = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA', who: 'Mum');
+    expect(Trip.fromJson(t.toJson())!.toJson(), t.toJson());
+    final d = departure(t)!;
+    expect(d.toUtc(), DateTime.utc(2026, 12, 29, 13, 45));
+    expect(activeTrip(t, d.subtract(const Duration(hours: 7))), isFalse);
+    expect(activeTrip(t, d.subtract(const Duration(hours: 5))), isTrue);
+    final inbound = inboundFor(t);
+    expect(inbound, isNotEmpty);
+    expect(inbound.every((c) => c.startsWith('MEA')), isTrue);
+    const home = Trip('MEA201', '2026-12-29', '08:00', '', 'OLBA', 'EGLL');
+    expect(inboundFor(home), isEmpty);
+  });
+
+  test('timeline runs in order and says what was seen', () {
+    final a = live.ingest(body).first;
+    final r = FlightRoute(offline.airport('ATH')!, offline.airport('LHR')!);
+    final now = DateTime.now();
+    var s = timeline(r, a, a.at, now);
+    expect(s.map((e) => e.label).last, 'Lands');
+    for (var i = 1; i < s.length; i++) {
+      expect(s[i].at.isBefore(s[i - 1].at), isFalse);
+    }
+    expect(s[1].seen, isFalse);
+    a.tookOff = now.subtract(const Duration(minutes: 95));
+    s = timeline(r, a, a.at, now);
+    expect(s[1].seen, isTrue);
+    expect(s[1].time, isNot(contains('about')));
+    expect(shareText(a), isNot(contains('Mum')));
+    expect(shareText(a, who: 'Mum'), startsWith('Mum is on'));
+  });
+
+  test('aircraft to point out', () {
+    final a = Aircraft('x')..type = 'A388';
+    expect(Watcher.spotMatch('A388', a), isTrue);
+    expect(Watcher.spotMatch('B74', a), isFalse);
+    a.squawk = '7700';
+    expect(Watcher.spotMatch('emergency', a), isTrue);
+  });
+
+  testWidgets('one-handed zoom: tap, touch again and slide', (t) async {
+    store.theme = 'dark';
+    final cam = MapCamera(const LatLon(45, 10), 6);
+    var taps = 0;
+    await t.pumpWidget(MaterialApp(home: MapView(cam, onlySelected: true, onEmpty: () => taps++)));
+    const at = Offset(300, 300);
+    await t.tapAt(at);
+    await t.pump(const Duration(milliseconds: 60));
+    final g = await t.startGesture(at);
+    await g.moveBy(const Offset(0, 40));
+    await g.moveBy(const Offset(0, 70));
+    expect(cam.zoom, closeTo(7, .02));
+    await g.moveBy(const Offset(0, -220));
+    expect(cam.zoom, closeTo(5, .02));
+    await g.up();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(taps, 1);
+    // A normal drag still moves the map and leaves the zoom alone.
+    final z = cam.zoom, before = cam.mid;
+    await t.dragFrom(at, const Offset(90, 0));
+    expect(cam.zoom, closeTo(z, .001));
+    expect(cam.mid.dx, isNot(closeTo(before.dx, 1e-6)));
+    await t.pump(const Duration(seconds: 1));
+    // Two quick taps zoom in one step.
+    await t.tapAt(at);
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tapAt(at);
+    expect(cam.zoom, closeTo(z + 1, .001));
+    await t.pumpWidget(const SizedBox());
   });
 
   test('weather report', () {

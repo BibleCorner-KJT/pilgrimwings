@@ -16,6 +16,12 @@ class Aircraft {
   bool onGround = false, military = false;
   double? speedKt, track, climbFpm;
   DateTime seen = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Seen by this app itself, so these are exact and not worked out.
+  DateTime? leftGate, tookOff, landedAt;
+
+  /// Airliner, cargo, private and so on; worked out when first needed.
+  String? kind;
   final List<LatLon> trail = [];
 
   Aircraft(this.hex);
@@ -26,7 +32,7 @@ class Aircraft {
   LatLon atTime(DateTime now) {
     final s = now.difference(seen).inMilliseconds / 1000;
     if (onGround || speedKt == null || track == null || s <= 0) return at;
-    return destination(at, track!, speedKt! * 1.852 / 3600 * math.min(s, 60));
+    return destination(at, track!, speedKt! * 1.852 / 3600 * math.min(s, (altFt ?? 0) > 25000 ? 300 : 60));
   }
 
   String? get emergency => switch (squawk) {
@@ -51,6 +57,8 @@ class Aircraft {
       trail.add(LatLon(la, lo));
       if (trail.length > 400) trail.removeAt(0);
     }
+    final before = lat == 0 && lon == 0 ? null : onGround;
+    final was = (callsign, type, category, military);
     lat = la;
     lon = lo;
     final cs = _s(j['flight']).toUpperCase();
@@ -66,6 +74,11 @@ class Aircraft {
     speedKt = _d(j['gs']);
     track = _d(j['track']) ?? _d(j['true_heading']) ?? track;
     climbFpm = _d(j['baro_rate']) ?? _d(j['geom_rate']);
+    if (before == true && !onGround) tookOff = t;
+    if (before == false && onGround) landedAt = t;
+    if (before == true && onGround && (speedKt ?? 0) > 3 && landedAt == null) leftGate ??= t;
+    if (was.$1 != callsign && was.$1.isNotEmpty) leftGate = tookOff = landedAt = null;
+    if (was != (callsign, type, category, military)) kind = null;
     return true;
   }
 }
@@ -177,8 +190,22 @@ class Weather {
 
   static Weather? parse(String body) {
     final l = jsonDecode(body);
-    if (l is! List || l.isEmpty) return null;
-    final m = l.first as Map<String, dynamic>;
+    return l is! List || l.isEmpty ? null : from(l.first as Map<String, dynamic>);
+  }
+
+  /// Name of the small picture that goes with it.
+  String get icon => switch (sky) {
+        'storm' => 'storm',
+        'snow' => 'snow',
+        'rain' => 'rain',
+        'fog' => 'fog',
+        'overcast' => 'cloud',
+        'cloudy' => 'partly',
+        'some cloud' => 'few',
+        _ => 'sun'
+      };
+
+  static Weather from(Map<String, dynamic> m) {
     double? d(String k) => m[k] is num ? (m[k] as num).toDouble() : null;
     final wx = (m['wxString'] ?? '').toString();
     final covers = [
@@ -226,7 +253,7 @@ class Live extends ChangeNotifier {
   final Map<String, (DateTime, Weather?)> _weather = {};
   final HttpClient _http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
-    ..userAgent = 'SafeTravels/0.2 (+https://knowingjesus.today)';
+    ..userAgent = 'SafeTravels/0.3 (+https://knowingjesus.today)';
   String? problem;
   String sourceName = '';
   DateTime? lastUpdate;
@@ -384,6 +411,87 @@ class Live extends ChangeNotifier {
     _since = null;
   }
 
+  // --- One airline (or all military aircraft) all over the world ---
+
+  Set<String> _lines = const {};
+  List<String> _ask1 = const [];
+  int _askAt = 0;
+  DateTime _fullAt = DateTime(2000), _roundAt = DateTime(2000), _milAt = DateTime(2000);
+  int fleetTotal = 0, fleetDone = 0;
+
+  /// The networks answer for up to a thousand flight numbers at once.
+  static const perAsk = 800;
+
+  int get fleetFound => planes.values.where(_inFleet).length;
+  bool _inFleet(Aircraft a) =>
+      (_lines.contains('military') && a.military) ||
+      (a.callsign.length > 3 && _lines.contains(a.callsign.substring(0, 3)));
+
+  /// Follows every flight of these airlines, wherever it is. Give an empty
+  /// set to stop.
+  void fleet(Set<String> lines) {
+    if (setEquals(lines, _lines)) return;
+    _lines = {...lines};
+    _ask1 = [
+      for (final l in _lines)
+        if (l != 'military') ...offline.routes.ofAirline(l)
+    ];
+    fleetTotal = _ask1.length;
+    fleetDone = _askAt = 0;
+    _fullAt = _roundAt = DateTime.now();
+    _milAt = DateTime(2000);
+  }
+
+  /// The next question for the worldwide view, or nothing for now.
+  String? _fleetAsk(_Source s, DateTime now) {
+    if (_lines.isEmpty) return null;
+    if (_lines.contains('military') && now.difference(_milAt).inSeconds > 40) {
+      _milAt = now;
+      return s.name == 'adsb.fi'
+          ? 'https://opendata.adsb.fi/api/v2/mil'
+          : 'https://api.adsb.lol/v2/mil';
+    }
+    if (_askAt >= _ask1.length) {
+      if (now.difference(_fullAt).inMinutes >= 8) {
+        // From time to time all numbers again, for flights that just left.
+        _ask1 = [
+          for (final l in _lines)
+            if (l != 'military') ...offline.routes.ofAirline(l)
+        ];
+        _fullAt = now;
+      } else if (now.difference(_roundAt).inSeconds >= 45) {
+        _ask1 = [for (final a in planes.values) if (_inFleet(a) && !a.military) a.callsign];
+      } else {
+        return null;
+      }
+      _roundAt = now;
+      _askAt = 0;
+      if (_ask1.isEmpty) return null;
+    }
+    final part = _ask1.skip(_askAt).take(perAsk).join(',');
+    _askAt += perAsk;
+    return s.find('callsign', part);
+  }
+
+  Future<void> _fetchFleet(_Source s, String url) async {
+    final lines = _lines, at = _askAt;
+    s.open++;
+    try {
+      _take(await compute(_decode, await _get(url)));
+      if (identical(lines, _lines)) fleetDone = math.min(fleetTotal, math.max(fleetDone, at));
+      lastUpdate = DateTime.now();
+      s.misses = 0;
+      notifyListeners();
+    } catch (_) {
+      s.misses = math.min(s.misses + 1, 4);
+      s.restUntil = DateTime.now().add(Duration(seconds: 3 << s.misses));
+      // The same numbers are asked again by the next free network.
+      if (identical(lines, _lines) && _askAt >= perAsk) _askAt -= perAsk;
+    } finally {
+      s.open--;
+    }
+  }
+
   MapCell? _next(DateTime now) {
     final every = Duration(seconds: 7 + _want.length * 2);
     MapCell? oldest;
@@ -404,6 +512,14 @@ class Live extends ChangeNotifier {
     for (final s in _on) {
       if (now.isBefore(s.restUntil) || s.open > 2) continue;
       if (now.difference(s.last).inMilliseconds < 1100) continue;
+      // Pieces of the map not seen yet come first, then the airline.
+      final empty = _want.any((c) => !c.busy && now.difference(c.done).inSeconds > 90);
+      final far = empty && _lines.isEmpty ? null : _fleetAsk(s, now);
+      if (far != null) {
+        s.last = now;
+        _fetchFleet(s, far);
+        continue;
+      }
       final c = _next(now);
       if (c == null) break;
       s.last = now;
@@ -412,7 +528,9 @@ class Live extends ChangeNotifier {
     if (now.difference(_tidied).inSeconds > 10) {
       _tidied = now;
       final old = now.subtract(const Duration(seconds: 120));
-      planes.removeWhere((_, a) => a.seen.isBefore(old));
+      final long = now.subtract(const Duration(minutes: 11));
+      planes.removeWhere(
+          (_, a) => a.seen.isBefore(_lines.isNotEmpty && _inFleet(a) ? long : old));
       final last = lastUpdate ?? _since;
       final silent = last != null && now.difference(last).inSeconds > 45;
       problem = silent && _want.isNotEmpty
@@ -497,6 +615,55 @@ class Live extends ChangeNotifier {
       return c?.$2;
     }
   }
+
+  /// What is already known, without asking.
+  Weather? knownWeather(Airport a) => _weather[a.icao]?.$2;
+
+  /// Weather for several airports with one question.
+  Future<void> weatherMany(Iterable<Airport> list) async {
+    if (paused || !useWeather) return;
+    final now = DateTime.now();
+    final ask = [
+      for (final a in list)
+        if (a.icao.length == 4 &&
+            (_weather[a.icao] == null ||
+                now.difference(_weather[a.icao]!.$1).inMinutes >= 12))
+          a.icao
+    ].take(40).toList();
+    if (ask.isEmpty) return;
+    for (final k in ask) {
+      _weather[k] = (now, _weather[k]?.$2);
+    }
+    try {
+      final body = await _get(
+          'https://aviationweather.gov/api/data/metar?ids=${ask.join(',')}&format=json');
+      if (body.trim().isEmpty) return;
+      for (final m in jsonDecode(body) as List) {
+        final k = '${(m as Map)['icaoId']}';
+        if (ask.contains(k)) _weather[k] = (now, Weather.from(m.cast<String, dynamic>()));
+      }
+      notifyListeners();
+    } catch (_) {
+      // Tried again in a few minutes.
+    }
+  }
+
+  /// The nearest airport to a plane that reports its weather.
+  Future<(Airport, Weather)?> weatherBelow(LatLon p) async {
+    final near = [
+      for (final a in offline.airports)
+        if (a.size >= 2 && (a.lat - p.lat).abs() < 4 && distanceKm(a.at, p) < 350) a
+    ]..sort((x, y) => distanceKm(x.at, p).compareTo(distanceKm(y.at, p)));
+    final some = near.take(10).toList();
+    await weatherMany(some);
+    for (final a in some) {
+      if (_weather[a.icao]?.$2 case final w?) return (a, w);
+    }
+    return null;
+  }
+
+  @visibleForTesting
+  void putWeather(String icao, Weather w) => _weather[icao] = (DateTime.now(), w);
 
   @override
   void dispose() {

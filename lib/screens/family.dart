@@ -96,6 +96,32 @@ class JourneySettings extends StatelessWidget {
                 onChanged: (v) => store.change(() => f.drive = v ? 45 : null),
                 title: Text('I am collecting them', style: txt(16, w: 700)),
                 subtitle: Text('Works out when to leave home', style: txt(14, c: pal.muted))),
+            InkWell(
+                onTap: () async {
+                  if (f.arr.isNotEmpty) return store.change(() => f.arr = '');
+                  final t = await showTimePicker(
+                      context: context,
+                      helpText: 'Arrival time on the ticket',
+                      initialTime: const TimeOfDay(hour: 12, minute: 0));
+                  if (t == null) return;
+                  store.change(() => f.arr =
+                      '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}');
+                },
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: Row(children: [
+                      Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Arrival time on the ticket', style: txt(16, w: 700)),
+                        Text('Shows whether it is late or early', style: txt(14, c: pal.muted)),
+                      ])),
+                      Text(f.arr.isEmpty ? 'Add' : f.arr,
+                          style: txt(16, w: 700, c: pal.accent)),
+                      if (f.arr.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Icon(Icons.close_rounded, size: 20, color: pal.muted),
+                      ],
+                    ]))),
             if (f.drive != null) ...[
               _minutes('Drive to the airport', f.drive!, 240,
                   (v) => store.change(() => f.drive = v)),
@@ -110,44 +136,85 @@ class JourneySettings extends StatelessWidget {
           ]);
 }
 
-/// Scripture only, King James Version.
+/// Scripture only, King James Version. Open to everyone at any time; with a
+/// name when it is opened from the flight of somebody who was named.
 class PrayerScreen extends StatelessWidget {
   final String who;
   const PrayerScreen(this.who, {super.key});
 
-  static const _items = [
-    ('On the way', 'Psalm 121 (120 in the Greek numbering)', [
-      'I will lift up mine eyes unto the hills, from whence cometh my help.',
-      'My help cometh from the LORD, which made heaven and earth.',
-      'He will not suffer thy foot to be moved: he that keepeth thee will not slumber.',
-      'Behold, he that keepeth Israel shall neither slumber nor sleep.',
-      'The LORD is thy keeper: the LORD is thy shade upon thy right hand.',
-      'The sun shall not smite thee by day, nor the moon by night.',
-      'The LORD shall preserve thee from all evil: he shall preserve thy soul.',
-      'The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.',
+  static const _parts = <(String, List<(String, List<String>)>)>[
+    ('Leaving on a trip', [
+      ('Psalm 139:9-10', [
+        'If I take the wings of the morning, and dwell in the uttermost parts of the sea;',
+        'Even there shall thy hand lead me, and thy right hand shall hold me.',
+      ]),
+      ('Psalm 121', [
+        'I will lift up mine eyes unto the hills, from whence cometh my help.',
+        'My help cometh from the LORD, which made heaven and earth.',
+        'He will not suffer thy foot to be moved: he that keepeth thee will not slumber.',
+        'Behold, he that keepeth Israel shall neither slumber nor sleep.',
+        'The LORD is thy keeper: the LORD is thy shade upon thy right hand.',
+        'The sun shall not smite thee by day, nor the moon by night.',
+        'The LORD shall preserve thee from all evil: he shall preserve thy soul.',
+        'The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.',
+      ]),
+      ('Numbers 6:24-26', [
+        'The LORD bless thee, and keep thee:',
+        'The LORD make his face shine upon thee, and be gracious unto thee:',
+        'The LORD lift up his countenance upon thee, and give thee peace.',
+      ]),
     ]),
-    ('A blessing', 'Numbers 6:24-26', [
-      'The LORD bless thee, and keep thee:',
-      'The LORD make his face shine upon thee, and be gracious unto thee:',
-      'The LORD lift up his countenance upon thee, and give thee peace.',
+    ('On the way', [
+      ('Psalm 107:23-24', [
+        'They that go down to the sea in ships, that do business in great waters;',
+        'These see the works of the LORD, and his wonders in the deep.',
+      ]),
+      ('Matthew 10:16-20', [
+        'Behold, I send you forth as sheep in the midst of wolves: be ye therefore wise as serpents, and harmless as doves.',
+        'But beware of men: for they will deliver you up to the councils, and they will scourge you in their synagogues;',
+        'And ye shall be brought before governors and kings for my sake, for a testimony against them and the Gentiles.',
+        'But when they deliver you up, take no thought how or what ye shall speak: for it shall be given you in that same hour what ye shall speak.',
+        'For it is not ye that speak, but the Spirit of your Father which speaketh in you.',
+      ]),
+      ('Matthew 28:18-20', [
+        'And Jesus came and spake unto them, saying, All power is given unto me in heaven and in earth.',
+        'Go ye therefore, and teach all nations, baptizing them in the name of the Father, and of the Son, and of the Holy Ghost:',
+        'Teaching them to observe all things whatsoever I have commanded you: and, lo, I am with you alway, even unto the end of the world. Amen.',
+      ]),
     ]),
-    ('Thanksgiving after a safe arrival', 'Psalm 107:1, 29-30 (106 in the Greek numbering)', [
-      'O give thanks unto the LORD, for he is good: for his mercy endureth for ever.',
-      'He maketh the storm a calm, so that the waves thereof are still.',
-      'Then are they glad because they be quiet; so he bringeth them unto their desired haven.',
+    ('After a safe arrival', [
+      ('Psalm 107:1, 29-30', [
+        'O give thanks unto the LORD, for he is good: for his mercy endureth for ever.',
+        'He maketh the storm a calm, so that the waves thereof are still.',
+        'Then are they glad because they be quiet; so he bringeth them unto their desired haven.',
+      ]),
     ]),
   ];
 
   @override
-  Widget build(BuildContext context) => Page2('For $who', [
-        for (final (t, ref, lines) in _items) ...[
-          Heading(t),
-          for (final l in lines)
+  Widget build(BuildContext context) => Page2(who.isEmpty ? 'Prayers' : 'For $who', [
+        if (who.isEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('For you, and for everyone who travels.',
+                  style: txt(16, c: pal.muted))),
+        for (final (t, l) in _parts) ...[
+          Padding(
+              padding: const EdgeInsets.only(top: 26, bottom: 4),
+              child: Semantics(header: true, child: Text(t, style: txt(22, w: 700)))),
+          for (final (ref, lines) in l) ...[
             Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(l, style: txt(18, h: 1.5))),
-          Text('$ref, King James Version', style: txt(14, c: pal.muted)),
-          const SizedBox(height: 8),
+                padding: const EdgeInsets.only(top: 14, bottom: 6),
+                child: Text(ref, style: txt(15, w: 700, c: pal.accent))),
+            for (final v in lines)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(v, style: txt(18, h: 1.5))),
+          ],
         ],
+        const SizedBox(height: 16),
+        Text(
+            'King James Version. In Bibles that follow the Greek numbering these are Psalms 138, 120 and 106.',
+            style: txt(14, c: pal.muted)),
       ]);
 }

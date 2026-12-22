@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../live.dart';
+import '../looks.dart';
+import 'map_screen.dart';
+import 'trips.dart';
 import '../offline.dart';
 import '../widgets.dart';
 
@@ -107,6 +110,11 @@ class _FindScreenState extends State<FindScreen> {
     return Page2('Find', [
       const SizedBox(height: 8),
       SearchField(c, 'Flight, airport, airline or tail number', _type),
+      if (c.text.isEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: BigButton('Search from one city to another', () => go(const RouteScreen()),
+                quiet: true, icon: Icons.alt_route_rounded)),
       if (planes.isNotEmpty || busy) const Heading('In the air now'),
       for (final a in planes) PlaneRow(a),
       if (busy)
@@ -119,12 +127,19 @@ class _FindScreenState extends State<FindScreen> {
       for (final l in lines)
         ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: AirlineBadge(l.icao, size: 32),
             title: Text(l.name, style: txt(16, w: 700)),
             subtitle: Text(l.country, style: txt(14, c: pal.muted)),
-            trailing: Text('Show only these', style: txt(14, w: 700, c: pal.accent)),
+            trailing: Text('Show all flights', style: txt(14, w: 700, c: pal.accent)),
             onTap: () {
-              filter.set(() => filter.airlines..clear()..add(l.icao));
-              Navigator.of(context).pop();
+              filter.set(() {
+                filter.airlines
+                  ..clear()
+                  ..add(l.icao);
+                filter.worldwide = true;
+              });
+              tab.value = 0;
+              nav.currentState!.popUntil((r) => r.isFirst);
             }),
       if (nothing)
         Padding(
@@ -188,6 +203,7 @@ class _PickAirlineState extends State<PickAirline> {
         for (final l in offline.searchAirlines(c.text, limit: 30))
           ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: AirlineBadge(l.icao, size: 32),
               title: Text(l.name, style: txt(16, w: 700)),
               subtitle: Text(l.country, style: txt(14, c: pal.muted)),
               onTap: () => Navigator.of(context).pop(l)),
@@ -195,7 +211,9 @@ class _PickAirlineState extends State<PickAirline> {
 }
 
 class FilterScreen extends StatelessWidget {
-  const FilterScreen({super.key});
+  /// Shown as one of the bottom tabs, without a back button.
+  final bool tabbed;
+  const FilterScreen({super.key, this.tabbed = false});
 
   Future<void> _port(BuildContext context, bool from) async {
     final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
@@ -223,17 +241,12 @@ class FilterScreen extends StatelessWidget {
                             style: txt(14, c: pal.muted)),
                       ])))));
 
-  static const _kinds = {
-    'jet': ('Jets', 'a320'),
-    'prop': ('Propeller', 'at72'),
-    'heli': ('Helicopters', 'helicopter'),
-    'military': ('Military', 'typhoon'),
-  };
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([filter, live]),
-      builder: (context, _) => Page2('Filters', [
+      listenable: Listenable.merge([filter, live, if (tabbed) tab]),
+      builder: (context, _) => tabbed && tab.value != 3
+          ? const SizedBox.shrink()
+          : Page2('Filters', [
             const Heading('Route'),
             Stack(alignment: Alignment.center, children: [
               Row(children: [
@@ -254,6 +267,13 @@ class FilterScreen extends StatelessWidget {
                   child: Text(
                       'Uses likely routes, for the part of the map you are looking at.',
                       style: txt(14, c: pal.muted))),
+            if (filter.from != null && filter.to != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: BigButton(
+                      'All flights on this route',
+                      () => go(RouteScreen(from: filter.from, to: filter.to)),
+                      quiet: true)),
             const Heading('Airline'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final k in filter.airlines.toList())
@@ -266,12 +286,29 @@ class FilterScreen extends StatelessWidget {
               }),
             ]),
             const Heading('Aircraft'),
-            Row(children: [
-              for (final (i, e) in _kinds.entries.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(child: _kind(e.key, e.value.$1, e.value.$2)),
-              ]
-            ]),
+            for (final row in const [['airliner', 'cargo', 'private'], ['small', 'heli', 'military']])
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(children: [
+                    for (final (i, k) in row.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                          child: _kind(k, planeClasses[k]!.$1, planeClasses[k]!.$2)),
+                    ]
+                  ])),
+            if (filter.fleet.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: filter.worldwide,
+                  onChanged: (v) => filter.set(() => filter.worldwide = v),
+                  title: Text('Find them all over the world', style: txt(16, w: 700)),
+                  subtitle: Text(
+                      filter.worldwide
+                          ? 'Found ${thousands(live.fleetFound)} so far. Zoom out to see them all'
+                          : 'Otherwise only on the part of the map you look at',
+                      style: txt(14, c: pal.muted))),
+            ],
             const Heading('Flying above'),
             Row(children: [
               Expanded(
@@ -294,9 +331,9 @@ class FilterScreen extends StatelessWidget {
                   flex: 2,
                   child: BigButton(
                       'Show ${thousands(live.planes.values.where(filter.shows).length)} on map',
-                      () => Navigator.of(context).pop())),
+                      () => tabbed ? tab.value = 0 : Navigator.of(context).pop())),
             ]),
-          ]));
+          ], back: !tabbed));
 
   Widget _kind(String k, String name, String shape) {
     final on = filter.kinds.contains(k), ink = on ? pal.onAccent : pal.ink;
@@ -318,7 +355,8 @@ class FilterScreen extends StatelessWidget {
                     child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          PlaneIcon(offline.shapes[shape]!, size: 40, color: ink),
+                          PlaneIcon(offline.shapes[shape]!,
+                              size: 40, color: on ? pal.onAccent : classColor(k)),
                           const SizedBox(height: 6),
                           Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 4),

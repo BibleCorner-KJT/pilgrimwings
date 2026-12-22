@@ -12,6 +12,7 @@ import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'map_screen.dart';
+import 'trips.dart';
 
 class AirportsScreen extends StatelessWidget {
   const AirportsScreen({super.key});
@@ -51,13 +52,137 @@ class Watcher extends ChangeNotifier {
   final List<String> said = [];
   String _handed = '';
 
+  // --- Coming flights ---
+
+  final Map<String, Favourite> _tripFavs = {};
+  final Map<String, TripNews> news = {};
+  final Set<String> _toldTrip = {};
+  DateTime _tripAt = DateTime(2000), _spotAt = DateTime(2000);
+
+  /// A coming flight, watched like any followed flight once its day is here.
+  Favourite asFav(Trip t) => _tripFavs[t.key + t.arr + t.who + '${t.alert}'] ??=
+      Favourite(FavKind.flight, t.callsign, who: t.who, alert: t.alert, arr: t.arr);
+
+  Future<void> _trips(DateTime now) async {
+    if (now.difference(_tripAt).inSeconds < 75) return;
+    _tripAt = now;
+    for (final t in store.trips) {
+      final d = departure(t);
+      if (d == null || !activeTrip(t, now)) continue;
+      if (now.isAfter(d.add(const Duration(hours: 6))) || of(asFav(t))?.onGround == false) {
+        news.remove(t.key);
+        continue;
+      }
+      final n = news[t.key] = await lookForPlane(t, inboundFor(t).toSet());
+      final s = n.own != null
+          ? '${offline.flightLabel(t.callsign)}: ${n.text(t)}'
+          : n.inbound?.onGround == true ? n.text(t) : '';
+      if (s.isNotEmpty && t.alert && _toldTrip.add('${t.key}${n.own != null}')) {
+        said.add(s);
+        say(s);
+        if (!(Platform.isAndroid && store.background)) Native.notify('Safe Travels', s);
+      }
+      notifyListeners();
+    }
+  }
+
+  /// The moments Android should wake up for: a reminder the evening before,
+  /// and six hours before departure to start looking for the aircraft.
+  void _plan(DateTime now) {
+    final l = <Map<String, dynamic>>[];
+    if (store.background) {
+      for (final t in store.trips) {
+        final d = departure(t);
+        if (d == null || !t.alert || d.isBefore(now)) continue;
+        final eve = DateTime(d.toLocal().year, d.toLocal().month, d.toLocal().day - 1, 18);
+        final n = offline.flightLabel(t.callsign), to = offline.airport(t.to)?.place ?? t.to;
+        if (eve.isAfter(now)) {
+          l.add({
+            'at': eve.millisecondsSinceEpoch,
+            'title': 'Tomorrow: $n to $to',
+            'body': 'Leaves ${offline.airport(t.from)?.place ?? t.from} at ${t.dep}${t.who.isEmpty ? '' : ' (${t.who})'}'
+          });
+        }
+        final start = d.subtract(const Duration(hours: 6));
+        if (start.isAfter(now)) {
+          l.add({'at': start.millisecondsSinceEpoch, 'item': _tripItem(t, d)});
+        }
+      }
+    }
+    final s = '$l';
+    if (s == _planned || (l.isEmpty && _planned.isEmpty)) return;
+    _planned = s;
+    Native.plan(l, store.backup);
+  }
+
+  String _planned = '';
+
+  Map<String, dynamic> _tripItem(Trip t, DateTime d) {
+    final a = offline.airport(t.from), b = offline.airport(t.to);
+    return {
+      'what': 'callsign',
+      'id': t.callsign,
+      'name': t.who.isNotEmpty ? t.who : offline.flightLabel(t.callsign),
+      if (b != null) ...{'place': b.place, 'lat': b.lat, 'lon': b.lon},
+      if (a != null) ...{
+        'dep': d.millisecondsSinceEpoch,
+        'fromPlace': a.place,
+        'fromLat': a.lat,
+        'fromLon': a.lon,
+        'inbound': inboundFor(t),
+      }
+    };
+  }
+
+  // --- Aircraft to point out near an airport ---
+
+  final Map<String, DateTime> _spotted = {};
+
+  static bool spotMatch(String want, Aircraft a) => switch (want) {
+        'military' => a.military,
+        'emergency' => a.emergency != null,
+        _ => a.type.startsWith(want)
+      };
+
+  Future<void> _spots(DateTime now) async {
+    if (now.difference(_spotAt).inSeconds < 90) return;
+    _spotAt = now;
+    _spotted.removeWhere((_, t) => now.difference(t).inHours >= 3);
+    for (final f in store.favs) {
+      if (f.kind != FavKind.airport || f.spot.isEmpty) continue;
+      final p = offline.airport(f.id);
+      if (p == null) continue;
+      for (final a in await live.around(p.at, 33)) {
+        for (final w in f.spot) {
+          if (!spotMatch(w, a) || _spotted.containsKey('${a.hex}$w')) continue;
+          _spotted['${a.hex}$w'] = now;
+          final what = w == 'military'
+              ? 'A military aircraft (${offline.typeName(a.type)})'
+              : w == 'emergency'
+                  ? '${a.callsign.isEmpty ? a.reg : offline.flightLabel(a.callsign)} with an emergency signal'
+                  : 'A ${offline.typeName(a.type)}${offline.airlineOf(a.callsign) == null ? '' : ' of ${offline.airlineOf(a.callsign)!.name}'}';
+          final s = '$what is near ${p.place}';
+          said.add(s);
+          say(s);
+          Native.notify('Safe Travels', s);
+        }
+      }
+    }
+  }
+
   /// Gives Android the flights with an alert, whenever that list changes.
   void hand() {
     if (!Platform.isAndroid || store.state != StoreState.ready) return;
+    final today = DateTime.now();
+    _plan(today);
     final l = <Map<String, dynamic>>[];
     if (store.background) {
+      for (final t in store.trips) {
+        final d = departure(t);
+        if (d != null && t.alert && activeTrip(t, today)) l.add(_tripItem(t, d));
+      }
       for (final f in store.favs) {
-        if (!f.alert || f.kind == FavKind.airport) continue;
+        if (!f.alert || f.kind == FavKind.airport || l.any((x) => x['id'] == f.id)) continue;
         final a = of(f), r = a == null ? null : live.routeOf(a);
         final flight = f.kind == FavKind.flight;
         l.add({
@@ -98,8 +223,23 @@ class Watcher extends ChangeNotifier {
     live.useBackup = store.backup;
     live.useWeather = store.weather;
     hand();
-    final l = [for (final f in store.favs) if (f.kind != FavKind.airport) f];
-    if (l.isEmpty || _busy || store.state != StoreState.ready) return;
+    if (_busy || store.state != StoreState.ready) return;
+    final now = DateTime.now();
+    final l = [
+      for (final f in store.favs) if (f.kind != FavKind.airport) f,
+      for (final t in store.trips)
+        if (activeTrip(t, now) && store.fav(FavKind.flight, t.callsign) == null) asFav(t)
+    ];
+    if (l.isEmpty) {
+      _busy = true;
+      try {
+        await _trips(now);
+        await _spots(now);
+      } finally {
+        _busy = false;
+      }
+      return;
+    }
     // Flights with an alert are asked about first and more often.
     final eager = [for (final f in l) if (f.alert) f];
     final from = eager.isNotEmpty && _i.isEven ? eager : l;
@@ -111,6 +251,8 @@ class Watcher extends ChangeNotifier {
           ? await live.byCallsign(f.id)
           : await live.byReg(f.id);
       take(f, a);
+      await _trips(now);
+      await _spots(now);
     } finally {
       _busy = false;
     }
@@ -191,6 +333,13 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                   for (final t in used)
                     Chip2(t, tag == t, () => setState(() => tag = t)),
                 ])),
+          if (store.trips.isNotEmpty) const Heading('Coming flights'),
+          for (final t in [...store.trips]..sort((a, b) => a.day.compareTo(b.day)))
+            _trip(t),
+          Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: BigButton('Add a flight from a ticket', () => go(const TripEdit()),
+                  quiet: true, icon: Icons.event_rounded)),
           if (store.favs.isEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 24),
@@ -211,6 +360,31 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                 Icons.add_rounded, 'Add a favourite', () => go(const FindScreen()),
                 on: true));
       });
+
+  Widget _trip(Trip t) {
+    final now = DateTime.now();
+    if (!activeTrip(t, now)) return TripRow(t);
+    final f = watcher.asFav(t), a = watcher.of(f);
+    final r = a == null ? null : live.routeOf(a);
+    final left = a == null ? null : r?.timeLeft(a, a.atTime(now));
+    if (a == null || a.onGround || r == null) {
+      return TripRow(t, news: watcher.news[t.key]?.text(t) ?? 'Today');
+    }
+    return InkWell(
+        onTap: () => go(FlightScreen(a)),
+        child: Column(children: [
+          TripRow(t,
+              news: left == null
+                  ? 'In the air'
+                  : t.arr.isEmpty
+                      ? 'Lands in about ${leftText(left)}'
+                      : lateText(r.to, t.arr, now.add(left))),
+          const SizedBox(height: 10),
+          RouteLine(r, r.progress(a.atTime(now)), offline.shapeFor(a.type, a.category), size: 26),
+          const SizedBox(height: 6),
+          BigButton('See this flight', () => go(FlightScreen(a)), quiet: true),
+        ]));
+  }
 
   Widget _fav(BuildContext context, Favourite f) {
     final a = watcher.of(f);
@@ -276,6 +450,13 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                         child: RouteLine(r, r.progress(a.atTime(DateTime.now())),
                             offline.shapeFor(a.type, a.category),
                             size: 26)),
+                  if (f.arr.isNotEmpty && a != null && r != null && left != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(lateText(r.to, f.arr, DateTime.now().add(left)),
+                                style: txt(15, w: 700, c: pal.accent)))),
                   if (pickup.isNotEmpty) PickupNote(pickup),
                 ]))));
   }

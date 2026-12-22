@@ -9,9 +9,10 @@ import '../app.dart';
 import '../store.dart';
 import '../update.dart';
 import '../widgets.dart';
+import 'menu.dart';
 import 'privacy.dart';
 
-const appVersion = '0.2.0';
+const appVersion = '0.3.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -79,15 +80,6 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) => Page2('Settings', [
-            const Heading('Theme'),
-            Row(children: [
-              for (final (i, (k, name)) in const [
-                ('dark', 'Dark'), ('light', 'Light'), ('contrast', 'High contrast')
-              ].indexed) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(child: _theme(k, name)),
-              ]
-            ]),
             const Heading('Show on plane labels'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final l in const ['Flight', 'Airline', 'Route', 'Aircraft', 'Altitude', 'Speed'])
@@ -98,13 +90,13 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text('Labels appear when you zoom in.', style: txt(14, c: pal.muted)),
             const SizedBox(height: 8),
-            SwitchListTile(
+            ListTile(
                 contentPadding: EdgeInsets.zero,
-                value: store.liveries,
-                onChanged: (v) => store.change(() => store.liveries = v),
-                title: Text('Airline colours on the map', style: txt(16, w: 700)),
-                subtitle: Text('Planes of other airlines stay plain',
-                    style: txt(14, c: pal.muted))),
+                title: Text('Map look', style: txt(16, w: 700)),
+                subtitle: Text('Theme, colours, landmarks, animals, weather, night',
+                    style: txt(14, c: pal.muted)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => go(const LookScreen())),
             const Heading('Units'),
             Segments(const ['Metric', 'Feet, knots'], store.metric ? 0 : 1,
                 (i) => store.change(() => store.metric = i == 0)),
@@ -123,7 +115,7 @@ class SettingsScreen extends StatelessWidget {
                 value: store.prayers,
                 onChanged: (v) => store.change(() => store.prayers = v),
                 title: Text('Prayers for travellers', style: txt(16, w: 700)),
-                subtitle: Text('A button on flights where you named someone',
+                subtitle: Text('A button on flights where you named someone. Prayers are always in the menu',
                     style: txt(14, c: pal.muted))),
             const Heading('Privacy'),
             Material(
@@ -188,9 +180,23 @@ class SettingsScreen extends StatelessWidget {
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const CreditsScreen())),
-          ], back: false));
+          ]));
+}
 
-  Widget _theme(String k, String name) {
+class ThemePicker extends StatelessWidget {
+  const ThemePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final (i, (k, name)) in const [
+          ('dark', 'Dark'), ('light', 'Light'), ('colour', 'Colourful'), ('contrast', 'High contrast')
+        ].indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: _theme(k, name)),
+        ]
+      ]);
+
+    Widget _theme(String k, String name) {
     final p = Pal.byName(k), on = store.theme == k;
     return Semantics(
         selected: on,
@@ -202,7 +208,16 @@ class SettingsScreen extends StatelessWidget {
               Container(
                   height: 84,
                   decoration: BoxDecoration(
-                      color: p.land,
+                      color: p.fills == null ? p.land : null,
+                      gradient: p.fills == null
+                          ? null
+                          : LinearGradient(
+                              stops: const [0, .3, .3, .6, .6, 1],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                  for (final i in const [0, 0, 1, 1, 2, 2]) p.fills![i]
+                                ]),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                           color: on ? pal.accent : pal.line, width: on ? 3 : 1.5)),
@@ -250,6 +265,9 @@ class CreditsScreen extends StatelessWidget {
     ('Airports and runways', 'OurAirports, public domain.'),
     ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),
     ('World map', 'Natural Earth, public domain.'),
+    ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright). Built into the app.'),
+    ('Landmarks and symbols', 'Landmarks and scenery drawn for Safe Travels. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
+    ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
     ('Typefaces', 'B612 and Hanken Grotesk, under the SIL Open Font License.'),
     ('This app', 'GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),

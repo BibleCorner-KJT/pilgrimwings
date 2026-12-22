@@ -1,17 +1,20 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/services.dart';
 
-import '../airline_colors.dart';
 import '../app.dart';
 import '../geo.dart';
+import '../journey.dart';
 import '../live.dart';
+import '../looks.dart';
 import '../map_view.dart';
+import '../offline.dart';
 import '../photo.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../world.dart';
 import 'airport.dart';
 import 'family.dart';
 import 'map_screen.dart';
@@ -51,7 +54,9 @@ class FlightScreen extends StatefulWidget {
 
 class _FlightScreenState extends State<FlightScreen> {
   late final MapCamera cam = MapCamera(widget.a.at, 6);
-  Timer? _t;
+  Timer? _t, _w;
+  (Airport, Weather)? below;
+  Weather? there;
   Aircraft get a => widget.a;
 
   @override
@@ -59,7 +64,67 @@ class _FlightScreenState extends State<FlightScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _frame());
     _t = Timer.periodic(const Duration(seconds: 12), (_) => live.byHex(a.hex));
+    _weather();
+    _w = Timer.periodic(const Duration(minutes: 5), (_) => _weather());
   }
+
+  Future<void> _weather() async {
+    if (a.onGround && live.routeOf(a) == null) return;
+    final b = await live.weatherBelow(a.atTime(DateTime.now()));
+    final r = live.routeOf(a);
+    final t = r == null || !r.sure ? null : await live.weather(r.to);
+    if (mounted) {
+      setState(() {
+        below = b;
+        there = t;
+      });
+    }
+  }
+
+  void _share() {
+    final f = favOf(a);
+    final who = f == null ? '' : store.fav(f.$1, f.$2)?.who ?? '';
+    var named = false;
+    showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: pal.surface,
+        showDragHandle: true,
+        constraints: const BoxConstraints(maxWidth: 560),
+        builder: (c) => StatefulBuilder(
+            builder: (c, again) => SafeArea(
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(shareText(a, who: named ? who : ''), style: txt(17, h: 1.45)),
+                          if (who.isNotEmpty)
+                            SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: named,
+                                onChanged: (v) => again(() => named = v),
+                                title: Text('Include the name $who', style: txt(16, w: 700))),
+                          const SizedBox(height: 14),
+                          BigButton('Share this text', () async {
+                            final menu = await Native.share(shareText(a, who: named ? who : ''));
+                            if (!menu) say('Copied. Paste it in a message');
+                            if (c.mounted) Navigator.of(c).pop();
+                          }, icon: Icons.share_rounded),
+                        ])))));
+  }
+
+  Widget _wx(String label, Weather w) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        SymbolIcon(w.icon, size: 34),
+        const SizedBox(width: 12),
+        Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: txt(14, c: pal.muted)),
+          Text(weatherText(w), style: txt(16, w: 700)),
+        ])),
+      ]));
 
   /// Fits the whole route in the small map.
   void _frame() {
@@ -84,6 +149,7 @@ class _FlightScreenState extends State<FlightScreen> {
   @override
   void dispose() {
     _t?.cancel();
+    _w?.cancel();
     super.dispose();
   }
 
@@ -98,6 +164,9 @@ class _FlightScreenState extends State<FlightScreen> {
         final fav = f == null ? null : store.fav(f.$1, f.$2);
         final quiet = now.difference(a.seen).inSeconds;
         final top = MediaQuery.paddingOf(context).top;
+        final steps = r == null ? const <Step>[] : timeline(r, a, here, now);
+        final ticket = ticketFor(a, now);
+        final group = classOf(a);
         return Scaffold(
             backgroundColor: pal.surface,
             body: ListView(padding: EdgeInsets.zero, children: [
@@ -125,7 +194,7 @@ class _FlightScreenState extends State<FlightScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Row(children: [
-                                  if (airlineColors(a.callsign) != null) ...[
+                                  if (hasBadge(a.callsign)) ...[
                                     AirlineFin(a.callsign, size: 46),
                                     const SizedBox(width: 12),
                                   ],
@@ -140,6 +209,9 @@ class _FlightScreenState extends State<FlightScreen> {
                                             style: txt(28, w: 700, h: 1.15)),
                                         if (line != null)
                                           Text(line.name, style: txt(16, c: pal.muted)),
+                                        if (group != 'airliner')
+                                          Text(planeClasses[group]!.$1,
+                                              style: txt(15, w: 700, c: classColor(group))),
                                       ])),
                                   if (f != null) FollowButton(f.$1, f.$2),
                                 ]),
@@ -160,12 +232,21 @@ class _FlightScreenState extends State<FlightScreen> {
                                     Text('${distText(distanceKm(here, r.to.at))} to go',
                                         style: txt(15, c: pal.muted)),
                                   ]),
+                                  if (ticket.isNotEmpty && left != null)
+                                    Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(lateText(r.to, ticket, now.add(left)),
+                                            style: txt(16, w: 700, c: pal.accent))),
                                   const SizedBox(height: 4),
                                   Text(
                                       r.sure
                                           ? 'Likely route, from a public list. The time is an estimate, not the airline\'s.'
                                           : 'Uncertain route: the plane is not heading to ${r.to.place}. The public list may be out of date.',
                                       style: txt(14, c: pal.muted)),
+                                  if (steps.isNotEmpty) ...[
+                                    const SizedBox(height: 14),
+                                    TimelineView(steps),
+                                  ],
                                   const SizedBox(height: 12),
                                   Row(children: [
                                     Expanded(
@@ -184,6 +265,9 @@ class _FlightScreenState extends State<FlightScreen> {
                                           ? 'No published route: this is not an airline flight.'
                                           : 'The route of this flight is not in the public list.',
                                       style: txt(15, c: pal.muted)),
+                                const SizedBox(height: 10),
+                                BigButton('Share this flight', _share,
+                                    quiet: true, icon: Icons.share_rounded),
                                 const SizedBox(height: 18),
                                 Divider(color: pal.line, height: 1),
                                 const SizedBox(height: 14),
@@ -203,6 +287,9 @@ class _FlightScreenState extends State<FlightScreen> {
                                   const SizedBox(height: 14),
                                   Text('Flying near ${offline.cityNear(here)}', style: txt(16, w: 700)),
                                 ],
+                                if (below case final b?)
+                                  if (!a.onGround) _wx('Weather on the ground below, at ${b.$1.place}', b.$2),
+                                if (there case final w?) _wx('Weather in ${r?.to.place ?? ''}', w),
                                 if (fav != null) ...[
                                   const Heading('Your tags'),
                                   TagPicker(fav),
@@ -284,4 +371,57 @@ class TagPicker extends StatelessWidget {
           });
         }),
       ]);
+}
+
+/// Gate to landing, one line for each moment.
+class TimelineView extends StatelessWidget {
+  final List<Step> steps;
+  const TimelineView(this.steps, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+      decoration:
+          BoxDecoration(color: pal.raised, borderRadius: BorderRadius.circular(18)),
+      child: Column(children: [
+        for (final (i, s) in steps.indexed)
+          IntrinsicHeight(
+              child: Row(children: [
+            SizedBox(
+                width: 22,
+                child: Column(children: [
+                  Expanded(
+                      child: Container(
+                          width: 3,
+                          color: i == 0
+                              ? Colors.transparent
+                              : s.done ? pal.accent : pal.shore)),
+                  Container(
+                      width: 13,
+                      height: 13,
+                      decoration: BoxDecoration(
+                          color: s.done ? pal.accent : pal.raised,
+                          border: Border.all(color: s.done ? pal.accent : pal.edge, width: 2.5),
+                          shape: BoxShape.circle)),
+                  Expanded(
+                      child: Container(
+                          width: 3,
+                          color: i == steps.length - 1
+                              ? Colors.transparent
+                              : steps[i + 1].done ? pal.accent : pal.shore)),
+                ])),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Text(s.label,
+                        style: txt(16, w: s.done ? 700 : 500, c: s.done ? pal.ink : pal.muted)))),
+            Text(s.time, style: txt(15, w: 600, c: s.done ? pal.ink : pal.muted)),
+          ])),
+        const SizedBox(height: 4),
+        Align(
+            alignment: Alignment.centerLeft,
+            child: Text('First two in ${steps.first.place.place} time, then ${steps.last.place.place} time.',
+                style: txt(13, c: pal.muted))),
+      ]));
 }

@@ -1,7 +1,7 @@
 name: safe_travels
 description: Safe Travels, a private, open-source live flight map.
 publish_to: none
-version: 0.2.0+3
+version: 0.3.0+4
 environment:
   sdk: ^3.5.0
 dependencies:
@@ -19,6 +19,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+    - assets/air/
     - LICENSE
     - fonts/OFL-B612.txt
     - fonts/OFL-HankenGrotesk.txt

@@ -19,6 +19,10 @@ import 'package:safe_travels/screens/privacy.dart';
 import 'package:safe_travels/screens/flight.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/map_screen.dart';
+import 'package:safe_travels/screens/menu.dart';
+import 'package:safe_travels/screens/planes.dart';
+import 'package:safe_travels/screens/trips.dart';
+import 'package:safe_travels/world.dart';
 import 'package:safe_travels/screens/settings.dart';
 import 'package:safe_travels/store.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -30,6 +34,9 @@ const _f = [
   ['ROT391', 'AT76', 'OTP', 'VIE', .3], ['KLM1575', 'B77W', 'AMS', 'ATH', .6],
   ['SWR1842', 'BCS1', 'ZRH', 'ATH', .9], ['UAE45', 'A388', 'DXB', 'FRA', .8],
   ['BAW162', 'B789', 'TLV', 'LHR', .55], ['EZY81', 'A20N', 'LGW', 'NAP', .5],
+  ['MEA201', 'A21N', 'BEY', 'LHR', .5], ['NJE12AB', 'GLF6', 'GVA', 'NAP', .5],
+  ['FDX5', 'B763', 'CDG', 'BUD', .5], ['HBABC', 'C172', 'ZRH', 'MXP', .6],
+  ['IFALP', 'EC35', 'MXP', 'VCE', .5], ['RCH4', 'C17', 'NAP', 'MUC', .55],
 ];
 
 Future<void> _fonts() async {
@@ -56,10 +63,16 @@ void main() {
     tzdata.initializeTimeZones();
     d = Directory.systemTemp.createTempSync('shots');
     offline = await Offline.load();
+    world = await World.load();
+    await world.loadIndex();
+    for (final c in ['LFPG', 'EGLL']) {
+      await world.readMap(c);
+    }
   });
 
   Future<void> shoot(WidgetTester t, String name, {Widget? page, int at = 0,
-      Size size = const Size(390, 844), String theme = 'dark', bool pick = false}) async {
+      Size size = const Size(390, 844), String theme = 'dark', bool pick = false,
+      LatLon at0 = const LatLon(44, 12), double zoom = 5.1, String? port, bool menu = false}) async {
     t.view.physicalSize = size * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -68,7 +81,7 @@ void main() {
       await store.start();
     });
     live = Live(offline, paused: true);
-    final ac = [
+    final ac = <Map<String, dynamic>>[
       for (final (i, f) in _f.indexed)
         () {
           final a = offline.airport(f[2] as String)!, b = offline.airport(f[3] as String)!;
@@ -80,16 +93,28 @@ void main() {
             'hex': '40000${i.toRadixString(16)}', 'flight': f[0], 't': f[1], 'r': 'SX-NE$i',
             'lat': p.lat, 'lon': p.lon, 'track': (dir + 360) % 360, 'gs': 440 + i,
             'alt_baro': 33000 + i * 500, 'category': 'A3', 'seen_pos': 0, 'squawk': '1000',
-            'q': q.lat
+            'q': q.lat, 'dbFlags': f[0] == 'RCH4' ? 1 : 0
           };
         }()
     ];
     live.ingest(jsonEncode({'ac': ac}));
     live.lastUpdate = DateTime.now();
     store.theme = theme;
-    store.viewLat = 44;
-    store.viewLon = 12;
-    store.viewZoom = 5.1;
+    store.viewLat = at0.lat;
+    store.viewLon = at0.lon;
+    store.viewZoom = zoom;
+    final soon = DateTime(2026, 12, 29);
+    store.trips = [
+      Trip('MEA202', soon.toIso8601String().substring(0, 10), '13:45', '20:35', 'EGLL', 'OLBA', who: 'Mum')
+    ];
+    if (name.contains('weather')) {
+      store.layers.add('weather');
+      for (final (c, sky) in const [('LFPG', 'rain'), ('LIRF', 'clear'), ('EDDF', 'overcast'), ('LSZH', 'snow'), ('LEMD', 'some cloud')]) {
+        live.putWeather(c, Weather(11, 200, 20, null, 1012, sky, '', ''));
+      }
+    }
+    chosenAirport.value = port == null ? null : offline.airport(port);
+    filter.clear();
     store.favs = [
       Favourite(FavKind.flight, 'AEE602', tags: {'Family'}, alert: true, who: 'Mum', drive: 40),
       Favourite(FavKind.plane, 'SX-NE7', tags: {'Spotted'}),
@@ -103,6 +128,11 @@ void main() {
     // Drawing the outlines onto one picture takes real time.
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
     await t.pump(const Duration(milliseconds: 300));
+    if (menu) {
+      openMenu(t.element(find.byType(MapScreen)));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+    }
     if (page != null) {
       go(page);
       await t.pump();
@@ -139,18 +169,31 @@ void main() {
     live = Live(offline, paused: true);
     p.a.update({'flight': 'AEE602', 't': 'A20N', 'r': 'SX-NEB', 'lat': 46.1, 'lon': 12.5,
         'track': 309, 'gs': 452, 'alt_baro': 37000, 'category': 'A3', 'squawk': '2041'}, DateTime.now());
-    await shoot(t, '03-flight', page: p, size: const Size(390, 1250));
+    await shoot(t, '03-flight', page: p, size: const Size(390, 1650));
   });
   testWidgets('airport', (t) => shoot(t, '04-airport', page: AirportScreen(offline.airport('ATH')!)));
   testWidgets('privacy', (t) => shoot(t, '15-privacy', page: const PrivacyScreen(), size: const Size(390, 1150)));
-  testWidgets('prayer', (t) => shoot(t, '16-prayer', page: const PrayerScreen('Mum')));
+  testWidgets('prayer', (t) => shoot(t, '16-prayer', page: const PrayerScreen(''), size: const Size(390, 1300)));
   testWidgets('airport leaving', (t) => shoot(t, '14-airport-leaving', page: AirportScreen(offline.airport('ATH')!, startSide: 1)));
   testWidgets('airport yul', (t) => shoot(t, '05-airport-yul', page: AirportScreen(offline.airport('YUL')!), theme: 'light'));
-  testWidgets('filters', (t) => shoot(t, '06-filters', page: const FilterScreen()));
+  testWidgets('filters', (t) => shoot(t, '06-filters', at: 3));
   testWidgets('find', (t) => shoot(t, '07-find', page: const FindScreen()));
   testWidgets('favourites', (t) => shoot(t, '08-favourites', at: 2));
-  testWidgets('settings', (t) => shoot(t, '09-settings', at: 3, size: const Size(390, 1150)));
+  testWidgets('settings', (t) => shoot(t, '09-settings', page: const SettingsScreen(), size: const Size(390, 1150)));
   testWidgets('airports', (t) => shoot(t, '10-airports', at: 1));
+  testWidgets('colourful map', (t) => shoot(t, '20-colour', theme: 'colour'));
+  testWidgets('colourful weather', (t) => shoot(t, '21-colour-weather', theme: 'colour', zoom: 5.8, at0: const LatLon(46, 8), port: 'CDG'));
+  testWidgets('world', (t) => shoot(t, '22-colour-world', theme: 'colour', zoom: 3.4, at0: const LatLon(15, 60), size: const Size(1280, 800)));
+  testWidgets('africa', (t) => shoot(t, '23-colour-africa', theme: 'colour', zoom: 4.2, at0: const LatLon(5, 32)));
+  testWidgets('asia dark', (t) => shoot(t, '24-dark-asia', zoom: 4.2, at0: const LatLon(30, 110)));
+  testWidgets('airport map', (t) => shoot(t, '25-airport-map', zoom: 13.4, at0: offline.airport('CDG')!.at));
+  testWidgets('airport gates', (t) => shoot(t, '26-airport-gates', theme: 'colour', zoom: 15, at0: offline.airport('LHR')!.at));
+  testWidgets('menu', (t) => shoot(t, '27-menu', menu: true));
+  testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1150)));
+  testWidgets('trips', (t) => shoot(t, '29-trips', page: const TripsScreen()));
+  testWidgets('trip', (t) => shoot(t, '30-trip-edit', page: TripEdit(trip: store.trips.isEmpty ? null : store.trips.first)));
+  testWidgets('route', (t) => shoot(t, '31-route', page: RouteScreen(from: offline.airport('LHR'), to: offline.airport('BEY'))));
+  testWidgets('planes', (t) => shoot(t, '32-planes', page: const PlanesScreen()));
   testWidgets('shapes', (t) => shoot(t, '11-shapes', page: const ShapesScreen()));
   testWidgets('computer', (t) => shoot(t, '12-computer', size: const Size(1280, 800), pick: true));
   testWidgets('small phone, large text', (t) async {

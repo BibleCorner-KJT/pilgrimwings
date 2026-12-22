@@ -2,21 +2,30 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../airline_colors.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
+import '../looks.dart';
 import '../map_view.dart';
+import '../offline.dart';
+import '../store.dart';
 import '../widgets.dart';
+import '../world.dart';
 import '../update.dart';
 import 'airport.dart';
 import 'find.dart';
 import 'flight.dart';
+import 'menu.dart';
 
 /// Shared so other screens can point the map somewhere.
 late MapCamera mainCamera;
 final selected = ValueNotifier<Aircraft?>(null);
 final tab = ValueNotifier<int>(0);
+
+/// The airport whose small card is open, and whether the map stays with the
+/// selected plane.
+final chosenAirport = ValueNotifier<Airport?>(null);
+final following = ValueNotifier<bool>(false);
 
 MapCamera firstCamera() {
   if (store.viewLat != null) {
@@ -28,6 +37,7 @@ MapCamera firstCamera() {
 }
 
 void showOnMap(Aircraft a) {
+  chosenAirport.value = null;
   selected.value = a;
   tab.value = 0;
   nav.currentState!.popUntil((r) => r.isFirst);
@@ -49,13 +59,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     mainCamera.addListener(_looking);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    filter.addListener(_looking);
+    store.addListener(_weather);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _load();
+      _weather();
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     mainCamera.removeListener(_looking);
+    filter.removeListener(_looking);
+    store.removeListener(_weather);
     _soon?.cancel();
     live.rest();
     super.dispose();
@@ -74,6 +91,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     final (w, h) = mainCamera.halfKm;
     live.watch(mainCamera.centre, w, h);
+    live.fleet(filter.worldwide ? filter.fleet : const {});
   }
 
   /// While the map moves, what is needed is worked out a few times a second.
@@ -88,24 +106,54 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     store.viewLon = c.lon;
     store.viewZoom = mainCamera.zoom;
     store.save();
+    _weather();
   }
 
-  void _pick(Aircraft a) => selected.value = a;
+  /// Weather for the larger airports on screen, once the map stands still.
+  Future<void> _weather() async {
+    if (!store.layers.contains('weather') || !store.weather || mainCamera.zoom < 3.2) return;
+    final area = Offset.zero & mainCamera.size;
+    final l = [
+      for (final a in offline.airports)
+        if (BasePainter.showsAirport(a, mainCamera.zoom) &&
+            (a.size == 3 || BasePainter.isHub(a)) &&
+            area.contains(mainCamera.toScreen(a.pos)))
+          a
+    ]..sort((x, y) => (BasePainter.isHub(y) ? 1 : 0) - (BasePainter.isHub(x) ? 1 : 0));
+    await live.weatherMany(l.take(40));
+    mapRedraw.value++;
+  }
+
+  void _pick(Aircraft a) {
+    chosenAirport.value = null;
+    if (a != selected.value) following.value = false;
+    selected.value = a;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([selected, live, filter]),
+      listenable: Listenable.merge([selected, live, filter, chosenAirport, following]),
       builder: (context, _) {
         final wide = MediaQuery.sizeOf(context).width > 760;
-        final a = selected.value;
-        mainCamera.coveredBelow = a != null && !wide ? 260 : 0;
+        final a = selected.value, port = a == null ? chosenAirport.value : null;
+        mainCamera.coveredBelow = a != null && !wide ? 260 : port != null && !wide ? 210 : 0;
         return Stack(children: [
           Positioned.fill(
               child: MapView(mainCamera,
                   selected: a,
                   onPlane: _pick,
-                  onAirport: (p) => go(AirportScreen(p)),
-                  onEmpty: () => selected.value = null,
+                  follow: following.value,
+                  onDragged: () => following.value = false,
+                  onAirport: (p) {
+                    selected.value = null;
+                    following.value = false;
+                    chosenAirport.value = p;
+                  },
+                  onEmpty: () {
+                    selected.value = null;
+                    chosenAirport.value = null;
+                    following.value = false;
+                  },
                   onMoved: _moved)),
           Positioned(
               left: 16,
@@ -149,9 +197,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                                     c: pal.muted)))
                                                       ]))))),
                                       const SizedBox(width: 10),
-                                      SquareButton(Icons.tune_rounded, 'Filters',
-                                          () => go(const FilterScreen()),
-                                          badge: filter.count),
+                                      SquareButton(Icons.menu_rounded, 'Menu',
+                                          () => openMenu(context)),
                                     ]),
                                     const SizedBox(height: 10),
                                     _status(),
@@ -165,10 +212,27 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     child: Padding(
                         padding: EdgeInsets.all(wide ? 16 : 0),
                         child: FlightCard(a, rounded: wide)))),
+          if (port != null)
+            Align(
+                alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Padding(
+                        padding: EdgeInsets.all(wide ? 16 : 0),
+                        child: AirportCard(port, key: ValueKey(port.icao), rounded: wide)))),
           Positioned(
               right: 16,
-              bottom: wide || a == null ? 24 : 290,
+              bottom: wide || (a == null && port == null) ? 24 : a == null ? 240 : 290,
               child: Column(children: [
+                if (a != null) ...[
+                  SquareButton(Icons.my_location_rounded,
+                      following.value ? 'Stop following on the map' : 'Keep this plane in the middle',
+                      () {
+                    following.value = !following.value;
+                    if (following.value) mainCamera.show(a.atTime(DateTime.now()));
+                  }, on: following.value),
+                  const SizedBox(height: 8),
+                ],
                 if (wide) ...[
                   SquareButton(Icons.add_rounded, 'Zoom in', () {
                     mainCamera.look(mainCamera.mid, mainCamera.zoom + .8);
@@ -185,7 +249,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       });
 
   Widget _status() {
+    final fleet = filter.worldwide && filter.fleet.isNotEmpty
+        ? '${thousands(live.planes.values.where(filter.shows).length)} ${filter.airlines.length == 1 ? '${offline.airlines[filter.airlines.first]?.name ?? ''} ' : ''}planes found${live.fleetDone < live.fleetTotal ? ', still looking' : ''}'
+        : null;
     final String? s = live.problem ??
+        fleet ??
         (live.filling
             ? 'Loading planes'
             : live.partial && mainCamera.zoom < 5
@@ -245,7 +313,7 @@ class FlightCard extends StatelessWidget {
                 children: [
                   Row(children: [
                     PlaneIcon(offline.shapeFor(a.type, a.category),
-                        size: 40, color: pal.accent),
+                        size: 40, color: colorOf(a)),
                     const SizedBox(width: 12),
                     Expanded(
                         child: Column(
@@ -255,12 +323,16 @@ class FlightCard extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: txt(19, w: 700, h: 1.2)),
-                          Text(offline.typeName(a.type),
+                          Text(
+                              [
+                                if (classOf(a) != 'airliner') planeClasses[classOf(a)]!.$1,
+                                offline.typeName(a.type)
+                              ].join(', '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: txt(15, c: pal.muted)),
                         ])),
-                    if (airlineColors(a.callsign) != null &&
+                    if (hasBadge(a.callsign) &&
                         MediaQuery.textScalerOf(context).scale(1) < 1.25)
                       AirlineFin(a.callsign, size: 36),
                     IconButton(
@@ -289,6 +361,84 @@ class FlightCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(child: FollowButton(f.$1, f.$2)),
                     ]
+                  ]),
+                ])));
+  }
+}
+
+/// What a tapped airport is called, where it is, and its weather.
+class AirportCard extends StatefulWidget {
+  final Airport a;
+  final bool rounded;
+  const AirportCard(this.a, {super.key, this.rounded = false});
+  @override
+  State<AirportCard> createState() => _AirportCardState();
+}
+
+class _AirportCardState extends State<AirportCard> {
+  Weather? w;
+  @override
+  void initState() {
+    super.initState();
+    live.weather(widget.a).then((x) {
+      if (mounted) setState(() => w = x);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = widget.a, t = zoneTime(a, DateTime.now());
+    return Material(
+        color: pal.surface,
+        elevation: 12,
+        shadowColor: Colors.black,
+        borderRadius: widget.rounded
+            ? BorderRadius.circular(28)
+            : const BorderRadius.vertical(top: Radius.circular(28)),
+        child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(a.code, style: figure(34, h: 1.1)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(a.shortName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: txt(18, w: 700, h: 1.2)),
+                      const SizedBox(height: 3),
+                      Row(children: [
+                        Flag(world.countryCode(a.country), width: 24),
+                        const SizedBox(width: 8),
+                        Expanded(
+                            child: Text('${a.place}, ${world.country(a.country)}',
+                                maxLines: 2, style: txt(15, c: pal.muted))),
+                      ]),
+                    ])),
+                    IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => chosenAirport.value = null,
+                        icon: Icon(Icons.close_rounded, color: pal.muted)),
+                  ]),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    if (w != null) ...[
+                      SymbolIcon(w!.icon, size: 30),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(weatherText(w!), style: txt(16, w: 600))),
+                    ] else
+                      const Spacer(),
+                    if (t != null) Text('${clock(t)} there', style: txt(15, c: pal.muted)),
+                  ]),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(child: BigButton('Flights', () => go(AirportScreen(a)))),
+                    const SizedBox(width: 10),
+                    Expanded(child: FollowButton(FavKind.airport, a.icao)),
                   ]),
                 ])));
   }

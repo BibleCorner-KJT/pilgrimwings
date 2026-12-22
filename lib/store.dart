@@ -23,9 +23,17 @@ class Favourite {
   String who;
   int? drive;
   int wait;
+
+  /// Arrival time on the ticket, "18:35" on the clock of the destination.
+  String arr;
+
+  /// For airports: which aircraft to point out when they come near.
+  final Set<String> spot;
   Favourite(this.kind, this.id,
-      {Set<String>? tags, this.alert = false, this.who = '', this.drive, this.wait = 45})
-      : tags = tags ?? {};
+      {Set<String>? tags, this.alert = false, this.who = '', this.drive, this.wait = 45,
+      this.arr = '', Set<String>? spot})
+      : tags = tags ?? {},
+        spot = spot ?? {};
 
   Map<String, dynamic> toJson() =>
       {
@@ -35,6 +43,8 @@ class Favourite {
         'a': alert,
         if (who.isNotEmpty) 'w': who,
         if (drive != null) 'd': drive,
+        if (arr.isNotEmpty) 'r': arr,
+        if (spot.isNotEmpty) 's': spot.toList(),
         'm': wait
       };
 
@@ -50,7 +60,43 @@ class Favourite {
         alert: j['a'] == true,
         who: j['w'] is String ? j['w'] as String : '',
         drive: j['d'] is int ? j['d'] as int : null,
-        wait: j['m'] is int ? j['m'] as int : 45);
+        wait: j['m'] is int ? j['m'] as int : 45,
+        arr: j['r'] is String ? j['r'] as String : '',
+        spot: {
+          for (final t in (j['s'] is List ? j['s'] as List : const []))
+            if (t is String) t
+        });
+  }
+}
+
+/// A flight in the coming days, typed in from a ticket.
+class Trip {
+  /// The flight as it is heard on the radio, such as MEA212.
+  final String callsign;
+
+  /// Date and time of departure on the clock of the airport it leaves from.
+  final String day, dep;
+
+  /// Arrival time on the destination's clock; may be empty.
+  final String arr;
+
+  /// ICAO codes.
+  final String from, to;
+  final String who;
+  final bool alert;
+  const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
+      {this.who = '', this.alert = true});
+
+  String get key => '$callsign $day';
+  Map<String, dynamic> toJson() => {
+        'c': callsign, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'w': who, 'a': alert
+      };
+  static Trip? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    String s(String k) => j[k] is String ? j[k] as String : '';
+    if (s('c').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}') == null) return null;
+    return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
+        who: s('w'), alert: j['a'] != false);
   }
 }
 
@@ -134,6 +180,26 @@ class Native {
   static Future<bool> saveFile(String name, String text) async =>
       await _ch.invokeMethod<bool>('save', {'name': name, 'text': text}) ?? false;
 
+  /// Opens the phone's own share menu; elsewhere the text is copied.
+  static Future<bool> share(String text) async {
+    if (Platform.isAndroid) {
+      await _ch.invokeMethod<void>('share', text);
+      return true;
+    }
+    await Clipboard.setData(ClipboardData(text: text));
+    return false;
+  }
+
+  /// Hands Android the moments at which to remind or to start watching.
+  static Future<void> plan(List<Map<String, dynamic>> items, bool backup) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<void>('plan', {'items': jsonEncode(items), 'backup': backup});
+    } catch (_) {
+      // Asked again the next time the app opens.
+    }
+  }
+
   static Future<void> install(String path) => _ch.invokeMethod<void>('install', path);
 
   /// Hands the flights to watch to Android; an empty list stops it.
@@ -198,6 +264,11 @@ class Store extends ChangeNotifier {
   bool background = true, prayers = true;
   bool backup = true, weather = true, updates = true;
   Set<String> labels = {'Flight'};
+
+  /// What is drawn on the map besides planes.
+  static const allLayers = ['landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather'];
+  Set<String> layers = {'landmarks', 'emblems', 'wildlife', 'hubs', 'night'};
+  List<Trip> trips = [];
   List<String> tagNames = ['Family', 'My trip', 'Work', 'Spotted'];
   List<Favourite> favs = [];
   double? viewLat, viewLon, viewZoom;
@@ -303,12 +374,14 @@ class Store extends ChangeNotifier {
         'labels': labels.toList(),
         'tags': tagNames,
         'favs': [for (final f in favs) f.toJson()],
+        'layers': layers.toList(),
+        'trips': [for (final t in trips) t.toJson()],
         'view': [viewLat, viewLon, viewZoom],
       });
 
   void _read(String text) {
     final j = jsonDecode(text) as Map<String, dynamic>;
-    theme = const ['dark', 'light', 'contrast'].contains(j['theme'])
+    theme = const ['dark', 'light', 'contrast', 'colour'].contains(j['theme'])
         ? j['theme'] as String
         : 'dark';
     metric = j['metric'] != false;
@@ -324,6 +397,13 @@ class Store extends ChangeNotifier {
     favs = [
       for (final f in (j['favs'] ?? const []) as List)
         if (Favourite.fromJson(f) case final v?) v
+    ];
+    if (j['layers'] is List) {
+      layers = {for (final l in j['layers'] as List) if (allLayers.contains(l)) '$l'};
+    }
+    trips = [
+      for (final t in (j['trips'] ?? const []) as List)
+        if (Trip.fromJson(t) case final v?) v
     ];
     final v = j['view'];
     if (v is List && v.length == 3 && v.every((e) => e is num)) {
@@ -390,6 +470,12 @@ class Store extends ChangeNotifier {
         } else {
           have.tags.addAll(f.tags);
         }
+      }
+      for (final r in (j['trips'] ?? const []) as List) {
+        final t = Trip.fromJson(r);
+        if (t == null || trips.any((x) => x.key == t.key)) continue;
+        trips.add(t);
+        added++;
       }
     });
     return added;

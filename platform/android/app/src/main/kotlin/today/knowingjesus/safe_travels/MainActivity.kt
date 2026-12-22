@@ -98,6 +98,16 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(null)
             }
+            "share" -> {
+                val i = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, call.arguments as String)
+                startActivity(Intent.createChooser(i, null))
+                result.success(null)
+            }
+            "plan" -> {
+                Wake.plan(this, call.argument<String>("items")!!, call.argument<Boolean>("backup") ?: true)
+                result.success(null)
+            }
             "install" -> {
                 install(File(call.arguments as String))
                 result.success(null)

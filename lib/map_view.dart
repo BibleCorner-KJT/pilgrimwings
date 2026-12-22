@@ -4,12 +4,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'airline_colors.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'live.dart';
+import 'looks.dart';
 import 'offline.dart';
 import 'sprites.dart';
+import 'world.dart';
+
+/// Raised when something on the map itself changed: weather that came in, an
+/// airport map that was read, or the edge of the night that moved on.
+final mapRedraw = ValueNotifier<int>(0);
 
 class MapCamera extends ChangeNotifier {
   Offset _mid;
@@ -21,7 +26,7 @@ class MapCamera extends ChangeNotifier {
   /// True while a finger moves the map: a simpler outline of the world is
   /// drawn then, and the detailed one as soon as it stops.
   bool moving = false;
-  static const minZoom = 1.2, maxZoom = 14.0;
+  static const minZoom = 1.2, maxZoom = 17.0;
 
   MapCamera(LatLon at, double zoom)
       : _mid = project(at.lat, at.lon),
@@ -83,7 +88,10 @@ class MapView extends StatefulWidget {
   final Aircraft? selected;
   final ValueChanged<Aircraft>? onPlane;
   final ValueChanged<Airport>? onAirport;
-  final VoidCallback? onEmpty, onMoved;
+  final VoidCallback? onEmpty, onMoved, onDragged;
+
+  /// Keeps the selected plane in the middle.
+  final bool follow;
   final bool onlySelected;
   const MapView(this.camera,
       {super.key,
@@ -92,6 +100,8 @@ class MapView extends StatefulWidget {
       this.onAirport,
       this.onEmpty,
       this.onMoved,
+      this.onDragged,
+      this.follow = false,
       this.onlySelected = false});
 
   @override
@@ -103,6 +113,14 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   final _frame = ValueNotifier<int>(0);
   Offset _anchor = Offset.zero;
   double _zoom0 = 0;
+
+  /// One-handed zoom: tap, then touch again and slide up or down.
+  Offset? _quick;
+  bool _slid = false, _wasQuick = false;
+  int _fingers = 0;
+  Offset _downAt = Offset.zero, _lastTap = Offset.zero;
+  DateTime _down = DateTime(2000), _tapped = DateTime(2000);
+  int _nightMin = 0;
 
   /// Large and small drawings of every outline, for the current theme.
   Sprites? _big, _small;
@@ -139,7 +157,19 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     // Ten pictures a second is smooth for planes and easy on the battery.
     _tick = createTicker((t) {
       final f = t.inMilliseconds ~/ 100;
-      if (f != _frame.value) _frame.value = f;
+      if (f == _frame.value) return;
+      _frame.value = f;
+      final sel = widget.selected, cam = widget.camera;
+      if (widget.follow && sel != null && _fingers == 0) {
+        final p = sel.atTime(DateTime.now());
+        final c = cam.toScreen(project(p.lat, p.lon));
+        final to = Offset(cam.size.width / 2, (cam.size.height - cam.coveredBelow) / 2);
+        if ((c - to).distance > 2) cam.show(p);
+      }
+      if (f ~/ 1200 != _nightMin) {
+        _nightMin = f ~/ 1200;
+        if (!widget.onlySelected) mapRedraw.value++;
+      }
     })..start();
   }
 
@@ -177,7 +207,63 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       }
     }
     if (port != null && widget.onAirport != null) return widget.onAirport!(port);
+    if (store.layers.contains('landmarks') && !widget.onlySelected) {
+      for (final s in world.landmarks) {
+        if (BasePainter.showsLandmark(s, cam.zoom) &&
+            (cam.toScreen(s.pos) - p).distance < 24) {
+          say(s.name);
+          return;
+        }
+      }
+    }
     widget.onEmpty?.call();
+  }
+
+  void _pointerDown(PointerDownEvent e) {
+    _fingers++;
+    final now = DateTime.now();
+    _wasQuick = false;
+    if (_fingers == 1 &&
+        now.difference(_tapped).inMilliseconds < 320 &&
+        (e.localPosition - _lastTap).distance < 60) {
+      _quick = e.localPosition;
+      _wasQuick = true;
+      _slid = false;
+      _zoom0 = widget.camera.zoom;
+      _anchor = widget.camera.fromScreen(e.localPosition);
+    } else {
+      _quick = null;
+    }
+    _down = now;
+    _downAt = e.localPosition;
+  }
+
+  void _pointerMove(PointerMoveEvent e) {
+    final q = _quick;
+    if (q == null || _fingers != 1) return;
+    final dy = e.localPosition.dy - q.dy;
+    if (dy.abs() > 6) _slid = true;
+    if (!_slid) return;
+    final cam = widget.camera..moving = true;
+    // Down is closer, up is further away; the touched place stays put.
+    cam.look(cam.mid, _zoom0 + dy / 110);
+    if (!widget.follow) cam.look(cam.mid + (_anchor - cam.fromScreen(q)), cam.zoom);
+  }
+
+  void _pointerUp(PointerEvent e) {
+    _fingers = math.max(0, _fingers - 1);
+    final now = DateTime.now();
+    if (_quick != null && _fingers == 0) {
+      if (!_slid && e is PointerUpEvent) widget.camera.zoomAt(_quick!, 1);
+      _quick = null;
+      widget.camera.settle();
+      widget.onMoved?.call();
+    } else if (e is PointerUpEvent &&
+        now.difference(_down).inMilliseconds < 250 &&
+        (e.localPosition - _downAt).distance < 12) {
+      _tapped = now;
+      _lastTap = e.localPosition;
+    }
   }
 
   @override
@@ -193,28 +279,37 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                 widget.onMoved?.call();
               }
             },
+            onPointerDown: _pointerDown,
+            onPointerMove: _pointerMove,
+            onPointerUp: _pointerUp,
+            onPointerCancel: _pointerUp,
             child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => _tap(d.localPosition),
-                onDoubleTapDown: (d) => cam.zoomAt(d.localPosition, 1),
-                onDoubleTap: () => widget.onMoved?.call(),
+                onTapUp: (d) {
+                  if (!_wasQuick) _tap(d.localPosition);
+                },
                 onScaleStart: (d) {
+                  if (_wasQuick) return;
+                  if (d.pointerCount == 1) widget.onDragged?.call();
                   cam.moving = true;
                   _anchor = cam.fromScreen(d.localFocalPoint);
                   _zoom0 = cam.zoom;
                 },
                 onScaleUpdate: (d) {
+                  if (_wasQuick) return;
                   cam.look(cam.mid, _zoom0 + math.log(d.scale) / math.ln2);
                   final now = cam.fromScreen(d.localFocalPoint);
                   cam.look(cam.mid + (_anchor - now), cam.zoom);
                 },
                 onScaleEnd: (_) {
+                  if (_wasQuick) return;
                   cam.settle();
                   widget.onMoved?.call();
                 },
                 child: ClipRect(
                     child: Stack(fit: StackFit.expand, children: [
-                  RepaintBoundary(child: CustomPaint(painter: BasePainter(cam, pal, ratio))),
+                  RepaintBoundary(child: CustomPaint(
+                          painter: BasePainter(cam, pal, ratio, plain: widget.onlySelected))),
                   RepaintBoundary(
                       child: CustomPaint(
                           painter: PlanesPainter(cam, pal, widget.selected,
@@ -238,16 +333,23 @@ class BasePainter extends CustomPainter {
   final MapCamera cam;
   final Pal p;
   final double ratio;
-  BasePainter(this.cam, this.p, this.ratio) : super(repaint: cam);
+  BasePainter(this.cam, this.p, this.ratio, {this.plain = false})
+      : super(repaint: Listenable.merge([cam, mapRedraw]));
 
+  /// The small map of one flight: no symbols, night or weather.
+  final bool plain;
+
+  static bool isHub(Airport a) => store.layers.contains('hubs') && world.hubs.contains(a.icao);
+  static bool showsLandmark(Spot s, double z) => z >= (s.rank == 1 ? 3.9 : 5.6);
   static bool showsAirport(Airport a, double z) =>
-      a.size == 3 ? z >= 5 : a.size == 2 ? z >= 7.5 : z >= 9;
+      isHub(a) ? z >= 3.2 : a.size == 3 ? z >= 5 : a.size == 2 ? z >= 7.5 : z >= 9;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = p.sea);
     final z = cam.zoom, w = cam.world;
-    final tier = offline.tiers[z < 3.2 ? 0 : z < (cam.moving ? 8 : 6.2) ? 1 : 2];
+    final tierNo = z < 3.2 ? 0 : z < (cam.moving ? 8 : 6.2) ? 1 : 2;
+    final tier = offline.tiers[tierNo];
     final n = tier.n;
     final a = cam.fromScreen(Offset.zero), b = cam.fromScreen(size.bottomRight(Offset.zero));
     final i0 = (a.dx * n).floor(), i1 = (b.dx * n).floor();
@@ -266,6 +368,7 @@ class BasePainter extends CustomPainter {
         ..color = p.line,
     ];
     for (var kind = 0; kind < 4; kind++) {
+      if (kind == 1 && p.fills != null) _countries(canvas, size, n, i0, i1, j0, j1, tierNo);
       for (var j = j0; j <= j1; j++) {
         for (var i = i0; i <= i1; i++) {
           final path = tier.cell(((i % n) + n) % n, j, kind);
@@ -279,7 +382,128 @@ class BasePainter extends CustomPainter {
         }
       }
     }
+    if (p.fills != null && z < 9.5) _scenery(canvas, size, z);
+    if (!plain && z < 10 && store.layers.contains('night')) _night(canvas, size);
     _names(canvas, size, z);
+  }
+
+  void _countries(Canvas canvas, Size size, int n, int i0, int i1, int j0, int j1, int t) {
+    final tier = offline.fills[t], w = cam.world, s = w / n / MapTier.unit;
+    for (var kind = 0; kind < 7; kind++) {
+      final paint = Paint()..color = p.fills![kind];
+      for (var j = j0; j <= j1; j++) {
+        for (var i = i0; i <= i1; i++) {
+          final path = tier.cell(((i % n) + n) % n, j, kind);
+          if (path == null) continue;
+          canvas.save();
+          canvas.translate(size.width / 2 + (i / n - cam.mid.dx) * w,
+              size.height / 2 + (j / n - cam.mid.dy) * w);
+          canvas.scale(s);
+          canvas.drawPath(path, paint);
+          canvas.restore();
+        }
+      }
+    }
+  }
+
+  /// Small hills, peaks, dunes and trees where they really are.
+  void _scenery(Canvas canvas, Size size, double z) {
+    final area = (Offset.zero & size).inflate(16);
+    final most = z - 3.1, s = (14 + (z - 3) * 2.4).clamp(13.0, 26.0) * (ratio > 1.2 ? 1.1 : 1);
+    if (most < 0) return;
+    final list = <(int, Offset, double)>[];
+    for (final q in world.scenery) {
+      if (q.rank > most) continue;
+      final c = cam.toScreen(q.pos);
+      if (area.contains(c)) list.add((q.icon, c, s));
+    }
+    world.draw(canvas, list);
+  }
+
+  void _night(Canvas canvas, Size size) {
+    final sun = sunAt(DateTime.now());
+    final dec = (sun.lat.abs() < .1 ? .1 : sun.lat) * math.pi / 180;
+    final path = Path();
+    final edge = dec > 0 ? size.height + 80 : -80.0;
+    path.moveTo(-60, edge);
+    for (var x = -60.0; x <= size.width + 60; x += 10) {
+      final lon = (cam.mid.dx + (x - size.width / 2) / cam.world) * 360 - 180;
+      final h = (lon - sun.lon) * math.pi / 180;
+      final lat = math.atan(-math.cos(h) * math.cos(dec) / math.sin(dec)) * 180 / math.pi;
+      final y = size.height / 2 + (project(lat, 0).dy - cam.mid.dy) * cam.world;
+      path.lineTo(x, y.clamp(-80, size.height + 80));
+    }
+    path
+      ..lineTo(size.width + 60, edge)
+      ..close();
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = p.brightness == Brightness.dark
+              ? const Color(0x59000814)
+              : const Color(0x33142A55)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
+  }
+
+  /// Terminals, taxiways and gates, from OpenStreetMap.
+  bool _ground(Canvas canvas, Airport a, double z) {
+    final m = world.airMap(a.icao, () => mapRedraw.value++);
+    if (m == null) return false;
+    final perPx = 40075000 * math.cos(a.lat * math.pi / 180) / cam.world;
+    final o = cam.toScreen(m.origin), k = cam.world / AirMap.unit;
+    canvas.save();
+    canvas.translate(o.dx, o.dy);
+    canvas.scale(k);
+    canvas.drawPath(m.apron, Paint()..color = p.edge.withValues(alpha: .28));
+    canvas.drawPath(
+        m.taxi,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = p.edge.withValues(alpha: .5)
+          ..strokeWidth = math.max(1.2, 20 / perPx) / k);
+    canvas.drawPath(m.terminal, Paint()..color = p.accent.withValues(alpha: .38));
+    canvas.drawPath(
+        m.terminal,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = p.accent
+          ..strokeWidth = 1.2 / k);
+    canvas.restore();
+    return true;
+  }
+
+  void _groundNames(Canvas canvas, Airport a, double z, bool Function(Rect) free) {
+    final m = world.airMap(a.icao, () {});
+    if (m == null || z < 12.6) return;
+    final area = Offset.zero & cam.size;
+    final big = TextStyle(fontFamily: 'Hanken', fontSize: 13, color: p.ink,
+        fontVariations: const [FontVariation('wght', 700)]);
+    final small = TextStyle(fontFamily: 'B612', fontSize: 11, color: p.ink);
+    void put(String s, Offset at, TextStyle st, {bool dot = false}) {
+      final c = cam.toScreen(at);
+      if (!area.contains(c)) return;
+      final t = _label(s, st, ratio);
+      final o = dot ? c + Offset(5, -t.height / 2) : c - Offset(t.width / 2, t.height / 2);
+      if (!free((o & t.size).inflate(1))) return;
+      if (dot) canvas.drawCircle(c, 2.4, Paint()..color = p.accent);
+      t.paint(canvas, o);
+    }
+
+    for (final (s, at) in m.terminals) {
+      put(s, at, big);
+    }
+    if (z >= 14.6) {
+      for (final (s, at) in m.gates) {
+        put(s, at, small, dot: true);
+      }
+    }
+    if (z >= 14) {
+      for (final (s, at) in m.taxiways) {
+        put(s, at, small.copyWith(color: p.muted));
+      }
+    }
   }
 
   void _names(Canvas canvas, Size size, double z) {
@@ -294,17 +518,52 @@ class BasePainter extends CustomPainter {
     }
 
     final dot = Paint()..color = p.accent;
+    final icons = <(int, Offset, double)>[];
+    if (!plain) _landmarks(canvas, area, z, free, icons);
     final code = TextStyle(fontFamily: 'B612', fontSize: z >= 9 ? 13 : 11, color: p.muted);
-    if (z >= 5) {
+    var osm = false;
+    if (z >= 11) {
       for (final a in offline.airports) {
+        if (a.size < 2 || !world.mapped.contains(a.icao)) continue;
+        if (!area.inflate(cam.world * 1.5e-4).contains(cam.toScreen(a.pos))) continue;
+        osm = _ground(canvas, a, z) || osm;
+        _runways(canvas, a, z);
+        _groundNames(canvas, a, z, free);
+      }
+    }
+    if (z >= 3) {
+      final byHub = z < 5
+          ? [for (final h in world.hubs) if (offline.airport(h) case final a?) a]
+          : [...offline.airports.where(isHub), ...offline.airports.where((a) => !isHub(a))];
+      for (final a in byHub) {
         if (!showsAirport(a, z)) continue;
         final c = cam.toScreen(a.pos);
         if (!area.contains(c)) continue;
-        if (z >= 10.5) _runways(canvas, a, z);
-        final t = _label(a.code, code, ratio);
+        if (z >= 10.5 && !world.mapped.contains(a.icao)) _runways(canvas, a, z);
+        final hub = isHub(a);
+        final wx = !plain && store.layers.contains('weather') ? live.knownWeather(a) : null;
+        final t = _label(
+            wx?.tempC == null
+                ? a.code
+                : '${a.code}  ${store.metric ? wx!.tempC!.round() : (wx!.tempC! * 1.8 + 32).round()}°',
+            hub ? code.copyWith(color: p.ink, fontWeight: FontWeight.w700) : code,
+            ratio);
         if (free(Rect.fromLTWH(c.dx - 4, c.dy - 8, t.width + 14, 18))) {
-          canvas.drawCircle(c, 2.6, dot);
-          t.paint(canvas, c + Offset(7, -t.height / 2));
+          canvas.drawCircle(c, hub ? 4 : 2.6, dot);
+          if (hub) {
+            canvas.drawCircle(
+                c,
+                6.6,
+                Paint()
+                  ..color = p.accent.withValues(alpha: .7)
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 1.6);
+          }
+          t.paint(canvas, c + Offset(hub ? 10 : 7, -t.height / 2));
+          if (wx != null) {
+            icons.add((world.icon(wx.icon), c + const Offset(0, -17), 24));
+            taken.add(Rect.fromCenter(center: c + const Offset(0, -17), width: 24, height: 24));
+          }
         }
       }
     }
@@ -321,6 +580,69 @@ class BasePainter extends CustomPainter {
       final t = _label(q.name, city, ratio);
       final r = Rect.fromLTWH(c.dx - t.width / 2 - 3, c.dy + 6, t.width + 6, t.height);
       if (free(r)) t.paint(canvas, Offset(c.dx - t.width / 2, c.dy + 6));
+    }
+    if (!plain && store.layers.contains('wildlife') && z >= 3.3 && z < 8.5) {
+      for (final s in world.wildlife) {
+        final c = cam.toScreen(s.pos);
+        if (area.contains(c) && free(Rect.fromCenter(center: c, width: 30, height: 30))) {
+          icons.add((s.icon, c, 27));
+        }
+      }
+    }
+    world.draw(canvas, icons);
+    if (osm) {
+      final t = _label('Airport map © OpenStreetMap contributors',
+          TextStyle(fontFamily: 'Hanken', fontSize: 11, color: p.muted), 1);
+      t.paint(canvas, Offset(10, size.height - cam.coveredBelow - t.height - 6));
+    }
+  }
+
+  /// Landmarks, then the names of countries, their symbols, and the large
+  /// mountain ranges and deserts.
+  void _landmarks(Canvas canvas, Rect area, double z, bool Function(Rect) free,
+      List<(int, Offset, double)> icons) {
+    if (store.layers.contains('landmarks')) {
+      final s = (24 + (z - 4) * 5).clamp(24.0, 46.0);
+      for (final q in world.landmarks) {
+        if (!showsLandmark(q, z)) continue;
+        // A little beside the spot, so the airport or city stays readable.
+        final c = cam.toScreen(q.pos) + Offset(0, -s * .8);
+        if (!area.contains(c) || !free(Rect.fromCenter(center: c, width: s, height: s))) continue;
+        icons.add((q.icon, c, s));
+      }
+    }
+    if (z < 2.4 || z > 7) return;
+    final land = TextStyle(fontFamily: 'Hanken', fontSize: z < 4 ? 12 : 14,
+        letterSpacing: .6, color: p.muted,
+        fontVariations: const [FontVariation('wght', 700)]);
+    final most = z < 3 ? 2 : z < 4 ? 3 : z < 5 ? 4 : 7;
+    final where = <String, Offset>{};
+    for (final q in world.countries) {
+      if (q.rank > most) break;
+      final c = cam.toScreen(q.pos);
+      if (!area.contains(c)) continue;
+      final t = _label(q.name, land, ratio);
+      if (!free(Rect.fromCenter(center: c, width: t.width + 6, height: t.height))) continue;
+      t.paint(canvas, c - Offset(t.width / 2, t.height / 2));
+      where[q.name] = c + Offset(0, t.height / 2 + 14);
+    }
+    if (store.layers.contains('emblems')) {
+      for (final q in world.emblems) {
+        final c = where[q.name] ?? (z >= 5 ? cam.toScreen(q.pos) + const Offset(0, 22) : null);
+        if (c == null || !area.contains(c)) continue;
+        if (free(Rect.fromCenter(center: c, width: 28, height: 28))) icons.add((q.icon, c, 26));
+      }
+    }
+    if (p.fills == null || z < 3.6) return;
+    final far = TextStyle(fontFamily: 'Hanken', fontSize: 12, fontStyle: FontStyle.italic,
+        color: p.muted, fontVariations: const [FontVariation('wght', 600)]);
+    for (final q in world.regions) {
+      final c = cam.toScreen(q.pos);
+      if (!area.contains(c)) continue;
+      final t = _label(q.name, far, ratio);
+      if (free(Rect.fromCenter(center: c, width: t.width, height: t.height))) {
+        t.paint(canvas, c - Offset(t.width / 2, t.height / 2));
+      }
     }
   }
 
@@ -414,9 +736,7 @@ class PlanesPainter extends CustomPainter {
       }
     }
     final k = z < 4 ? .42 : z < 5 ? .52 : z < 6 ? .68 : z < 7.5 ? .86 : 1.0;
-    final fill = Paint()..color = p.ink;
-    final ground = Paint()..color = p.muted;
-    final alarm = Paint()..color = const Color(0xFFFF8A5C);
+    final alarm = Paint()..color = emergencyColor;
     final halo = Paint()
       ..color = p.sea
       ..style = PaintingStyle.stroke
@@ -445,13 +765,17 @@ class PlanesPainter extends CustomPainter {
       canvas.restore();
     }
 
-    final onDark = p.brightness == Brightness.dark;
-    Color colorOf(Aircraft a) => a.emergency != null
-        ? alarm.color
-        : a.onGround
-            ? ground.color
-            : (store.liveries ? planeColor(a.callsign, onDark: onDark) : null) ??
-                fill.color;
+    // Military aircraft also get a ring, so they stand out without colour.
+    for (final (a, c) in shown) {
+      if (z < 4.5 || classOf(a) != 'military') continue;
+      canvas.drawCircle(
+          c,
+          19 * k,
+          Paint()
+            ..color = classColor('military')
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6);
+    }
     final sheet = k < .6 ? small : big;
     if (sheet != null) {
       sheet.draw(canvas, [

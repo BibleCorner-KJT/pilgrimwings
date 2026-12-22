@@ -1,0 +1,281 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+
+import 'app.dart';
+import 'geo.dart';
+import 'offline.dart';
+
+/// A small picture on the map: a landmark, a country's symbol, an animal or a
+/// piece of scenery.
+class Spot {
+  final int icon, rank;
+  final String name;
+  final Offset pos;
+  const Spot(this.icon, this.name, this.pos, this.rank);
+}
+
+/// Flags, symbols and names that make the map friendlier. All built in.
+class World {
+  final ui.Image symbols, flags;
+  final double _cell;
+  final int _cols, _flagCols, _flagW, _flagH;
+  final List<String> _names;
+  final List<Spot> landmarks, emblems, wildlife, scenery, regions, countries;
+  final Map<String, dynamic> _country, _airlineCountry, _flagColors;
+  final Map<String, int> _flagAt;
+  final Set<String> hubs;
+
+  World._(this.symbols, this.flags, Map<String, dynamic> j)
+      : _cell = (j['cell'] as num).toDouble(),
+        _cols = j['cols'] as int,
+        _names = [for (final n in j['names'] as List) '$n'],
+        _flagCols = j['flags']['cols'] as int,
+        _flagW = j['flags']['w'] as int,
+        _flagH = j['flags']['h'] as int,
+        _flagAt = {
+          for (final (i, c) in (j['flags']['codes'] as List).indexed) '$c': i
+        },
+        landmarks = [
+          for (final l in j['landmarks'] as List)
+            Spot(l[0], l[1], _at(l[2], l[3]), l[4])
+        ],
+        emblems = [
+          for (final l in j['symbols'] as List) Spot(l[0], l[1], _at(l[2], l[3]), l[4])
+        ],
+        wildlife = [
+          for (final l in j['wild'] as List) Spot(l[0], '', _at(l[1], l[2]), 0)
+        ],
+        scenery = [
+          for (final l in j['scenery'] as List) Spot(l[0], '', _at(l[1], l[2]), l[3])
+        ],
+        regions = [
+          for (final l in j['labels'] as List) Spot(0, l[0], _at(l[1], l[2]), l[3])
+        ],
+        countries = [
+          for (final l in j['countries'] as List) Spot(0, l[1], _at(l[2], l[3]), l[4])
+        ]..sort((a, b) => a.rank.compareTo(b.rank)),
+        _country = j['names2'] as Map<String, dynamic>,
+        _airlineCountry = j['airlineCountry'] as Map<String, dynamic>,
+        _flagColors = j['flagColors'] as Map<String, dynamic>,
+        hubs = {for (final h in j['hubs'] as List) '$h'};
+
+  static Offset _at(num x, num y) => Offset(x.toDouble(), y.toDouble());
+
+  static Future<ui.Image> _picture(String f) async {
+    final b = await rootBundle.load('assets/$f.png');
+    final c = await ui.instantiateImageCodec(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes));
+    return (await c.getNextFrame()).image;
+  }
+
+  static Future<World> load() async => World._(await _picture('symbols'),
+      await _picture('flags'), jsonDecode(await rootBundle.loadString('assets/world.json')));
+
+  String country(String code) => (_country[code] as String?) ?? code;
+  String? countryOfAirline(Airline? a) => a == null ? null : _airlineCountry[a.country] as String?;
+  String? countryCode(String? code) => _flagAt.containsKey(code) ? code : null;
+  int icon(String name) => math.max(0, _names.indexOf(name));
+
+  Rect symbolRect(int i) =>
+      Rect.fromLTWH((i % _cols) * _cell, (i ~/ _cols) * _cell, _cell, _cell);
+  Rect? flagRect(String? code) {
+    final i = _flagAt[code];
+    return i == null
+        ? null
+        : Rect.fromLTWH((i % _flagCols) * _flagW + .5, (i ~/ _flagCols) * _flagH + .5,
+            _flagW - 1, _flagH - 1);
+  }
+
+  /// The two main colours of a country's flag.
+  (Color, Color)? flagColors(String? code) {
+    final v = _flagColors[code];
+    if (v is! List) return null;
+    Color c(String h) => Color(0xFF000000 | int.parse(h, radix: 16));
+    return (c(v[0]), c(v[1]));
+  }
+
+  /// Draws many symbols in one step.
+  void draw(Canvas canvas, List<(int, Offset, double)> list, {double alpha = 1}) {
+    if (list.isEmpty) return;
+    canvas.drawAtlas(
+        symbols,
+        [
+          for (final (_, c, s) in list)
+            RSTransform(s / _cell, 0, c.dx - s / 2, c.dy - s / 2)
+        ],
+        [for (final (i, _, _) in list) symbolRect(i)],
+        null,
+        null,
+        null,
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..color = Color.fromRGBO(0, 0, 0, alpha));
+  }
+
+  // --- Airport maps -------------------------------------------------------
+
+  final Map<String, AirMap?> _maps = {};
+  final Set<String> _asked = {};
+  static const _known = 'assets/air/index.json';
+  Set<String> mapped = {};
+
+  Future<void> loadIndex() async {
+    try {
+      mapped = {for (final c in jsonDecode(await rootBundle.loadString(_known)) as List) '$c'};
+    } catch (_) {
+      mapped = {};
+    }
+  }
+
+  /// The ground map of an airport when it is ready; [then] is called later
+  /// if it still has to be read from the app's own files.
+  AirMap? airMap(String icao, VoidCallback then) {
+    if (_maps[icao] case final m?) return m;
+    if (!mapped.contains(icao) || !_asked.add(icao)) return null;
+    readMap(icao).then((_) => then());
+    return null;
+  }
+
+  Future<AirMap?> readMap(String icao) async {
+    try {
+      final b = await rootBundle.load('assets/air/$icao.gz');
+      final t = utf8.decode(gzip.decode(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes)));
+      return _maps[icao] = AirMap(jsonDecode(t) as List);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+late World world;
+
+/// Terminals, aprons, taxiways, runways and gates of one airport.
+class AirMap {
+  /// Paths are kept close to zero, relative to [origin], so that they stay
+  /// sharp at the closest zoom.
+  static const unit = 1e7;
+  Offset origin = Offset.zero;
+  final Path apron = Path(), taxi = Path(), terminal = Path();
+  final List<(String, Offset)> terminals = [], gates = [], taxiways = [];
+  AirMap(List j) {
+    for (final p in j) {
+      final l = [
+        for (final q in p[2] as List)
+          project((q[0] as num).toDouble(), (q[1] as num).toDouble())
+      ];
+      if (l.isEmpty) continue;
+      if (origin == Offset.zero) origin = l.first;
+      final kind = p[0] as String, name = p[1] as String;
+      final rel = [for (final q in l) (q - origin) * unit];
+      var mid = Offset.zero;
+      for (final q in l) {
+        mid += q / l.length.toDouble();
+      }
+      switch (kind) {
+        case 'a':
+          apron.addPolygon(rel, true);
+        case 't':
+          terminal.addPolygon(rel, true);
+          if (name.isNotEmpty) terminals.add((name, mid));
+        case 'x':
+          taxi.addPolygon(rel, false);
+          if (name.isNotEmpty) taxiways.add((name, l[l.length ~/ 2]));
+        case 'g':
+          gates.add((name, l.first));
+      }
+    }
+  }
+}
+
+class Flag extends StatelessWidget {
+  final String? code;
+  final double width;
+  const Flag(this.code, {super.key, this.width = 28});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = world.flagRect(code);
+    if (r == null) return const SizedBox.shrink();
+    return Semantics(
+        label: 'Flag of ${world.country(code!)}',
+        child: CustomPaint(
+            size: Size(width, width * .75), painter: _FlagPainter(r, pal.edge)));
+  }
+}
+
+class _FlagPainter extends CustomPainter {
+  final Rect from;
+  final Color edge;
+  _FlagPainter(this.from, this.edge);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(s.width * .1));
+    canvas.save();
+    canvas.clipRRect(r);
+    canvas.drawImageRect(world.flags, from, Offset.zero & s,
+        Paint()..filterQuality = FilterQuality.medium);
+    canvas.restore();
+    canvas.drawRRect(
+        r,
+        Paint()
+          ..color = edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .8);
+  }
+
+  @override
+  bool shouldRepaint(_FlagPainter o) => o.from != from || o.edge != edge;
+}
+
+/// One symbol from the picture sheet, for lists and weather.
+class SymbolIcon extends StatelessWidget {
+  final String name;
+  final double size;
+  const SymbolIcon(this.name, {super.key, this.size = 32});
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+      size: Size.square(size), painter: _SymbolPainter(world.icon(name)));
+}
+
+class _SymbolPainter extends CustomPainter {
+  final int i;
+  _SymbolPainter(this.i);
+  @override
+  void paint(Canvas canvas, Size s) =>
+      world.draw(canvas, [(i, s.center(Offset.zero), s.width)]);
+  @override
+  bool shouldRepaint(_SymbolPainter o) => o.i != i;
+}
+
+/// Where the sun stands straight overhead at [t].
+LatLon sunAt(DateTime t) {
+  final u = t.toUtc();
+  final d = u.difference(DateTime.utc(2000, 1, 1, 12)).inSeconds / 86400;
+  const r = math.pi / 180;
+  final g = (357.529 + .98560028 * d) * r;
+  final l = (280.459 + .98564736 * d + 1.915 * math.sin(g) + .02 * math.sin(2 * g)) * r;
+  const e = 23.439 * r;
+  final ra = math.atan2(math.cos(e) * math.sin(l), math.cos(l)) / r;
+  final dec = math.asin(math.sin(e) * math.sin(l)) / r;
+  final gmst = (18.697374558 + 24.06570982441908 * d) % 24 * 15;
+  return LatLon(dec, wrapLon(ra - gmst));
+}
+
+/// Height of the sun above the horizon, in degrees.
+double sunHeight(LatLon p, DateTime t) {
+  final s = sunAt(t);
+  const r = math.pi / 180;
+  return math.asin((math.sin(p.lat * r) * math.sin(s.lat * r) +
+              math.cos(p.lat * r) * math.cos(s.lat * r) * math.cos((p.lon - s.lon) * r))
+          .clamp(-1.0, 1.0)) /
+      r;
+}
+
+/// Raw bytes for tests that check the pictures were read.
+Future<ByteData?> pictureBytes(ui.Image i) => i.toByteData();

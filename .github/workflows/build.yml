@@ -3,12 +3,12 @@
 name: Build Safe Travels
 on:
   push:
-    branches: [main]
+    branches: [main, next]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: build
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 env:
   FLUTTER_VERSION: '3.47.9'
@@ -76,6 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: file-android, path: out/* }
   linux:
+    if: github.ref == 'refs/heads/main'
     needs: check
     strategy:
       fail-fast: false
@@ -107,6 +108,7 @@ jobs:
         with: { name: 'repo-${{ matrix.name }}', path: repo.tar, retention-days: 2 }
   keep:
     needs: [android, linux]
+    if: github.ref == 'refs/heads/main'
     if: always() && (needs.android.result == 'success' || needs.linux.result == 'success')
     runs-on: ubuntu-24.04
     container:
