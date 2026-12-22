@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,7 @@ import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/world.dart';
 import 'package:flutter/material.dart' hide Step;
+import 'package:safe_travels/sync.dart';
 import 'package:safe_travels/update.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:safe_travels/store.dart';
@@ -345,6 +347,111 @@ void main() {
       expect(s.favs.length, 2);
       await s.save();
     }, timeout: const Timeout(Duration(minutes: 3)));
+  });
+
+  group('several devices', () {
+    // Behaves like the website: it keeps one closed box and its number.
+    late Map<String, (String, int, String)> site;
+    late List<Map<String, String>> sent;
+    Future<(int, Map<String, dynamic>)> web(Map<String, String> f) async {
+      sent.add(f);
+      Map<String, dynamic> yes(int rev, [String d = '']) =>
+          {'success': true, 'data': {'rev': rev, 'data': d}};
+      final b = site[f['id']];
+      final mine = b != null && b.$1 == f['token'];
+      if (f['op'] == 'get') return (200, mine ? yes(b.$2, b.$3) : yes(0));
+      if (f['op'] == 'del') {
+        site.remove(f['id']);
+        return (200, yes(0));
+      }
+      if ((b?.$2 ?? 0) != int.parse(f['rev']!)) return (409, <String, dynamic>{});
+      site[f['id']!] = (f['token']!, (b?.$2 ?? 0) + 1, f['data']!);
+      return (200, yes((b?.$2 ?? 0) + 1));
+    }
+
+    Future<Syncer> device() async {
+      final d = Directory.systemTemp.createTempSync('sy');
+      addTearDown(() => d.deleteSync(recursive: true));
+      final s = Store(testDir: d);
+      await s.start();
+      return Syncer(s, ask: web);
+    }
+
+    setUp(() {
+      site = {};
+      sent = [];
+    });
+
+    test('two devices end up the same, and removals are not undone', () async {
+      final a = await device(), b = await device();
+      a.store.favs = [Favourite(FavKind.flight, 'MEA202', who: 'Mum', tags: {'Family'}), Favourite(FavKind.airport, 'CYUL')];
+      b.store.favs = [Favourite(FavKind.plane, 'C-GITS')];
+      await a.turnOn(SyncKey.make(), fresh: true);
+      await b.turnOn(SyncKey.read(a.key!.shown.toLowerCase())!, fresh: false);
+      expect(b.store.favs.length, 3);
+      await a.run();
+      Set<String> ids(Syncer s) => {for (final f in s.store.favs) f.id};
+      expect(ids(a), {'MEA202', 'CYUL', 'C-GITS'});
+      // One removes, the other edits something else at the same time.
+      a.store.favs.removeWhere((f) => f.id == 'CYUL');
+      b.store.fav(FavKind.flight, 'MEA202')!.arr = '20:35';
+      b.store.trips.add(const Trip('MEA201', '2026-12-29', '08:00', '', 'OLBA', 'EGLL'));
+      await a.run();
+      await b.run();
+      await a.run();
+      expect(ids(a), {'MEA202', 'C-GITS'});
+      expect(ids(b), ids(a));
+      expect(a.store.fav(FavKind.flight, 'MEA202')!.arr, '20:35');
+      expect(a.store.fav(FavKind.flight, 'MEA202')!.who, 'Mum');
+      expect(a.store.trips.single.callsign, 'MEA201');
+    });
+
+    test('the website never gets the key or anything readable', () async {
+      final a = await device();
+      a.store.favs = [Favourite(FavKind.flight, 'MEA202', who: 'Mum')];
+      await a.turnOn(SyncKey.make(), fresh: true);
+      final all = jsonEncode(sent);
+      for (final s in ['MEA202', 'Mum', 'Family', a.key!.raw, a.key!.shown]) {
+        expect(all, isNot(contains(s)));
+      }
+      final p = sent.firstWhere((f) => f['op'] == 'put')['data']!;
+      expect(RegExp(r'^[A-Za-z0-9+/=.]+\$').hasMatch(p), isTrue);
+      await a.store.save();
+      // The key is not in a backup, and not readable on the device either.
+      final back = await Vault.openBackup(await a.store.makeBackup('secret1'), 'secret1');
+      expect(back, isNot(contains(a.key!.raw)));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('wrong keys, a spoiled copy and a quiet website change nothing', () async {
+      final a = await device();
+      a.store.favs = [Favourite(FavKind.airport, 'CYUL')];
+      expect(SyncKey.read('ST-1234'), isNull);
+      await expectLater(a.turnOn(SyncKey.make(), fresh: false), throwsA(isA<SyncProblem>()));
+      expect(a.on, isFalse);
+      await a.turnOn(SyncKey.make(), fresh: true);
+      final id = site.keys.single, b = site[id]!;
+      site[id] = (b.$1, b.$2 + 1, 'QUJDREVGR0hJSktM.QUJD.QUJDREVGR0hJSktMTU5PUA==');
+      await a.run();
+      expect(a.problem, isNotEmpty);
+      expect(a.store.favs.single.id, 'CYUL');
+      final c = await device();
+      c.ask = (_) async => throw const SocketException('off');
+      await expectLater(c.turnOn(SyncKey.make(), fresh: true), throwsA(isA<SyncProblem>()));
+      expect(c.on, isFalse);
+    });
+
+    test('saving at the same moment loses nothing', () async {
+      final a = await device(), b = await device();
+      await a.turnOn(SyncKey.make(), fresh: true);
+      await b.turnOn(a.key!, fresh: false);
+      a.store.favs.add(Favourite(FavKind.airport, 'CYUL'));
+      b.store.favs.add(Favourite(FavKind.airport, 'OLBA'));
+      await Future.wait([a.run(), b.run()]);
+      await a.run();
+      await b.run();
+      expect({for (final f in a.store.favs) f.id}, {'CYUL', 'OLBA'});
+      expect({for (final f in b.store.favs) f.id}, {'CYUL', 'OLBA'});
+    });
   });
 
   test('out-and-back flights: the leg follows the direction of travel', () {

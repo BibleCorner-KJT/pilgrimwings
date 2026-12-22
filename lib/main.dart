@@ -10,6 +10,7 @@ import 'screens/lists.dart';
 import 'screens/map_screen.dart';
 import 'screens/find.dart';
 import 'store.dart';
+import 'sync.dart';
 import 'update.dart';
 import 'widgets.dart';
 import 'world.dart';
@@ -57,6 +58,7 @@ class _SafeTravelsState extends State<SafeTravels> {
           _open = true;
           mainCamera = firstCamera();
           watcher.start();
+          syncer = Syncer(store)..start();
           if (store.updates) updater.check();
         }
         return MaterialApp(

@@ -13,6 +13,7 @@ import 'package:safe_travels/main.dart';
 import 'package:safe_travels/map_view.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
+import 'package:safe_travels/screens/devices.dart';
 import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/find.dart';
 import 'package:safe_travels/screens/privacy.dart';
@@ -193,6 +194,7 @@ void main() {
   testWidgets('trips', (t) => shoot(t, '29-trips', page: const TripsScreen()));
   testWidgets('trip', (t) => shoot(t, '30-trip-edit', page: TripEdit(trip: store.trips.isEmpty ? null : store.trips.first)));
   testWidgets('route', (t) => shoot(t, '31-route', page: RouteScreen(from: offline.airport('LHR'), to: offline.airport('BEY'))));
+  testWidgets('devices', (t) => shoot(t, '33-devices', page: const DevicesScreen()));
   testWidgets('planes', (t) => shoot(t, '32-planes', page: const PlanesScreen()));
   testWidgets('shapes', (t) => shoot(t, '11-shapes', page: const ShapesScreen()));
   testWidgets('computer', (t) => shoot(t, '12-computer', size: const Size(1280, 800), pick: true));

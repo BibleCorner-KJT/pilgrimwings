@@ -273,6 +273,42 @@ class Store extends ChangeNotifier {
   List<Favourite> favs = [];
   double? viewLat, viewLon, viewZoom;
 
+  /// Empty while sync is off. [syncBase] is what all devices had last time.
+  String syncKey = '';
+  Map<String, dynamic> syncBase = {};
+
+  /// Favourites, coming flights and tags as one flat list of named entries.
+  Map<String, dynamic> syncDoc() => {
+        for (final f in favs) 'f:${f.kind.name}:${f.id}': f.toJson(),
+        for (final t in trips) 't:${t.key}': t.toJson(),
+        for (final t in tagNames) 'g:$t': 1,
+      };
+
+  void takeSync(Map<String, dynamic> shared, Map<String, dynamic> d) => change(() {
+        final now = syncDoc();
+        syncBase = jsonDecode(jsonEncode(shared)) as Map<String, dynamic>;
+        if (jsonEncode(now) == jsonEncode(d)) return;
+        favs = [
+          // Things that did not change stay in the order they had.
+          for (final f in favs)
+            if (d['f:${f.kind.name}:${f.id}'] case final j?)
+              jsonEncode(j) == jsonEncode(f.toJson()) ? f : Favourite.fromJson(j) ?? f,
+          for (final e in d.entries)
+            if (e.key.startsWith('f:') && !now.containsKey(e.key))
+              if (Favourite.fromJson(e.value) case final v?) v
+        ];
+        trips = [
+          for (final e in d.entries)
+            if (e.key.startsWith('t:'))
+              if (Trip.fromJson(e.value) case final v?) v
+        ];
+        tagNames = [
+          for (final t in tagNames) if (d.containsKey('g:$t')) t,
+          for (final k in d.keys)
+            if (k.startsWith('g:') && !now.containsKey(k)) k.substring(2)
+        ];
+      });
+
   Store({Directory? testDir}) : _testDir = testDir;
 
   File get _file => File('${_dir.path}/data.json');
@@ -360,7 +396,9 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  String _write() => jsonEncode({
+  /// A backup leaves out the sync key: it opens the copy of every device.
+  String _write({bool backup = false}) => jsonEncode({
+        if (!backup && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase},
         'v': 1,
         'theme': theme,
         'metric': metric,
@@ -405,6 +443,8 @@ class Store extends ChangeNotifier {
       for (final t in (j['trips'] ?? const []) as List)
         if (Trip.fromJson(t) case final v?) v
     ];
+    syncKey = j['sync'] is String ? j['sync'] as String : '';
+    syncBase = j['base'] is Map ? (j['base'] as Map).cast<String, dynamic>() : {};
     final v = j['view'];
     if (v is List && v.length == 3 && v.every((e) => e is num)) {
       viewLat = (v[0] as num).toDouble();
@@ -449,7 +489,7 @@ class Store extends ChangeNotifier {
         f == null ? favs.add(Favourite(k, id)) : favs.remove(f);
       });
 
-  Future<String> makeBackup(String password) => Vault.backup(_write(), password);
+  Future<String> makeBackup(String password) => Vault.backup(_write(backup: true), password);
 
   /// Adds what the backup has to what is already here; nothing is removed.
   Future<int> mergeBackup(String file, String password) async {

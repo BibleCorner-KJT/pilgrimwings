@@ -60,6 +60,19 @@ void main() {
       print('${res.statusCode} $n planes  ${body.length > 400 ? body.substring(0, 400) : body}'
           .replaceAll('\n', ' '));
     }
+    // One airline, and military aircraft, all over the world.
+    for (final who in ['ACA', 'military']) {
+      final w = Live(o)..fleet({who});
+      final clock = Stopwatch()..start();
+      w.watch(const LatLon(45, -73), 100, 100);
+      for (var i = 0; i < 40 && w.fleetDone < w.fleetTotal || i < 12; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      final l = [for (final a in w.planes.values) if (who == 'ACA' ? a.callsign.startsWith('ACA') : a.military) a];
+      final lon = [for (final a in l) a.lon]..sort();
+      print('$who: ${l.length} planes after ${clock.elapsedMilliseconds} ms, from ${lon.isEmpty ? '-' : '${lon.first.round()} to ${lon.last.round()}'} degrees; asked ${w.fleetDone} of ${w.fleetTotal}');
+      w.rest();
+    }
     expect(distanceKm(const LatLon(0, 0), const LatLon(0, 1)), greaterThan(100));
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

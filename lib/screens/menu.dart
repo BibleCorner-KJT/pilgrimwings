@@ -4,6 +4,7 @@ import '../app.dart';
 import '../map_view.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'devices.dart';
 import 'family.dart';
 import 'planes.dart';
 import 'privacy.dart';
@@ -39,6 +40,7 @@ final _items = <(IconData, String, String, Widget Function())>[
   (Icons.alt_route_rounded, 'Search by route', 'Which flights go from one city to another', () => const RouteScreen()),
   (Icons.format_list_bulleted_rounded, 'Planes on the map', 'As a list you can sort', () => const PlanesScreen()),
   (Icons.layers_outlined, 'Map look', 'Colours, landmarks, animals, weather, night', () => const LookScreen()),
+  (Icons.devices_rounded, 'My devices', 'The same flights on phone and computer', () => const DevicesScreen()),
   (Icons.settings_outlined, 'Settings', 'Units, alerts, backup, lock', () => const SettingsScreen()),
   (Icons.shield_outlined, 'Privacy', 'What the app connects to', () => const PrivacyScreen()),
 ];

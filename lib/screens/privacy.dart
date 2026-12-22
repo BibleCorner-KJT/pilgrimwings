@@ -22,7 +22,7 @@ class PrivacyScreen extends StatelessWidget {
               else
                 Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text('Needed', style: txt(14, c: pal.muted))),
+                    child: Text(name == 'knowingjesus.today' ? (store.syncKey.isEmpty ? 'Off' : 'On') : 'Needed', style: txt(14, c: pal.muted))),
             ]),
             Text(why, style: txt(15)),
             const SizedBox(height: 4),
@@ -35,7 +35,7 @@ class PrivacyScreen extends StatelessWidget {
       builder: (context, _) => Page2('Privacy', [
             const SizedBox(height: 8),
             Text(
-                'Safe Travels has no account, no ads and no tracking, and never asks for your location. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone.',
+                'Safe Travels has no account, no ads and no tracking, and never asks for your location. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.',
                 style: txt(16)),
             const SizedBox(height: 8),
             Text(
@@ -56,6 +56,8 @@ class PrivacyScreen extends StatelessWidget {
             _service('GitHub', 'Looks for a new version of the app when the app starts.',
                 'that somebody checked for a new version.', store.updates,
                 (v) => store.change(() => store.updates = v)),
+            _service('knowingjesus.today', 'Keeps your devices the same. Off unless you turn it on under My devices.',
+                'a locked copy that it cannot open, and when it was changed. No email and no name.'),
             const Heading('Never leaves this device'),
             Text(
                 'Routes, airports, airport maps, airlines, flags and the world map are built in, so looking them up tells nobody anything.',

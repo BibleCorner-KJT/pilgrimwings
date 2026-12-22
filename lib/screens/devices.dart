@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app.dart';
+import '../sync.dart';
+import '../widgets.dart';
+
+/// Keeping favourites and coming flights the same on several devices.
+class DevicesScreen extends StatefulWidget {
+  const DevicesScreen({super.key});
+  @override
+  State<DevicesScreen> createState() => _DevicesScreenState();
+}
+
+class _DevicesScreenState extends State<DevicesScreen> {
+  bool show = false, busy = false;
+
+  Future<void> _do(Future<void> Function() f, String done) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await f();
+      say(done);
+    } on SyncProblem catch (e) {
+      say(e.text);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _enter() async {
+    final s = await askText(context, 'Your sync key',
+        hint: 'ST-…', ok: 'Open', body: 'Find it on your other device: Menu, My devices.');
+    if (s == null) return;
+    final k = SyncKey.read(s);
+    if (k == null) return say('That key is not complete. It has 32 letters and numbers after ST');
+    await _do(() => syncer.turnOn(k, fresh: false), 'This device is connected');
+  }
+
+  Future<bool> _sure(String title, String body, String yes) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+                  backgroundColor: pal.raised,
+                  title: Text(title, style: txt(20, w: 700)),
+                  content: Text(body, style: txt(16)),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c, false),
+                        child: Text('Cancel', style: txt(16, w: 600))),
+                    TextButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: Text(yes, style: txt(16, w: 700, c: pal.accent))),
+                  ])) ??
+      false;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([store, syncer]),
+      builder: (context, _) => Page2('My devices', [
+            const SizedBox(height: 8),
+            if (!syncer.on) ...[
+              Text(
+                  'Keep your followed flights, coming flights, names and tags the same on your phone and computer.',
+                  style: txt(17)),
+              const SizedBox(height: 10),
+              Text(
+                  'You get a sync key, like a study key on Knowing Jesus Today. No email and no name are needed. Everything is locked on your device before it is sent to knowingjesus.today, and the website cannot open it. Map, theme and password settings stay separate on each device.',
+                  style: txt(15, c: pal.muted)),
+              const SizedBox(height: 18),
+              BigButton(busy ? 'One moment' : 'Make a sync key',
+                  busy ? null : () => _do(() => syncer.turnOn(SyncKey.make(), fresh: true), 'Sync is on')),
+              const SizedBox(height: 10),
+              BigButton('I have a key from another device', busy ? null : _enter, quiet: true),
+            ] else ...[
+              Text('Sync is on', style: txt(20, w: 700)),
+              const SizedBox(height: 4),
+              Text(
+                  syncer.busy
+                      ? 'Bringing everything together'
+                      : syncer.problem.isNotEmpty
+                          ? syncer.problem
+                          : syncer.last == null
+                              ? 'Not checked since the app was opened'
+                              : 'Up to date at ${clock(syncer.last!)}',
+                  style: txt(16, c: pal.muted)),
+              const Heading('Your sync key'),
+              if (show)
+                SelectableText(syncer.key?.shown ?? '', style: figure(19, h: 1.6))
+              else
+                BigButton('Show my key', () => setState(() => show = true), quiet: true),
+              if (show) ...[
+                const SizedBox(height: 10),
+                BigButton('Copy', () async {
+                  await Clipboard.setData(ClipboardData(text: syncer.key?.shown ?? ''));
+                  say('Copied');
+                }, quiet: true, icon: Icons.copy_rounded),
+              ],
+              const SizedBox(height: 10),
+              Text(
+                  'Type it on your other device under My devices. Whoever has this key can read your flights, so share it with nobody. If you lose it on every device, it cannot be recovered.',
+                  style: txt(15, c: pal.muted)),
+              const SizedBox(height: 20),
+              BigButton('Sync now', syncer.busy ? null : syncer.run, icon: Icons.sync_rounded),
+              const SizedBox(height: 10),
+              BigButton('Stop on this device', () async {
+                if (await _sure('Stop on this device?',
+                    'Your flights stay here, but changes are no longer shared. Write the key down first if you want to connect again.',
+                    'Stop')) {
+                  syncer.turnOff();
+                }
+              }, quiet: true),
+              const SizedBox(height: 10),
+              BigButton('Delete the copy on the website', () async {
+                if (await _sure('Delete the copy?',
+                    'The locked copy on the website is erased and this device stops syncing. Your flights stay on each device. Stop sync on your other devices too, or they save a new copy.',
+                    'Delete')) {
+                  await _do(syncer.erase, 'The copy is deleted');
+                }
+              }, quiet: true),
+            ],
+          ]));
+}
