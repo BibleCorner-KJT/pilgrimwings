@@ -110,9 +110,13 @@ class Syncer extends ChangeNotifier {
 
   void start() {
     store.addListener(_changed);
-    _often ??= Timer.periodic(const Duration(minutes: 10), (_) => run());
-    if (on) run();
+    if (on) {
+      _clock();
+      run();
+    }
   }
+
+  void _clock() => _often ??= Timer.periodic(const Duration(minutes: 10), (_) => run());
 
   void _changed() {
     if (!on || _quiet) return;
@@ -133,17 +137,22 @@ class Syncer extends ChangeNotifier {
       store.syncKey = k.raw;
       store.syncBase = {};
     });
-    await run(rethrowing: true).catchError((Object e) {
+    await run(rethrowing: true).then((_) => _clock()).catchError((Object e) {
       if (fresh) store.change(() => store.syncKey = '');
       throw e;
     });
   }
 
   /// This device stops; the others and the website are left as they are.
-  void turnOff() => store.change(() {
-        store.syncKey = '';
-        store.syncBase = {};
-      });
+  void turnOff() {
+    _often?.cancel();
+    _often = null;
+    _soon?.cancel();
+    store.change(() {
+      store.syncKey = '';
+      store.syncBase = {};
+    });
+  }
 
   Future<void> erase() async {
     final k = key;

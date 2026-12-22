@@ -377,7 +377,9 @@ void main() {
         d.deleteSync(recursive: true);
       });
       await s.start();
-      return Syncer(s, ask: web);
+      final y = Syncer(s, ask: web);
+      addTearDown(y.turnOff);
+      return y;
     }
 
     setUp(() {
@@ -418,7 +420,7 @@ void main() {
         expect(all, isNot(contains(s)));
       }
       final p = sent.firstWhere((f) => f['op'] == 'put')['data']!;
-      expect(RegExp(r'^[A-Za-z0-9+/=.]+\$').hasMatch(p), isTrue);
+      expect(RegExp(r'^[A-Za-z0-9+/=.]+$').hasMatch(p), isTrue);
       await a.store.save();
       // The key is not in a backup, and not readable on the device either.
       final back = await Vault.openBackup(await a.store.makeBackup('secret1'), 'secret1');
