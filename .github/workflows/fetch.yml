@@ -1,0 +1,13 @@
+name: Fetch open map data
+on: { push: { branches: [data-fetch] } }
+permissions: { contents: write }
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/fetch.py
+      - run: |
+          cd out && git init -q -b airport-data && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Open data" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" airport-data
