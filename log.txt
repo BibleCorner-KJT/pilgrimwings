@@ -1,0 +1,211 @@
+CYQB overpass-api.de/api/in 502 1s
+CYQB overpass.private.coffe 200 1s
+CYQB overpass.kumi.systems/ 200 1s
+CYHZ overpass.private.coffe 200 0s
+CYHZ overpass.kumi.systems/ 200 0s
+CYHZ overpass-api.de/api/in 502 0s
+CYHZ overpass.private.coffe 200 0s
+missed CYHZ 200
+LGTS overpass.kumi.systems/ 200 0s
+CYOW overpass-api.de/api/in 502 0s
+CYOW overpass.private.coffe 200 0s
+CYOW overpass.kumi.systems/ 200 0s
+CYOW overpass-api.de/api/in 0 40s
+missed CYOW 0
+OJAI overpass.private.coffe 200 0s
+OJAI overpass.kumi.systems/ 504 32s
+OLBA overpass.kumi.systems/ 200 0s
+OLBA overpass-api.de/api/in 502 0s
+OLBA overpass.private.coffe 200 0s
+OLBA overpass.kumi.systems/ 200 0s
+missed OLBA 200
+CYYC overpass-api.de/api/in 502 0s
+CYYC overpass.private.coffe 200 0s
+CYYC overpass.kumi.systems/ 200 0s
+CYYC overpass-api.de/api/in 0 40s
+missed CYYC 0
+HECA overpass.private.coffe 200 0s
+HECA overpass.kumi.systems/ 200 0s
+LATI overpass.kumi.systems/ 200 0s
+RPLL overpass.private.coffe 200 0s
+RPLL overpass.kumi.systems/ 200 0s
+ZSHC overpass.kumi.systems/ 200 0s
+ZSHC overpass-api.de/api/in 502 0s
+ZSHC overpass.private.coffe 200 0s
+ZSHC overpass.kumi.systems/ 200 0s
+missed ZSHC 200
+ESGG overpass-api.de/api/in 502 0s
+ESGG overpass.private.coffe 200 0s
+ESGG overpass.kumi.systems/ 200 0s
+MMUN overpass.private.coffe 200 0s
+MMUN overpass.kumi.systems/ 200 0s
+MMUN overpass-api.de/api/in 502 0s
+MMUN overpass.private.coffe 200 0s
+missed MMUN 200
+OEJN overpass.kumi.systems/ 200 0s
+OEJN overpass-api.de/api/in 502 0s
+OEJN overpass.private.coffe 200 0s
+OEJN overpass.kumi.systems/ 200 0s
+missed OEJN 200
+LMML overpass.private.coffe 200 0s
+LMML overpass.kumi.systems/ 200 0s
+LMML overpass-api.de/api/in 0 40s
+LMML overpass.private.coffe 200 0s
+missed LMML 200
+EPKT overpass.kumi.systems/ 200 0s
+EPKT overpass-api.de/api/in 502 0s
+EPKT overpass.private.coffe 200 0s
+EPKT overpass.kumi.systems/ 200 0s
+missed EPKT 200
+KMSP overpass.private.coffe 200 0s
+KMSP overpass.kumi.systems/ 200 0s
+RCTP overpass.kumi.systems/ 200 0s
+CYVR overpass.private.coffe 200 0s
+CYVR overpass.kumi.systems/ 200 0s
+CYVR overpass-api.de/api/in 502 0s
+CYVR overpass.private.coffe 200 0s
+missed CYVR 200
+KDCA overpass.kumi.systems/ 200 0s
+KDCA overpass-api.de/api/in 0 40s
+KDCA overpass.private.coffe 200 0s
+KDCA overpass.kumi.systems/ 200 0s
+missed KDCA 200
+ZUTF overpass-api.de/api/in 502 0s
+ZUTF overpass.private.coffe 200 0s
+ZUTF overpass.kumi.systems/ 200 0s
+ZUTF overpass-api.de/api/in 502 0s
+missed ZUTF 502
+KSDF overpass.private.coffe 200 0s
+KSDF overpass.kumi.systems/ 200 0s
+RJTT overpass.kumi.systems/ 200 0s
+RJTT overpass-api.de/api/in 0 40s
+RJTT overpass.private.coffe 200 0s
+RJTT overpass.kumi.systems/ 200 0s
+missed RJTT 200
+ULLI overpass-api.de/api/in 0 40s
+WIII overpass.private.coffe 200 0s
+WIII overpass.kumi.systems/ 200 0s
+WIII overpass-api.de/api/in 0 40s
+WIII overpass.private.coffe 504 32s
+missed WIII 504
+VVTS overpass.kumi.systems/ 200 0s
+SCEL overpass-api.de/api/in 502 0s
+SCEL overpass.private.coffe 200 0s
+SCEL overpass.kumi.systems/ 200 0s
+LBSF overpass.private.coffe 200 0s
+LBSF overpass.kumi.systems/ 200 0s
+NZAA overpass.kumi.systems/ 200 0s
+NZAA overpass-api.de/api/in 0 40s
+NZAA overpass.private.coffe 200 0s
+NZAA overpass.kumi.systems/ 200 0s
+missed NZAA 200
+LEZL overpass.private.coffe 200 0s
+LEZL overpass.kumi.systems/ 200 0s
+LEZL overpass-api.de/api/in 0 40s
+LEZL overpass.private.coffe 200 0s
+missed LEZL 200
+LYBE overpass.kumi.systems/ 200 0s
+EDDV overpass.private.coffe 200 0s
+EDDV overpass.kumi.systems/ 200 0s
+LTBJ overpass.kumi.systems/ 200 0s
+LTBJ overpass-api.de/api/in 502 0s
+LTBJ overpass.private.coffe 200 0s
+LTBJ overpass.kumi.systems/ 200 0s
+missed LTBJ 200
+YMML overpass.private.coffe 200 0s
+YMML overpass.kumi.systems/ 200 0s
+LIPE overpass.kumi.systems/ 200 0s
+LIPE overpass-api.de/api/in 0 40s
+LIPE overpass.private.coffe 200 0s
+LIPE overpass.kumi.systems/ 200 0s
+missed LIPE 200
+ZBAA overpass.private.coffe 200 0s
+ZBAA overpass.kumi.systems/ 200 0s
+KLGA overpass.kumi.systems/ 200 0s
+GCFV overpass.private.coffe 200 0s
+GCFV overpass.kumi.systems/ 200 0s
+LCLK overpass.kumi.systems/ 200 0s
+KIAD overpass.private.coffe 200 0s
+KIAD overpass.kumi.systems/ 200 0s
+KIAD overpass-api.de/api/in 0 40s
+KIAD overpass.private.coffe 200 0s
+missed KIAD 200
+SBGR overpass.kumi.systems/ 200 0s
+SBGR overpass-api.de/api/in 0 40s
+SBGR overpass.private.coffe 200 0s
+SBGR overpass.kumi.systems/ 200 0s
+missed SBGR 200
+ZGSZ overpass-api.de/api/in 502 0s
+ZGSZ overpass.private.coffe 200 0s
+ZGSZ overpass.kumi.systems/ 200 0s
+ZGSZ overpass-api.de/api/in 502 0s
+missed ZGSZ 502
+LICC overpass.private.coffe 200 0s
+LICC overpass.kumi.systems/ 200 0s
+LICC overpass-api.de/api/in 0 40s
+LICC overpass.private.coffe 200 0s
+missed LICC 200
+KLAS overpass.kumi.systems/ 200 0s
+CYUL overpass-api.de/api/in 0 40s
+CYUL overpass.private.coffe 200 0s
+CYUL overpass.kumi.systems/ 200 0s
+CYUL overpass-api.de/api/in 0 40s
+missed CYUL 0
+EGGP overpass.private.coffe 200 0s
+EGGP overpass.kumi.systems/ 200 0s
+LEVC overpass.kumi.systems/ 200 0s
+LEVC overpass-api.de/api/in 0 40s
+LEVC overpass.private.coffe 200 0s
+LEVC overpass.kumi.systems/ 200 0s
+missed LEVC 200
+KMCO overpass.private.coffe 200 0s
+KMCO overpass.kumi.systems/ 200 0s
+LFBD overpass.kumi.systems/ 200 0s
+LFBD overpass-api.de/api/in 502 0s
+LFBD overpass.private.coffe 200 0s
+LFBD overpass.kumi.systems/ 200 0s
+missed LFBD 200
+KSFO overpass.private.coffe 504 32s
+KSFO overpass.kumi.systems/ 200 0s
+KSFO overpass-api.de/api/in 502 0s
+KSFO overpass.private.coffe 200 0s
+missed KSFO 200
+EPKK overpass.kumi.systems/ 200 0s
+EPKK overpass-api.de/api/in 502 0s
+EPKK overpass.private.coffe 200 0s
+EPKK overpass.kumi.systems/ 200 0s
+missed EPKK 200
+WSSS overpass-api.de/api/in 502 0s
+WSSS overpass.private.coffe 200 0s
+WSSS overpass.kumi.systems/ 200 0s
+ELLX overpass.private.coffe 200 0s
+EBCI overpass.kumi.systems/ 200 0s
+EBCI overpass-api.de/api/in 502 0s
+EBCI overpass.private.coffe 200 0s
+EBCI overpass.kumi.systems/ 200 0s
+missed EBCI 200
+KPHX overpass.private.coffe 200 0s
+KPHX overpass.kumi.systems/ 200 0s
+HEGN overpass.kumi.systems/ 200 0s
+HEGN overpass-api.de/api/in 502 0s
+HEGN overpass.private.coffe 200 0s
+HEGN overpass.kumi.systems/ 200 0s
+missed HEGN 200
+GCRR overpass-api.de/api/in 0 40s
+GCRR overpass.private.coffe 200 0s
+GCRR overpass.kumi.systems/ 200 0s
+GCRR overpass-api.de/api/in 502 0s
+missed GCRR 502
+LGRP overpass.private.coffe 200 0s
+LGRP overpass.kumi.systems/ 200 0s
+LGRP overpass-api.de/api/in 502 0s
+LGRP overpass.private.coffe 200 0s
+missed LGRP 200
+WMKK overpass.kumi.systems/ 200 0s
+UUDD overpass.private.coffe 200 0s
+UUDD overpass.kumi.systems/ 200 0s
+UUDD overpass-api.de/api/in 0 40s
+UUDD overpass.private.coffe 200 0s
+missed UUDD 200
+time up
+airports 42
