@@ -1,5 +1,5 @@
 name: Fetch open map data 2
-on: { push: { branches: [data-fetch-2] } }
+on: { push: { branches: [data-fetch-3] } }
 permissions: { contents: write }
 jobs:
   fetch:
@@ -7,8 +7,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tool/fetch.py
+      - run: python3 tool/fetch3.py
       - if: always()
         run: |
-          cd out && git init -q -b airport-data-2 && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Open data" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" airport-data-2
+          cd out && git init -q -b airport-data-3 && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Open data" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" airport-data-3
