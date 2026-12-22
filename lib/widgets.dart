@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'airline_colors.dart';
 import 'app.dart';
 import 'live.dart';
 import 'offline.dart';
@@ -36,6 +37,72 @@ class _PlanePainter extends CustomPainter {
   @override
   bool shouldRepaint(_PlanePainter o) =>
       o.s != s || o.turn != turn || o.c != c || o.size != size;
+}
+
+/// A plain tail fin in the airline's two colours, with its code.
+class AirlineFin extends StatelessWidget {
+  final String callsign;
+  final double size;
+  const AirlineFin(this.callsign, {super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = airlineColors(callsign), a = offline.airlineOf(callsign);
+    if (c == null || a == null) return const SizedBox.shrink();
+    final light = c.$1.computeLuminance() > .4;
+    return Semantics(
+        label: a.name,
+        child: CustomPaint(
+            painter: _FinPainter(c.$1, c.$2, pal.edge),
+            child: SizedBox(
+                width: size * 1.2,
+                height: size,
+                child: Align(
+                    alignment: const Alignment(.45, -.35),
+                    child: ExcludeSemantics(
+                        child: Text(a.iata,
+                            textScaler: TextScaler.noScaling,
+                            style: figure(size * .34,
+                                c: light ? const Color(0xFF101010) : Colors.white)))))));
+  }
+}
+
+class _FinPainter extends CustomPainter {
+  final Color main, second, edge;
+  _FinPainter(this.main, this.second, this.edge);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final fin = Path()
+      ..moveTo(w * .02, h)
+      ..quadraticBezierTo(w * .2, h * .86, w * .34, h * .3)
+      ..quadraticBezierTo(w * .4, h * .04, w * .54, 0)
+      ..lineTo(w * .97, 0)
+      ..lineTo(w * .91, h)
+      ..close();
+    canvas.save();
+    canvas.clipPath(fin);
+    canvas.drawRect(Offset.zero & s, Paint()..color = main);
+    canvas.drawPath(
+        Path()
+          ..moveTo(0, h * .84)
+          ..lineTo(w, h * .7)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close(),
+        Paint()..color = second);
+    canvas.restore();
+    canvas.drawPath(
+        fin,
+        Paint()
+          ..color = edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1);
+  }
+
+  @override
+  bool shouldRepaint(_FinPainter o) => o.main != main || o.second != second;
 }
 
 class SquareButton extends StatelessWidget {
@@ -344,6 +411,10 @@ class PlaneRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: txt(14, c: pal.muted)),
                   ])),
+              if (airlineColors(a.callsign) != null) ...[
+                AirlineFin(a.callsign, size: 28),
+                const SizedBox(width: 10),
+              ],
               if (right != null)
                 Text(right!, style: txt(14, w: 700, c: pal.accent)),
             ])));

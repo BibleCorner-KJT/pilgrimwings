@@ -45,9 +45,9 @@ jobs:
           APP=today.knowingjesus.safe_travels
           adb install build/app/outputs/flutter-apk/app-release.apk
           adb logcat -c; adb shell am start -W -n $APP/.MainActivity
-          sleep 80; adb exec-out screencap -p > out/android-1.png
+          sleep 12; adb exec-out screencap -p > out/android-1.png
           adb shell am force-stop $APP; sleep 2; adb shell am start -W -n $APP/.MainActivity
-          sleep 90; adb exec-out screencap -p > out/android-2-restarted.png
+          sleep 10; adb shell dumpsys gfxinfo $APP reset > /dev/null; adb shell input swipe 700 1200 400 1000 500; sleep 1; adb shell input swipe 400 1000 700 1200 500; sleep 10; adb exec-out screencap -p > out/android-2-restarted.png
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
           adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|safe_travels" | tail -80 > out/android.txt

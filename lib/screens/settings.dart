@@ -9,7 +9,7 @@ import '../app.dart';
 import '../store.dart';
 import '../widgets.dart';
 
-const appVersion = '0.1.0';
+const appVersion = '0.1.1';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -95,6 +95,21 @@ class SettingsScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 6),
             Text('Labels appear when you zoom in.', style: txt(14, c: pal.muted)),
+            const SizedBox(height: 8),
+            SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: store.liveries,
+                onChanged: (v) => store.change(() => store.liveries = v),
+                title: Text('Airline colours on the map', style: txt(16, w: 700)),
+                subtitle: Text('Planes of other airlines stay plain',
+                    style: txt(14, c: pal.muted))),
+            SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: store.photos,
+                onChanged: (v) => store.change(() => store.photos = v),
+                title: Text('Always show aircraft photos', style: txt(16, w: 700)),
+                subtitle: Text('Asks Planespotters.net about the plane you open',
+                    style: txt(14, c: pal.muted))),
             const Heading('Units'),
             Segments(const ['Metric', 'Feet, knots'], store.metric ? 0 : 1,
                 (i) => store.change(() => store.metric = i == 0)),
@@ -208,6 +223,7 @@ class CreditsScreen extends StatelessWidget {
   static const _items = [
     ('Live planes', 'adsb.lol contributors, under the Open Database License (ODbL). Backup: adsb.fi (https://adsb.fi), for personal, non-commercial use.'),
     ('Flight routes', 'Virtual Radar Server standing data, public domain (CC0). Built into the app.'),
+    ('Aircraft photos', 'Planespotters.net and the photographers named under each photo.'),
     ('Airport weather', 'Aviation Weather Center, US National Weather Service.'),
     ('Airports and runways', 'OurAirports, public domain.'),
     ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),

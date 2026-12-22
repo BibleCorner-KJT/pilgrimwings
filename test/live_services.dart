@@ -25,12 +25,26 @@ void main() {
           '${p.where((x) => l.routeOf(x)?.to.icao == a.icao).length}; '
           'weather ${w?.tempC} ${w?.sky} wind ${w?.windDir} ${w?.windKmh?.round()}');
     }
+    // How long until a wide view of Europe is full, both networks together.
+    final wide = Live(o), clock = Stopwatch()..start();
+    wide.watch(const LatLon(47, 8), 450, 900);
+    var first = 0;
+    while (wide.filling && clock.elapsed.inSeconds < 60) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (first == 0 && wide.planes.isNotEmpty) first = clock.elapsedMilliseconds;
+    }
+    print('wide view: first planes after $first ms, full after '
+        '${clock.elapsedMilliseconds} ms, ${wide.planes.length} planes');
+    await Future<void>.delayed(const Duration(seconds: 45));
+    print('after 45 s more: ${wide.planes.length} planes, problem: ${wide.problem}');
+    wide.rest();
     final some = l.planes.values.firstWhere((x) => o.airlineOf(x.callsign) != null && x.reg.isNotEmpty);
     print('by callsign: ${(await l.byCallsign(some.callsign))?.hex == some.hex}');
     print('by registration: ${(await l.byReg(some.reg))?.hex == some.hex}');
     print('by radio code: ${(await l.byHex(some.hex))?.hex == some.hex}');
     // Each fallback on its own.
     for (final u in [
+      'https://api.planespotters.net/pub/photos/hex/${some.hex.toUpperCase()}',
       'https://api.adsb.lol/v2/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v3/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v2/registration/${some.reg}',

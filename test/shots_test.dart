@@ -98,6 +98,8 @@ void main() {
     tab.value = at;
     selected.value = pick ? first : null;
     await t.pumpWidget(SafeTravels(key: UniqueKey()));
+    // Drawing the outlines onto one picture takes real time.
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
     await t.pump(const Duration(milliseconds: 300));
     if (page != null) {
       go(page);

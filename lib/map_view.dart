@@ -4,10 +4,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'airline_colors.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'live.dart';
 import 'offline.dart';
+import 'sprites.dart';
 
 class MapCamera extends ChangeNotifier {
   Offset _mid;
@@ -16,6 +18,9 @@ class MapCamera extends ChangeNotifier {
 
   /// Space at the bottom covered by a card, so things centre above it.
   double coveredBelow = 0;
+  /// True while a finger moves the map: a simpler outline of the world is
+  /// drawn then, and the detailed one as soon as it stops.
+  bool moving = false;
   static const minZoom = 1.2, maxZoom = 14.0;
 
   MapCamera(LatLon at, double zoom)
@@ -47,6 +52,11 @@ class MapCamera extends ChangeNotifier {
     final half = size.height / 2 / world;
     _mid = Offset(mid.dx - mid.dx.floorToDouble(),
         half >= .5 ? .5 : mid.dy.clamp(half, 1 - half));
+    notifyListeners();
+  }
+
+  void settle() {
+    moving = false;
     notifyListeners();
   }
 
@@ -94,6 +104,35 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   Offset _anchor = Offset.zero;
   double _zoom0 = 0;
 
+  /// Large and small drawings of every outline, for the current theme.
+  Sprites? _big, _small;
+  String _made = '';
+
+  Future<void> _draw(Pal p, double dpr) async {
+    final key = '${p.sea}|$dpr';
+    if (key == _made) return;
+    _made = key;
+    final halo = p.brightness == Brightness.dark ? p.sea : null;
+    final big = await Sprites.make(offline.shapes, dpr * 1.1, halo);
+    final small = await Sprites.make(offline.shapes, dpr * .55, null);
+    if (!mounted || _made != key) {
+      big.dispose();
+      small.dispose();
+      return;
+    }
+    final old = [_big, _small];
+    setState(() {
+      _big = big;
+      _small = small;
+    });
+    // The old pictures may still be on screen for one more frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final o in old) {
+        o?.dispose();
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -108,6 +147,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   void dispose() {
     _tick.dispose();
     _frame.dispose();
+    _big?.dispose();
+    _small?.dispose();
     super.dispose();
   }
 
@@ -143,6 +184,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, b) {
         final cam = widget.camera;
         cam.size = b.biggest;
+        if (!widget.onlySelected) _draw(pal, MediaQuery.devicePixelRatioOf(context));
         final ratio = MediaQuery.textScalerOf(context).scale(1);
         return Listener(
             onPointerSignal: (e) {
@@ -157,6 +199,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                 onDoubleTapDown: (d) => cam.zoomAt(d.localPosition, 1),
                 onDoubleTap: () => widget.onMoved?.call(),
                 onScaleStart: (d) {
+                  cam.moving = true;
                   _anchor = cam.fromScreen(d.localFocalPoint);
                   _zoom0 = cam.zoom;
                 },
@@ -165,14 +208,17 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                   final now = cam.fromScreen(d.localFocalPoint);
                   cam.look(cam.mid + (_anchor - now), cam.zoom);
                 },
-                onScaleEnd: (_) => widget.onMoved?.call(),
+                onScaleEnd: (_) {
+                  cam.settle();
+                  widget.onMoved?.call();
+                },
                 child: ClipRect(
                     child: Stack(fit: StackFit.expand, children: [
                   RepaintBoundary(child: CustomPaint(painter: BasePainter(cam, pal, ratio))),
                   RepaintBoundary(
                       child: CustomPaint(
                           painter: PlanesPainter(cam, pal, widget.selected,
-                              widget.onlySelected, ratio, Listenable.merge([cam, _frame, filter])))),
+                              widget.onlySelected, ratio, _big, _small, Listenable.merge([cam, _frame, filter])))),
                 ]))));
       });
 }
@@ -201,7 +247,7 @@ class BasePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = p.sea);
     final z = cam.zoom, w = cam.world;
-    final tier = offline.tiers[z < 3.2 ? 0 : z < 6 ? 1 : 2];
+    final tier = offline.tiers[z < 3.2 ? 0 : z < (cam.moving ? 8 : 6.2) ? 1 : 2];
     final n = tier.n;
     final a = cam.fromScreen(Offset.zero), b = cam.fromScreen(size.bottomRight(Offset.zero));
     final i0 = (a.dx * n).floor(), i1 = (b.dx * n).floor();
@@ -301,7 +347,9 @@ class PlanesPainter extends CustomPainter {
   final Aircraft? selected;
   final bool only;
   final double ratio;
-  PlanesPainter(this.cam, this.p, this.selected, this.only, this.ratio, Listenable again)
+  final Sprites? big, small;
+  PlanesPainter(this.cam, this.p, this.selected, this.only, this.ratio, this.big,
+      this.small, Listenable again)
       : super(repaint: again);
 
   void _line(Canvas canvas, List<Offset> pts, Paint paint, {bool dotted = false}) {
@@ -397,9 +445,24 @@ class PlanesPainter extends CustomPainter {
       canvas.restore();
     }
 
-    for (final (a, c) in shown) {
-      plane(a, c, k,
-          a.emergency != null ? alarm : a.onGround ? ground : fill);
+    final onDark = p.brightness == Brightness.dark;
+    Color colorOf(Aircraft a) => a.emergency != null
+        ? alarm.color
+        : a.onGround
+            ? ground.color
+            : (store.liveries ? planeColor(a.callsign, onDark: onDark) : null) ??
+                fill.color;
+    final sheet = k < .6 ? small : big;
+    if (sheet != null) {
+      sheet.draw(canvas, [
+        for (final (a, c) in shown)
+          Stamp(offline.shapeFor(a.type, a.category).id, c,
+              (a.track ?? 0) * math.pi / 180, k, colorOf(a).toARGB32())
+      ]);
+    } else {
+      for (final (a, c) in shown) {
+        plane(a, c, k, Paint()..color = colorOf(a));
+      }
     }
     if (shown.length < 60 && z >= 6 && store.labels.isNotEmpty) {
       final st = TextStyle(fontFamily: 'B612', fontSize: 11, color: p.ink);

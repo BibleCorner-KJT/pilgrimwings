@@ -113,7 +113,27 @@ class _Source {
   final String Function(String what, String v) find;
   DateTime restUntil = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime last = DateTime.fromMillisecondsSinceEpoch(0);
+  int open = 0, misses = 0;
   _Source(this.name, this.area, this.find);
+}
+
+/// A round piece of the world that is asked for in one go.
+class MapCell {
+  final String key;
+  final LatLon mid;
+  final int nm;
+  DateTime done = DateTime.fromMillisecondsSinceEpoch(0);
+  bool busy = false;
+  MapCell(this.key, this.mid, this.nm);
+}
+
+/// Runs on another processor core, so the map never stutters.
+List<Map<String, dynamic>> _decode(String body) {
+  final j = jsonDecode(body) as Map<String, dynamic>;
+  return [
+    for (final r in (j['ac'] ?? j['aircraft'] ?? const []) as List)
+      r as Map<String, dynamic>
+  ];
 }
 
 class Weather {
@@ -219,7 +239,7 @@ class Live extends ChangeNotifier {
       s.last = slot.isAfter(now) ? slot : now;
       if (slot.isAfter(now)) await Future<void>.delayed(slot.difference(now));
       try {
-        final list = ingest(await _get(url(s)));
+        final list = _take(await compute(_decode, await _get(url(s))));
         sourceName = s.name;
         problem = null;
         lastUpdate = DateTime.now();
@@ -237,12 +257,12 @@ class Live extends ChangeNotifier {
   }
 
   @visibleForTesting
-  List<Aircraft> ingest(String body) {
-    final j = jsonDecode(body) as Map<String, dynamic>;
+  List<Aircraft> ingest(String body) => _take(_decode(body));
+
+  List<Aircraft> _take(List<Map<String, dynamic>> rows) {
     final now = DateTime.now();
     final out = <Aircraft>[];
-    for (final r in (j['ac'] ?? j['aircraft'] ?? const []) as List) {
-      final m = r as Map<String, dynamic>;
+    for (final m in rows) {
       final hex = (m['hex'] ?? '').toString();
       if (hex.isEmpty) continue;
       final a = planes[hex] ?? Aircraft(hex);
@@ -254,51 +274,142 @@ class Live extends ChangeNotifier {
     return out;
   }
 
-  /// Circles that cover the screen, nearest the middle first.
-  static List<(LatLon, int)> circles(LatLon mid, double halfWkm, double halfHkm) {
+  static const maxCells = 14;
+  static const _rKm = _maxNm * 1.852, _rowDeg = _rKm * 1.35 / 111.2;
+
+  /// The pieces that cover the screen, nearest the middle first. Wide views
+  /// use fixed pieces of the world, so moving the map keeps what is already
+  /// loaded and asks only for what is new.
+  static List<MapCell> cover(LatLon mid, double halfWkm, double halfHkm) {
     final whole = math.sqrt(halfWkm * halfWkm + halfHkm * halfHkm) / 1.852;
-    if (whole <= _maxNm) return [(mid, math.max(15, whole.ceil()))];
-    const r = _maxNm * 1.852, stepX = r * 1.7, stepY = r * 1.45;
-    final nx = (halfWkm / stepX).ceil().clamp(0, 6);
-    final ny = (halfHkm / stepY).ceil().clamp(0, 6);
-    final all = <(double, LatLon)>[];
-    for (var y = -ny; y <= ny; y++) {
-      final lat = mid.lat + y * stepY / 111.2;
+    if (whole <= _maxNm * .95) {
+      final nm = math.min(_maxNm, math.max(20, (whole * 1.3).ceil()));
+      return [MapCell('near', mid, nm)];
+    }
+    final out = <(double, MapCell)>[];
+    final j0 = ((mid.lat - (halfHkm + _rKm) / 111.2) / _rowDeg).floor();
+    final j1 = ((mid.lat + (halfHkm + _rKm) / 111.2) / _rowDeg).ceil();
+    for (var j = j0; j <= j1; j++) {
+      final lat = j * _rowDeg;
       if (lat.abs() > 80) continue;
-      final perDeg = 111.2 * math.max(.15, math.cos(lat * math.pi / 180));
-      for (var x = -nx; x <= nx; x++) {
-        final dx = (x + (y.isOdd ? .5 : 0)) * stepX;
-        all.add((dx * dx + y * y * stepY * stepY,
-            LatLon(lat, wrapLon(mid.lon + dx / perDeg))));
+      final perDeg = 111.2 * math.cos(lat * math.pi / 180);
+      final n = (360 * perDeg / (_rKm * 1.45)).ceil();
+      final step = 360 / n;
+      for (var i = 0; i < n; i++) {
+        final lon = wrapLon(-180 + (i + (j.isOdd ? .5 : 0)) * step);
+        final dx = wrapLon(lon - mid.lon).abs() * perDeg;
+        final dy = (lat - mid.lat).abs() * 111.2;
+        // Leaves out circles that would only touch the edge of the screen.
+        if (dx > halfWkm + _rKm * .75 || dy > halfHkm + _rKm * .75) continue;
+        out.add((dx * dx + dy * dy, MapCell('$j:$i', LatLon(lat, lon), _maxNm)));
       }
     }
-    all.sort((a, b) => a.$1.compareTo(b.$1));
-    return [for (final c in all) (c.$2, _maxNm)];
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final c in out) c.$2];
   }
 
-  static const maxCircles = 9;
+  final Map<String, MapCell> _known = {};
+  List<MapCell> _want = const [];
+  Timer? _beat;
+  DateTime _tidied = DateTime.now();
+  DateTime? _since;
 
-  /// Fills the view circle by circle, starting at number [from]. Returns
-  /// where to go on next time when the networks asked for a pause, or 0 when
-  /// the whole view is done.
-  Future<int> refresh(LatLon mid, double halfWkm, double halfHkm,
-      bool Function() stillWanted, {int from = 0}) async {
-    final all = circles(mid, halfWkm, halfHkm);
-    partial = all.length > maxCircles;
-    final some = all.take(maxCircles).toList();
-    for (var i = from < some.length ? from : 0; i < some.length; i++) {
-      final (c, r) = some[i];
-      if (!stillWanted()) return 0;
-      final got = await _ask((s) =>
-          s.area(c.lat.toStringAsFixed(3), c.lon.toStringAsFixed(3), r));
-      notifyListeners();
-      if (got == null) return i;
+  /// Says what part of the world is on screen. Pieces are then fetched from
+  /// both networks at once and refreshed for as long as they are in view.
+  void watch(LatLon mid, double halfWkm, double halfHkm) {
+    final all = cover(mid, halfWkm, halfHkm);
+    partial = all.length > maxCells;
+    _want = [
+      for (final c in all.take(maxCells))
+        if (c.key == 'near') _near(c) else _known[c.key] ??= c
+    ];
+    if (paused) return;
+    _since ??= DateTime.now();
+    _beat ??= Timer.periodic(const Duration(milliseconds: 150), (_) => _step());
+    _step();
+  }
+
+  /// A small move inside a piece that was just loaded needs no new question.
+  MapCell _near(MapCell c) {
+    final old = _known['near'];
+    if (old != null &&
+        distanceKm(old.mid, c.mid) / 1.852 + c.nm / 1.3 <= old.nm &&
+        c.nm > old.nm * .5) {
+      return old;
     }
-    final old = DateTime.now().subtract(const Duration(seconds: 180));
-    planes.removeWhere((_, a) => a.seen.isBefore(old));
-    notifyListeners();
-    return 0;
+    return _known['near'] = c;
   }
+
+  /// Stops asking, for when the map is not being looked at.
+  void rest() {
+    _beat?.cancel();
+    _beat = null;
+    _since = null;
+  }
+
+  MapCell? _next(DateTime now) {
+    final every = Duration(seconds: 7 + _want.length * 2);
+    MapCell? oldest;
+    for (final c in _want) {
+      if (c.busy) continue;
+      // Never seen or long gone: nearest the middle first.
+      if (now.difference(c.done).inSeconds > 90) return c;
+      if (now.difference(c.done) > every &&
+          (oldest == null || c.done.isBefore(oldest.done))) {
+        oldest = c;
+      }
+    }
+    return oldest;
+  }
+
+  void _step() {
+    final now = DateTime.now();
+    for (final s in _sources) {
+      if (now.isBefore(s.restUntil) || s.open > 2) continue;
+      if (now.difference(s.last).inMilliseconds < 1100) continue;
+      final c = _next(now);
+      if (c == null) break;
+      s.last = now;
+      _fetch(s, c);
+    }
+    if (now.difference(_tidied).inSeconds > 10) {
+      _tidied = now;
+      final old = now.subtract(const Duration(seconds: 120));
+      planes.removeWhere((_, a) => a.seen.isBefore(old));
+      final last = lastUpdate ?? _since;
+      final silent = last != null && now.difference(last).inSeconds > 45;
+      problem = silent && _want.isNotEmpty
+          ? 'No live data right now. Trying again.'
+          : null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _fetch(_Source s, MapCell c) async {
+    c.busy = true;
+    s.open++;
+    try {
+      final body = await _get(
+          s.area(c.mid.lat.toStringAsFixed(3), c.mid.lon.toStringAsFixed(3), c.nm));
+      _take(await compute(_decode, body));
+      c.done = lastUpdate = DateTime.now();
+      s.misses = 0;
+      sourceName = s.name;
+      problem = null;
+      notifyListeners();
+    } catch (_) {
+      // The other network takes this piece over straight away.
+      s.misses = math.min(s.misses + 1, 4);
+      s.restUntil = DateTime.now().add(Duration(seconds: 3 << s.misses));
+    } finally {
+      c.busy = false;
+      s.open--;
+    }
+  }
+
+  /// True while part of the view has not been loaded yet.
+  bool get filling =>
+      !paused && _want.any((c) => DateTime.now().difference(c.done).inSeconds > 120);
 
   Future<List<Aircraft>> around(LatLon p, int nm) async =>
       await _ask((s) => s.area(
@@ -351,6 +462,7 @@ class Live extends ChangeNotifier {
 
   @override
   void dispose() {
+    rest();
     _http.close(force: true);
     super.dispose();
   }

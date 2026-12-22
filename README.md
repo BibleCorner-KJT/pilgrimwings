@@ -6,6 +6,7 @@ A live flight map for Android and Linux. Native, open source, no account, no ads
 - Likely routes for over 600,000 flights built in, so route lookups send nothing
 - 129 aircraft outlines matched to the real aircraft type
 - Airports with real runway layouts, weather, and live arriving and leaving flights
+- Planes in their airline's colours, and photos of the actual aircraft on request
 - Follow and tag flights, aircraft and airports; filters by route, airline, aircraft and altitude
 - Your data is encrypted on the device (AES-256-GCM; optional password through Argon2id), with encrypted backups
 - The world map, airports and airlines are built in, so no map company sees where you look

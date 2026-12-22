@@ -155,6 +155,12 @@ class Store extends ChangeNotifier {
 
   String theme = 'dark';
   bool metric = true;
+
+  /// Planes on the map in their airline's colour.
+  bool liveries = true;
+
+  /// Fetch aircraft photos without asking each time.
+  bool photos = false;
   Set<String> labels = {'Flight'};
   List<String> tagNames = ['Family', 'My trip', 'Work', 'Spotted'];
   List<Favourite> favs = [];
@@ -251,6 +257,8 @@ class Store extends ChangeNotifier {
         'v': 1,
         'theme': theme,
         'metric': metric,
+        'liveries': liveries,
+        'photos': photos,
         'labels': labels.toList(),
         'tags': tagNames,
         'favs': [for (final f in favs) f.toJson()],
@@ -263,6 +271,8 @@ class Store extends ChangeNotifier {
         ? j['theme'] as String
         : 'dark';
     metric = j['metric'] != false;
+    liveries = j['liveries'] != false;
+    photos = j['photos'] == true;
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};
     tagNames = [for (final t in (j['tags'] ?? const []) as List) '$t'];
     favs = [

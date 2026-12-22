@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/live.dart';
@@ -90,8 +91,35 @@ void main() {
   });
 
   test('a wide map is covered by several circles, a close one by one', () {
-    expect(Live.circles(const LatLon(45, 10), 100, 100).length, 1);
-    expect(Live.circles(const LatLon(45, 10), 1500, 1500).length, greaterThan(9));
+    expect(Live.cover(const LatLon(45, 10), 100, 100).length, 1);
+    expect(Live.cover(const LatLon(45, 10), 1500, 1500).length, greaterThan(9));
+  });
+
+  test('no gaps on a wide screen, anywhere on earth', () {
+    for (final mid in const [LatLon(45, 10), LatLon(-33, 178), LatLon(62, -150), LatLon(2, 0)]) {
+      final c = Live.cover(mid, 700, 900);
+      for (final n in [-700.0, -400.0, 0.0, 450.0, 700.0]) {
+        for (final e in [-500.0, -300.0, 0.0, 350.0, 500.0]) {
+          final p = destination(destination(mid, 0, n), 90, e);
+          final near = c.map((x) => distanceKm(x.mid, p) / 1.852).reduce((a, b) => a < b ? a : b);
+          expect(near, lessThan(255), reason: '${mid.lat} $n $e');
+        }
+      }
+    }
+  });
+
+  test('moving a wide map keeps most pieces', () {
+    final a = Live.cover(const LatLon(45, 10), 700, 900).map((c) => c.key).toSet();
+    final b = Live.cover(const LatLon(45, 13), 700, 900).map((c) => c.key).toSet();
+    expect(a.intersection(b).length, greaterThan(a.length ~/ 2));
+  });
+
+  test('airline colours stay visible on a dark and a light map', () {
+    for (final cs in ['DLH12', 'RYR12', 'UAL12', 'FIN12', 'NKS12', 'VLG12']) {
+      expect(planeColor(cs, onDark: true)!.computeLuminance(), greaterThan(.29));
+      expect(planeColor(cs, onDark: false)!.computeLuminance(), lessThan(.21));
+    }
+    expect(planeColor('N123AB', onDark: true), isNull);
   });
 
   test('weather report', () {

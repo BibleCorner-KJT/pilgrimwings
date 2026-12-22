@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../airline_colors.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
@@ -270,7 +271,8 @@ class _Row extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: txt(14, c: pal.muted)),
                   ])),
-              const SizedBox(width: 8),
+              if (airlineColors(p.callsign) != null) AirlineFin(p.callsign, size: 26),
+              const SizedBox(width: 10),
               Text(note, style: txt(14, w: 700, c: pal.accent)),
             ])));
   }

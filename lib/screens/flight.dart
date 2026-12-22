@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../airline_colors.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
 import '../map_view.dart';
+import '../photo.dart';
 import '../store.dart';
 import '../widgets.dart';
 import 'airport.dart';
@@ -122,6 +124,10 @@ class _FlightScreenState extends State<FlightScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Row(children: [
+                                  if (airlineColors(a.callsign) != null) ...[
+                                    AirlineFin(a.callsign, size: 46),
+                                    const SizedBox(width: 12),
+                                  ],
                                   Expanded(
                                       child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,6 +213,8 @@ class _FlightScreenState extends State<FlightScreen> {
                                           style: txt(14, c: pal.muted))),
                                 ],
                                 const Heading('Aircraft'),
+                                AircraftPhoto(a),
+                                const SizedBox(height: 12),
                                 Container(
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(

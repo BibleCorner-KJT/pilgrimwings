@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../airline_colors.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
@@ -22,7 +23,7 @@ MapCamera firstCamera() {
   }
   // The clock's time zone gives a fair first guess without asking for location.
   final lon = DateTime.now().timeZoneOffset.inMinutes / 4;
-  return MapCamera(LatLon(43, lon.clamp(-170, 170).toDouble()), 4.6);
+  return MapCamera(LatLon(43, lon.clamp(-170, 170).toDouble()), 6);
 }
 
 void showOnMap(Aircraft a) {
@@ -40,67 +41,52 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
-  Timer? _timer, _soon;
-  int _round = 0, _goOn = 0;
-  bool _awake = true, _busy = false;
-  DateTime _next = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _soon;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _load(timed: true));
+    mainCamera.addListener(_looking);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    mainCamera.removeListener(_looking);
     _soon?.cancel();
+    live.rest();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    _awake = s == AppLifecycleState.resumed || s == AppLifecycleState.inactive;
-    if (s == AppLifecycleState.resumed) _load();
-  }
-
-  /// A timed refresh never interrupts one that is still running, and wide
-  /// views are refreshed less often, to stay within what the networks allow.
-  Future<void> _load({bool timed = false}) async {
-    if (!_awake || !mounted) return;
-    if (timed && (_busy || DateTime.now().isBefore(_next))) return;
-    final mine = ++_round;
-    _busy = true;
-    final from = timed ? _goOn : 0;
-    var left = 0;
-    final (w, h) = mainCamera.halfKm;
-    try {
-      left = await live.refresh(
-          mainCamera.centre, w, h, () => mounted && mine == _round,
-          from: from);
-    } finally {
-      if (mine == _round) {
-        _busy = false;
-        _goOn = left;
-        final n = Live.circles(mainCamera.centre, w, h).length.clamp(1, Live.maxCircles);
-        _next = DateTime.now().add(Duration(seconds: left > 0 ? 10 : 8 + n * 4));
-      }
+    if (s == AppLifecycleState.resumed) {
+      _load();
+    } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
+      live.rest();
     }
   }
 
+  void _load() {
+    if (!mounted) return;
+    final (w, h) = mainCamera.halfKm;
+    live.watch(mainCamera.centre, w, h);
+  }
+
+  /// While the map moves, what is needed is worked out a few times a second.
+  void _looking() => _soon ??= Timer(const Duration(milliseconds: 250), () {
+        _soon = null;
+        _load();
+      });
+
   void _moved() {
-    _soon?.cancel();
-    _soon = Timer(const Duration(milliseconds: 600), () {
-      final c = mainCamera.centre;
-      store.viewLat = c.lat;
-      store.viewLon = c.lon;
-      store.viewZoom = mainCamera.zoom;
-      store.save();
-      _load();
-    });
+    final c = mainCamera.centre;
+    store.viewLat = c.lat;
+    store.viewLon = c.lon;
+    store.viewZoom = mainCamera.zoom;
+    store.save();
   }
 
   void _pick(Aircraft a) => selected.value = a;
@@ -198,8 +184,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Widget _status() {
     final String? s = live.problem ??
-        (live.lastUpdate == null
-            ? 'Getting live planes'
+        (live.filling
+            ? 'Loading planes'
             : live.partial && mainCamera.zoom < 5
                 ? 'Zoom in to see every plane'
                 : null);
@@ -255,6 +241,8 @@ class FlightCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: txt(15, c: pal.muted)),
                         ])),
+                    if (airlineColors(a.callsign) != null)
+                      AirlineFin(a.callsign, size: 36),
                     IconButton(
                         tooltip: 'Close',
                         onPressed: () => selected.value = null,
