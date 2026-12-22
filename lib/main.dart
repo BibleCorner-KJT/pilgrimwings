@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'app.dart';
 import 'live.dart';
@@ -10,6 +10,7 @@ import 'screens/lists.dart';
 import 'screens/map_screen.dart';
 import 'screens/settings.dart';
 import 'store.dart';
+import 'update.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
@@ -48,6 +49,7 @@ class _SafeTravelsState extends State<SafeTravels> {
           _open = true;
           mainCamera = firstCamera();
           watcher.start();
+          if (store.updates) updater.check();
         }
         return MaterialApp(
             title: 'Safe Travels',

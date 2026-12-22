@@ -168,6 +168,22 @@ class Offline {
         RouteBook(await rootBundle.load('assets/routes.bin')));
   }
 
+  /// The nearest larger city, or null over sea and remote land.
+  String? cityNear(LatLon p) {
+    String? best;
+    var near = 160.0;
+    for (final q in places) {
+      final at = unproject(q.pos);
+      if ((at.lat - p.lat).abs() > 1.6) continue;
+      final d = distanceKm(at, p);
+      if (d < near) {
+        near = d;
+        best = q.name;
+      }
+    }
+    return best;
+  }
+
   Airport? airport(String code) => _byCode[code.toUpperCase()];
 
   String typeName(String t) {

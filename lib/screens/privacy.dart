@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../store.dart';
+import '../widgets.dart';
+
+/// Every outside service, what it can see, and a switch for each that the
+/// app can do without.
+class PrivacyScreen extends StatelessWidget {
+  const PrivacyScreen({super.key});
+
+  Widget _service(String name, String why, String sees, [bool? on, ValueChanged<bool>? set]) =>
+      Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+          decoration: BoxDecoration(
+              border: Border.all(color: pal.line), borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(name, style: txt(17, w: 700))),
+              if (on != null)
+                Semantics(label: name, child: Switch(value: on, onChanged: set))
+              else
+                Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('Needed', style: txt(14, c: pal.muted))),
+            ]),
+            Text(why, style: txt(15)),
+            const SizedBox(height: 4),
+            Text('It can see: $sees', style: txt(14, c: pal.muted)),
+          ]));
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => Page2('Privacy', [
+            const SizedBox(height: 8),
+            Text(
+                'Safe Travels has no account, no ads and no tracking, and never asks for your location. Names, tags, favourites and pickup times stay on this device, encrypted, and are never sent to anyone.',
+                style: txt(16)),
+            const SizedBox(height: 8),
+            Text(
+                'Live data has to come from somewhere. Like any website, each service below sees your internet address and what is asked for.',
+                style: txt(15, c: pal.muted)),
+            _service('adsb.lol', 'Live planes.',
+                'the part of the map you look at, and the flights you search for or follow.'),
+            _service('adsb.fi', 'Live planes, for speed and as a backup.',
+                'the same as adsb.lol.', store.backup,
+                (v) => store.change(() => store.backup = v)),
+            _service('US National Weather Service', 'Weather at airports.',
+                'which airport you open.', store.weather,
+                (v) => store.change(() => store.weather = v)),
+            _service('Planespotters.net',
+                'Aircraft photos. When off, a photo is fetched only if you tap the button.',
+                'which aircraft you open.', store.photos,
+                (v) => store.change(() => store.photos = v)),
+            _service('GitHub', 'Looks for a new version of the app once a day.',
+                'that somebody checked for a new version.', store.updates,
+                (v) => store.change(() => store.updates = v)),
+            const Heading('Never leaves this device'),
+            Text(
+                'Routes, airports, airlines and the world map are built in, so looking them up tells nobody anything.',
+                style: txt(15)),
+          ]));
+}

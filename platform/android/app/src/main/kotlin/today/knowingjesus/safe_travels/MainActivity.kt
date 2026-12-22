@@ -2,11 +2,11 @@ package today.knowingjesus.safe_travels
 
 import android.Manifest
 import android.app.Activity
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -14,6 +14,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -66,10 +67,8 @@ class MainActivity : FlutterActivity() {
             }
             "notify" -> {
                 if (Build.VERSION.SDK_INT < 26) return result.success(null)
+                FlightWatch.channels(this)
                 val m = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                m.createNotificationChannel(
-                    NotificationChannel("flights", "Flights you follow", NotificationManager.IMPORTANCE_DEFAULT)
-                )
                 val open = PendingIntent.getActivity(
                     this, 0, Intent(this, MainActivity::class.java)
                         .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -88,7 +87,56 @@ class MainActivity : FlutterActivity() {
                 )
                 result.success(null)
             }
+            "watch" -> {
+                val i = Intent(this, FlightWatch::class.java)
+                val items = call.argument<String>("items")!!
+                if (items == "[]") {
+                    stopService(i)
+                } else {
+                    i.putExtra("items", items).putExtra("backup", call.argument<Boolean>("backup") ?: true)
+                    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+                }
+                result.success(null)
+            }
+            "install" -> {
+                install(File(call.arguments as String))
+                result.success(null)
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * Hands an update to Android, which checks that it carries the same signature as this app and asks
+     * the user before installing.
+     */
+    private fun install(apk: File) {
+        val pi = packageManager.packageInstaller
+        val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        p.setAppPackageName(packageName)
+        pi.openSession(pi.createSession(p)).use { s ->
+            s.openWrite("app", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                s.fsync(out)
+            }
+            val back = PendingIntent.getActivity(
+                this, 2, Intent(this, MainActivity::class.java).setAction(INSTALL)
+                    .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            )
+            s.commit(back.intentSender)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action != INSTALL) return
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION")
+            val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            if (ask != null) startActivity(ask)
         }
     }
 
@@ -133,6 +181,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val SAVE = 41
+        const val INSTALL = "today.knowingjesus.safe_travels.INSTALL"
         const val ALIAS = "safe_travels_device_key"
     }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -7,6 +8,7 @@ import '../geo.dart';
 import '../live.dart';
 import '../store.dart';
 import '../widgets.dart';
+import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'map_screen.dart';
@@ -45,19 +47,57 @@ class AirportsScreen extends StatelessWidget {
 class Watcher extends ChangeNotifier {
   final Map<String, Aircraft> found = {};
   final Map<String, bool> _wasFlying = {};
+  final Map<String, DateTime> _other = {};
+  final List<String> said = [];
+  String _handed = '';
+
+  /// Gives Android the flights with an alert, whenever that list changes.
+  void hand() {
+    if (!Platform.isAndroid || store.state != StoreState.ready) return;
+    final l = <Map<String, dynamic>>[];
+    if (store.background) {
+      for (final f in store.favs) {
+        if (!f.alert || f.kind == FavKind.airport) continue;
+        final a = of(f), r = a == null ? null : live.routeOf(a);
+        final flight = f.kind == FavKind.flight;
+        l.add({
+          'what': flight ? 'callsign' : 'reg',
+          'id': f.id,
+          'name': f.who.isNotEmpty ? f.who : flight ? offline.flightLabel(f.id) : f.id,
+          if (r != null && r.sure) ...{'place': r.to.place, 'lat': r.to.lat, 'lon': r.to.lon}
+        });
+      }
+    }
+    final now = '$l${store.backup}';
+    if (now == _handed) return;
+    if (l.isEmpty && _handed.isEmpty) return;
+    _handed = now;
+    Native.watch(l, store.backup);
+  }
+
   final Set<String> checked = {};
   Timer? _t;
   int _i = 0;
   bool _busy = false;
 
-  void start() => _t ??= Timer.periodic(const Duration(seconds: 10), (_) => step());
+  void start() {
+    live.useBackup = store.backup;
+    live.useWeather = store.weather;
+    _t ??= Timer.periodic(const Duration(seconds: 10), (_) => step());
+    store.addListener(hand);
+    hand();
+  }
 
   void stop() {
+    store.removeListener(hand);
     _t?.cancel();
     _t = null;
   }
 
   Future<void> step() async {
+    live.useBackup = store.backup;
+    live.useWeather = store.weather;
+    hand();
     final l = [for (final f in store.favs) if (f.kind != FavKind.airport) f];
     if (l.isEmpty || _busy || store.state != StoreState.ready) return;
     // Flights with an alert are asked about first and more often.
@@ -88,12 +128,30 @@ class Watcher extends ChangeNotifier {
     }
     found[k] = a;
     final flying = !a.onGround, was = _wasFlying[k];
-    _wasFlying[k] = flying;
-    if (f.alert && was != null && was != flying) {
-      final name = f.kind == FavKind.flight ? offline.flightLabel(f.id) : f.id;
-      final s = flying ? '$name has taken off' : '$name has landed';
-      say(s);
-      Native.notify('Safe Travels', s);
+    if (was == null) {
+      _wasFlying[k] = flying;
+    } else if (was != flying) {
+      // One wrong signal is not enough: two in a row are.
+      if (_other[k] == a.seen) {
+        // The same message again says nothing new.
+      } else if (_other.containsKey(k)) {
+        _other.remove(k);
+        _wasFlying[k] = flying;
+        if (f.alert) {
+          final name = f.who.isNotEmpty
+              ? f.who
+              : f.kind == FavKind.flight ? offline.flightLabel(f.id) : f.id;
+          final s = flying ? '$name has taken off' : '$name has landed';
+          said.add(s);
+          say(s);
+          // On Android the background watcher sends the notification itself.
+          if (!(Platform.isAndroid && store.background)) Native.notify('Safe Travels', s);
+        }
+      } else {
+        _other[k] = a.seen;
+      }
+    } else {
+      _other.remove(k);
     }
     notifyListeners();
   }
@@ -159,10 +217,14 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
     final r = a == null ? null : live.routeOf(a);
     final left = a == null ? null : r?.timeLeft(a, a.atTime(DateTime.now()));
     final line = f.kind == FavKind.flight ? offline.airlineOf(f.id) : null;
+    final title = f.kind == FavKind.flight
+        ? '${line?.name ?? ''} ${offline.flightLabel(f.id)}'.trim()
+        : f.id;
+    final pickup = a == null ? '' : pickupText(f, a, DateTime.now());
     final status = a == null
         ? (watcher.looked(f) ? 'Not in the air' : 'Checking')
         : a.onGround ? 'On the ground'
-        : left == null ? 'In the air' : 'Lands in ${leftText(left)}';
+        : left == null ? 'In the air' : 'Lands in about ${leftText(left)}';
     return Dismissible(
         key: ValueKey('${f.kind.name}${f.id}'),
         direction: DismissDirection.endToStart,
@@ -200,11 +262,8 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          Text(
-                              f.kind == FavKind.flight
-                                  ? '${line?.name ?? ''} ${offline.flightLabel(f.id)}'.trim()
-                                  : f.id,
-                              style: txt(17, w: 700)),
+                          Text(f.who.isNotEmpty ? f.who : title, style: txt(17, w: 700)),
+                          if (f.who.isNotEmpty) Text(title, style: txt(14, c: pal.muted)),
                           Text([status, ...f.tags].join(', '),
                               style: txt(14, c: a == null ? pal.muted : pal.accent, w: 600)),
                         ])),
@@ -217,6 +276,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                         child: RouteLine(r, r.progress(a.atTime(DateTime.now())),
                             offline.shapeFor(a.type, a.category),
                             size: 26)),
+                  if (pickup.isNotEmpty) PickupNote(pickup),
                 ]))));
   }
 
@@ -237,16 +297,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                             style: txt(22, w: 700)),
                         const Heading('Your tags'),
                         TagPicker(f),
-                        SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: f.alert,
-                            onChanged: (v) {
-                              store.change(() => f.alert = v);
-                              if (v) Native.askNotify();
-                            },
-                            title: Text('Tell me when it takes off and lands',
-                                style: txt(16, w: 700)),
-                            subtitle: Text('Works while Safe Travels is open',
-                                style: txt(14, c: pal.muted))),
+                        const SizedBox(height: 8),
+                        JourneySettings(f),
                       ])))));
 }

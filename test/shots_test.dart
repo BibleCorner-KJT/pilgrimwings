@@ -13,13 +13,15 @@ import 'package:safe_travels/main.dart';
 import 'package:safe_travels/map_view.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
+import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/find.dart';
+import 'package:safe_travels/screens/privacy.dart';
 import 'package:safe_travels/screens/flight.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/map_screen.dart';
 import 'package:safe_travels/screens/settings.dart';
 import 'package:safe_travels/store.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 
 const _f = [
   ['AEE602', 'A20N', 'ATH', 'LHR', .56], ['DLH1284', 'A321', 'FRA', 'ATH', .72],
@@ -89,7 +91,7 @@ void main() {
     store.viewLon = 12;
     store.viewZoom = 5.1;
     store.favs = [
-      Favourite(FavKind.flight, 'AEE602', tags: {'Family'}, alert: true),
+      Favourite(FavKind.flight, 'AEE602', tags: {'Family'}, alert: true, who: 'Mum', drive: 40),
       Favourite(FavKind.plane, 'SX-NE7', tags: {'Spotted'}),
       Favourite(FavKind.airport, 'LGAV'), Favourite(FavKind.airport, 'CYUL'),
     ];
@@ -140,6 +142,8 @@ void main() {
     await shoot(t, '03-flight', page: p, size: const Size(390, 1250));
   });
   testWidgets('airport', (t) => shoot(t, '04-airport', page: AirportScreen(offline.airport('ATH')!)));
+  testWidgets('privacy', (t) => shoot(t, '15-privacy', page: const PrivacyScreen(), size: const Size(390, 1150)));
+  testWidgets('prayer', (t) => shoot(t, '16-prayer', page: const PrayerScreen('Mum')));
   testWidgets('airport leaving', (t) => shoot(t, '14-airport-leaving', page: AirportScreen(offline.airport('ATH')!, startSide: 1)));
   testWidgets('airport yul', (t) => shoot(t, '05-airport-yul', page: AirportScreen(offline.airport('YUL')!), theme: 'light'));
   testWidgets('filters', (t) => shoot(t, '06-filters', page: const FilterScreen()));

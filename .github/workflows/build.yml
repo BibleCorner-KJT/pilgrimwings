@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 env:
   FLUTTER_VERSION: '3.47.9'
+  # Fingerprint of the permanent Android key (public, not a secret).
+  CERT: 059300331cb3e76c54120d0ec6581065cc7c24c6f6d75c7189de81352b77939c
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -50,8 +52,7 @@ jobs:
         with: { path: ~/.android/debug.keystore, key: test-signing-key-v1 }
       - name: Build the APK
         env:
-          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KIT: ${{ secrets.SIGNING_KIT }}
         run: |
           set -e
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
@@ -60,10 +61,15 @@ jobs:
           flutter build apk --release --target-platform android-arm64,android-arm
           V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); mkdir out
           APK=build/app/outputs/flutter-apk/app-release.apk
-          if [ -n "$KEY" ]; then
-            printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/k.jks"
-            "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" sign --ks "$RUNNER_TEMP/k.jks" --ks-pass env:PASS "$APK"
-            rm "$RUNNER_TEMP/k.jks"; cp "$APK" "out/safe-travels-$V.apk"
+          if [ -n "$KIT" ]; then
+            K=$(mktemp -d); trap 'rm -rf "$K"' EXIT
+            printf '%s' "$KIT" | base64 -d | tar -xz -C "$K"
+            S="$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner"
+            "$S" sign --ks "$K/android.jks" --ks-pass "file:$K/android-password.txt" "$APK"
+            # Never publish anything that is not signed with the one permanent key.
+            "$S" verify --print-certs "$APK" | grep -q "$CERT" || { echo "wrong key"; exit 1; }
+            cp "$APK" "out/safe-travels-$V.apk"
+            printf '{"version":"%s","apk":"safe-travels-%s.apk","sha256":"%s"}\n' "$V" "$V" "$(sha256sum "$APK" | cut -d' ' -f1)" > out/version.json
           else
             cp "$APK" "out/safe-travels-$V-test.apk"
           fi
@@ -93,18 +99,70 @@ jobs:
           RT=https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak remote-add --if-not-exists flathub $RT
           sudo flatpak-builder --disable-rofiles-fuse --force-clean --default-branch=stable --install-deps-from=flathub --repo=../repo ../fp today.knowingjesus.SafeTravels.yml
+          tar -C .. -cf ../repo.tar repo
           flatpak build-bundle --runtime-repo=$RT ../repo "../out/safe-travels-$V-${{ matrix.name }}.flatpak" today.knowingjesus.SafeTravels stable
       - uses: actions/upload-artifact@v4
         with: { name: 'file-${{ matrix.name }}', path: out/* }
+      - uses: actions/upload-artifact@v4
+        with: { name: 'repo-${{ matrix.name }}', path: repo.tar, retention-days: 2 }
   keep:
     needs: [android, linux]
     if: always() && (needs.android.result == 'success' || needs.linux.result == 'success')
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    outputs:
+      signed: ${{ steps.make.outputs.signed }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, pattern: 'file-*', merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { path: repos, pattern: 'repo-*' }
+      - id: make
+        name: Sign the Linux update channel
+        env:
+          KIT: ${{ secrets.SIGNING_KIT }}
+        run: |
+          set -e
+          [ -n "$KIT" ] || { echo "No SIGNING_KIT secret yet: test installers only."; exit 0; }
+          APP=today.knowingjesus.SafeTravels; URL=https://biblecorner-kjt.github.io/safe-travels
+          RT=https://dl.flathub.org/repo/flathub.flatpakrepo; V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
+          K=$(mktemp -d); trap 'rm -rf "$K"' EXIT; export GNUPGHOME="$K/gpg"; mkdir -m 700 "$GNUPGHOME"
+          printf '%s' "$KIT" | base64 -d | tar -xz -C "$K"
+          gpg --batch --import "$K/linux-update-key.asc" 2>/dev/null
+          F=$(gpg --list-secret-keys --with-colons | awk -F: '$1=="fpr"{print $10; exit}')
+          gpg --export "$F" > key.gpg; ostree init --repo=repo --mode=archive-z2
+          for d in repos/*; do
+            mkdir x; tar -xf "$d/repo.tar" -C x
+            for R in $(ostree refs --repo=x/repo | grep "^app/$APP/"); do
+              flatpak build-commit-from --src-repo=x/repo --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" --no-update-summary repo "$R"
+            done; rm -rf x
+          done
+          flatpak build-update-repo --generate-static-deltas --prune --title="Safe Travels" --default-branch=stable --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" repo
+          B=$(base64 -w0 key.gpg); mkdir -p site; cp -r repo site/repo; cp flatpak/icon-512.png site/icon.png; touch site/.nojekyll
+          printf '[Flatpak Ref]\nName=%s\nBranch=stable\nTitle=Safe Travels\nUrl=%s/repo/\nSuggestRemoteName=safe-travels\nHomepage=https://knowingjesus.today/\nIcon=%s/icon.png\nRuntimeRepo=%s\nIsRuntime=false\nGPGKey=%s\n' "$APP" "$URL" "$URL" "$RT" "$B" > site/safe-travels.flatpakref
+          printf '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Safe Travels</title><body style="background:#0e1c20;color:#eef6f5;font:18px/1.5 system-ui;max-width:600px;margin:40px auto;padding:0 20px"><h1>Safe Travels</h1><p>A private, open-source live flight map.</p><p><a style="color:#7cc7ff" href="safe-travels.flatpakref">Install on Linux</a></p><p><a style="color:#7cc7ff" href="https://github.com/BibleCorner-KJT/safe-travels/tree/bundle">All downloads</a></p></body></html>' > site/index.html
+          for a in "x86_64 linux" "aarch64 linux-arm"; do set -- $a
+            flatpak build-bundle --arch=$1 --repo-url=$URL/repo/ --runtime-repo=$RT --gpg-keys=key.gpg repo "out/safe-travels-$V-$2.flatpak" $APP stable
+          done
+          echo "signed=1" >> "$GITHUB_OUTPUT"
       - name: Keep the newest installers
         run: |
+          git config --global --add safe.directory '*'
           ls -la out && cd out && git init -q -b bundle && git add -A \
             && git -c user.email=ci@local -c user.name=CI commit -qm "Newest installers" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bundle
+      - if: steps.make.outputs.signed == '1'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  channel:
+    needs: keep
+    if: needs.keep.outputs.signed == '1'
+    runs-on: ubuntu-24.04
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

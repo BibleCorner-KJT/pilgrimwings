@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:timezone/timezone.dart' as tz;
 
+import 'geo.dart';
 import 'live.dart';
 import 'offline.dart';
 import 'store.dart';
@@ -141,6 +143,27 @@ String distText(double km) =>
 String climbText(double? fpm) => fpm == null || fpm.abs() < 150
     ? 'Level'
     : '${fpm > 0 ? 'Up' : 'Down'} ${store.metric ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
+/// "18:35–18:45", in the clock of the destination when it is known.
+String landingText(FlightRoute r, Aircraft a, LatLon p, DateTime now) {
+  final l = r.landing(a, p, now);
+  if (l == null) return '';
+  final z = zoneTime(r.to, l.$1), y = zoneTime(r.to, l.$2);
+  if (z == null || y == null) return '${clock(l.$1)}–${clock(l.$2)} your time';
+  final other = z.timeZoneOffset != l.$1.timeZoneOffset;
+  final next = z.day != zoneTime(r.to, now)!.day ? ' tomorrow' : '';
+  return '${clock(z)}–${clock(y)}$next${other ? ' in ${r.to.place}' : ''}';
+}
+
+/// The moment [t] on the airport's own clock, daylight saving included.
+DateTime? zoneTime(Airport a, DateTime t) {
+  if (a.tz.isEmpty) return null;
+  try {
+    return tz.TZDateTime.from(t, tz.getLocation(a.tz));
+  } catch (_) {
+    return null;
+  }
+}
+
 String leftText(Duration d) => d.inMinutes < 60
     ? '${d.inMinutes} min'
     : '${d.inHours} h ${d.inMinutes % 60} min';

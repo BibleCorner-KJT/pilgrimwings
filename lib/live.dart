@@ -72,7 +72,10 @@ class Aircraft {
 
 class FlightRoute {
   final Airport from, to;
-  const FlightRoute(this.from, this.to);
+
+  /// False when the aircraft is not heading where the public list says.
+  final bool sure;
+  const FlightRoute(this.from, this.to, {this.sure = true});
 
   double get km => distanceKm(from.at, to.at);
 
@@ -82,29 +85,58 @@ class FlightRoute {
     return a + b == 0 ? 0 : (a / (a + b)).clamp(0.0, 1.0);
   }
 
-  /// Rough time left, allowing a few minutes for the approach.
+  /// Time left by phase of flight: while climbing the usual cruising speed is
+  /// used, in the cruise its real speed, and the last 200 km are slower.
   Duration? timeLeft(Aircraft a, LatLon p) {
     final v = a.speedKt;
-    if (a.onGround || v == null || v < 60) return null;
-    return Duration(minutes: (distanceKm(p, to.at) / (v * 1.852) * 60 + 6).round());
+    if (!sure || a.onGround || v == null || v < 60) return null;
+    final d = distanceKm(p, to.at);
+    final kmh = climbing(a) ? math.max(v * 1.852, 780.0) : v * 1.852;
+    return Duration(
+        minutes: (math.max(0.0, d - 200) / kmh * 60 + math.min(d, 200.0) / 8 + 3).round());
+  }
+
+  static bool climbing(Aircraft a) =>
+      (a.climbFpm ?? 0) > 400 && (a.altFt ?? 0) < 28000 && (a.speedKt ?? 0) > 180;
+
+  /// Earliest and latest likely landing, to the nearest five minutes.
+  (DateTime, DateTime)? landing(Aircraft a, LatLon p, DateTime now) {
+    final left = timeLeft(a, p);
+    if (left == null) return null;
+    final give = math.max(3, (left.inMinutes * .04).round() + (climbing(a) ? 5 : 0));
+    DateTime snap(int min, bool up) {
+      const five = 5 * 60000;
+      final t = now.add(Duration(minutes: min)).millisecondsSinceEpoch / five;
+      return DateTime.fromMillisecondsSinceEpoch((up ? t.ceil() : t.floor()) * five);
+    }
+
+    return (snap(math.max(0, left.inMinutes - give), false), snap(left.inMinutes + give, true));
   }
 }
 
 /// Picks the leg of a (possibly multi-stop) route that fits where the
-/// aircraft is. Returns null when it fits none of them, because the public
-/// route list is sometimes out of date.
-FlightRoute? pickLeg(List<Airport> stops, LatLon p) {
+/// aircraft is and where it is heading, so the way home is not mistaken for
+/// the way out. Returns null when no leg fits, because the public route list
+/// is sometimes out of date.
+FlightRoute? pickLeg(List<Airport> stops, LatLon p, [double? track]) {
   FlightRoute? best;
-  var bestExtra = double.infinity;
+  var bestScore = double.infinity, bestExtra = 0.0;
   for (var i = 0; i + 1 < stops.length; i++) {
     final r = FlightRoute(stops[i], stops[i + 1]);
     final extra = distanceKm(r.from.at, p) + distanceKm(p, r.to.at) - r.km;
-    if (extra < bestExtra) {
+    final off = track == null ? 0.0 : turn(track, bearing(p, r.to.at));
+    final score = extra + (off > 80 ? (off - 80) * 6 : 0);
+    if (score < bestScore) {
+      bestScore = score;
       bestExtra = extra;
       best = r;
     }
   }
-  return best != null && bestExtra < math.max(250, best.km * 0.25) ? best : null;
+  if (best == null || bestExtra > math.max(250, best.km * .25)) return null;
+  // Turns close to an airport are normal; far from both they are telling.
+  final far = distanceKm(p, best.from.at) > 150 && distanceKm(p, best.to.at) > 150;
+  final off = track == null ? 0.0 : turn(track, bearing(p, best.to.at));
+  return FlightRoute(best.from, best.to, sure: !(far && off > 100));
 }
 
 class _Source {
@@ -194,7 +226,7 @@ class Live extends ChangeNotifier {
   final Map<String, (DateTime, Weather?)> _weather = {};
   final HttpClient _http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
-    ..userAgent = 'SafeTravels/0.1 (open-source flight map; knowingjesus.today)';
+    ..userAgent = 'SafeTravels/0.2 (+https://knowingjesus.today)';
   String? problem;
   String sourceName = '';
   DateTime? lastUpdate;
@@ -203,6 +235,9 @@ class Live extends ChangeNotifier {
   /// With [paused] nothing is fetched; used to draw screens with sample data.
   final bool paused;
   Live(this.offline, {this.paused = false});
+
+  /// Switches from the Privacy page.
+  bool useBackup = true, useWeather = true;
 
   static const _maxNm = 250;
   final List<_Source> _sources = [
@@ -230,9 +265,11 @@ class Live extends ChangeNotifier {
 
   /// Asks the first source that is not resting. Every source is asked at
   /// most once a second, as they request.
+  Iterable<_Source> get _on => useBackup ? _sources : _sources.take(1);
+
   Future<List<Aircraft>?> _ask(String Function(_Source) url) async {
     if (paused) return null;
-    for (final s in _sources) {
+    for (final s in _on) {
       if (DateTime.now().isBefore(s.restUntil)) continue;
       final slot = s.last.add(const Duration(milliseconds: 1100));
       final now = DateTime.now();
@@ -364,7 +401,7 @@ class Live extends ChangeNotifier {
 
   void _step() {
     final now = DateTime.now();
-    for (final s in _sources) {
+    for (final s in _on) {
       if (now.isBefore(s.restUntil) || s.open > 2) continue;
       if (now.difference(s.last).inMilliseconds < 1100) continue;
       final c = _next(now);
@@ -432,13 +469,13 @@ class Live extends ChangeNotifier {
   /// Looked at again every few minutes, for flights with several legs.
   FlightRoute? routeOf(Aircraft a) {
     final now = DateTime.now(), c = _routes[a.callsign];
-    if (c != null && now.difference(c.$1).inMinutes < 5) return c.$2;
+    if (c != null && now.difference(c.$1).inSeconds < 40) return c.$2;
     final stops = <Airport>[];
     for (final code in offline.routes.find(a.callsign)) {
       final p = offline.airport(code);
       if (p != null) stops.add(p);
     }
-    final r = pickLeg(stops, a.at);
+    final r = pickLeg(stops, a.at, a.onGround ? null : a.track);
     _routes[a.callsign] = (now, r);
     return r;
   }
@@ -447,6 +484,7 @@ class Live extends ChangeNotifier {
     if (paused) {
       return Weather(13, 10, 26, null, 1021, 'clear', '10 km or more', 'Sample report');
     }
+    if (!useWeather) return null;
     final c = _weather[a.icao];
     if (c != null && DateTime.now().difference(c.$1).inMinutes < 10) return c.$2;
     try {

@@ -74,5 +74,17 @@ List<Offset> greatCircle(LatLon a, LatLon b, {int steps = 48}) {
   return out;
 }
 
+double bearing(LatLon a, LatLon b) {
+  final la1 = a.lat * _rad, la2 = b.lat * _rad, d = (b.lon - a.lon) * _rad;
+  return (math.atan2(math.sin(d) * math.cos(la2),
+                  math.cos(la1) * math.sin(la2) - math.sin(la1) * math.cos(la2) * math.cos(d)) /
+              _rad +
+          360) %
+      360;
+}
+
+/// Angle between two directions, 0 to 180.
+double turn(double a, double b) => (((a - b) % 360 + 540) % 360 - 180).abs();
+
 String compass(num deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
     [(((deg % 360) / 45).round()) % 8];

@@ -8,7 +8,10 @@ import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
+import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/lists.dart';
+import 'package:safe_travels/update.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:safe_travels/store.dart';
 
 void main() {
@@ -201,13 +204,67 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
   });
 
-  test('landing alert fires once, only on a change', () {
+  test('out-and-back flights: the leg follows the direction of travel', () {
+    final doh = offline.airport('DOH')!, jed = offline.airport('JED')!;
+    final mid = unproject(greatCircle(doh.at, jed.at)[24]);
+    final stops = [doh, jed, doh];
+    expect(pickLeg(stops, mid, bearing(mid, jed.at))!.to.iata, 'JED');
+    expect(pickLeg(stops, mid, bearing(mid, doh.at))!.to.iata, 'DOH');
+    // Heading the other way on a one-way route is shown as uncertain.
+    expect(pickLeg([doh, jed], mid, bearing(mid, doh.at))!.sure, isFalse);
+    expect(pickLeg([doh, jed], mid, bearing(mid, jed.at))!.sure, isTrue);
+  });
+
+  test('every airport has a clock that exists', () {
+    tzdata.initializeTimeZones();
+    for (final a in offline.airports) {
+      expect(zoneTime(a, DateTime(2026, 7, 1)), isNotNull, reason: '${a.icao} ${a.tz}');
+    }
+    final t = DateTime.utc(2026, 7, 1, 12);
+    expect(zoneTime(offline.airport('DOH')!, t)!.hour, 15);
+    expect(zoneTime(offline.airport('LHR')!, t)!.hour, 13);
+    expect(zoneTime(offline.airport('LHR')!, DateTime.utc(2026, 12, 1, 12))!.hour, 12);
+  });
+
+  test('landing times are an honest range', () {
+    final a = live.ingest(body).first;
+    final r = FlightRoute(offline.airport('ATH')!, offline.airport('LHR')!);
+    final now = DateTime(2026, 7, 1, 12, 2), l = r.landing(a, a.at, now)!;
+    expect(l.$2.difference(l.$1).inMinutes, inInclusiveRange(10, 20));
+    expect(l.$1.minute % 5, 0);
+    final mid = now.add(r.timeLeft(a, a.at)!);
+    expect(mid.isAfter(l.$1) && mid.isBefore(l.$2), isTrue);
+    expect(leaveHomeAt(DateTime(2026, 1, 1, 19, 20), 40, 60), DateTime(2026, 1, 1, 19, 0));
+  });
+
+  test('updates: only a higher number counts', () {
+    expect(Updater.newer('0.2.1', '0.2.0'), isTrue);
+    expect(Updater.newer('0.10.0', '0.9.9'), isTrue);
+    expect(Updater.newer('0.2.0', '0.2.0'), isFalse);
+    expect(Updater.newer('0.1.9', '0.2.0'), isFalse);
+  });
+
+  test('a landing needs two signals, and a lost signal is never a landing', () {
     store = Store(testDir: Directory.systemTemp);
-    final w = Watcher(), f = Favourite(FavKind.plane, 'SX-NEB', alert: false);
-    final a = live.planes['4691e1']!;
+    final w = Watcher(), f = Favourite(FavKind.plane, 'SX-NEB', alert: true, who: 'Mum');
+    final a = Aircraft('x1');
+    void at(bool ground, int s) {
+      a.onGround = ground;
+      a.seen = DateTime.now().add(Duration(seconds: s));
+      w.take(f, a);
+    }
+
+    at(false, 0);
+    at(true, 10);
     w.take(f, a);
-    a.onGround = true;
-    w.take(f, a);
-    expect(w.of(f), a);
+    at(false, 20);
+    w.take(f, null);
+    expect(w.said, isEmpty);
+    at(true, 30);
+    at(true, 40);
+    at(true, 50);
+    expect(w.said, ['Mum has landed']);
+    final again = Favourite.fromJson(f.toJson())!;
+    expect((again.who, again.drive, again.wait), ('Mum', null, 45));
   });
 }

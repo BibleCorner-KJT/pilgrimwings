@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:timezone/timezone.dart' as tz;
 
 import '../airline_colors.dart';
 import '../app.dart';
@@ -68,13 +67,8 @@ class _AirportScreenState extends State<AirportScreen> {
   }
 
   String? get localTime {
-    if (a.tz.isEmpty) return null;
-    try {
-      final t = tz.TZDateTime.now(tz.getLocation(a.tz));
-      return clock(t);
-    } catch (_) {
-      return null;
-    }
+    final t = zoneTime(a, DateTime.now());
+    return t == null ? null : clock(t);
   }
 
   List<Aircraft> _arriving() {
@@ -162,7 +156,7 @@ class _AirportScreenState extends State<AirportScreen> {
                               children: [
                                 Stats([
                                   ('Weather', w == null
-                                      ? (wxDone ? 'Not reported' : '…')
+                                      ? (!store.weather ? 'Off' : wxDone ? 'Not reported' : '…')
                                       : '${_temp(w)} ${w.sky}'),
                                   if (w?.windKmh != null) ('Wind', _wind(w!)),
                                   if (localTime != null) ('Local time', localTime!),

@@ -8,6 +8,7 @@ import '../geo.dart';
 import '../live.dart';
 import '../map_view.dart';
 import '../widgets.dart';
+import '../update.dart';
 import 'airport.dart';
 import 'find.dart';
 import 'flight.dart';
@@ -154,6 +155,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                     ]),
                                     const SizedBox(height: 10),
                                     _status(),
+                                    const UpdateNote(),
                                   ])))))),
           if (a != null)
             Align(
@@ -196,6 +198,23 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             color: pal.surface, borderRadius: BorderRadius.circular(12)),
         child: Text(s, style: txt(14, w: 600)));
   }
+}
+
+class UpdateNote extends StatelessWidget {
+  const UpdateNote({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: updater,
+      builder: (_, __) => updater.version == null
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: BigButton(
+                  updater.progress == null
+                      ? 'Update to ${updater.version}'
+                      : 'Downloading ${(updater.progress! * 100).round()}%',
+                  updater.progress == null ? updater.install : null,
+                  icon: Icons.system_update_rounded)));
 }
 
 class FlightCard extends StatelessWidget {

@@ -13,6 +13,7 @@ import '../photo.dart';
 import '../store.dart';
 import '../widgets.dart';
 import 'airport.dart';
+import 'family.dart';
 import 'map_screen.dart';
 
 /// Airline flights are followed by flight number, everything else by the
@@ -154,14 +155,16 @@ class _FlightScreenState extends State<FlightScreen> {
                                         child: Text(
                                             left == null
                                                 ? '${distText(r.km)} route'
-                                                : 'Lands about ${clock(now.add(left))} your time',
+                                                : 'Lands ${landingText(r, a, here, now)}',
                                             style: txt(16, w: 700))),
                                     Text('${distText(distanceKm(here, r.to.at))} to go',
                                         style: txt(15, c: pal.muted)),
                                   ]),
                                   const SizedBox(height: 4),
                                   Text(
-                                      'Likely route, from a public list. The time is worked out from distance and speed.',
+                                      r.sure
+                                          ? 'Likely route, from a public list. The time is an estimate, not the airline\'s.'
+                                          : 'Uncertain route: the plane is not heading to ${r.to.place}. The public list may be out of date.',
                                       style: txt(14, c: pal.muted)),
                                   const SizedBox(height: 12),
                                   Row(children: [
@@ -196,21 +199,18 @@ class _FlightScreenState extends State<FlightScreen> {
                                   ('Squawk', a.squawk.isEmpty ? '–' : a.squawk),
                                   ('Heard', quiet < 5 ? 'Now' : quiet < 120 ? '$quiet s ago' : '${quiet ~/ 60} min ago'),
                                 ]),
+                                if (!a.onGround && offline.cityNear(here) != null) ...[
+                                  const SizedBox(height: 14),
+                                  Text('Flying near ${offline.cityNear(here)}', style: txt(16, w: 700)),
+                                ],
                                 if (fav != null) ...[
                                   const Heading('Your tags'),
                                   TagPicker(fav),
                                   const SizedBox(height: 10),
-                                  SwitchListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      value: fav.alert,
-                                      onChanged: (v) {
-                                        store.change(() => fav.alert = v);
-                                        if (v) Native.askNotify();
-                                      },
-                                      title: Text('Tell me when it takes off and lands',
-                                          style: txt(16, w: 700)),
-                                      subtitle: Text('Works while Safe Travels is open',
-                                          style: txt(14, c: pal.muted))),
+                                  JourneySettings(fav),
+                                  if (pickupText(fav, a, now) case final p
+                                      when p.isNotEmpty)
+                                    PickupNote(p),
                                 ],
                                 const Heading('Aircraft'),
                                 AircraftPhoto(a),
@@ -256,7 +256,7 @@ class _FlightScreenState extends State<FlightScreen> {
                                     if (r != null)
                                       '${r.from.place} (${r.from.code}) to ${r.to.place} (${r.to.code})',
                                     '${offline.typeName(a.type)} ${a.reg}'.trim(),
-                                    if (left != null) 'Lands about ${clock(now.add(left))}',
+                                    if (left != null) 'Lands ${landingText(r!, a, here, now)}',
                                   ].join('\n')));
                                   say('Copied');
                                 }, quiet: true, icon: Icons.copy_rounded),

@@ -7,9 +7,11 @@ import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../store.dart';
+import '../update.dart';
 import '../widgets.dart';
+import 'privacy.dart';
 
-const appVersion = '0.1.1';
+const appVersion = '0.2.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -103,16 +105,26 @@ class SettingsScreen extends StatelessWidget {
                 title: Text('Airline colours on the map', style: txt(16, w: 700)),
                 subtitle: Text('Planes of other airlines stay plain',
                     style: txt(14, c: pal.muted))),
-            SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: store.photos,
-                onChanged: (v) => store.change(() => store.photos = v),
-                title: Text('Always show aircraft photos', style: txt(16, w: 700)),
-                subtitle: Text('Asks Planespotters.net about the plane you open',
-                    style: txt(14, c: pal.muted))),
             const Heading('Units'),
             Segments(const ['Metric', 'Feet, knots'], store.metric ? 0 : 1,
                 (i) => store.change(() => store.metric = i == 0)),
+            const Heading('Following'),
+            if (Platform.isAndroid)
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: store.background,
+                  onChanged: (v) => store.change(() => store.background = v),
+                  title: Text('Alerts when the app is closed', style: txt(16, w: 700)),
+                  subtitle: Text(
+                      'Shows a small notification while it watches, and stops after landing',
+                      style: txt(14, c: pal.muted))),
+            SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: store.prayers,
+                onChanged: (v) => store.change(() => store.prayers = v),
+                title: Text('Prayers for travellers', style: txt(16, w: 700)),
+                subtitle: Text('A button on flights where you named someone',
+                    style: txt(14, c: pal.muted))),
             const Heading('Privacy'),
             Material(
                 color: pal.raised,
@@ -125,8 +137,11 @@ class SettingsScreen extends StatelessWidget {
                       Text('Private on this device', style: txt(19, w: 700)),
                       const SizedBox(height: 6),
                       Text(
-                          'Your favourites and tags are encrypted here. No account, no ads, no tracking. The app only asks for public flight data, for the area or flight you are looking at.',
+                          'Names, favourites and tags are encrypted here. No account, no ads, no tracking.',
                           style: txt(15, c: pal.muted)),
+                      const SizedBox(height: 10),
+                      BigButton('What the app connects to', () => go(const PrivacyScreen()),
+                          quiet: true),
                       SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           value: store.hasPassword,
@@ -152,6 +167,13 @@ class SettingsScreen extends StatelessWidget {
                       ]),
                     ]))),
             const Heading('About'),
+            if (Platform.isAndroid)
+              ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Check for an update now', style: txt(16, w: 700)),
+                  onTap: () async => say(await updater.check()
+                      ? 'Version ${updater.version} is ready: see the map page'
+                      : 'This is the newest version, or GitHub could not be reached')),
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('Aircraft shapes', style: txt(16, w: 700)),

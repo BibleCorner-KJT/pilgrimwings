@@ -17,11 +17,26 @@ class Favourite {
   final String id;
   final Set<String> tags;
   bool alert;
-  Favourite(this.kind, this.id, {Set<String>? tags, this.alert = false})
+
+  /// The person travelling, minutes to drive to the airport (when collecting
+  /// them) and minutes from landing to the exit.
+  String who;
+  int? drive;
+  int wait;
+  Favourite(this.kind, this.id,
+      {Set<String>? tags, this.alert = false, this.who = '', this.drive, this.wait = 45})
       : tags = tags ?? {};
 
   Map<String, dynamic> toJson() =>
-      {'k': kind.name, 'id': id, 't': tags.toList(), 'a': alert};
+      {
+        'k': kind.name,
+        'id': id,
+        't': tags.toList(),
+        'a': alert,
+        if (who.isNotEmpty) 'w': who,
+        if (drive != null) 'd': drive,
+        'm': wait
+      };
 
   static Favourite? fromJson(dynamic j) {
     if (j is! Map || j['id'] is! String) return null;
@@ -32,7 +47,10 @@ class Favourite {
           for (final t in (j['t'] is List ? j['t'] as List : const []))
             if (t is String) t
         },
-        alert: j['a'] == true);
+        alert: j['a'] == true,
+        who: j['w'] is String ? j['w'] as String : '',
+        drive: j['d'] is int ? j['d'] as int : null,
+        wait: j['m'] is int ? j['m'] as int : 45);
   }
 }
 
@@ -116,6 +134,19 @@ class Native {
   static Future<bool> saveFile(String name, String text) async =>
       await _ch.invokeMethod<bool>('save', {'name': name, 'text': text}) ?? false;
 
+  static Future<void> install(String path) => _ch.invokeMethod<void>('install', path);
+
+  /// Hands the flights to watch to Android; an empty list stops it.
+  static Future<void> watch(List<Map<String, dynamic>> items, bool backup) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<void>('watch', {'items': jsonEncode(items), 'backup': backup});
+    } catch (_) {
+      // Android may refuse while the app is in the background; it is asked
+      // again the next time the app opens.
+    }
+  }
+
   static Future<void> askNotify() async {
     if (Platform.isAndroid) await _ch.invokeMethod<void>('askNotify');
   }
@@ -161,6 +192,11 @@ class Store extends ChangeNotifier {
 
   /// Fetch aircraft photos without asking each time.
   bool photos = false;
+
+  /// Alerts while the app is closed; prayers for named travellers; and the
+  /// outside services from the Privacy page.
+  bool background = true, prayers = true;
+  bool backup = true, weather = true, updates = true;
   Set<String> labels = {'Flight'};
   List<String> tagNames = ['Family', 'My trip', 'Work', 'Spotted'];
   List<Favourite> favs = [];
@@ -259,6 +295,11 @@ class Store extends ChangeNotifier {
         'metric': metric,
         'liveries': liveries,
         'photos': photos,
+        'background': background,
+        'prayers': prayers,
+        'backup': backup,
+        'weather': weather,
+        'updates': updates,
         'labels': labels.toList(),
         'tags': tagNames,
         'favs': [for (final f in favs) f.toJson()],
@@ -273,6 +314,11 @@ class Store extends ChangeNotifier {
     metric = j['metric'] != false;
     liveries = j['liveries'] != false;
     photos = j['photos'] == true;
+    background = j['background'] != false;
+    prayers = j['prayers'] != false;
+    backup = j['backup'] != false;
+    weather = j['weather'] != false;
+    updates = j['updates'] != false;
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};
     tagNames = [for (final t in (j['tags'] ?? const []) as List) '$t'];
     favs = [
