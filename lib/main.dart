@@ -49,11 +49,28 @@ class SafeTravels extends StatefulWidget {
 
 class _SafeTravelsState extends State<SafeTravels> {
   bool _open = false;
+  String _look = '';
+
+  /// Parts of the screen that never change are kept by Flutter as they are,
+  /// so after a change of theme or units everything is drawn once more.
+  void _redraw() {
+    void again(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(again);
+    }
+
+    if (mounted) (context as Element).visitChildren(again);
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
+        final look = '${store.theme}${store.metric}';
+        if (_look.isNotEmpty && look != _look) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _redraw());
+        }
+        _look = look;
         if (store.state == StoreState.ready && !_open) {
           _open = true;
           mainCamera = firstCamera();

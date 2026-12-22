@@ -616,7 +616,7 @@ class BasePainter extends CustomPainter {
     final land = TextStyle(fontFamily: 'Hanken', fontSize: z < 4 ? 12 : 14,
         letterSpacing: .6, color: p.muted,
         fontVariations: const [FontVariation('wght', 700)]);
-    final most = z < 3 ? 2 : z < 4 ? 3 : z < 5 ? 4 : z < 6 ? 5 : 7;
+    final most = z < 3 ? 2 : z < 4 ? 3 : z < 5 ? 4 : z < 6.6 ? 5 : 7;
     final where = <String, Offset>{};
     for (final q in world.countries) {
       if (q.rank > most) break;

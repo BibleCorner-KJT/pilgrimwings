@@ -73,7 +73,8 @@ void main() {
 
   Future<void> shoot(WidgetTester t, String name, {Widget? page, int at = 0,
       Size size = const Size(390, 844), String theme = 'dark', bool pick = false,
-      LatLon at0 = const LatLon(44, 12), double zoom = 5.1, String? port, bool menu = false}) async {
+      LatLon at0 = const LatLon(44, 12), double zoom = 5.1, String? port, bool menu = false,
+      Future<void> Function()? after}) async {
     t.view.physicalSize = size * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -139,6 +140,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(seconds: 1));
     }
+    if (after != null) await after();
     await t.pump(const Duration(milliseconds: 200));
     expect(t.takeException(), isNull);
     if (page == null && at == 0) {
@@ -191,6 +193,17 @@ void main() {
   testWidgets('airport gates', (t) => shoot(t, '26-airport-gates', theme: 'colour', zoom: 15, at0: offline.airport('LHR')!.at));
   testWidgets('menu', (t) => shoot(t, '27-menu', menu: true));
   testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1150)));
+  testWidgets('a new theme reaches every word on the screen', (t) async {
+    await shoot(t, '34-theme-change', page: const LookScreen(), after: () async {
+      store.change(() => store.theme = 'colour');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
+      for (final w in ['Theme', 'On the map', 'Plane colours', 'Dark']) {
+        expect(t.widget<Text>(find.text(w).last).style!.color, Pal.colour.ink, reason: w);
+      }
+    });
+  });
   testWidgets('trips', (t) => shoot(t, '29-trips', page: const TripsScreen()));
   testWidgets('trip', (t) => shoot(t, '30-trip-edit', page: TripEdit(trip: store.trips.isEmpty ? null : store.trips.first)));
   testWidgets('route', (t) => shoot(t, '31-route', page: RouteScreen(from: offline.airport('LHR'), to: offline.airport('BEY'))));

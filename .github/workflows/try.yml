@@ -54,7 +54,7 @@ jobs:
           press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
           press Close; press Menu; adb exec-out screencap -p > out/android-5-menu.png
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
-          press Back; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
+          adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
           press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
           press Map; for i in 1 2 3 4; do adb shell input swipe 300 1200 600 1200 400; done; sleep 3; adb exec-out screencap -p > out/android-9-world.png
           # Closed-app alerts: watch a real flight with the app shut.
