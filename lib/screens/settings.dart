@@ -265,7 +265,7 @@ class CreditsScreen extends StatelessWidget {
     ('Airports and runways', 'OurAirports, public domain.'),
     ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),
     ('World map', 'Natural Earth, public domain.'),
-    ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright). Built into the app.'),
+    ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
     ('Landmarks and symbols', 'Landmarks and scenery drawn for Safe Travels. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),

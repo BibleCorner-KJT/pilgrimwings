@@ -1,18 +1,24 @@
 # Safe Travels
 
-A live flight map for Android and Linux. Native, open source, no account, no ads, no tracking.
+A live flight map for Android and Linux. Native, open source, no ads, no tracking, and no account needed.
 
 - Live planes from volunteer receivers (adsb.lol, with adsb.fi as the fallback), no key needed
 - Likely routes for over 600,000 flights built in, so route lookups send nothing
-- 129 aircraft outlines matched to the real aircraft type
+- 150 aircraft outlines matched to the real aircraft type; cargo, private, small, helicopter and military each in their own colour
+- One airline, or all military aircraft, all over the world
+- A colourful map with countries, mountains, deserts, landmarks and animals; day and night; every layer can be switched off
+- Ground maps of large airports: terminals, taxiways and gates
+- Coming flights from your ticket, with reminders, and late or early by your ticket
+- Prayers for travellers
 - Airports with real runway layouts, weather, and live arriving and leaving flights
 - Planes in their airline's colours, and photos of the actual aircraft on request
 - Follow and tag flights, aircraft and airports; filters by route, airline, aircraft and altitude
 - Your data is encrypted on the device (AES-256-GCM; optional password through Argon2id), with encrypted backups
+- Optional sync between your own devices with a key the server never gets
 - The world map, airports and airlines are built in, so no map company sees where you look
 
 Built with Flutter. `tool/prepare.sh` creates the platform folders, then `flutter run`.
 GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the `bundle` branch.
 
-Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090. Data credits are in the app under Settings.
+Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps © OpenStreetMap contributors (ODbL). Data credits are in the app under Settings.
 Not for navigation.

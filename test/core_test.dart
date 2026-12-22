@@ -179,7 +179,7 @@ void main() {
     for (final a in offline.airports) {
       expect(world.country(a.country).length, greaterThan(2), reason: a.country);
     }
-    if (world.mapped.isNotEmpty) expect(world.mapped, contains('CYUL'));
+    expect(world.mapped, contains('CYUL'));
     for (final h in world.hubs) {
       expect(offline.airport(h), isNotNull, reason: h);
     }
@@ -371,8 +371,11 @@ void main() {
 
     Future<Syncer> device() async {
       final d = Directory.systemTemp.createTempSync('sy');
-      addTearDown(() => d.deleteSync(recursive: true));
       final s = Store(testDir: d);
+      addTearDown(() async {
+        await s.save();
+        d.deleteSync(recursive: true);
+      });
       await s.start();
       return Syncer(s, ask: web);
     }
