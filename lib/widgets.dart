@@ -412,9 +412,9 @@ class AirportRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                  Text(a.place,
+                  Text('${a.place}, ${world.country(a.country)}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(16, w: 700)),
-                  Text('${a.shortName}, ${world.country(a.country)}',
+                  Text(a.shortName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: txt(14, c: pal.muted)),

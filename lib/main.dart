@@ -9,7 +9,6 @@ import 'offline.dart';
 import 'screens/lists.dart';
 import 'screens/map_screen.dart';
 import 'screens/find.dart';
-import 'screens/settings.dart';
 import 'store.dart';
 import 'update.dart';
 import 'widgets.dart';

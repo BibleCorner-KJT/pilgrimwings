@@ -4,7 +4,8 @@ import 'live.dart';
 import 'offline.dart';
 import 'store.dart';
 
-/// One moment of a flight, on the clock of the airport it belongs to.
+/// One moment of a flight, always on the clock of the destination, so that
+/// the times run in order.
 class Step {
   final String label;
   final DateTime at;
@@ -35,9 +36,9 @@ List<Step> timeline(FlightRoute r, Aircraft a, LatLon p, DateTime now) {
   final half = off.add(all ~/ 2);
   final down = land.subtract(Duration(minutes: r.km > 700 ? 25 : r.km > 300 ? 18 : 11));
   return [
-    Step('Left the gate', a.leftGate ?? off.subtract(const Duration(minutes: 15)), r.from, true,
+    Step('Left the gate', a.leftGate ?? off.subtract(const Duration(minutes: 15)), r.to, true,
         a.leftGate != null),
-    Step('Took off', off, r.from, true, a.tookOff != null),
+    Step('Took off', off, r.to, true, a.tookOff != null),
     Step('Halfway', half, r.to, !half.isAfter(now), false),
     Step('Starts to descend', down, r.to, !down.isAfter(now), false),
     Step('Lands', land, r.to, false, false),

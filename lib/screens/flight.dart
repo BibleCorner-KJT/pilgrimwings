@@ -421,7 +421,7 @@ class TimelineView extends StatelessWidget {
         const SizedBox(height: 4),
         Align(
             alignment: Alignment.centerLeft,
-            child: Text('First two in ${steps.first.place.place} time, then ${steps.last.place.place} time.',
+            child: Text('On the clock in ${steps.last.place.place}',
                 style: txt(13, c: pal.muted))),
       ]));
 }

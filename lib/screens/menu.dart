@@ -5,7 +5,6 @@ import '../map_view.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'family.dart';
-import 'find.dart';
 import 'planes.dart';
 import 'privacy.dart';
 import 'settings.dart';

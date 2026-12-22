@@ -256,6 +256,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     if (_quick != null && _fingers == 0) {
       if (!_slid && e is PointerUpEvent) widget.camera.zoomAt(_quick!, 1);
       _quick = null;
+      _tapped = DateTime(2000);
       widget.camera.settle();
       widget.onMoved?.call();
     } else if (e is PointerUpEvent &&
@@ -441,7 +442,7 @@ class BasePainter extends CustomPainter {
         Paint()
           ..color = p.brightness == Brightness.dark
               ? const Color(0x59000814)
-              : const Color(0x33142A55)
+              : const Color(0x24142A55)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12));
   }
 
@@ -615,7 +616,7 @@ class BasePainter extends CustomPainter {
     final land = TextStyle(fontFamily: 'Hanken', fontSize: z < 4 ? 12 : 14,
         letterSpacing: .6, color: p.muted,
         fontVariations: const [FontVariation('wght', 700)]);
-    final most = z < 3 ? 2 : z < 4 ? 3 : z < 5 ? 4 : 7;
+    final most = z < 3 ? 2 : z < 4 ? 3 : z < 5 ? 4 : z < 6 ? 5 : 7;
     final where = <String, Offset>{};
     for (final q in world.countries) {
       if (q.rank > most) break;
