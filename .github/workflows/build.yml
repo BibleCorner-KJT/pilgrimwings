@@ -108,8 +108,7 @@ jobs:
         with: { name: 'repo-${{ matrix.name }}', path: repo.tar, retention-days: 2 }
   keep:
     needs: [android, linux]
-    if: github.ref == 'refs/heads/main'
-    if: always() && (needs.android.result == 'success' || needs.linux.result == 'success')
+    if: always() && github.ref == 'refs/heads/main' && (needs.android.result == 'success' || needs.linux.result == 'success')
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
