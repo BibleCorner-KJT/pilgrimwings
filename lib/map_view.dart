@@ -127,7 +127,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   String _made = '';
 
   Future<void> _draw(Pal p, double dpr) async {
-    final key = '${p.sea}|$dpr';
+    // Numbers, not the colour itself: finished builds print every colour alike.
+    final key = '${p.sea.toARGB32()}|$dpr';
     if (key == _made) return;
     _made = key;
     final halo = p.brightness == Brightness.dark ? p.sea : null;
@@ -321,7 +322,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
 
 final Map<String, TextPainter> _texts = {};
 TextPainter _label(String s, TextStyle st, double ratio) {
-  final k = '$s|${st.fontSize}|${st.color}|${st.fontFamily}|$ratio';
+  final k = '$s|${st.fontSize}|${st.color?.toARGB32()}|${st.fontFamily}|'
+      '${st.fontWeight?.value}|${st.fontVariations?.first.value}|${st.fontStyle?.index}|$ratio';
   if (_texts.length > 1500) _texts.clear();
   return _texts[k] ??= TextPainter(
       text: TextSpan(text: s, style: st),

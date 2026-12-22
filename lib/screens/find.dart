@@ -138,6 +138,7 @@ class _FindScreenState extends State<FindScreen> {
                   ..add(l.icao);
                 filter.worldwide = true;
               });
+              seeTheWorld();
               tab.value = 0;
               nav.currentState!.popUntil((r) => r.isFirst);
             }),
@@ -331,7 +332,10 @@ class FilterScreen extends StatelessWidget {
                   flex: 2,
                   child: BigButton(
                       'Show ${thousands(live.planes.values.where(filter.shows).length)} on map',
-                      () => tabbed ? tab.value = 0 : Navigator.of(context).pop())),
+                      () {
+                        if (filter.worldwide && filter.fleet.isNotEmpty) seeTheWorld();
+                        tabbed ? tab.value = 0 : Navigator.of(context).pop();
+                      })),
             ]),
           ], back: !tabbed));
 

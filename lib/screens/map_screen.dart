@@ -36,6 +36,14 @@ MapCamera firstCamera() {
   return MapCamera(LatLon(43, lon.clamp(-170, 170).toDouble()), 6);
 }
 
+/// Zooms out so that planes far away can be seen too.
+void seeTheWorld() {
+  following.value = false;
+  selected.value = null;
+  chosenAirport.value = null;
+  if (mainCamera.zoom > 2.6) mainCamera.look(mainCamera.mid, 2.6);
+}
+
 void showOnMap(Aircraft a) {
   chosenAirport.value = null;
   selected.value = a;
