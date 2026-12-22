@@ -50,6 +50,12 @@ jobs:
           sleep 10; adb shell dumpsys gfxinfo $APP reset > /dev/null; adb shell input swipe 700 1200 400 1000 500; sleep 1; adb shell input swipe 400 1000 700 1200 500; sleep 10; adb exec-out screencap -p > out/android-2-restarted.png
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
           adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
+          # Closed-app alerts: watch a real flight with the app shut.
+          CS=$(curl -s https://api.adsb.lol/v2/lat/50/lon/8/dist/200 | jq -r '[.ac[]|select(.alt_baro!="ground" and (.flight//""|test("^[A-Z]{3}[0-9]")))][0].flight' | tr -d ' ')
+          adb root; sleep 4; adb shell pm grant $APP android.permission.POST_NOTIFICATIONS; adb shell am force-stop $APP
+          adb shell "am start-foreground-service -n $APP/.FlightWatch --es items '[{\"what\":\"callsign\",\"id\":\"$CS\",\"name\":\"Mum\",\"place\":\"Test\",\"lat\":50.03,\"lon\":8.57}]' --ez backup true" > out/watch.txt 2>&1
+          sleep 25; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > out/android-4-watching.png
+          echo "flight $CS" >> out/watch.txt; adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground|foregroundId" >> out/watch.txt
           adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|safe_travels" | tail -80 > out/android.txt
           adb shell pidof $APP >> out/android.txt
           S

@@ -99,7 +99,7 @@ jobs:
           RT=https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak remote-add --if-not-exists flathub $RT
           sudo flatpak-builder --disable-rofiles-fuse --force-clean --default-branch=stable --install-deps-from=flathub --repo=../repo ../fp today.knowingjesus.SafeTravels.yml
-          tar -C .. -cf ../repo.tar repo
+          sudo tar -C .. -cf ../repo.tar repo && sudo chown "$USER" ../repo.tar
           flatpak build-bundle --runtime-repo=$RT ../repo "../out/safe-travels-$V-${{ matrix.name }}.flatpak" today.knowingjesus.SafeTravels stable
       - uses: actions/upload-artifact@v4
         with: { name: 'file-${{ matrix.name }}', path: out/* }

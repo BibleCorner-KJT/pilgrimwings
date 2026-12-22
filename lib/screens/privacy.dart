@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
-import '../store.dart';
 import '../widgets.dart';
 
 /// Every outside service, what it can see, and a switch for each that the
@@ -54,7 +53,7 @@ class PrivacyScreen extends StatelessWidget {
                 'Aircraft photos. When off, a photo is fetched only if you tap the button.',
                 'which aircraft you open.', store.photos,
                 (v) => store.change(() => store.photos = v)),
-            _service('GitHub', 'Looks for a new version of the app once a day.',
+            _service('GitHub', 'Looks for a new version of the app when the app starts.',
                 'that somebody checked for a new version.', store.updates,
                 (v) => store.change(() => store.updates = v)),
             const Heading('Never leaves this device'),
