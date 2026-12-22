@@ -41,9 +41,12 @@ const _c = <String, (int, int)>{
   'TRA': (0x00B140, 0xFFFFFF), 'TVF': (0x00B140, 0xFFFFFF), 'TSC': (0x0093D0, 0x003C71),
   'UAE': (0xD71A21, 0x00732F), 'UAL': (0x0A3D91, 0x6CACE4), 'UPS': (0x5B3A1D, 0xFFB500),
   'VIR': (0xDA0530, 0x5E2750), 'VLG': (0xFFCC00, 0x4D4D4D), 'VOE': (0x8C1D40, 0xC4C6C8),
-  'WJA': (0x00868B, 0x0B3A6E), 'WZZ': (0xC6007E, 0x26247B), 'WMT': (0xC6007E, 0x26247B),
-  'WUK': (0xC6007E, 0x26247B),
+  'WJA': (0x00868B, 0x0B3A6E), 'WZZ': (0x26247B, 0x9BA3D0), 'WMT': (0x26247B, 0x9BA3D0),
+  'WUK': (0x26247B, 0x9BA3D0),
 };
+
+/// For the tests.
+Iterable<String> get colouredAirlines => _c.keys;
 
 (Color, Color)? airlineColors(String callsign) {
   final v = callsign.length < 4 ? null : _c[callsign.substring(0, 3)];
@@ -58,14 +61,20 @@ Color? planeColor(String callsign, {required bool onDark}) {
   final v = callsign.length < 4 ? null : _c[callsign.substring(0, 3)];
   if (v == null) return null;
   return _seen[v.$1 * 2 + (onDark ? 1 : 0)] ??= () {
-    var c = Color(0xFF000000 | v.$1);
+    var h = HSLColor.fromColor(Color(0xFF000000 | v.$1));
+    // Reds and maroons turn pink when they are lightened, so they are kept
+    // a true red and lightened less.
+    final red = h.saturation > .2 && (h.hue > 300 || h.hue < 12);
+    if (red) h = h.withHue(h.hue > 300 && h.hue < 354 ? 354 : h.hue);
+    if (red && onDark) h = h.withSaturation(h.saturation < .85 ? .85 : h.saturation);
+    final enough = red ? .17 : .3;
     // Only the lightness changes, so a dark blue becomes a clear blue.
     for (var i = 0; i < 50; i++) {
-      final l = c.computeLuminance();
-      if (onDark ? l >= .3 : l <= .2) break;
-      final h = HSLColor.fromColor(c);
-      c = h.withLightness((h.lightness + (onDark ? .02 : -.02)).clamp(0, 1)).toColor();
+      final l = h.toColor().computeLuminance();
+      if (onDark ? l >= enough : l <= .2) break;
+      h = h.withLightness((h.lightness + (onDark ? .02 : -.02)).clamp(0, 1));
     }
+    final c = h.toColor();
     return c;
   }();
 }

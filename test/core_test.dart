@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
@@ -128,6 +129,13 @@ void main() {
       expect(planeColor(cs, onDark: false)!.computeLuminance(), lessThan(.21));
     }
     expect(planeColor('N123AB', onDark: true), isNull);
+    // No pink anywhere: nothing between purple and red, and no pale reds.
+    for (final a in colouredAirlines) {
+      final h = HSLColor.fromColor(planeColor('${a}12', onDark: true)!);
+      if (h.saturation < .15) continue;
+      expect(h.hue > 285 && h.hue < 352, isFalse, reason: a);
+      if (h.hue >= 352 || h.hue < 12) expect(h.lightness, lessThan(.62), reason: a);
+    }
   });
 
   test('weather report', () {
