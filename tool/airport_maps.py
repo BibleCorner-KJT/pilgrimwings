@@ -64,17 +64,20 @@ def overture(found):
     return release
 
 
-def overpass(q, least, tries=8):
+SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+
+
+def overpass(q, least, tries=10):
     for go in range(tries):
         try:
-            r = urllib.request.Request('https://overpass-api.de/api/interpreter', headers=UA,
+            r = urllib.request.Request(SERVERS[go % 2], headers=UA,
                                        data=urllib.parse.urlencode({'data': q}).encode())
             e = json.loads(urllib.request.urlopen(r, timeout=300).read())['elements']
             if len(e) > least:
                 return e
         except Exception as x:
             print('Overpass:', repr(x)[:120], flush=True)
-        time.sleep(60)
+        time.sleep(30 + 15 * go)
     return None
 
 
@@ -109,10 +112,8 @@ def places(found):
 
 def terminals(found):
     e = overpass(f'[out:json][timeout:240][maxsize:536870912];{TERMINAL};out tags geom qt;', 3000)
-    if e is None:
-        sys.exit('No terminal buildings came in: the maps stay as they are.')
     n = 0
-    for x in e:
+    for x in e or []:
         t = x.get('tags', {})
         name = t.get('name:en') or t.get('name') or ('Terminal ' + t['ref'] if t.get('ref') else '')
         parts = ([x.get('geometry', [])] if x['type'] == 'way' else
@@ -123,6 +124,7 @@ def terminals(found):
                 found[a].append(['t', name if i == 0 else '', g])
                 n += 1
     print('terminals', n, flush=True)
+    return n > 0
 
 
 def tidy(parts):
@@ -157,9 +159,13 @@ def worth(k, c):
 
 found = collections.defaultdict(list)
 release = overture(found)
-terminals(found)
-have_places = places(found)
+have = {'t': terminals(found), 's': places(found)}
 old = set(json.load(open(AIR / 'index.json')))
+before = {k: json.loads(gzip.open(AIR / f'{k}.gz', 'rt').read()) for k in old}
+# When a question got no answer, what was known about it stays.
+for t, came in have.items():
+    for k in () if came else old:
+        found[k] += [p for p in before[k] if p[0] == t]
 new, kept, changed = {}, [], []
 for k, parts in found.items():
     c = collections.Counter(p[0] for p in parts)
@@ -170,11 +176,8 @@ if len(new) < len(old) * .95:
 gates = inside = 0
 for k in sorted(old | set(new)):
     f = AIR / f'{k}.gz'
-    was = json.loads(gzip.open(f, 'rt').read()) if k in old else None
+    was = before.get(k)
     now = new.get(k)
-    # Without an answer about what is inside, what was known stays.
-    if was and now and not have_places:
-        now = now + [p for p in was if p[0] == 's']
     if now is None or (was and any(sum(p[0] == t for p in now) < .6 * sum(p[0] == t for p in was) for t in 'xtg')):
         kept.append(k)
         now = was

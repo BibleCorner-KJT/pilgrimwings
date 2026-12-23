@@ -1,7 +1,7 @@
-# On the 3rd of every month: the newest gates, terminals, taxiways and what is inside them. The next release carries them.
+# Twice a month: the newest gates, terminals, taxiways and what is inside them. The next release carries them.
 name: Refresh the airport maps
 on:
-  schedule: [{ cron: '23 4 3 * *' }]
+  schedule: [{ cron: '23 4 3,17 * *' }]
   workflow_dispatch:
   push:
     branches: [maps-now]
@@ -10,12 +10,13 @@ concurrency: { group: maps }
 jobs:
   maps:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
       - run: pip install -q duckdb shapely && python3 tool/airport_maps.py | tee /tmp/said.txt; exit ${PIPESTATUS[0]}
       - run: |
+          git config user.email ci@local; git config user.name CI
           git add assets/air
-          git -c user.email=ci@local -c user.name=CI commit -qm "Airport maps refreshed [skip ci]" -m "$(tail -1 /tmp/said.txt)"
+          git commit -qm "Airport maps refreshed [skip ci]" -m "$(tail -1 /tmp/said.txt)"
           git pull -q --rebase && git push -q
