@@ -95,13 +95,11 @@ jobs:
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           tool/prepare.sh
           flutter build linux --release
-          cp -r build/linux/*/release/bundle flatpak/bundle
+          cp -r build/linux/*/release/bundle flatpak/bundle; cp test/tickets/words.png flatpak/
           V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); mkdir out; cd flatpak
           RT=https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak remote-add --if-not-exists flathub $RT
           sudo flatpak-builder --disable-rofiles-fuse --force-clean --default-branch=stable --install-deps-from=flathub --repo=../repo ../fp today.knowingjesus.SafeTravels.yml
-          # The word reader must really work inside the finished Flatpak.
-          sudo flatpak-builder --run ../fp today.knowingjesus.SafeTravels.yml tesseract stdin stdout --tessdata-dir /app/lib/safe_travels/data/flutter_assets/assets/ocr -l eng < ../test/tickets/words.png | tee /tmp/words.txt; grep -q "ME 202" /tmp/words.txt
           sudo tar -C .. -cf ../repo.tar repo && sudo chown "$USER" ../repo.tar
           flatpak build-bundle --runtime-repo=$RT ../repo "../out/safe-travels-$V-${{ matrix.name }}.flatpak" today.knowingjesus.SafeTravels stable
       - uses: actions/upload-artifact@v4
@@ -110,7 +108,7 @@ jobs:
         with: { name: 'repo-${{ matrix.name }}', path: repo.tar, retention-days: 2 }
   keep:
     needs: [android, linux]
-    if: always() && github.ref == 'refs/heads/main' && (needs.android.result == 'success' || needs.linux.result == 'success')
+    if: always() && github.ref == 'refs/heads/main' && needs.android.result == 'success' && needs.linux.result == 'success'
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51

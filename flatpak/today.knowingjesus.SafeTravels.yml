@@ -15,12 +15,14 @@ modules:
   # reads printed words in photos of tickets, on the device itself
   - name: leptonica
     buildsystem: cmake-ninja
+    builddir: true
     config-opts: [-DBUILD_SHARED_LIBS=ON, -DBUILD_PROG=OFF, -DCMAKE_BUILD_TYPE=Release]
     cleanup: [/include, /lib/pkgconfig, /lib/cmake, '*.a']
     sources:
       - { type: git, url: 'https://github.com/DanBloomberg/leptonica.git', tag: 1.85.0, commit: 63aef18d98432b8582a1565e241f7bd2ee9cc8d9 }
   - name: tesseract
     buildsystem: cmake-ninja
+    builddir: true
     config-opts: [-DBUILD_SHARED_LIBS=ON, -DBUILD_TRAINING_TOOLS=OFF, -DBUILD_TESTS=OFF, -DDISABLE_CURL=ON, -DDISABLE_ARCHIVE=ON, -DENABLE_NATIVE=OFF, -DCMAKE_BUILD_TYPE=Release]
     cleanup: [/include, /lib/pkgconfig, /lib/cmake, '*.a']
     sources:
@@ -28,6 +30,8 @@ modules:
   - name: safe-travels
     buildsystem: simple
     build-commands:
+      # the word reader must really read a sample ticket, or nothing is released
+      - tesseract words.png stdout --tessdata-dir bundle/data/flutter_assets/assets/ocr -l eng | tee words.txt && grep -q 'ME 202' words.txt
       - mkdir -p /app/lib/safe_travels /app/bin
       - cp -r bundle/. /app/lib/safe_travels/
       - ln -s /app/lib/safe_travels/safe_travels /app/bin/safe_travels
