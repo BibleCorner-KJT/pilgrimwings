@@ -218,7 +218,8 @@ List<Trip> readTicketText(String raw, DateTime now) {
     var l = <String>[if (near.length == 1) near.first.$2];
     var best = double.infinity;
     for (var j = 0; j + 1 < near.length; j++) {
-      final (p, x) = near[j], (q, y) = near[j + 1];
+      final (p, x) = near[j];
+      final (q, y) = near[j + 1];
       final cost = gap(p, sa) + gap(q, sb) + (p - h.$1).abs() * .3;
       if (cost < best) {
         best = cost;
