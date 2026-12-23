@@ -246,7 +246,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         child: AirportCard(port, key: ValueKey(port.icao), rounded: wide)))),
           Positioned(
               right: 16,
-              bottom: wide || (a == null && port == null) ? 24 : a == null ? 335 : 290,
+              bottom: wide || (a == null && port == null)
+                  ? 24
+                  // The card is taller when the person reads large letters.
+                  : (a == null ? 335 : 290) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
               child: Column(children: [
                 if (a != null) ...[
                   SquareButton(Icons.my_location_rounded,
