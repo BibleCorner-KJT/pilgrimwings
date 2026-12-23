@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../map_view.dart';
@@ -75,8 +76,8 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
                 store.change(() => v ? store.layers.add('pilgrim') : store.layers.remove('pilgrim'));
                 mapRedraw.value++;
               },
-              title: Text('Show holy places on the map', style: txt(17, w: 700)),
-              subtitle: Text('Also under On board, when you fly past one', style: txt(14, c: pal.muted))),
+              title: Text(tr('Show holy places on the map'), style: txt(17, w: 700)),
+              subtitle: Text(tr('Also under On board, when you fly past one'), style: txt(14, c: pal.muted))),
           const Heading('Journeys of the Bible'),
           for (final w in pilgrim.ways)
             _Row(const Icon(Icons.route_rounded), w.name, w.scripture, () => showWay(w)),
@@ -90,7 +91,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
             _Row(const CrossIcon(size: 26), h.name, h.country, () => go(HolyScreen(h)),
                 done: store.visited.contains(h.name)),
           const SizedBox(height: 14),
-          Text('Positions are for finding your way on a map. Check opening times and rules before you visit.',
+          Text(tr('Positions are for finding your way on a map. Check opening times and rules before you visit.'),
               style: txt(14, c: pal.muted)),
         ]);
       });
@@ -139,7 +140,7 @@ class HolyScreen extends StatelessWidget {
           Row(children: [
             const CrossIcon(size: 40),
             const SizedBox(width: 12),
-            Expanded(child: Text('${h.country}. ${Holy.kinds[h.kind]}', style: txt(16, c: pal.muted))),
+            Expanded(child: Text('${tr(h.country)}. ${tr(Holy.kinds[h.kind]!)}', style: txt(16, c: pal.muted))),
           ]),
           const SizedBox(height: 14),
           Text(h.text, style: txt(19, h: 1.5)),
@@ -150,7 +151,7 @@ class HolyScreen extends StatelessWidget {
           const SizedBox(height: 20),
           BigButton('Show on the map', () => showHoly(h), icon: Icons.map_outlined),
           const SizedBox(height: 10),
-          BigButton(been ? 'I have been here' : 'I was here: stamp my passport',
+          BigButton(been ? tr('I have been here') : tr('I was here: stamp my passport'),
               () => store.change(() => been ? store.visited.remove(h.name) : store.visited.add(h.name)),
               quiet: true, icon: been ? Icons.check_circle_rounded : Icons.approval_rounded),
           const Heading('Closest large airports'),

@@ -23,7 +23,7 @@ class Wake : BroadcastReceiver() {
             try {
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s) else c.startService(s)
             } catch (_: Exception) {
-                say(c, "Your flight is today", "Open Safe Travels to follow it.")
+                say(c, Words.get(c, "Your flight is today"), Words.get(c, "Open Safe Travels to follow it."))
             }
             return
         }

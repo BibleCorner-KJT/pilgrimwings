@@ -12,7 +12,6 @@ import 'devices.dart';
 import 'family.dart';
 import 'find.dart';
 import 'lists.dart';
-import 'map_screen.dart';
 import 'onboard.dart';
 import 'passport.dart';
 import 'people.dart';
@@ -65,29 +64,29 @@ class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
   static final _groups = <(String, List<(Object, String, String, void Function())>)>[
-    ('Travel', [
-      (Icons.import_contacts_rounded, 'My passport', 'Stamps and travel story, for you and your family', () => go(const PassportScreen())),
-      (Icons.history_rounded, 'My history', 'Travel map and flights', () => openTrips(past: true)),
-      (Icons.groups_rounded, 'Travellers', 'Family and friends, and when their passports end', () => go(const PeopleScreen())),
-      (Icons.door_front_door_outlined, 'Find my gate', 'Where it is, how far, and what is close', () => go(const PickAirport('Which airport?', gates: true))),
-      (Icons.airline_seat_recline_normal_rounded, 'Where to sit', 'Window, aisle and wing in each aircraft', () => go(const SeatScreen())),
-      (Icons.public_rounded, 'On board', 'Where you are, without internet', () => go(const OnboardScreen())),
+    (tr('Travel'), [
+      (Icons.import_contacts_rounded, tr('My passport'), tr('Stamps and travel story, for you and your family'), () => go(const PassportScreen())),
+      (Icons.history_rounded, tr('My history'), tr('Travel map and flights'), () => openTrips(past: true)),
+      (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
+      (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
+      (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Window, aisle and wing in each aircraft'), () => go(const SeatScreen())),
+      (Icons.public_rounded, tr('On board'), tr('Where you are, without internet'), () => go(const OnboardScreen())),
     ]),
-    ('Faith', [
-      (const CrossIcon(size: 28), 'Pilgrim Mode', 'Holy places and journeys of the Bible', () => go(const PilgrimScreen())),
-      (const RopeIcon(size: 32), 'Prayers', 'Before leaving, on the way and on arrival', () => go(const PrayerScreen(''))),
+    (tr('Faith'), [
+      (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('Holy places and journeys of the Bible'), () => go(const PilgrimScreen())),
+      (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
     ]),
-    ('Look around', [
-      (Icons.alt_route_rounded, 'Search by route', 'Every flight from one city to another', () => go(const RouteScreen())),
-      (Icons.connecting_airports_rounded, 'Airports', 'Arrivals, departures, weather and maps', () => go(const AirportsScreen())),
-      (Icons.format_list_bulleted_rounded, 'Planes on the map', 'As a list you can sort', () => go(const PlanesScreen())),
-      (Icons.tune_rounded, 'Filters', 'Show only some planes on the map', () => go(const FilterScreen())),
-      (Icons.layers_outlined, 'Map look', 'Colours, landmarks, animals, weather, night', () => go(const LookScreen())),
+    (tr('Look around'), [
+      (Icons.alt_route_rounded, tr('Search by route'), tr('Every flight from one city to another'), () => go(const RouteScreen())),
+      (Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),
+      (Icons.format_list_bulleted_rounded, tr('Planes on the map'), tr('As a list you can sort'), () => go(const PlanesScreen())),
+      (Icons.tune_rounded, tr('Filters'), tr('Show only some planes on the map'), () => go(const FilterScreen())),
+      (Icons.layers_outlined, tr('Map look'), tr('Colours, landmarks, animals, weather, night'), () => go(const LookScreen())),
     ]),
-    ('The app', [
-      (Icons.settings_outlined, 'Settings', 'Language, units, bar below, alerts, backup, lock', () => go(const SettingsScreen())),
-      (Icons.devices_rounded, 'My devices', 'The same flights on phone and computer', () => go(const DevicesScreen())),
-      (Icons.shield_outlined, 'Privacy', 'What the app connects to', () => go(const PrivacyScreen())),
+    (tr('The app'), [
+      (Icons.settings_outlined, tr('Settings'), tr('Language, units, bar below, alerts, backup, lock'), () => go(const SettingsScreen())),
+      (Icons.devices_rounded, tr('My devices'), tr('The same flights on phone and computer'), () => go(const DevicesScreen())),
+      (Icons.shield_outlined, tr('Privacy'), tr('What the app connects to'), () => go(const PrivacyScreen())),
     ]),
   ];
 
@@ -146,11 +145,11 @@ class LookScreen extends StatelessWidget {
                           store.change(() => v ? store.layers.add(k) : store.layers.remove(k));
                           mapRedraw.value++;
                         },
-                  title: Text(name, style: txt(16, w: 700)),
+                  title: Text(tr(name), style: txt(16, w: 700)),
                   subtitle: Text(
                       k == 'weather' && !store.weather
-                          ? 'Weather is switched off on the Privacy page'
-                          : note,
+                          ? tr('Weather is switched off on the Privacy page')
+                          : tr(note),
                       style: txt(14, c: pal.muted))),
             const Heading('Plane colours'),
             const ClassLegend(),
@@ -158,7 +157,7 @@ class LookScreen extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 value: store.liveries,
                 onChanged: (v) => store.change(() => store.liveries = v),
-                title: Text('Airline colours', style: txt(16, w: 700)),
-                subtitle: Text('For airline and cargo planes', style: txt(14, c: pal.muted))),
+                title: Text(tr('Airline colours'), style: txt(16, w: 700)),
+                subtitle: Text(tr('For airline and cargo planes'), style: txt(14, c: pal.muted))),
           ]));
 }

@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'i18n.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'ground.dart';
@@ -811,7 +812,7 @@ class BasePainter extends CustomPainter {
     }
     world.draw(canvas, icons);
     if (osm) {
-      final t = _label('Airport map © OpenStreetMap contributors',
+      final t = _label(tr('Airport map © OpenStreetMap contributors'),
           TextStyle(fontFamily: 'Hanken', fontSize: 11, color: p.muted), 1);
       t.paint(canvas, Offset(10, size.height - cam.coveredBelow - t.height - 6));
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
@@ -44,7 +45,7 @@ class _PlanesScreenState extends State<PlanesScreen> {
             for (final (i, n) in const ['Nearest', 'Highest', 'Fastest', 'Airline'].indexed)
               Chip2(n, by == i, () => setState(() => by = i)),
           ]),
-          Heading('${thousands(l.length)} planes'),
+          Heading(tr('{0} planes', [thousands(l.length)])),
           for (final a in l.take(150))
             PlaneRow(a,
                 right: switch (by) {
@@ -55,10 +56,10 @@ class _PlanesScreenState extends State<PlanesScreen> {
           if (l.length > 150)
             Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text('The first 150 are shown. Zoom in for a shorter list.',
+                child: Text(tr('The first 150 are shown. Zoom in for a shorter list.'),
                     style: txt(14, c: pal.muted))),
           if (l.isEmpty)
-            Text('No planes on this part of the map.', style: txt(16, c: pal.muted)),
+            Text(tr('No planes on this part of the map.'), style: txt(16, c: pal.muted)),
         ]);
       });
 }

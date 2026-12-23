@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../live.dart';
 import '../looks.dart';
@@ -110,7 +111,7 @@ class _FindScreenState extends State<FindScreen> {
         !busy && planes.isEmpty && ports.isEmpty && lines.isEmpty;
     return Page2('Find', [
       const SizedBox(height: 8),
-      SearchField(c, 'Flight, airport, airline or tail number', _type),
+      SearchField(c, tr('Flight, airport, airline or tail number'), _type),
       if (c.text.isEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -121,7 +122,7 @@ class _FindScreenState extends State<FindScreen> {
       if (busy)
         Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text('Searching live flights', style: txt(15, c: pal.muted))),
+            child: Text(tr('Searching live flights'), style: txt(15, c: pal.muted))),
       if (ports.isNotEmpty) const Heading('Airports'),
       for (final a in ports) AirportRow(a),
       if (lines.isNotEmpty) const Heading('Airlines'),
@@ -131,7 +132,7 @@ class _FindScreenState extends State<FindScreen> {
             leading: AirlineBadge(l.icao, size: 32),
             title: Text(l.name, style: txt(16, w: 700)),
             subtitle: Text(l.country, style: txt(14, c: pal.muted)),
-            trailing: Text('Show all flights', style: txt(14, w: 700, c: pal.accent)),
+            trailing: Text(tr('Show all flights'), style: txt(14, w: 700, c: pal.accent)),
             onTap: () {
               filter.set(() {
                 filter.airlines
@@ -147,13 +148,13 @@ class _FindScreenState extends State<FindScreen> {
         Padding(
             padding: const EdgeInsets.only(top: 24),
             child: Text(
-                'Nothing found. A flight appears here only while it is in the air or taxiing.',
+                tr('Nothing found. A flight appears here only while it is in the air or taxiing.'),
                 style: txt(16, c: pal.muted))),
       if (c.text.isEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 20),
             child: Text(
-                'Try a flight number such as AC 872, a city, an airport code or the registration painted on the tail.',
+                tr('Try a flight number such as AC 872, a city, an airport code or the registration painted on the tail.'),
                 style: txt(16, c: pal.muted))),
     ]);
   }
@@ -180,7 +181,7 @@ class _PickAirportState extends State<PickAirport> {
   @override
   Widget build(BuildContext context) => Page2(widget.title, [
         const SizedBox(height: 8),
-        SearchField(c, 'City or airport code', (_) => setState(() {})),
+        SearchField(c, tr('City or airport code'), (_) => setState(() {})),
         const SizedBox(height: 8),
         for (final a in offline.searchAirports(c.text))
           AirportRow(a, onTap: () => widget.gates ? go(GateScreen(a)) : Navigator.of(context).pop(a)),
@@ -204,7 +205,7 @@ class _PickAirlineState extends State<PickAirline> {
   @override
   Widget build(BuildContext context) => Page2('Airline', [
         const SizedBox(height: 8),
-        SearchField(c, 'Airline name or code', (_) => setState(() {})),
+        SearchField(c, tr('Airline name or code'), (_) => setState(() {})),
         for (final l in offline.searchAirlines(c.text, limit: 30))
           ListTile(
               contentPadding: EdgeInsets.zero,
@@ -220,7 +221,7 @@ class FilterScreen extends StatelessWidget {
 
   Future<void> _port(BuildContext context, bool from) async {
     final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
-        builder: (_) => PickAirport(from ? 'From' : 'To')));
+        builder: (_) => PickAirport(from ? tr('From') : tr('To'))));
     if (a != null) filter.set(() => from ? filter.from = a : filter.to = a);
   }
 
@@ -237,8 +238,8 @@ class FilterScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(label, style: txt(14, c: pal.muted)),
-                        Text(a?.code ?? 'Any', style: figure(26)),
-                        Text(a?.place ?? 'Choose an airport',
+                        Text(a?.code ?? tr('Any'), style: figure(26)),
+                        Text(a?.place ?? tr('Choose an airport'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: txt(14, c: pal.muted)),
@@ -251,11 +252,11 @@ class FilterScreen extends StatelessWidget {
             const Heading('Route'),
             Stack(alignment: Alignment.center, children: [
               Row(children: [
-                _end(context, 'From', filter.from, true),
+                _end(context, tr('From'), filter.from, true),
                 const SizedBox(width: 8),
-                _end(context, 'To', filter.to, false),
+                _end(context, tr('To'), filter.to, false),
               ]),
-              SquareButton(Icons.swap_horiz_rounded, 'Swap from and to',
+              SquareButton(Icons.swap_horiz_rounded, tr('Swap from and to'),
                   () => filter.set(() {
                         final t = filter.from;
                         filter.from = filter.to;
@@ -266,7 +267,7 @@ class FilterScreen extends StatelessWidget {
               Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                      'Uses likely routes, for the part of the map you are looking at.',
+                      tr('Uses likely routes, for the part of the map you are looking at.'),
                       style: txt(14, c: pal.muted))),
             if (filter.from != null && filter.to != null)
               Padding(
@@ -294,7 +295,7 @@ class FilterScreen extends StatelessWidget {
                     for (final (i, k) in row.indexed) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
-                          child: _kind(k, planeClasses[k]!.$1, planeClasses[k]!.$2)),
+                          child: _kind(k, tr(planeClasses[k]!.$1), planeClasses[k]!.$2)),
                     ]
                   ])),
             if (filter.fleet.isNotEmpty) ...[
@@ -303,11 +304,11 @@ class FilterScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   value: filter.worldwide,
                   onChanged: (v) => filter.set(() => filter.worldwide = v),
-                  title: Text('Find them all over the world', style: txt(16, w: 700)),
+                  title: Text(tr('Find them all over the world'), style: txt(16, w: 700)),
                   subtitle: Text(
                       filter.worldwide
-                          ? 'Found ${thousands(live.fleetFound)} so far. Zoom out to see them all'
-                          : 'Otherwise only on the part of the map you look at',
+                          ? tr('Found {0} so far. Zoom out to see them all', [thousands(live.fleetFound)])
+                          : tr('Otherwise only on the part of the map you look at'),
                       style: txt(14, c: pal.muted))),
             ],
             const Heading('Flying above'),
@@ -331,7 +332,7 @@ class FilterScreen extends StatelessWidget {
               Expanded(
                   flex: 2,
                   child: BigButton(
-                      'Show ${thousands(live.planes.values.where(filter.shows).length)} on map',
+                      tr('Show {0} on map', [thousands(live.planes.values.where(filter.shows).length)]),
                       () {
                         if (filter.worldwide && filter.fleet.isNotEmpty) seeTheWorld();
                         tab.value = 0;

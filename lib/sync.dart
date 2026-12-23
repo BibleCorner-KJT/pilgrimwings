@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
+import 'i18n.dart';
 import 'store.dart';
 import 'version.dart';
 
@@ -175,8 +176,8 @@ class Syncer extends ChangeNotifier {
     if (code == 200 && j['success'] == true) return d;
     if (code == 409) return {'changed': true};
     throw SyncProblem(code == 429
-        ? 'Too many tries. Wait an hour.'
-        : 'The website does not answer for sync yet.');
+        ? tr('Too many tries. Wait an hour.')
+        : tr('The website does not answer for sync yet.'));
   }
 
   Future<void> run({bool rethrowing = false}) async {
@@ -222,7 +223,7 @@ class Syncer extends ChangeNotifier {
       problem = e.text;
       if (rethrowing) rethrow;
     } catch (_) {
-      problem = 'The saved copy could not be opened. Nothing was changed.';
+      problem = tr('The saved copy could not be opened. Nothing was changed.');
       if (rethrowing) throw SyncProblem(problem);
     } finally {
       _quiet = false;

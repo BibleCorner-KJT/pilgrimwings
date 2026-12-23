@@ -169,9 +169,9 @@ class SquareButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
       button: true,
-      label: label,
+      label: tr(label),
       child: Tooltip(
-          message: label,
+          message: tr(label),
           child: Material(
               color: on ? pal.accent : pal.surface,
               borderRadius: BorderRadius.circular(16),
@@ -216,7 +216,7 @@ class Chip2 extends StatelessWidget {
                   constraints: const BoxConstraints(minHeight: 44),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(text,
+                    Text(tr(text),
                         style: txt(15, w: 600, c: on ? pal.onAccent : pal.ink))
                   ])))));
 }
@@ -254,7 +254,7 @@ class BigButton extends StatelessWidget {
                           Flexible(
                               child: FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(text,
+                                  child: Text(tr(text),
                                       maxLines: 1,
                                       style: txt(16, w: 700, c: ink))))
                         ])))));
@@ -271,7 +271,7 @@ class FollowButton extends StatelessWidget {
       listenable: store,
       builder: (_, __) {
         final on = store.fav(kind, id) != null;
-        return BigButton(on ? 'Following' : 'Follow', () => store.toggle(kind, id),
+        return BigButton(on ? tr('Following') : tr('Follow'), () => store.toggle(kind, id),
             quiet: !on, icon: on ? Icons.star_rounded : Icons.star_outline_rounded);
       });
 }
@@ -320,7 +320,7 @@ class Segments extends StatelessWidget {
                           child: SizedBox(
                               height: 44,
                               child: Center(
-                                  child: Text(names[i],
+                                  child: Text(tr(names[i]),
                                       style: txt(15,
                                           w: 700,
                                           c: i == at ? pal.surface : pal.muted))))))))
@@ -336,7 +336,7 @@ class Stat extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: txt(14, c: pal.muted)),
+            Text(tr(label), style: txt(14, c: pal.muted)),
             FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -499,7 +499,7 @@ class Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(top: 22, bottom: 8),
-      child: Semantics(header: true, child: Text(s, style: txt(17, w: 700))));
+      child: Semantics(header: true, child: Text(tr(s), style: txt(17, w: 700))));
 }
 
 /// Page with a back button and a width that stays readable on a computer.
@@ -525,14 +525,14 @@ class Page2 extends StatelessWidget {
                       children: [
                         Row(children: [
                           if (back && !_first(context)) ...[
-                            SquareButton(Icons.arrow_back_rounded, 'Back',
+                            SquareButton(Icons.arrow_back_rounded, tr('Back'),
                                 () => Navigator.of(context).pop()),
                             const SizedBox(width: 14)
                           ],
                           Expanded(
                               child: Semantics(
                                   header: true,
-                                  child: Text(title,
+                                  child: Text(tr(title),
                                       style: txt(back && !_first(context) ? 26 : 32, w: 700, h: 1.15)))),
                           if (action != null) action!,
                         ]),
@@ -559,7 +559,7 @@ Future<void> leaveApp(BuildContext context, String link, String site) async {
 }
 
 Future<String?> askText(BuildContext context, String title,
-    {String hint = '', bool secret = false, String ok = 'Save', String? body}) {
+    {String hint = '', bool secret = false, String ok = tr('Save'), String? body}) {
   final c = TextEditingController();
   return showDialog<String>(
       context: context,
@@ -584,7 +584,7 @@ Future<String?> askText(BuildContext context, String title,
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx),
-                    child: Text('Cancel', style: txt(16, w: 600))),
+                    child: Text(tr('Cancel'), style: txt(16, w: 600))),
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, c.text),
                     child: Text(ok, style: txt(16, w: 700, c: pal.accent))),
@@ -600,7 +600,7 @@ class ClassLegend extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             PlaneIcon(offline.shapes[e.value.$2]!, size: 28, color: classColor(e.key)),
             const SizedBox(width: 6),
-            Text(e.value.$1, style: txt(15, w: 600)),
+            Text(tr(e.value.$1), style: txt(15, w: 600)),
           ])
       ]);
 }

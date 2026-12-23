@@ -80,12 +80,12 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
       final b = await Native.shared();
       if (b != null && b.isNotEmpty) go(TicketScreen(file: b));
     } catch (_) {
-      say('That file could not be opened');
+      say(tr('That file could not be opened'));
     }
   }
 
   bool _open = false;
-  String _look = '';
+  String _look = '', _spoken = '';
 
   /// Parts of the screen that never change are kept by Flutter as they are,
   /// so after a change of theme or units everything is drawn once more.
@@ -106,6 +106,10 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
         final look = '${store.theme}${store.units}${store.language}';
         if (_look.isNotEmpty && look != _look) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _redraw());
+        }
+        if (_spoken != lang) {
+          _spoken = lang;
+          Native.language({for (final w in [...androidWords, 'Stop']) w: tr(w)});
         }
         _look = look;
         if (store.state == StoreState.ready && !_open) {
@@ -156,7 +160,7 @@ class _LockScreenState extends State<LockScreen> {
     if (!mounted || ok) return;
     setState(() {
       busy = false;
-      note = 'That is not the password';
+      note = tr('That is not the password');
       c.clear();
     });
   }
@@ -190,12 +194,12 @@ class _LockScreenState extends State<LockScreen> {
                             style: txt(18),
                             onSubmitted: (_) => _go(),
                             decoration: InputDecoration(
-                                labelText: 'Password',
+                                labelText: tr('Password'),
                                 errorText: note,
                                 border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(16)))),
                         const SizedBox(height: 14),
-                        BigButton(busy ? 'Opening' : 'Open', busy ? null : _go),
+                        BigButton(busy ? tr('Opening') : tr('Open'), busy ? null : _go),
                       ])))));
 }
 
@@ -211,11 +215,11 @@ class DamagedScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Your saved favourites could not be opened',
+                    Text(tr('Your saved favourites could not be opened'),
                         style: txt(26, w: 700, h: 1.2)),
                     const SizedBox(height: 12),
                     Text(
-                        'You can start with an empty list. The old file is kept, not deleted. If you made a backup, restore it afterwards in Settings.',
+                        tr('You can start with an empty list. The old file is kept, not deleted. If you made a backup, restore it afterwards in Settings.'),
                         style: txt(17, c: pal.muted)),
                     const SizedBox(height: 24),
                     BigButton('Start with an empty list', store.startFresh),

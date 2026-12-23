@@ -15,15 +15,15 @@ import 'screens/trips.dart';
 /// Every page that can stand in the bar below. Its number is the one in
 /// [tab]; the map has always been 0.
 final tabPages = <String, (int, IconData, IconData, String, Widget Function())>{
-  'map': (0, Icons.map_outlined, Icons.map_rounded, 'Map', () => const MapScreen()),
-  'airports': (1, Icons.connecting_airports_rounded, Icons.connecting_airports_rounded, 'Airports', () => const AirportsScreen()),
-  'favourites': (2, Icons.star_outline_rounded, Icons.star_rounded, 'Favourites', () => const FavouritesScreen()),
-  'trips': (tripsTab, Icons.luggage_outlined, Icons.luggage_rounded, 'Trips', () => const TripsScreen()),
-  'home': (homeTab, Icons.home_outlined, Icons.home_rounded, 'Home', () => const HomeScreen()),
-  'more': (5, Icons.grid_view_outlined, Icons.grid_view_rounded, 'More', () => const MoreScreen()),
-  'passport': (6, Icons.import_contacts_rounded, Icons.import_contacts_rounded, 'Passport', () => const PassportScreen()),
-  'pilgrim': (7, Icons.church_outlined, Icons.church_rounded, 'Pilgrim', () => const PilgrimScreen()),
-  'search': (8, Icons.search_rounded, Icons.search_rounded, 'Find', () => const FindScreen()),
+  'map': (0, Icons.map_outlined, Icons.map_rounded, tr('Map'), () => const MapScreen()),
+  'airports': (1, Icons.connecting_airports_rounded, Icons.connecting_airports_rounded, tr('Airports'), () => const AirportsScreen()),
+  'favourites': (2, Icons.star_outline_rounded, Icons.star_rounded, tr('Favourites'), () => const FavouritesScreen()),
+  'trips': (tripsTab, Icons.luggage_outlined, Icons.luggage_rounded, tr('Trips'), () => const TripsScreen()),
+  'home': (homeTab, Icons.home_outlined, Icons.home_rounded, tr('Home'), () => const HomeScreen()),
+  'more': (5, Icons.grid_view_outlined, Icons.grid_view_rounded, tr('More'), () => const MoreScreen()),
+  'passport': (6, Icons.import_contacts_rounded, Icons.import_contacts_rounded, tr('Passport'), () => const PassportScreen()),
+  'pilgrim': (7, Icons.church_outlined, Icons.church_rounded, tr('Pilgrim'), () => const PilgrimScreen()),
+  'search': (8, Icons.search_rounded, Icons.search_rounded, tr('Find'), () => const FindScreen()),
 };
 
 /// The bar at the bottom stays on every page; what is opened from a page is

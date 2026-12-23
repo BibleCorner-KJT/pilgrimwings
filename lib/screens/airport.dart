@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
@@ -21,11 +22,11 @@ import 'timeline.dart';
 /// Roughly when a departed flight took off, from how far it has got. Climbing
 /// out is slower than cruising, so a few minutes are added.
 String leftAgo(double km, double? speedKt) {
-  if (km < 25) return 'Just left';
+  if (km < 25) return tr('Just left');
   final kmh = ((speedKt ?? 400) * 1.852).clamp(250, 1000);
   final min = (km / kmh * 60 + 4).round();
   final m = min < 20 ? min : (min / 5).round() * 5;
-  return m < 60 ? 'left $m min ago' : 'left ${leftText(Duration(minutes: m))} ago';
+  return m < 60 ? tr('left {0} min ago', [m]) : tr('left {0} ago', [leftText(Duration(minutes: m))]);
 }
 
 /// Usual time in the air plus taxiing, to the nearest five minutes.
@@ -110,10 +111,10 @@ class _AirportScreenState extends State<AirportScreen> {
 
   String _note(Aircraft p) {
     final here = p.atTime(DateTime.now());
-    if (p.onGround) return distanceKm(here, a.at) < 8 ? 'At the airport' : 'On the ground';
+    if (p.onGround) return distanceKm(here, a.at) < 8 ? tr('At the airport') : tr('On the ground');
     if (side == 1) return leftAgo(distanceKm(here, a.at), p.speedKt);
     final left = live.routeOf(p)?.timeLeft(p, here);
-    return left == null ? 'In the air' : 'in ${leftText(left)}';
+    return left == null ? tr('In the air') : 'in ${leftText(left)}';
   }
 
   @override
@@ -136,7 +137,7 @@ class _AirportScreenState extends State<AirportScreen> {
                         right: 12, top: top + 20, bottom: 20,
                         width: math.min(260, MediaQuery.sizeOf(context).width * .58),
                         child: Semantics(
-                            label: 'Runway layout',
+                            label: tr('Runway layout'),
                             child: CustomPaint(
                                 painter: RunwayPainter(a, pal, w?.windDir)))),
                     Positioned(
@@ -144,11 +145,11 @@ class _AirportScreenState extends State<AirportScreen> {
                         child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              SquareButton(Icons.arrow_back_rounded, 'Back',
+                              SquareButton(Icons.arrow_back_rounded, tr('Back'),
                                   () => Navigator.of(context).pop()),
                               SquareButton(
                                   on ? Icons.star_rounded : Icons.star_outline_rounded,
-                                  on ? 'Remove from favourites' : 'Add to favourites',
+                                  on ? tr('Remove from favourites') : tr('Add to favourites'),
                                   () => store.toggle(FavKind.airport, a.icao),
                                   on: on),
                             ])),
@@ -184,11 +185,11 @@ class _AirportScreenState extends State<AirportScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Stats([
-                                  ('Weather', w == null
-                                      ? (!store.weather ? 'Off' : wxDone ? 'Not reported' : '…')
-                                      : '${_temp(w)} ${w.sky}'),
-                                  if (w?.windKmh != null) ('Wind', _wind(w!)),
-                                  if (localTime != null) ('Local time', localTime!),
+                                  (tr('Weather'), w == null
+                                      ? (!store.weather ? tr('Off') : wxDone ? tr('Not reported') : '…')
+                                      : '${_temp(w)} ${tr(w.sky)}'),
+                                  if (w?.windKmh != null) (tr('Wind'), _wind(w!)),
+                                  if (localTime != null) (tr('Local time'), localTime!),
                                 ]),
                                 const SizedBox(height: 14),
                                 MapLevel(a),
@@ -204,7 +205,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                 if (side == 2)
                                   for (final p in rows.take(80))
                                     PlaneRow(p,
-                                        right: (p.speedKt ?? 0) > 3 ? 'Taxiing' : 'Parked')
+                                        right: (p.speedKt ?? 0) > 3 ? tr('Taxiing') : tr('Parked'))
                                 else
                                   for (final p in rows.take(60))
                                     _Row(p, side == 0, _note(p)),
@@ -213,15 +214,15 @@ class _AirportScreenState extends State<AirportScreen> {
                                       padding: const EdgeInsets.symmetric(vertical: 24),
                                       child: Text(
                                           !loaded
-                                              ? 'Looking for flights'
+                                              ? tr('Looking for flights')
                                               : live.problem ??
                                                   (side == 2
-                                                      ? 'No aircraft with its transmitter on is heard on the ground here.'
-                                                      : 'No flights with a known route right now.'),
+                                                      ? tr('No aircraft with its transmitter on is heard on the ground here.')
+                                                      : tr('No flights with a known route right now.')),
                                           style: txt(16, c: pal.muted))),
                                 const SizedBox(height: 10),
                                 Text(
-                                    side == 2 ? 'Parked aircraft usually switch their transmitter off, so many are missing.' : 'Live flights within about ${distText(460)}. Timetables and the gate of each flight are not free data, so they are not shown.',
+                                    side == 2 ? tr('Parked aircraft usually switch their transmitter off, so many are missing.') : tr('Live flights within about {0}. Timetables and the gate of each flight are not free data, so they are not shown.', [distText(460)]),
                                     style: txt(14, c: pal.muted)),
                                 const Heading('Tell me when one comes near'),
                                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -238,15 +239,15 @@ class _AirportScreenState extends State<AirportScreen> {
                                     }),
                                 ]),
                                 const SizedBox(height: 6),
-                                Text('Within about 60 km, while Safe Travels is open.',
+                                Text(tr('Within about 60 km, while Safe Travels is open.'),
                                     style: txt(14, c: pal.muted)),
                                 const SizedBox(height: 14),
                                 BigButton('Search a route from here',
                                     () => go(RouteScreen(from: a)),
                                     quiet: true, icon: Icons.alt_route_rounded),
                                 if (places.isNotEmpty) ...[
-                                  Heading('Direct flights to ${places.length} airports'),
-                                  Text('Usual flight time, worked out from the distance. The public route list may include seasonal or ended flights.',
+                                  Heading(tr('Direct flights to {0} airports', [places.length])),
+                                  Text(tr('Usual flight time, worked out from the distance. The public route list may include seasonal or ended flights.'),
                                       style: txt(14, c: pal.muted)),
                                   for (final (code, lines) in places.take(allPlaces ? 400 : 6))
                                     if (offline.airport(code) case final to?)
@@ -254,15 +255,15 @@ class _AirportScreenState extends State<AirportScreen> {
                                   if (places.length > 6)
                                     Padding(
                                         padding: const EdgeInsets.only(top: 12),
-                                        child: BigButton(allPlaces ? 'Show fewer' : 'Show all',
+                                        child: BigButton(allPlaces ? tr('Show fewer') : tr('Show all'),
                                             () => setState(() => allPlaces = !allPlaces),
                                             quiet: true)),
                                 ],
                                 const Heading('Airport'),
                                 Stats([
-                                  ('Codes', [a.iata, a.icao].where((s) => s.isNotEmpty).join(' ')),
-                                  ('Height', heightText(a.elevM)),
-                                  ('Runways', '${a.runways.length}'),
+                                  (tr('Codes'), [a.iata, a.icao].where((s) => s.isNotEmpty).join(' ')),
+                                  (tr('Height'), heightText(a.elevM)),
+                                  (tr('Runways'), '${a.runways.length}'),
                                 ]),
                                 const SizedBox(height: 8),
                                 for (final r in a.runways)
@@ -281,9 +282,9 @@ class _AirportScreenState extends State<AirportScreen> {
                                 if (w != null) ...[
                                   const Heading('Weather report'),
                                   if (w.visibility.isNotEmpty)
-                                    Text('Visibility ${w.visibility}', style: txt(16)),
+                                    Text(tr('Visibility {0}', [w.visibility]), style: txt(16)),
                                   if (w.pressure != null)
-                                    Text('Pressure ${w.pressure!.round()} hPa', style: txt(16)),
+                                    Text(tr('Pressure {0} hPa', [w.pressure!.round()]), style: txt(16)),
                                   const SizedBox(height: 6),
                                   SelectableText(w.raw,
                                       style: figure(13, c: pal.muted, bold: false)),
@@ -291,8 +292,8 @@ class _AirportScreenState extends State<AirportScreen> {
                                 const SizedBox(height: 20),
                                 BigButton(
                                     world.mapped.contains(a.icao)
-                                        ? 'Airport map with terminals'
-                                        : 'Show on map', () {
+                                        ? tr('Airport map with terminals')
+                                        : tr('Show on map'), () {
                                   selected.value = null;
                                   tab.value = 0;
                                   nav.currentState!.popUntil((r) => r.isFirst);
@@ -310,7 +311,7 @@ class _AirportScreenState extends State<AirportScreen> {
       ? ''
       : tempText(w.tempC!);
   String _wind(Weather w) {
-    if (w.windKmh! < 2) return 'Calm';
+    if (w.windKmh! < 2) return tr('Calm');
     final v = kmhText(w.windKmh!);
     return w.windDir == null ? v : '${compass(w.windDir!)} $v';
   }

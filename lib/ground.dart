@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart' show IconData, Icons;
 
+import 'i18n.dart';
 import 'offline.dart';
 import 'world.dart';
 
@@ -27,8 +28,8 @@ class GroundPlace {
   final Offset pos;
   const GroundPlace(this.kind, this.name, this.level, this.pos);
 
-  String get title => name.isEmpty ? groundKinds[kind]?.$1 ?? '' : name;
-  String get label => level.isEmpty ? title : '$title, level $level';
+  String get title => name.isEmpty ? tr(groundKinds[kind]?.$1 ?? '') : name;
+  String get label => level.isEmpty ? title : tr('{0}, level {1}', [title, level]);
 }
 
 double groundMetres(Airport a, Offset p, Offset q) =>

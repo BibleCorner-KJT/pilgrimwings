@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../live.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../world.dart';
 
 /// When to leave home so that you and the traveller arrive together.
 DateTime leaveHomeAt(DateTime landing, int waitMin, int driveMin) =>
@@ -17,8 +19,8 @@ String pickupText(Favourite f, Aircraft a, DateTime now) {
   final t = leaveHomeAt(now.add(left), f.wait, f.drive!);
   final m = t.difference(now).inMinutes;
   return m <= 0
-      ? 'Leave now to be there in time'
-      : 'Leave home at about ${clock(t)} (in ${leftText(Duration(minutes: m))})';
+      ? tr('Leave now to be there in time')
+      : tr('Leave home at about {0} (in {1})', [clock(t), leftText(Duration(minutes: m))]);
 }
 
 class PickupNote extends StatelessWidget {
@@ -63,8 +65,8 @@ class JourneySettings extends StatelessWidget {
           children: [
             InkWell(
                 onTap: () async {
-                  final t = await askText(context, 'Who is travelling?',
-                      hint: 'Mum', body: 'Kept only on this device, encrypted. Leave empty to remove.');
+                  final t = await askText(context, tr('Who is travelling?'),
+                      hint: tr('Mum'), body: tr('Kept only on this device, encrypted. Leave empty to remove.'));
                   if (t != null) store.change(() => f.who = t.trim());
                 },
                 child: ConstrainedBox(
@@ -73,7 +75,7 @@ class JourneySettings extends StatelessWidget {
                       Icon(Icons.person_outline_rounded, color: pal.accent),
                       const SizedBox(width: 12),
                       Expanded(
-                          child: Text(f.who.isEmpty ? 'Who is travelling?' : f.who,
+                          child: Text(f.who.isEmpty ? tr('Who is travelling?') : f.who,
                               style: txt(16, w: 700))),
                       Icon(Icons.edit_outlined, size: 20, color: pal.muted),
                     ]))),
@@ -84,24 +86,24 @@ class JourneySettings extends StatelessWidget {
                   store.change(() => f.alert = v);
                   if (v) Native.askNotify();
                 },
-                title: Text('Tell me when it takes off and lands', style: txt(16, w: 700)),
+                title: Text(tr('Tell me when it takes off and lands'), style: txt(16, w: 700)),
                 subtitle: Text(
                     Platform.isAndroid && store.background
-                        ? 'Also when the app is closed, until it lands'
-                        : 'Works while Safe Travels is open',
+                        ? tr('Also when the app is closed, until it lands')
+                        : tr('Works while Safe Travels is open'),
                     style: txt(14, c: pal.muted))),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: f.drive != null,
                 onChanged: (v) => store.change(() => f.drive = v ? 45 : null),
-                title: Text('I am collecting them', style: txt(16, w: 700)),
-                subtitle: Text('Works out when to leave home', style: txt(14, c: pal.muted))),
+                title: Text(tr('I am collecting them'), style: txt(16, w: 700)),
+                subtitle: Text(tr('Works out when to leave home'), style: txt(14, c: pal.muted))),
             InkWell(
                 onTap: () async {
                   if (f.arr.isNotEmpty) return store.change(() => f.arr = '');
                   final t = await showTimePicker(
                       context: context,
-                      helpText: 'Arrival time on the ticket',
+                      helpText: tr('Arrival time on the ticket'),
                       initialTime: const TimeOfDay(hour: 12, minute: 0));
                   if (t == null) return;
                   store.change(() => f.arr =
@@ -112,10 +114,10 @@ class JourneySettings extends StatelessWidget {
                     child: Row(children: [
                       Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Arrival time on the ticket', style: txt(16, w: 700)),
-                        Text('Shows whether it is late or early', style: txt(14, c: pal.muted)),
+                        Text(tr('Arrival time on the ticket'), style: txt(16, w: 700)),
+                        Text(tr('Shows whether it is late or early'), style: txt(14, c: pal.muted)),
                       ])),
-                      Text(f.arr.isEmpty ? 'Add' : f.arr,
+                      Text(f.arr.isEmpty ? tr('Add') : f.arr,
                           style: txt(16, w: 700, c: pal.accent)),
                       if (f.arr.isNotEmpty) ...[
                         const SizedBox(width: 8),
@@ -123,15 +125,15 @@ class JourneySettings extends StatelessWidget {
                       ],
                     ]))),
             if (f.drive != null) ...[
-              _minutes('Drive to the airport', f.drive!, 240,
+              _minutes(tr('Drive to the airport'), f.drive!, 240,
                   (v) => store.change(() => f.drive = v)),
-              _minutes('Landing to the exit door', f.wait, 150,
+              _minutes(tr('Landing to the exit door'), f.wait, 150,
                   (v) => store.change(() => f.wait = v)),
             ],
             if (store.prayers && f.who.isNotEmpty)
               Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: BigButton('Pray for ${f.who}', () => go(PrayerScreen(f.who)),
+                  child: BigButton(tr('Pray for {0}', [f.who]), () => go(PrayerScreen(f.who)),
                       quiet: true)),
           ]);
 }
@@ -192,17 +194,20 @@ class PrayerScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Page2(who.isEmpty ? 'Prayers' : 'For $who', [
+  Widget build(BuildContext context) => Page2(who.isEmpty ? tr('Prayers') : tr('For {0}', [who]), [
         if (who.isEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('For you, and for everyone who travels.',
+              child: Text(tr('For you, and for everyone who travels.'),
                   style: txt(16, c: pal.muted))),
         for (final (t, l) in _parts) ...[
           Padding(
               padding: const EdgeInsets.only(top: 26, bottom: 4),
-              child: Semantics(header: true, child: Text(t, style: txt(22, w: 700)))),
-          for (final (ref, lines) in l) ...[
+              child: Semantics(header: true, child: Text(tr(t), style: txt(22, w: 700)))),
+          for (final (ref, lines) in [
+            for (final (r, v) in l)
+              if (world.verses(r) case final x?) (x.first, x.sublist(1)) else (r, v)
+          ]) ...[
             Padding(
                 padding: const EdgeInsets.only(top: 14, bottom: 6),
                 child: Text(ref, style: txt(15, w: 700, c: pal.accent))),
@@ -214,6 +219,7 @@ class PrayerScreen extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         Text(
+            world.verses('note')?.first ??
             'King James Version. In Bibles that follow the Greek numbering these are Psalms 138, 120 and 106.',
             style: txt(14, c: pal.muted)),
       ]);

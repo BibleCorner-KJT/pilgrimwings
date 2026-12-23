@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'i18n.dart';
 import 'geo.dart';
 import 'offline.dart';
 import 'version.dart';
@@ -37,9 +38,9 @@ class Aircraft {
   }
 
   String? get emergency => switch (squawk) {
-        '7500' => 'Unlawful interference signal',
-        '7600' => 'Radio failure signal',
-        '7700' => 'Emergency signal',
+        '7500' => tr('Unlawful interference signal'),
+        '7600' => tr('Radio failure signal'),
+        '7700' => tr('Emergency signal'),
         _ => null
       };
 
@@ -228,14 +229,14 @@ class Weather {
                         : covers.contains('BKN')
                             ? 'cloudy'
                             : covers.contains('SCT') || covers.contains('FEW')
-                                ? 'some cloud'
+                                ? tr('some cloud')
                                 : 'clear';
     final v = m['visib'];
     final miles = v is num ? v.toDouble() : double.tryParse('$v'.replaceAll('+', ''));
     final vis = miles == null
         ? ''
         : '$v'.contains('+') || miles >= 6
-            ? '10 km or more'
+            ? tr('10 km or more')
             : '${(miles * 1.609).toStringAsFixed(1)} km';
     final kt = d('wspd'), g = d('wgst');
     return Weather(
@@ -316,7 +317,7 @@ class Live extends ChangeNotifier {
     // One missed answer is not worth a message while what is shown is fresh.
     final last = lastUpdate;
     if (last == null || DateTime.now().difference(last).inSeconds > 60) {
-      problem = 'No live data right now. Trying again.';
+      problem = tr('No live data right now. Trying again.');
     }
     return null;
   }
@@ -535,7 +536,7 @@ class Live extends ChangeNotifier {
       final last = lastUpdate ?? _since;
       final silent = last != null && now.difference(last).inSeconds > 45;
       problem = silent && _want.isNotEmpty
-          ? 'No live data right now. Trying again.'
+          ? tr('No live data right now. Trying again.')
           : null;
       notifyListeners();
     }
@@ -605,7 +606,7 @@ class Live extends ChangeNotifier {
 
   Future<Weather?> weather(Airport a) async {
     if (paused) {
-      return Weather(13, 10, 26, null, 1021, 'clear', '10 km or more', 'Sample report');
+      return Weather(13, 10, 26, null, 1021, 'clear', tr('10 km or more'), 'Sample report');
     }
     if (!useWeather) return null;
     final c = _weather[a.icao];

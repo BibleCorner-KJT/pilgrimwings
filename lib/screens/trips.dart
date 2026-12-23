@@ -61,18 +61,18 @@ class TripNews {
   final Duration? late;
   const TripNews(this.own, this.inbound, [this.late]);
 
-  String get lateText => late == null ? '' : 'You may leave about ${leftText(late!)} late';
+  String get lateText => late == null ? '' : tr('You may leave about {0} late', [leftText(late!)]);
 
   String text(Trip t) {
     final here = offline.airport(t.from);
     if (here == null) return '';
-    if (own != null) return 'Your plane is at ${here.place} (${own!.reg.isEmpty ? own!.type : own!.reg})';
+    if (own != null) return tr('Your plane is at {0} ({1})', [here.place, own!.reg.isEmpty ? own!.type : own!.reg]);
     final a = inbound;
     if (a == null) return '';
     final n = offline.flightLabel(a.callsign);
-    if (a.onGround) return 'Probably your plane: $n has landed at ${here.place}';
+    if (a.onGround) return tr('Probably your plane: {0} has landed at {1}', [n, here.place]);
     final left = live.routeOf(a)?.timeLeft(a, a.atTime(DateTime.now()));
-    return 'Probably your plane: $n${left == null ? '' : ', lands in about ${leftText(left)}'}${late == null ? '' : '. $lateText'}';
+    return tr('Probably your plane: {0}{1}{2}', [n, left == null ? '' : tr(', lands in about {0}', [leftText(left)]), late == null ? '' : '. $lateText']);
   }
 }
 
@@ -396,21 +396,21 @@ class _TripEditState extends State<TripEdit> {
             Expanded(child: Text(label, style: txt(16))),
             const SizedBox(width: 12),
             Flexible(
-                child: Text(value.isEmpty ? 'Choose' : value,
+                child: Text(value.isEmpty ? tr('Choose') : value,
                     textAlign: TextAlign.right,
                     style: txt(16, w: 700, c: value.isEmpty ? pal.muted : pal.ink))),
           ])));
 
   Future<void> _port(bool leaving) async {
     final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
-        builder: (_) => PickAirport(leaving ? 'Leaves from' : 'Goes to')));
+        builder: (_) => PickAirport(leaving ? tr('Leaves from') : tr('Goes to'))));
     if (a != null) setState(() => leaving ? from = a : to = a);
   }
 
   void _save() {
-    if (callsign.isEmpty && !widget.past) return say('Type the flight number first');
-    if (from == null || to == null) return say('Choose both airports');
-    if (dep.isEmpty && !widget.past) return say('Choose the departure time on your ticket');
+    if (callsign.isEmpty && !widget.past) return say(tr('Type the flight number first'));
+    if (from == null || to == null) return say(tr('Choose both airports'));
+    if (dep.isEmpty && !widget.past) return say(tr('Choose the departure time on your ticket'));
     final d = '${day.year}-${'${day.month}'.padLeft(2, '0')}-${'${day.day}'.padLeft(2, '0')}';
     final l = [
       for (final who in people)
@@ -434,7 +434,7 @@ class _TripEditState extends State<TripEdit> {
 
   @override
   Widget build(BuildContext context) =>
-      Page2(widget.draft != null ? 'Check your flight' : widget.trip == null ? 'Add a flight' : 'Flight', [
+      Page2(widget.draft != null ? tr('Check your flight') : widget.trip == null ? tr('Add a flight') : tr('Flight'), [
         const SizedBox(height: 10),
         TextField(
             controller: number,
@@ -445,9 +445,9 @@ class _TripEditState extends State<TripEdit> {
             onChanged: _number,
             style: figure(22),
             decoration: InputDecoration(
-                labelText: widget.past ? 'Flight number (optional)' : 'Flight number', labelStyle: txt(15, c: pal.muted), hintText: 'ME 212')),
+                labelText: widget.past ? tr('Flight number (optional)') : tr('Flight number'), labelStyle: txt(15, c: pal.muted), hintText: 'ME 212')),
         const SizedBox(height: 8),
-        _row(Icons.calendar_today_rounded, 'Day',
+        _row(Icons.calendar_today_rounded, tr('Day'),
             widget.past ? dayText(day) : tripWhen(Trip('', day.toIso8601String().substring(0, 10), '', '', '', ''))
                 .replaceAll(', ', ''), () async {
           final now = DateTime.now();
@@ -458,12 +458,12 @@ class _TripEditState extends State<TripEdit> {
               lastDate: widget.past ? now : now.add(const Duration(days: 400)));
           if (d != null) setState(() => day = d);
         }),
-        _row(Icons.flight_takeoff_rounded, 'Leaves from',
+        _row(Icons.flight_takeoff_rounded, tr('Leaves from'),
             from == null ? '' : '${from!.place} (${from!.code})', () => _port(true)),
-        _row(Icons.flight_land_rounded, 'Goes to',
+        _row(Icons.flight_land_rounded, tr('Goes to'),
             to == null ? '' : '${to!.place} (${to!.code})', () => _port(false)),
-        if (!widget.past) _row(Icons.schedule_rounded, 'Departure on the ticket', dep, () => _time(true)),
-        if (!widget.past) _row(Icons.schedule_rounded, 'Arrival on the ticket', arr, () => _time(false)),
+        if (!widget.past) _row(Icons.schedule_rounded, tr('Departure on the ticket'), dep, () => _time(true)),
+        if (!widget.past) _row(Icons.schedule_rounded, tr('Arrival on the ticket'), arr, () => _time(false)),
         const SizedBox(height: 8),
         Heading(tr('Who is travelling?')),
         WhoPicker(people, (v) => setState(() => people = v)),
@@ -492,15 +492,15 @@ class _TripEditState extends State<TripEdit> {
             contentPadding: EdgeInsets.zero,
             value: alert,
             onChanged: (v) => setState(() => alert = v),
-            title: Text('Remind and alert me', style: txt(16, w: 700)),
+            title: Text(tr('Remind and alert me'), style: txt(16, w: 700)),
             subtitle: Text(
                 Platform.isAndroid && store.background
-                    ? 'The evening before, when your plane is at the airport, at take-off and at landing.'
-                    : 'Works while Safe Travels is open',
+                    ? tr('The evening before, when your plane is at the airport, at take-off and at landing.')
+                    : tr('Works while Safe Travels is open'),
                 style: txt(14, c: pal.muted))),
         const SizedBox(height: 6),
         if (!widget.past) Text(
-            'Kept only on this device, encrypted. Which aircraft will fly is not public in advance, so the app tells you when it really sees your flight number at the airport. Always follow the airline and the airport screens for changes.',
+            tr('Kept only on this device, encrypted. Which aircraft will fly is not public in advance, so the app tells you when it really sees your flight number at the airport. Always follow the airline and the airport screens for changes.'),
             style: txt(14, c: pal.muted)),
         const SizedBox(height: 18),
         BigButton('Save', _save),
@@ -545,7 +545,7 @@ class _RouteScreenState extends State<RouteScreen> {
 
   Future<void> _pick(bool leaving) async {
     final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
-        builder: (_) => PickAirport(leaving ? 'From' : 'To')));
+        builder: (_) => PickAirport(leaving ? tr('From') : tr('To'))));
     if (a == null) return;
     setState(() {
       leaving ? from = a : to = a;
@@ -565,7 +565,7 @@ class _RouteScreenState extends State<RouteScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(label, style: txt(14, c: pal.muted)),
                     Text(a?.code ?? '···', style: figure(26)),
-                    Text(a?.place ?? 'Choose an airport',
+                    Text(a?.place ?? tr('Choose an airport'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: txt(14, c: pal.muted)),
@@ -605,9 +605,9 @@ class _RouteScreenState extends State<RouteScreen> {
         return Page2('Search by route', [
           const SizedBox(height: 12),
           Row(children: [
-            _end('From', from, true),
+            _end(tr('From'), from, true),
             const SizedBox(width: 8),
-            _end('To', to, false),
+            _end(tr('To'), to, false),
           ]),
           const SizedBox(height: 10),
           BigButton('Turn around', () => setState(() {
@@ -618,7 +618,7 @@ class _RouteScreenState extends State<RouteScreen> {
               }), quiet: true, icon: Icons.swap_horiz_rounded),
           if (from != null && to != null) ...[
             Heading(found.isEmpty
-                ? 'No direct flight in the list'
+                ? tr('No direct flight in the list')
                 : '${lines.length} ${lines.length == 1 ? 'airline' : 'airlines'}, ${distText(distanceKm(from!.at, to!.at))}'),
             if (found.isNotEmpty) ...[
               Text(tr('Tap a flight to follow it or add it to your trips.'), style: txt(16)),
@@ -666,7 +666,7 @@ class _RouteScreenState extends State<RouteScreen> {
             if (lines.length > 12 || byLine.values.any((v) => v.length > 14))
               Padding(
                   padding: const EdgeInsets.only(top: 14),
-                  child: BigButton(all ? 'Show fewer' : 'Show all',
+                  child: BigButton(all ? tr('Show fewer') : tr('Show all'),
                       () => setState(() => all = !all), quiet: true)),
             const SizedBox(height: 14),
             Text(

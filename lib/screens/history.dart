@@ -86,7 +86,7 @@ class _HistoryViewState extends State<HistoryView> {
           Text(tr('Travel map and flights'), style: txt(16, c: pal.muted)),
           const SizedBox(height: 12),
           if (all.isEmpty)
-            Text('Your coming flights move here when they are over. You can also add flights from the past.',
+            Text(tr('Your coming flights move here when they are over. You can also add flights from the past.'),
                 style: txt(17, c: pal.muted)),
           if (mine.isNotEmpty) ...[
             ClipRRect(
@@ -94,15 +94,15 @@ class _HistoryViewState extends State<HistoryView> {
                 child: SizedBox(height: 260, child: MapView(cam, extra: extra, onlySelected: true))),
             const SizedBox(height: 16),
             Stats([
-              ('Flights', '${s.flights}'),
-              ('Distance', distText(s.km)),
-              ('In the air', '${s.time.inHours} h'),
+              (tr('Flights'), '${s.flights}'),
+              (tr('Distance'), distText(s.km)),
+              (tr('In the air'), '${s.time.inHours} h'),
             ]),
             const SizedBox(height: 12),
             Stats([
-              ('Countries', '${s.countries.length}'),
-              ('Airports', '${s.airports.length}'),
-              ('Around the earth', laps < 10 ? '${laps.toStringAsFixed(1)} times' : '${laps.round()} times'),
+              (tr('Countries'), '${s.countries.length}'),
+              (tr('Airports'), '${s.airports.length}'),
+              (tr('Around the earth'), laps < 10 ? tr('{0} times', [laps.toStringAsFixed(1)]) : tr('{0} times', [laps.round()])),
             ]),
             const SizedBox(height: 14),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -113,7 +113,7 @@ class _HistoryViewState extends State<HistoryView> {
               Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: Text(
-                      'Longest: ${offline.airport(l.$1.from)!.place} to ${offline.airport(l.$1.to)!.place}, ${distText(l.$2)}',
+                      tr('Longest: {0} to {1}, {2}', [offline.airport(l.$1.from)!.place, offline.airport(l.$1.to)!.place, distText(l.$2)]),
                       style: txt(16, w: 600))),
           ],
           const SizedBox(height: 16),
@@ -143,7 +143,7 @@ class _HistoryViewState extends State<HistoryView> {
           BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
           const SizedBox(height: 16),
           Text(
-              'Kept only on this device, encrypted, and in your own backups. My devices does not copy it. Times in the air are worked out from the distance.',
+              tr('Kept only on this device, encrypted, and in your own backups. My devices does not copy it. Times in the air are worked out from the distance.'),
               style: txt(14, c: pal.muted)),
         ]);
       });

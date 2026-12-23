@@ -1,12 +1,11 @@
 import 'app.dart';
 import 'i18n.dart';
-import 'offline.dart';
 import 'screens/timeline.dart';
 import 'store.dart';
 
 String kindName(String k) => tr(switch (k) {
-      'me' => 'Me', 'wife' => 'Wife', 'husband' => 'Husband', 'child' => 'Child', 'parent' => 'Parent',
-      'friend' => 'Friend', _ => 'Family',
+      'me' => tr('Me'), 'wife' => tr('Wife'), 'husband' => tr('Husband'), 'child' => tr('Child'), 'parent' => tr('Parent'),
+      'friend' => tr('Friend'), _ => tr('Family'),
     });
 
 /// '' is the person who uses the app.

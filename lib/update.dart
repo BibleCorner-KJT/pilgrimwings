@@ -5,6 +5,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'i18n.dart';
 import 'app.dart';
 import 'store.dart';
 import 'version.dart';
@@ -84,12 +85,12 @@ class Updater extends ChangeNotifier {
       ].join();
       if (sum != _sum) {
         await out.delete();
-        say('The download was damaged and has been deleted. Please try again.');
+        say(tr('The download was damaged and has been deleted. Please try again.'));
         return;
       }
       await Native.install(out.path);
     } catch (_) {
-      say('The update could not be downloaded. Please try again later.');
+      say(tr('The update could not be downloaded. Please try again later.'));
     } finally {
       http.close(force: true);
       progress = null;

@@ -110,6 +110,10 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { result.success(text) }
                 }.start()
             }
+            "language" -> {
+                Words.keep(this, call.arguments as String)
+                result.success(null)
+            }
             "shared" -> result.success(shared())
             "sharePicture" -> {
                 Shelf.file(this, Shelf.PICTURE).writeBytes(call.arguments as ByteArray)

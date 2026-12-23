@@ -89,7 +89,7 @@ class _PassportScreenState extends State<PassportScreen> {
             _Leaf(child: Center(
                 child: Padding(
                     padding: const EdgeInsets.all(30),
-                    child: Text('The first stamp comes when the first flight has landed. You can also add flights you took before.',
+                    child: Text(tr('The first stamp comes when the first flight has landed. You can also add flights you took before.'),
                         textAlign: TextAlign.center, style: txt(18, c: _inkBlue))))),
         ];
         return Page2(who.isEmpty ? tr('My passport') : tr('Passport of {0}', [who]), [
@@ -114,12 +114,12 @@ class _PassportScreenState extends State<PassportScreen> {
           const SizedBox(height: 6),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton(
-                tooltip: 'Page back',
+                tooltip: tr('Page back'),
                 onPressed: at == 0 ? null : () => pages.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                 icon: const Icon(Icons.chevron_left_rounded)),
-            Text('Page ${at + 1} of ${leaves.length}', style: txt(15, c: pal.muted)),
+            Text(tr('Page {0} of {1}', [at + 1, leaves.length]), style: txt(15, c: pal.muted)),
             IconButton(
-                tooltip: 'Next page',
+                tooltip: tr('Next page'),
                 onPressed: at >= leaves.length - 1 ? null : () => pages.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                 icon: const Icon(Icons.chevron_right_rounded)),
           ]),
@@ -138,7 +138,7 @@ class _PassportScreenState extends State<PassportScreen> {
               Chip2(n, store.passport == i, () => store.change(() => store.passport = i)),
           ]),
           const SizedBox(height: 16),
-          Text('A keepsake, not a travel document. It stays only on this device and in your own backups.',
+          Text(tr('A keepsake, not a travel document. It stays only on this device and in your own backups.'),
               style: txt(14, c: pal.muted)),
         ]);
       });
@@ -166,15 +166,19 @@ class _PassportScreenState extends State<PassportScreen> {
         child: ListView(padding: EdgeInsets.zero, children: [
           Text(nameOf(who), style: txt(26, w: 700, c: const Color(0xFF14213F))),
           const SizedBox(height: 10),
-          row('Flights', '${f.flights}'),
-          row('Countries', '$countries'),
-          row('Airports', '${f.airports.length}'),
-          row('Distance', distText(f.km)),
-          row('In the air', '${f.time.inHours} h'),
-          row('Around the earth', '${(f.km / 40075).toStringAsFixed(1)} times'),
-          if (holy > 0) row('Holy places', '$holy'),
+          row(tr('Flights'), '${f.flights}'),
+          row(tr('Countries'), '$countries'),
+          row(tr('Airports'), '${f.airports.length}'),
+          row(tr('Distance'), distText(f.km)),
+          row(tr('In the air'), '${f.time.inHours} h'),
+          row(tr('Around the earth'), tr('{0} times', [(f.km / 40075).toStringAsFixed(1)])),
+          if (holy > 0) row(tr('Holy places'), '$holy'),
           const SizedBox(height: 12),
-          Text('The LORD shall preserve thy going out and thy coming in. Psalm 121:8',
+          Text(
+              switch (world.verses('121:8')) {
+                final v? => '${v[1]} ${v[0]}',
+                _ => 'The LORD shall preserve thy going out and thy coming in. Psalm 121:8'
+              },
               style: txt(15, c: _inkBlue)),
         ]));
   }
@@ -200,7 +204,7 @@ class _Cover extends StatelessWidget {
         Text(tr('Passport'), style: txt(34, w: 700, c: _gold)),
         if (show) FittedBox(child: Text(name, style: txt(24, w: 600, c: _gold))),
         const SizedBox(height: 4),
-        Text('Made by the KJT team', style: txt(14, c: _gold)),
+        Text(tr('Made by the KJT team'), style: txt(14, c: _gold)),
       ]));
 }
 
@@ -318,7 +322,7 @@ class StampPainter extends CustomPainter {
     canvas.drawPath(_outline(kind, r * .92), Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1);
     final name = world.country(s.country);
     _text(canvas, name, Offset(0, -r * .53), r * 1.22, r * .24, ink);
-    final sign = [for (final e in world.emblems) if (e.name == name) e].firstOrNull;
+    final sign = [for (final e in world.emblems) if (e.name == world.countryEnglish(s.country)) e].firstOrNull;
     if (sign != null) {
       world.draw(canvas, [(sign.icon, Offset(0, -r * .1), r * .58)], alpha: .9);
     } else if (world.flagRect(world.countryCode(s.country)) case final f?) {
@@ -327,7 +331,7 @@ class StampPainter extends CustomPainter {
     }
     final d = DateTime.parse(s.day);
     _text(canvas, '${s.airport}  ${d.day}.${d.month}.${d.year}', Offset(0, r * .34), r * 1.5, r * .19, ink, code: true);
-    _text(canvas, s.times > 1 ? '${s.times} visits' : distText(s.km), Offset(0, r * .58), r * 1.1, r * .16, ink);
+    _text(canvas, s.times > 1 ? tr('{0} visits', [s.times]) : distText(s.km), Offset(0, r * .58), r * 1.1, r * .16, ink);
     canvas.restore();
   }
 
@@ -377,9 +381,9 @@ class StoryScreen extends StatelessWidget {
       final to = await getSaveLocation(suggestedName: 'travel-story${year.isEmpty ? '' : '-$year'}.png');
       if (to == null) return;
       await File(to.path).writeAsBytes(b, flush: true);
-      say('Picture saved');
+      say(tr('Picture saved'));
     } catch (_) {
-      say('The picture could not be saved there');
+      say(tr('The picture could not be saved there'));
     }
   }
 
@@ -396,7 +400,7 @@ class StoryScreen extends StatelessWidget {
           FittedBox(child: Text(n, style: figure(32, c: _gold))),
           Text(what, textAlign: TextAlign.center, style: txt(14, c: soft)),
         ]));
-    return Page2(year.isEmpty ? 'All my travels' : 'My $year', [
+    return Page2(year.isEmpty ? tr('All my travels') : 'My $year', [
       const SizedBox(height: 8),
       RepaintBoundary(
           key: _card,
@@ -418,25 +422,25 @@ class StoryScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(children: [
                   big(distText(f.km), 'flown'),
-                  big('${f.time.inHours} h', 'in the air'),
-                  big((f.km / 40075).toStringAsFixed(2), 'times around the earth'),
+                  big('${f.time.inHours} h', tr('in the air')),
+                  big((f.km / 40075).toStringAsFixed(2), tr('times around the earth')),
                 ]),
                 const SizedBox(height: 16),
                 if (f.longest case final l?)
-                  Text('Longest: ${offline.airport(l.$1.from)!.place} to ${offline.airport(l.$1.to)!.place}',
+                  Text(tr('Longest: {0} to {1}', [offline.airport(l.$1.from)!.place, offline.airport(l.$1.to)!.place]),
                       textAlign: TextAlign.center, style: txt(16, c: white)),
                 if (year.isNotEmpty && fresh > 0)
-                  Text(fresh == 1 ? 'One new country' : '$fresh new countries', style: txt(16, c: white)),
+                  Text(fresh == 1 ? tr('One new country') : tr('{0} new countries', [fresh]), style: txt(16, c: white)),
                 if (cross > 0)
-                  Text(cross == 1 ? 'Over the equator once' : 'Over the equator $cross times', style: txt(16, c: white)),
+                  Text(cross == 1 ? tr('Over the equator once') : tr('Over the equator {0} times', [cross]), style: txt(16, c: white)),
                 const SizedBox(height: 14),
-                Text('Safe Travels, made by the KJT team', style: txt(13, c: soft)),
+                Text(tr('Safe Travels, made by the KJT team'), style: txt(13, c: soft)),
               ]))),
       const SizedBox(height: 16),
-      BigButton(Platform.isAndroid ? 'Share this picture' : 'Save this picture', _share,
+      BigButton(Platform.isAndroid ? tr('Share this picture') : tr('Save this picture'), _share,
           icon: Platform.isAndroid ? Icons.share_rounded : Icons.download_rounded),
       const SizedBox(height: 12),
-      Text('Nothing is sent unless you share it yourself. Times are worked out from the distance.',
+      Text(tr('Nothing is sent unless you share it yourself. Times are worked out from the distance.'),
           style: txt(14, c: pal.muted)),
     ]);
   }

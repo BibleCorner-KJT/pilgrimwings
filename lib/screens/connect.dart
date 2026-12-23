@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../ground.dart';
@@ -70,20 +71,20 @@ class Change {
   }
 
   String get text => time == null
-      ? 'Add the arrival time on your ticket'
+      ? tr('Add the arrival time on your ticket')
       : time!.isNegative
-          ? 'Not enough time'
-          : 'You have ${leftText(time!)}';
+          ? tr('Not enough time')
+          : tr('You have {0}', [leftText(time!)]);
 }
 
 /// In plain words, with [walk] minutes on foot.
 String changeAdvice(int minutes, int? walk) {
   final spare = minutes - (walk ?? 15);
-  if (minutes <= 0) return 'The next flight probably closes before you are out. Tell the crew or the airline now.';
-  if (spare < 0) return 'Too short on foot. Tell the crew or the airline now.';
-  if (spare < 15) return 'Very tight. Go straight to the gate.';
-  if (spare < 40) return 'Enough, if there is no long queue. Do not wait.';
-  return 'Comfortable. Still check the screens for your gate.';
+  if (minutes <= 0) return tr('The next flight probably closes before you are out. Tell the crew or the airline now.');
+  if (spare < 0) return tr('Too short on foot. Tell the crew or the airline now.');
+  if (spare < 15) return tr('Very tight. Go straight to the gate.');
+  if (spare < 40) return tr('Enough, if there is no long queue. Do not wait.');
+  return tr('Comfortable. Still check the screens for your gate.');
 }
 
 class ConnectionScreen extends StatelessWidget {
@@ -111,19 +112,19 @@ class ConnectionScreen extends StatelessWidget {
         final both = g != null && h != null && g.isNotEmpty && h.isNotEmpty;
         final walk = both ? walkBetween(port, m!, g.first.$2, h.first.$2) : null;
         return Page2('Change of planes', [
-          Text('${port.place}, between ${offline.flightLabel(a.callsign)} and ${offline.flightLabel(b.callsign)}',
+          Text(tr('{0}, between {1} and {2}', [port.place, offline.flightLabel(a.callsign), offline.flightLabel(b.callsign)]),
               style: txt(16, c: pal.muted)),
           const SizedBox(height: 18),
           Text(c.text, style: figure(30)),
           if (c.time != null) ...[
             const SizedBox(height: 4),
             Text(
-                'From the door of the plane until the next gate closes, ${c.isLive ? 'by where your first flight is now' : 'by your tickets'}.',
+                tr('From the door of the plane until the next gate closes, {0}.', [c.isLive ? tr('by where your first flight is now') : tr('by your tickets')]),
                 style: txt(15, c: pal.muted)),
           ],
           if (walk != null) ...[
             const SizedBox(height: 14),
-            Text('About $walk min on foot', style: figure(22)),
+            Text(tr('About {0} min on foot', [walk]), style: figure(22)),
           ],
           if (c.time != null) ...[
             const SizedBox(height: 14),
@@ -131,9 +132,9 @@ class ConnectionScreen extends StatelessWidget {
           ],
           const SizedBox(height: 18),
           for (final (label, gate, on) in [
-            ('You arrive at', a.gateIn, () => go(GateScreen(port, gate: a.gateIn,
+            (tr('You arrive at'), a.gateIn, () => go(GateScreen(port, gate: a.gateIn,
                 keep: (s) => store.setTrip((_trip(first) ?? a).withGates(gateIn: s))))),
-            ('You leave from', b.gate, () => go(GateScreen(port, gate: b.gate, from: a.gateIn,
+            (tr('You leave from'), b.gate, () => go(GateScreen(port, gate: b.gate, from: a.gateIn,
                 keep: (s) => store.setTrip((_trip(second) ?? b).withGates(gate: s))))),
           ])
             InkWell(
@@ -145,19 +146,19 @@ class ConnectionScreen extends StatelessWidget {
                       Icon(Icons.door_front_door_outlined, color: pal.accent),
                       const SizedBox(width: 12),
                       Expanded(child: Text(label, style: txt(16))),
-                      Text(gate.isEmpty ? 'Choose the gate' : 'Gate $gate',
+                      Text(gate.isEmpty ? tr('Choose the gate') : tr('Gate {0}', [gate]),
                           style: txt(16, w: 700, c: gate.isEmpty ? pal.muted : pal.ink)),
                     ]))),
           if (both) ...[
             const SizedBox(height: 14),
             BigButton('Show both gates on the map', () => showGround(port, [
-                  MapPin(g.first.$2, 'Gate ${g.first.$1}', Icons.flight_land_rounded),
-                  MapPin(h.first.$2, 'Gate ${h.first.$1}', Icons.flight_takeoff_rounded)
+                  MapPin(g.first.$2, tr('Gate {0}', [g.first.$1]), Icons.flight_land_rounded),
+                  MapPin(h.first.$2, tr('Gate {0}', [h.first.$1]), Icons.flight_takeoff_rounded)
                 ]), icon: Icons.map_outlined),
           ],
           const SizedBox(height: 16),
           Text(
-              'An estimate. Passport control, security and a late gate change can add a lot of time. If both flights are on one ticket, the airline has to help you when you miss the second.',
+              tr('An estimate. Passport control, security and a late gate change can add a lot of time. If both flights are on one ticket, the airline has to help you when you miss the second.'),
               style: txt(14, c: pal.muted)),
         ]);
       });
@@ -182,7 +183,7 @@ class ChangeRow extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Change in ${offline.airport(a.to)?.place ?? a.to}', style: txt(16, w: 700)),
+                Text(tr('Change in {0}', [offline.airport(a.to)?.place ?? a.to]), style: txt(16, w: 700)),
                 Text(c.text, style: txt(15, c: pal.muted)),
               ])),
               Icon(Icons.chevron_right_rounded, color: pal.muted),

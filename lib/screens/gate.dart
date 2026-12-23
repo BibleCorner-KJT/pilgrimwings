@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../ground.dart';
 import '../map_view.dart';
@@ -98,7 +99,7 @@ class _GateScreenState extends State<GateScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.keep!(g.$1));
     }
     final close = g == null || x == null ? const <(GroundPlace, double)>[] : closestPlaces(a, x, g.$2);
-    MapPin gatePin((String, Offset) q) => MapPin(q.$2, 'Gate ${q.$1}', Icons.flight_rounded);
+    MapPin gatePin((String, Offset) q) => MapPin(q.$2, tr('Gate {0}', [q.$1]), Icons.flight_rounded);
     return Page2('Find my gate', [
       Text('${a.shortName} (${a.code})', style: txt(16, w: 600, c: pal.muted)),
       const SizedBox(height: 8),
@@ -109,32 +110,32 @@ class _GateScreenState extends State<GateScreen> {
       else if (x == null || x.gates.isEmpty) ...[
         Text(
             x == null
-                ? 'There is no map of this airport yet.'
-                : 'The gate numbers of this airport are not on the free map yet. The terminals are.',
+                ? tr('There is no map of this airport yet.')
+                : tr('The gate numbers of this airport are not on the free map yet. The terminals are.'),
             style: txt(17)),
         const SizedBox(height: 14),
         BigButton('Show the airport', () => showGround(a, [MapPin(a.pos, a.code, Icons.local_airport_rounded)]),
             icon: Icons.map_outlined),
       ] else ...[
-        _field(to, 'Gate', true),
+        _field(to, tr('Gate'), true),
         _choices(l, true),
         if (to.text.isNotEmpty && l.isEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text('That gate is not on the map. Check the airport screens.', style: txt(16))),
+              child: Text(tr('That gate is not on the map. Check the airport screens.'), style: txt(16))),
         if (g != null) ...[
           const SizedBox(height: 16),
           if (x.terminalAt(g.$2) case final t when t.isNotEmpty) Text(t, style: txt(18, w: 700)),
           const SizedBox(height: 4),
-          _field(from, 'Coming from gate (optional)', false),
+          _field(from, tr('Coming from gate (optional)'), false),
           _choices(lf, false),
           if (f != null && f != g) ...[
             const SizedBox(height: 14),
-            Text('About ${walkBetween(a, x, f.$2, g.$2)} min on foot', style: figure(24)),
+            Text(tr('About {0} min on foot', [walkBetween(a, x, f.$2, g.$2)]), style: figure(24)),
             Text(
                 x.buildingAt(f.$2) == x.buildingAt(g.$2)
-                    ? 'In the same building.'
-                    : 'In another building. A train or bus, security or passport control can add time.',
+                    ? tr('In the same building.')
+                    : tr('In another building. A train or bus, security or passport control can add time.'),
                 style: txt(15, c: pal.muted)),
           ],
           const SizedBox(height: 16),
@@ -157,10 +158,10 @@ class _GateScreenState extends State<GateScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                            Text(groundKinds[p.kind]!.$1, style: txt(16, w: 700)),
+                            Text(tr(groundKinds[p.kind]!.$1), style: txt(16, w: 700)),
                             if (p.name.isNotEmpty || p.level.isNotEmpty)
                               Text(
-                                  [p.name, if (p.level.isNotEmpty) 'level ${p.level}']
+                                  [p.name, if (p.level.isNotEmpty) tr('level {0}', [p.level])]
                                       .where((s) => s.isNotEmpty)
                                       .join(', '),
                                   maxLines: 2,
@@ -172,7 +173,7 @@ class _GateScreenState extends State<GateScreen> {
         ],
         const SizedBox(height: 16),
         Text(
-            'Walking times are estimates. Gates can change until the last minute: always follow the airport screens.${world.mapsFrom == null ? '' : ' Map from ${dayText(world.mapsFrom!)}, © OpenStreetMap contributors.'}',
+            tr('Walking times are estimates. Gates can change until the last minute: always follow the airport screens.{0}', [world.mapsFrom == null ? '' : tr(' Map from {0}, © OpenStreetMap contributors.', [dayText(world.mapsFrom!)])]),
             style: txt(14, c: pal.muted)),
       ],
     ]);

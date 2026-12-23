@@ -30,8 +30,8 @@ import 'trips.dart';
 /// "in 5 days", "tomorrow", "in 3 h 20 min"
 String untilText(DateTime at, DateTime now) {
   final d = at.difference(now);
-  if (d.inHours >= 48) return 'in ${(d.inHours / 24).round()} days';
-  if (d.inHours >= 24) return 'in ${d.inHours} hours';
+  if (d.inHours >= 48) return tr('in {0} days', [(d.inHours / 24).round()]);
+  if (d.inHours >= 24) return tr('in {0} hours', [d.inHours]);
   return d.isNegative ? 'now' : 'in ${leftText(d)}';
 }
 
@@ -120,9 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final everybody = whoText([for (final x in store.trips) if (x.together(t)) x]);
     final head = switch (p) {
       Phase.before || Phase.soon => '${offline.flightLabel(t.callsign)} ${untilText(d, now)}',
-      Phase.airport => d.isAfter(now) ? 'Leaves ${untilText(d, now)}' : 'Leaving now',
-      Phase.air => 'In the air',
-      _ => 'Arrived in ${b.place}',
+      Phase.airport => d.isAfter(now) ? tr('Leaves {0}', [untilText(d, now)]) : tr('Leaving now'),
+      Phase.air => tr('In the air'),
+      _ => tr('Arrived in {0}', [b.place]),
     };
     final news = watcher.news[t.key]?.text(t) ?? '';
     final next = [for (final (x, y) in connectionsOf(store.trips)) if (x.key == t.key) y].firstOrNull;
@@ -132,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(children: [
           if (w != null) SymbolIcon(w.icon, size: 28),
           const SizedBox(width: 10),
-          Expanded(child: Text('${x.place}: ${w == null ? 'no weather report' : weatherText(w)}', style: txt(15))),
+          Expanded(child: Text('${x.place}: ${w == null ? tr('no weather report') : weatherText(w)}', style: txt(15))),
         ]));
     return _card([
       Text(head, style: txt(26, w: 700, h: 1.15, c: pal.accent)),
@@ -154,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (t.seat.isNotEmpty || t.gate.isNotEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text([if (t.gate.isNotEmpty) 'Gate ${t.gate}', if (t.seat.isNotEmpty) 'Seat ${t.seat}'].join(', '),
+            child: Text([if (t.gate.isNotEmpty) tr('Gate {0}', [t.gate]), if (t.seat.isNotEmpty) tr('Seat {0}', [t.seat])].join(', '),
                 style: figure(18))),
       if (news.isNotEmpty && p != Phase.air && p != Phase.arrived)
         Padding(padding: const EdgeInsets.only(top: 10), child: Text(news, style: txt(16, w: 700, c: pal.accent))),
@@ -165,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                      'Leave home at ${clock(zoneTime(a, d.subtract(Duration(minutes: leadMinutes(t) + t.home!))) ?? d)}',
+                      tr('Leave home at {0}', [clock(zoneTime(a, d.subtract(Duration(minutes: leadMinutes(t) + t.home!))) ?? d)]),
                       style: txt(18, w: 700))),
             const SizedBox(height: 4),
             sky(a, wa),
@@ -174,17 +174,17 @@ class _HomeScreenState extends State<HomeScreen> {
         Phase.airport => [
             const SizedBox(height: 14),
             if (world.mapped.contains(a.icao))
-              BigButton(t.gate.isEmpty ? 'Find my gate' : 'Way to gate ${t.gate}',
+              BigButton(t.gate.isEmpty ? tr('Find my gate') : tr('Way to gate {0}', [t.gate]),
                   () => go(GateScreen(a, gate: t.gate, keep: (s) => store.setTrip(t.withGates(gate: s)))),
                   icon: Icons.door_front_door_outlined),
             sky(b, wb),
           ],
         Phase.air => [
             const SizedBox(height: 10),
-            Text('Lands ${untilText(land, now)}${zoneTime(b, now) == null ? '' : '. It is ${clock(zoneTime(b, now)!)} there'}',
+            Text(tr('Lands {0}{1}', [untilText(land, now), zoneTime(b, now) == null ? '' : tr('. It is {0} there', [clock(zoneTime(b, now)!)])]),
                 style: txt(17, w: 600)),
             const SizedBox(height: 14),
-            BigButton(t.who.isEmpty ? 'Where am I?' : 'See the flight',
+            BigButton(t.who.isEmpty ? tr('Where am I?') : tr('See the flight'),
                 () => go(t.who.isEmpty || plane == null ? OnboardScreen(trip: t) : FlightScreen(plane)),
                 icon: Icons.public_rounded),
           ],
@@ -192,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 14),
             if (t.who.isEmpty)
               BigButton('Tell them I arrived safely', () async {
-                if (!await Native.share('I have arrived safely in ${b.place}. Thank God.')) say('Copied. Paste it in a message.');
+                if (!await Native.share(tr('I have arrived safely in {0}. Thank God.', [b.place]))) say(tr('Copied. Paste it in a message.'));
               }, icon: Icons.send_rounded),
           ],
       },
@@ -217,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.transparent,
                         child: InkWell(
                             onTap: () => tab.value = 0,
-                            child: Semantics(button: true, label: 'Open the map')))),
+                            child: Semantics(button: true, label: tr('Open the map'))))),
                 Positioned(
                     left: 14, bottom: 14,
                     child: IgnorePointer(
@@ -228,8 +228,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 listenable: live,
                                 builder: (_, __) => Text(
                                     live.planes.isEmpty
-                                        ? 'Open the map'
-                                        : '${thousands(live.planes.values.where((a) => !a.onGround).length)} planes in the air on your map',
+                                        ? tr('Open the map')
+                                        : tr('{0} planes in the air on your map', [thousands(live.planes.values.where((a) => !a.onGround).length)]),
                                     style: txt(15, w: 700)))))),
               ]))));
 
@@ -249,7 +249,7 @@ MapCamera? _small;
   Widget _flying(Favourite f, Aircraft a, DateTime now) {
     final r = live.routeOf(a), left = r?.timeLeft(a, a.atTime(now)), pickup = pickupText(f, a, now);
     return _card([
-      Text('${f.who.isNotEmpty ? f.who : f.kind == FavKind.flight ? offline.flightLabel(f.id) : f.id}${left == null ? ' is in the air' : ' lands in about ${leftText(left)}'}',
+      Text('${f.who.isNotEmpty ? f.who : f.kind == FavKind.flight ? offline.flightLabel(f.id) : f.id}${left == null ? tr(' is in the air') : tr(' lands in about {0}', [leftText(left)])}',
           style: txt(18, w: 700)),
       if (r != null) ...[
         const SizedBox(height: 10),
@@ -261,10 +261,10 @@ MapCamera? _small;
 
   Widget _actions() {
     final l = <(IconData, String, VoidCallback)>[
-      (Icons.add_rounded, 'Add a trip', () => addTrip(context)),
-      (Icons.door_front_door_outlined, 'Find my gate', () => go(const PickAirport('Which airport?', gates: true))),
-      (Icons.airline_seat_recline_normal_rounded, 'On board', () => go(const OnboardScreen())),
-      (Icons.import_contacts_rounded, 'My passport', () => go(const PassportScreen())),
+      (Icons.add_rounded, tr('Add a trip'), () => addTrip(context)),
+      (Icons.door_front_door_outlined, tr('Find my gate'), () => go(const PickAirport('Which airport?', gates: true))),
+      (Icons.airline_seat_recline_normal_rounded, tr('On board'), () => go(const OnboardScreen())),
+      (Icons.import_contacts_rounded, tr('My passport'), () => go(const PassportScreen())),
     ];
     return LayoutBuilder(builder: (_, b) {
       final w = (b.maxWidth - 10) / 2;
@@ -298,7 +298,7 @@ MapCamera? _small;
   List<Widget> _world(DateTime now) {
     final rare = <(Aircraft, String)>[];
     for (final a in live.planes.values) {
-      final s = a.emergency != null ? 'Emergency signal' : _rare[a.type];
+      final s = a.emergency != null ? tr('Emergency signal') : _rare[a.type];
       if (s != null && !a.onGround && !rare.any((x) => x.$2 == s)) rare.add((a, s));
       if (rare.length == 3) break;
     }
@@ -306,7 +306,7 @@ MapCamera? _small;
     final h = pilgrim.places.isEmpty ? null : pilgrim.ofDay(now);
     return [
       if (rare.isNotEmpty) const Heading('Special planes near your map'),
-      for (final (a, s) in rare) PlaneRow(a, right: s.split(',').first),
+      for (final (a, s) in rare) PlaneRow(a, right: tr(s).split(',').first),
       if (h != null) ...[
         const Heading('Place of the day'),
         InkWell(
@@ -326,7 +326,7 @@ MapCamera? _small;
         InkWell(
             onTap: () => go(const PassportScreen()),
             child: Stats([
-              ('Flights', '${f.flights}'), ('Countries', '${f.countries.length}'), ('Distance', distText(f.km)),
+              (tr('Flights'), '${f.flights}'), (tr('Countries'), '${f.countries.length}'), (tr('Distance'), distText(f.km)),
             ])),
       ],
     ];

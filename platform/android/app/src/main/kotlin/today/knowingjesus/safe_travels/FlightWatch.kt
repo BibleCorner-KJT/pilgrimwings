@@ -171,7 +171,7 @@ class FlightWatch : Service() {
         ) {
             f.toldHere = true
             val reg = own.optString("r")
-            tell(f, "Your plane is at ${f.fromPlace}", "${f.name}: seen on the ground${if (reg.isEmpty()) "" else " ($reg)"}.")
+            tell(f, word("Your plane is at {0}", f.fromPlace), word("{0}: seen on the ground", f.name) + (if (reg.isEmpty()) "" else " ($reg)"))
         }
         if (f.toldHere || f.toldInbound || f.inbound.isEmpty()) return
         Thread.sleep(1200)
@@ -191,7 +191,7 @@ class FlightWatch : Service() {
                 if (now + m * 60_000L < f.dep + 5 * 3600_000L) onWay += Pair(a, m)
             } else if (cs in f.coming && km(a.getDouble("lat"), a.getDouble("lon"), f.fromLat, f.fromLon) < 9) {
                 f.toldInbound = true
-                tell(f, "The plane that probably flies ${f.name} has landed", "$cs is at ${f.fromPlace}. This is a likely match, not a certain one.")
+                tell(f, word("The plane that probably flies {0} has landed", f.name), word("{0} is at {1}. This is a likely match, not a certain one.", cs, f.fromPlace))
                 return
             }
         }
@@ -203,8 +203,8 @@ class FlightWatch : Service() {
         f.toldLate = true
         val five = (late + 2) / 5 * 5
         tell(
-            f, "${f.name} may leave about ${if (five < 60) "$five min" else "${five / 60} h ${five % 60} min"} late",
-            "The plane that probably flies it, ${a.optString("flight").trim()}, is still on its way to ${f.fromPlace}. Be there on time anyway: the airline can use another plane."
+            f, word("{0} may leave about {1} late", f.name, if (five < 60) "$five min" else "${five / 60} h ${five % 60} min"),
+            word("The plane that probably flies it, {0}, is still on its way to {1}. Be there on time anyway: the airline can use another plane.", a.optString("flight").trim(), f.fromPlace)
         )
     }
 
@@ -258,11 +258,11 @@ class FlightWatch : Service() {
         if (a == null) {
             if (f.flying != true || now - f.seen < 25 * 60_000L) return
             if (f.lastKm < 45 && f.lastAlt < 7000) {
-                tell(f, "${f.name} has probably landed", "Last seen low, close to ${f.place}. The signal is often lost near the ground.")
+                tell(f, word("{0} has probably landed", f.name), word("Last seen low, close to {0}. The signal is often lost near the ground.", f.place))
                 f.done = true
             } else if (!f.toldLost) {
                 f.toldLost = true
-                tell(f, "No signal from ${f.name} for now", "This is normal over sea and remote land. It does not mean that anything is wrong.")
+                tell(f, word("No signal from {0} for now", f.name), word("This is normal over sea and remote land. It does not mean that anything is wrong."))
             }
             return
         }
@@ -289,15 +289,15 @@ class FlightWatch : Service() {
         // One wrong signal is not enough: two in a row are.
         if (f.flying == false && f.air >= 2) {
             f.flying = true
-            tell(f, "${f.name} has taken off", if (f.place.isEmpty()) "" else "On the way to ${f.place}")
+            tell(f, word("{0} has taken off", f.name), if (f.place.isEmpty()) "" else word("On the way to {0}", f.place))
         } else if (f.flying == true && f.ground >= 2) {
             f.flying = false
             f.done = true
             val there = f.lastKm.isNaN() || f.lastKm < 15
-            tell(f, "${f.name} has landed", if (there) "" else "Not at ${f.place}: about ${f.lastKm.toInt()} km from there.")
+            tell(f, word("{0} has landed", f.name), if (there) "" else word("Not at {0}: about {1} km from there.", f.place, f.lastKm.toInt().toString()))
         } else if (f.flying == true && !f.told30 && f.minutes in 0..32) {
             f.told30 = true
-            tell(f, "${f.name} lands in about 30 min", f.place)
+            tell(f, word("{0} lands in about 30 min", f.name), f.place)
         }
     }
 
@@ -306,6 +306,8 @@ class FlightWatch : Service() {
         val h = sin((c - a) * r / 2).pow(2) + cos(a * r) * cos(c * r) * sin((d - b) * r / 2).pow(2)
         return 12742 * asin(minOf(1.0, sqrt(h)))
     }
+
+    private fun word(key: String, vararg a: String) = Words.get(this, key, *a)
 
     private fun open(): PendingIntent = PendingIntent.getActivity(
         this, 0, Intent(this, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -322,10 +324,10 @@ class FlightWatch : Service() {
         )
         @Suppress("DEPRECATION")
         val n = builder("watching").setSmallIcon(R.drawable.ic_stat_plane)
-            .setContentTitle("Watching for you").setContentText(text)
+            .setContentTitle(word("Watching for you")).setContentText(text)
             .setContentIntent(open()).setOngoing(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Stop", end).build())
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, word("Stop"), end).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(9, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(9, n)
@@ -352,10 +354,10 @@ class FlightWatch : Service() {
             if (Build.VERSION.SDK_INT < 26) return
             val m = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             m.createNotificationChannel(
-                NotificationChannel("flights", "Flights you follow", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel("flights", Words.get(c, "Flights you follow"), NotificationManager.IMPORTANCE_DEFAULT)
             )
             m.createNotificationChannel(
-                NotificationChannel("watching", "Watching in the background", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel("watching", Words.get(c, "Watching in the background"), NotificationManager.IMPORTANCE_LOW)
             )
         }
     }

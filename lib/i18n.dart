@@ -36,3 +36,27 @@ String tr(String s, [List<Object?> a = const []]) {
       ? t
       : t.replaceAllMapped(RegExp(r'\{(\d)\}'), (m) => '${a[int.parse(m[1]!)]}');
 }
+
+/// What Android says by itself while the app is closed.
+const androidWords = [
+  'Flights you follow',
+  'Last seen low, close to {0}. The signal is often lost near the ground.',
+  'No signal from {0} for now',
+  'Not at {0}: about {1} km from there.',
+  'On the way to {0}',
+  'Open Safe Travels to follow it.',
+  'The plane that probably flies it, {0}, is still on its way to {1}. Be there on time anyway: the airline can use another plane.',
+  'The plane that probably flies {0} has landed',
+  'This is normal over sea and remote land. It does not mean that anything is wrong.',
+  'Watching for you',
+  'Watching in the background',
+  'Your flight is today',
+  'Your plane is at {0}',
+  '{0} has landed',
+  '{0} has probably landed',
+  '{0} has taken off',
+  '{0} is at {1}. This is a likely match, not a certain one.',
+  '{0} lands in about 30 min',
+  '{0} may leave about {1} late',
+  '{0}: seen on the ground',
+];

@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'app.dart';
 import 'i18n.dart';
-import 'offline.dart';
 import 'store.dart';
 
 /// Trips as a short code that another Safe Travels can read. It carries the

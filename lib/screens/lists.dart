@@ -84,7 +84,7 @@ class Watcher extends ChangeNotifier {
           ? '${offline.flightLabel(t.callsign)}: ${n.text(t)}'
           : n.inbound?.onGround == true
               ? n.text(t)
-              : n.late != null ? '${offline.flightLabel(t.callsign)}: ${n.lateText}. The plane that probably flies it is still on its way.' : '';
+              : n.late != null ? tr('{0}: {1}. The plane that probably flies it is still on its way.', [offline.flightLabel(t.callsign), n.lateText]) : '';
       final what = n.own != null ? 'here' : n.late != null ? 'late' : 'in';
       if (s.isNotEmpty && t.alert && _toldTrip.add('${t.key}$what')) {
         said.add(s);
@@ -179,11 +179,11 @@ class Watcher extends ChangeNotifier {
           if (!spotMatch(w, a) || _spotted.containsKey('${a.hex}$w')) continue;
           _spotted['${a.hex}$w'] = now;
           final what = w == 'military'
-              ? 'A military aircraft (${offline.typeName(a.type)})'
+              ? tr('A military aircraft ({0})', [offline.typeName(a.type)])
               : w == 'emergency'
-                  ? '${a.callsign.isEmpty ? a.reg : offline.flightLabel(a.callsign)} with an emergency signal'
+                  ? tr('{0} with an emergency signal', [a.callsign.isEmpty ? a.reg : offline.flightLabel(a.callsign)])
                   : 'A ${offline.typeName(a.type)}${offline.airlineOf(a.callsign) == null ? '' : ' of ${offline.airlineOf(a.callsign)!.name}'}';
-          final s = '$what is near ${p.place}';
+          final s = tr('{0} is near {1}', [what, p.place]);
           said.add(s);
           say(s);
           Native.notify('Safe Travels', s);
@@ -305,7 +305,7 @@ class Watcher extends ChangeNotifier {
           final name = f.who.isNotEmpty
               ? f.who
               : f.kind == FavKind.flight ? offline.flightLabel(f.id) : f.id;
-          final s = flying ? '$name has taken off' : '$name has landed';
+          final s = flying ? tr('{0} has taken off', [name]) : tr('{0} has landed', [name]);
           said.add(s);
           say(s);
           // On Android the background watcher sends the notification itself.
@@ -359,7 +359,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
             Padding(
                 padding: const EdgeInsets.only(top: 24),
                 child: Text(
-                    'Tap a plane on the map and choose Follow. Flights, aircraft and airports you follow are kept here, only on this phone.',
+                    tr('Tap a plane on the map and choose Follow. Flights, aircraft and airports you follow are kept here, only on this phone.'),
                     style: txt(17, c: pal.muted))),
           if (flights.isNotEmpty) const Heading('Flights'),
           for (final f in flights) _fav(context, f),
@@ -372,7 +372,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
         ],
             back: false,
             action: SquareButton(
-                Icons.add_rounded, 'Add a favourite', () => go(const FindScreen()),
+                Icons.add_rounded, tr('Add a favourite'), () => go(const FindScreen()),
                 on: true));
       });
 
@@ -386,15 +386,15 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
         : f.id;
     final pickup = a == null ? '' : pickupText(f, a, DateTime.now());
     final status = a == null
-        ? (watcher.looked(f) ? 'Not in the air' : 'Checking')
-        : a.onGround ? 'On the ground'
-        : left == null ? 'In the air' : 'Lands in about ${leftText(left)}';
+        ? (watcher.looked(f) ? tr('Not in the air') : tr('Checking'))
+        : a.onGround ? tr('On the ground')
+        : left == null ? tr('In the air') : tr('Lands in about {0}', [leftText(left)]);
     return Dismissible(
         key: ValueKey('${f.kind.name}${f.id}'),
         direction: DismissDirection.endToStart,
         background: Container(
             alignment: Alignment.centerRight,
-            child: Text('Remove', style: txt(16, w: 700))),
+            child: Text(tr('Remove'), style: txt(16, w: 700))),
         onDismissed: (_) {
           final at = store.favs.indexOf(f);
           store.change(() => store.favs.remove(f));
@@ -403,9 +403,9 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
           m.showSnackBar(SnackBar(
               behavior: SnackBarBehavior.floating,
               backgroundColor: pal.ink,
-              content: Text('Removed', style: txt(15, w: 600, c: pal.surface)),
+              content: Text(tr('Removed'), style: txt(15, w: 600, c: pal.surface)),
               action: SnackBarAction(
-                  label: 'Undo',
+                  label: tr('Undo'),
                   textColor: pal.surface,
                   onPressed: () => store.change(
                       () => store.favs.insert(at.clamp(0, store.favs.length), f)))));

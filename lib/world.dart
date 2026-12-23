@@ -78,7 +78,14 @@ class World {
   static Future<World> load() async => World._(await _picture('symbols'),
       await _picture('flags'), jsonDecode(await rootBundle.loadString('assets/world.json')));
 
-  String country(String code) => (_country[code] as String?) ?? code;
+  /// Country names in the languages of the app, from the Unicode CLDR.
+  Map _names2 = const {};
+
+  /// The verses of the prayers from public-domain Bibles, for each language.
+  Map prayers = const {};
+  List<String>? verses(String ref) => switch (prayers[lang]?[ref]) { final List l => [for (final v in l) '$v'], _ => null };
+  String country(String code) => (_names2[lang]?[code] ?? _country[code]) as String? ?? code;
+  String countryEnglish(String code) => (_country[code] as String?) ?? code;
   String? countryOfAirline(Airline? a) => a == null ? null : _airlineCountry[a.country] as String?;
   String? countryCode(String? code) => _flagAt.containsKey(code) ? code : null;
   int icon(String name) => math.max(0, _names.indexOf(name));
@@ -131,6 +138,8 @@ class World {
 
   Future<void> loadIndex() async {
     pilgrim = await Pilgrim.load();
+    _names2 = jsonDecode(await rootBundle.loadString('assets/countries.json')) as Map;
+    prayers = jsonDecode(await rootBundle.loadString('assets/prayers.json')) as Map;
     routesFrom = DateTime.tryParse('${(jsonDecode(await rootBundle.loadString('assets/routes.json')) as Map)['date']}');
     try {
       mapped = {for (final c in jsonDecode(await rootBundle.loadString(_known)) as List) '$c'};

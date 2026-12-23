@@ -88,7 +88,7 @@ void main() {
 
   Future<void> shoot(WidgetTester t, String name, {Widget? page, int at = 0,
       Size size = const Size(390, 844), String theme = 'dark', bool pick = false,
-      LatLon at0 = const LatLon(44, 12), double zoom = 5.1, String? port, bool menu = false,
+      LatLon at0 = const LatLon(44, 12), double zoom = 5.1, String? port,
       Future<void> Function()? after, void Function()? before}) async {
     t.view.physicalSize = size * 2;
     t.view.devicePixelRatio = 2;
@@ -161,11 +161,6 @@ void main() {
     // Drawing the outlines onto one picture takes real time.
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
     await t.pump(const Duration(milliseconds: 300));
-    if (menu) {
-      tab.value = 5;
-      await t.pump();
-      await t.pump(const Duration(seconds: 1));
-    }
     if (page != null) {
       go(page);
       await t.pump();
@@ -276,7 +271,7 @@ void main() {
   testWidgets('pilgrim list', (t) => shoot(t, '64-pilgrim', page: const PilgrimScreen()));
   testWidgets('holy place', (t) => shoot(t, '65-holy', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
   testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));
-  testWidgets('menu', (t) => shoot(t, '27-menu', menu: true));
+  testWidgets('menu', (t) => shoot(t, '27-menu', at: 5, size: const Size(390, 1500)));
   testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1350)));
   testWidgets('a new theme reaches every word on the screen', (t) async {
     await shoot(t, '34-theme-change', page: const LookScreen(), size: const Size(390, 1500), after: () async {
@@ -304,7 +299,7 @@ void main() {
   testWidgets('people', (t) => shoot(t, '70-people', page: const PeopleScreen()));
   testWidgets('share', (t) => shoot(t, '71-share', page: const ShareTrips([Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', seat: '14A', ref: 'K7XQ2M')]), size: const Size(390, 1000)));
   testWidgets('seats', (t) => shoot(t, '72-seats', page: const SeatScreen(type: 'B789'), size: const Size(390, 1500)));
-  testWidgets('journey, on the way', (t) => shoot(t, '73-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {
+  testWidgets('journey, on the way', (t) => shoot(t, '48-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {
     await t.tap(find.text('On the way'));
     await t.pump(); await t.pump(const Duration(seconds: 1));
   }));

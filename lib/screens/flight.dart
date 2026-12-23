@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/services.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../journey.dart';
@@ -40,7 +41,7 @@ class EmergencyNote extends StatelessWidget {
         const Icon(Icons.warning_rounded, color: Color(0xFF2B0F04)),
         const SizedBox(width: 10),
         Expanded(
-            child: Text('$s from the aircraft. It can be sent by mistake.',
+            child: Text(tr('{0} from the aircraft. It can be sent by mistake.', [s]),
                 style: txt(15, w: 600, c: const Color(0xFF2B0F04)))),
       ]));
 }
@@ -104,11 +105,11 @@ class _FlightScreenState extends State<FlightScreen> {
                                 contentPadding: EdgeInsets.zero,
                                 value: named,
                                 onChanged: (v) => again(() => named = v),
-                                title: Text('Include the name $who', style: txt(16, w: 700))),
+                                title: Text(tr('Include the name {0}', [who]), style: txt(16, w: 700))),
                           const SizedBox(height: 14),
                           BigButton('Share this text', () async {
                             final menu = await Native.share(shareText(a, who: named ? who : ''));
-                            if (!menu) say('Copied. Paste it in a message');
+                            if (!menu) say(tr('Copied. Paste it in a message'));
                             if (c.mounted) Navigator.of(c).pop();
                           }, icon: Icons.share_rounded),
                         ])))));
@@ -179,9 +180,9 @@ class _FlightScreenState extends State<FlightScreen> {
                         child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              SquareButton(Icons.arrow_back_rounded, 'Back',
+                              SquareButton(Icons.arrow_back_rounded, tr('Back'),
                                   () => Navigator.of(context).pop()),
-                              SquareButton(Icons.map_outlined, 'Show on the main map',
+                              SquareButton(Icons.map_outlined, tr('Show on the main map'),
                                   () => showOnMap(a)),
                             ])),
                   ])),
@@ -210,7 +211,7 @@ class _FlightScreenState extends State<FlightScreen> {
                                         if (line != null)
                                           Text(line.name, style: txt(16, c: pal.muted)),
                                         if (group != 'airliner')
-                                          Text(planeClasses[group]!.$1,
+                                          Text(tr(planeClasses[group]!.$1),
                                               style: txt(15, w: 700, c: classColor(group))),
                                       ])),
                                   if (f != null) FollowButton(f.$1, f.$2),
@@ -226,10 +227,10 @@ class _FlightScreenState extends State<FlightScreen> {
                                     Expanded(
                                         child: Text(
                                             left == null
-                                                ? '${distText(r.km)} route'
-                                                : 'Lands ${landingText(r, a, here, now)}',
+                                                ? tr('{0} route', [distText(r.km)])
+                                                : tr('Lands {0}', [landingText(r, a, here, now)]),
                                             style: txt(16, w: 700))),
-                                    Text('${distText(distanceKm(here, r.to.at))} to go',
+                                    Text(tr('{0} to go', [distText(distanceKm(here, r.to.at))]),
                                         style: txt(15, c: pal.muted)),
                                   ]),
                                   if (ticket.isNotEmpty && left != null)
@@ -240,8 +241,8 @@ class _FlightScreenState extends State<FlightScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                       r.sure
-                                          ? 'Likely route, from a public list. The time is an estimate, not the airline\'s.'
-                                          : 'Uncertain route: the plane is not heading to ${r.to.place}. The public list may be out of date.',
+                                          ? tr('Likely route, from a public list. The time is an estimate, not the airline\'s.')
+                                          : tr('Uncertain route: the plane is not heading to {0}. The public list may be out of date.', [r.to.place]),
                                       style: txt(14, c: pal.muted)),
                                   if (steps.isNotEmpty) ...[
                                     const SizedBox(height: 14),
@@ -262,8 +263,8 @@ class _FlightScreenState extends State<FlightScreen> {
                                 ] else
                                   Text(
                                       line == null
-                                          ? 'No published route: this is not an airline flight.'
-                                          : 'The route of this flight is not in the public list.',
+                                          ? tr('No published route: this is not an airline flight.')
+                                          : tr('The route of this flight is not in the public list.'),
                                       style: txt(15, c: pal.muted)),
                                 const SizedBox(height: 10),
                                 BigButton('Share this flight', _share,
@@ -272,24 +273,24 @@ class _FlightScreenState extends State<FlightScreen> {
                                 Divider(color: pal.line, height: 1),
                                 const SizedBox(height: 14),
                                 Stats([
-                                  ('Altitude', a.onGround ? 'On ground' : altText(a.altFt)),
-                                  ('Speed', speedText(a.speedKt)),
-                                  ('Heading',
+                                  (tr('Altitude'), a.onGround ? tr('On ground') : altText(a.altFt)),
+                                  (tr('Speed'), speedText(a.speedKt)),
+                                  (tr('Heading'),
                                       a.track == null ? '–' : '${a.track!.round()}° ${compass(a.track!)}'),
                                 ]),
                                 const SizedBox(height: 14),
                                 Stats([
-                                  ('Climb', a.onGround ? '–' : climbText(a.climbFpm)),
-                                  ('Squawk', a.squawk.isEmpty ? '–' : a.squawk),
-                                  ('Heard', quiet < 5 ? 'Now' : quiet < 120 ? '$quiet s ago' : '${quiet ~/ 60} min ago'),
+                                  (tr('Climb'), a.onGround ? '–' : climbText(a.climbFpm)),
+                                  (tr('Squawk'), a.squawk.isEmpty ? '–' : a.squawk),
+                                  (tr('Heard'), quiet < 5 ? tr('Now') : quiet < 120 ? tr('{0} s ago', [quiet]) : tr('{0} min ago', [quiet ~/ 60])),
                                 ]),
                                 if (!a.onGround && offline.cityNear(here) != null) ...[
                                   const SizedBox(height: 14),
-                                  Text('Flying near ${offline.cityNear(here)}', style: txt(16, w: 700)),
+                                  Text(tr('Flying near {0}', [offline.cityNear(here)]), style: txt(16, w: 700)),
                                 ],
                                 if (below case final b?)
-                                  if (!a.onGround) _wx('Weather on the ground below, at ${b.$1.place}', b.$2),
-                                if (there case final w?) _wx('Weather in ${r?.to.place ?? ''}', w),
+                                  if (!a.onGround) _wx(tr('Weather on the ground below, at {0}', [b.$1.place]), b.$2),
+                                if (there case final w?) _wx(tr('Weather in {0}', [r?.to.place ?? '']), w),
                                 if (fav != null) ...[
                                   const Heading('Your tags'),
                                   TagPicker(fav),
@@ -319,18 +320,18 @@ class _FlightScreenState extends State<FlightScreen> {
                                                 style: txt(18, w: 700, h: 1.2)),
                                             const SizedBox(height: 6),
                                             if (a.reg.isNotEmpty)
-                                              Text('Registration ${a.reg}', style: txt(15)),
-                                            Text('Radio code ${a.hex.toUpperCase()}',
+                                              Text(tr('Registration {0}', [a.reg]), style: txt(15)),
+                                            Text(tr('Radio code {0}', [a.hex.toUpperCase()]),
                                                 style: txt(15, c: pal.muted)),
                                             if (a.military)
-                                              Text('Military', style: txt(15, w: 700, c: pal.accent)),
+                                              Text(tr('Military'), style: txt(15, w: 700, c: pal.accent)),
                                           ])),
                                     ])),
                                 const SizedBox(height: 12),
                                 if (a.reg.isNotEmpty && f?.$1 != FavKind.plane)
                                   Row(children: [
                                     Expanded(
-                                        child: Text('Follow this aircraft on all its flights',
+                                        child: Text(tr('Follow this aircraft on all its flights'),
                                             style: txt(15))),
                                     const SizedBox(width: 10),
                                     FollowButton(FavKind.plane, a.reg),
@@ -341,11 +342,11 @@ class _FlightScreenState extends State<FlightScreen> {
                                       text: [
                                     '${line?.name ?? ''} ${offline.flightLabel(a.callsign)}'.trim(),
                                     if (r != null)
-                                      '${r.from.place} (${r.from.code}) to ${r.to.place} (${r.to.code})',
+                                      tr('{0} ({1}) to {2} ({3})', [r.from.place, r.from.code, r.to.place, r.to.code]),
                                     '${offline.typeName(a.type)} ${a.reg}'.trim(),
-                                    if (left != null) 'Lands ${landingText(r!, a, here, now)}',
+                                    if (left != null) tr('Lands {0}', [landingText(r!, a, here, now)]),
                                   ].join('\n')));
-                                  say('Copied');
+                                  say(tr('Copied'));
                                 }, quiet: true, icon: Icons.copy_rounded),
                               ])))),
             ]));
@@ -363,7 +364,7 @@ class TagPicker extends StatelessWidget {
                 if (!fav.tags.remove(t)) fav.tags.add(t);
               })),
         Chip2('New tag', false, () async {
-          final t = (await askText(context, 'New tag', hint: 'Name'))?.trim();
+          final t = (await askText(context, tr('New tag'), hint: tr('Name')))?.trim();
           if (t == null || t.isEmpty) return;
           store.change(() {
             if (!store.tagNames.contains(t)) store.tagNames.add(t);
@@ -421,7 +422,7 @@ class TimelineView extends StatelessWidget {
         const SizedBox(height: 4),
         Align(
             alignment: Alignment.centerLeft,
-            child: Text('On the clock in ${steps.last.place.place}',
+            child: Text(tr('On the clock in {0}', [steps.last.place.place]),
                 style: txt(13, c: pal.muted))),
       ]));
 }

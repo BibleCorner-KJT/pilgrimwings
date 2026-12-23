@@ -250,6 +250,16 @@ class Native {
   /// itself never uses the camera.
   static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
 
+  /// The sentences of Android's own notifications.
+  static Future<void> language(Map<String, String> words) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<void>('language', jsonEncode(words));
+    } catch (_) {
+      // They stay in the language they were.
+    }
+  }
+
   /// Printed words in a picture, read by Tesseract inside the app.
   static Future<String> words(Uint8List png, String data) async =>
       await _ch.invokeMethod<String>('words', {'png': png, 'data': data}) ?? '';

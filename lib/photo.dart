@@ -54,7 +54,7 @@ class _AircraftPhotoState extends State<AircraftPhoto> {
       final l = j['photos'] is List ? j['photos'] as List : const [];
       if (!mounted) return;
       if (l.isEmpty) {
-        setState(() => _note = 'No photo of this aircraft yet.');
+        setState(() => _note = tr('No photo of this aircraft yet.'));
       } else {
         final p = l.first as Map;
         final src = (p['thumbnail_large'] ?? p['thumbnail']) as Map;
@@ -65,7 +65,7 @@ class _AircraftPhotoState extends State<AircraftPhoto> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _note = 'The photo could not be loaded.');
+      if (mounted) setState(() => _note = tr('The photo could not be loaded.'));
     } finally {
       http.close(force: true);
       if (mounted) setState(() => _busy = false);
@@ -109,7 +109,7 @@ class _AircraftPhotoState extends State<AircraftPhoto> {
     if (img == null) {
       return _note != null
           ? Text(_note!, style: txt(15, c: pal.muted))
-          : BigButton(_busy ? 'Loading the photo' : 'Show a photo of this aircraft',
+          : BigButton(_busy ? tr('Loading the photo') : tr('Show a photo of this aircraft'),
               _busy ? null : _load,
               quiet: true, icon: Icons.photo_camera_outlined);
     }

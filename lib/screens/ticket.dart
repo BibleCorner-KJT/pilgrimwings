@@ -67,12 +67,12 @@ class _TicketScreenState extends State<TicketScreen> {
       final b = await Native.photo();
       if (b != null && b.isNotEmpty) await _read(b);
     } catch (_) {
-      say('No camera app was found');
+      say(tr('No camera app was found'));
     }
   }
 
   Future<void> _paste() async {
-    final s = await askText(context, 'Paste the text', ok: 'Read',
+    final s = await askText(context, tr('Paste the text'), ok: tr('Read'),
         body: tr('A trip that somebody sent you, or the whole text of a booking email.'));
     if (s != null && s.trim().isNotEmpty) await _read(Uint8List.fromList(utf8.encode(s)));
   }
@@ -90,7 +90,7 @@ class _TicketScreenState extends State<TicketScreen> {
         for (final (i, n) in people.indexed) t.copy(who: n, seat: i == 0 ? t.seat : ''),
     ]);
     Native.askNotify();
-    say(found.length == 1 ? 'Flight saved' : '${found.length} flights saved');
+    say(found.length == 1 ? tr('Flight saved') : tr('{0} flights saved', [found.length]));
     Navigator.of(context).pop();
   }
 
@@ -98,7 +98,7 @@ class _TicketScreenState extends State<TicketScreen> {
   Widget build(BuildContext context) {
     final ready = found.isNotEmpty && found.every((t) => t.dep.isNotEmpty);
     return Page2('Read my ticket', [
-      Text('Boarding pass, ticket or booking email. The app finds the flight, and you check it.',
+      Text(tr('Boarding pass, ticket or booking email. The app finds the flight, and you check it.'),
           style: txt(17)),
       const SizedBox(height: 16),
       if (busy)
@@ -107,7 +107,7 @@ class _TicketScreenState extends State<TicketScreen> {
             child: Row(children: [
               SizedBox.square(dimension: 26, child: CircularProgressIndicator(color: pal.accent, strokeWidth: 3)),
               const SizedBox(width: 16),
-              Expanded(child: Text('Reading', style: txt(18, w: 700))),
+              Expanded(child: Text(tr('Reading'), style: txt(18, w: 700))),
             ]))
       else ...[
         for (final (i, t) in found.indexed)
@@ -132,22 +132,22 @@ class _TicketScreenState extends State<TicketScreen> {
                             Text(
                                 [
                                   tripWhen(t),
-                                  if (t.arr.isNotEmpty) 'arrives ${t.arr}',
-                                  if (t.seat.isNotEmpty) 'seat ${t.seat}'
+                                  if (t.arr.isNotEmpty) tr('arrives {0}', [t.arr]),
+                                  if (t.seat.isNotEmpty) tr('seat {0}', [t.seat])
                                 ].join(', '),
                                 style: txt(16)),
                             if (t.ref.isNotEmpty)
                               Text(tr('Booking reference {0}', [t.ref]), style: figure(15)),
                             if (t.dep.isEmpty)
-                              Text('Tap to add the departure time', style: txt(16, w: 700, c: pal.accent)),
+                              Text(tr('Tap to add the departure time'), style: txt(16, w: 700, c: pal.accent)),
                           ]))))),
         if (ready) ...[
           Heading(tr('Who is travelling?')),
           WhoPicker(people, (v) => setState(() => people = v)),
           const SizedBox(height: 14),
-          Text('Compare it with your ticket before you save.', style: txt(15, c: pal.muted)),
+          Text(tr('Compare it with your ticket before you save.'), style: txt(15, c: pal.muted)),
           const SizedBox(height: 10),
-          BigButton(found.length == 1 ? 'Save this flight' : 'Save all ${found.length} flights', _all,
+          BigButton(found.length == 1 ? tr('Save this flight') : tr('Save all {0} flights', [found.length]), _all,
               icon: Icons.check_rounded),
           const SizedBox(height: 22),
         ],

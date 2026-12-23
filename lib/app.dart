@@ -186,7 +186,7 @@ String speedText(double? kt) => kt == null
     : kmhText(kt * 1.852);
 String kmhText(double v) => switch (store.unit('speed')) {
       'kt' => '${thousands(v / 1.852)} kt',
-      'mph' => '${thousands(v / 1.609344)} mph',
+      'mph' => tr('{0} mph', [thousands(v / 1.609344)]),
       _ => '${thousands(v)} km/h'
     };
 String heightText(num m) => store.unit('height') == 'm' ? '${thousands(m)} m' : '${thousands(m / .3048)} ft';
@@ -200,17 +200,17 @@ String distText(double km) =>
       _ => '${thousands(km)} km'
     };
 String climbText(double? fpm) => fpm == null || fpm.abs() < 150
-    ? 'Level'
-    : '${fpm > 0 ? 'Up' : 'Down'} ${store.unit('height') == 'm' ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
+    ? tr('Level')
+    : '${fpm > 0 ? tr('Up') : tr('Down')} ${store.unit('height') == 'm' ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
 /// "13° clear, wind 26 km/h N"
 String weatherText(Weather w) {
   final k = w.windKmh;
   return [
-    '${w.tempC == null ? '' : '${tempText(w.tempC!)} '}${w.sky}',
+    '${w.tempC == null ? '' : '${tempText(w.tempC!)} '}${tr(w.sky)}',
     if (k != null)
       k < 2
-          ? 'no wind'
-          : 'wind ${kmhText(k)}${w.windDir == null ? '' : ' ${compass(w.windDir!)}'}'
+          ? tr('no wind')
+          : tr('wind {0}{1}', [kmhText(k), w.windDir == null ? '' : ' ${compass(w.windDir!)}'])
   ].join(', ');
 }
 
@@ -219,7 +219,7 @@ String landingText(FlightRoute r, Aircraft a, LatLon p, DateTime now) {
   final l = r.landing(a, p, now);
   if (l == null) return '';
   final z = zoneTime(r.to, l.$1), y = zoneTime(r.to, l.$2);
-  if (z == null || y == null) return '${clock(l.$1)}–${clock(l.$2)} your time';
+  if (z == null || y == null) return tr('{0}–{1} your time', [clock(l.$1), clock(l.$2)]);
   final other = z.timeZoneOffset != l.$1.timeZoneOffset;
   final next = z.day != zoneTime(r.to, now)!.day ? ' tomorrow' : '';
   return '${clock(z)}–${clock(y)}$next${other ? ' in ${r.to.place}' : ''}';
@@ -268,13 +268,13 @@ String lateText(Airport to, String ticket, DateTime landing) {
   final t = ticketTime(to, ticket, gate);
   if (t == null) return '';
   final m = gate.difference(t).inMinutes, five = (m.abs() / 5).round() * 5;
-  if (five < 10) return 'About on time by your ticket ($ticket)';
-  return 'About ${leftText(Duration(minutes: five))} ${m > 0 ? 'late' : 'early'} by your ticket ($ticket)';
+  if (five < 10) return tr('About on time by your ticket ({0})', [ticket]);
+  return tr('About {0} {1} by your ticket ({2})', [leftText(Duration(minutes: five)), m > 0 ? 'late' : 'early', ticket]);
 }
 
 String leftText(Duration d) => d.inMinutes < 60
     ? '${d.inMinutes} min'
-    : '${d.inHours} h ${d.inMinutes % 60} min';
+    : tr('{0} h {1} min', [d.inHours, d.inMinutes % 60]);
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
   'September', 'October', 'November', 'December'];
 const _short = ['Jan', 'Feb', 'Mar', 'Apr', 'May (short)', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

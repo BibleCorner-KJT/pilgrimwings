@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../widgets.dart';
 
@@ -22,11 +23,11 @@ class PrivacyScreen extends StatelessWidget {
               else
                 Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text(name == 'knowingjesus.today' ? (store.syncKey.isEmpty ? 'Off' : 'On') : 'Needed', style: txt(14, c: pal.muted))),
+                    child: Text(name == 'knowingjesus.today' ? (store.syncKey.isEmpty ? tr('Off') : tr('On')) : tr('Needed'), style: txt(14, c: pal.muted))),
             ]),
             Text(why, style: txt(15)),
             const SizedBox(height: 4),
-            Text('It can see: $sees', style: txt(14, c: pal.muted)),
+            Text(tr('It can see: {0}', [sees]), style: txt(14, c: pal.muted)),
           ]));
 
   @override
@@ -35,48 +36,48 @@ class PrivacyScreen extends StatelessWidget {
       builder: (context, _) => Page2('Privacy', [
             const SizedBox(height: 8),
             Text(
-                'Safe Travels has no account, no ads and no tracking. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.',
+                tr('Safe Travels has no account, no ads and no tracking. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.'),
                 style: txt(16)),
             const SizedBox(height: 8),
             Text(
-                'Live data has to come from somewhere. Like any website, each service below sees your internet address and what is asked for.',
+                tr('Live data has to come from somewhere. Like any website, each service below sees your internet address and what is asked for.'),
                 style: txt(15, c: pal.muted)),
-            _service('adsb.lol', 'Live planes.',
-                'the part of the map you look at, and the flights you search for or follow.'),
-            _service('adsb.fi', 'Live planes, for speed and as a backup.',
-                'the same as adsb.lol.', store.backup,
+            _service('adsb.lol', tr('Live planes.'),
+                tr('the part of the map you look at, and the flights you search for or follow.')),
+            _service('adsb.fi', tr('Live planes, for speed and as a backup.'),
+                tr('the same as adsb.lol.'), store.backup,
                 (v) => store.change(() => store.backup = v)),
-            _service('US National Weather Service', 'Weather at airports and below a plane.',
-                'which airports you open, and with the weather layer on, the large airports on your screen.', store.weather,
+            _service('US National Weather Service', tr('Weather at airports and below a plane.'),
+                tr('which airports you open, and with the weather layer on, the large airports on your screen.'), store.weather,
                 (v) => store.change(() => store.weather = v)),
             _service('Planespotters.net',
-                'Aircraft photos. When off, a photo is fetched only if you tap the button.',
-                'which aircraft you open.', store.photos,
+                tr('Aircraft photos. When off, a photo is fetched only if you tap the button.'),
+                tr('which aircraft you open.'), store.photos,
                 (v) => store.change(() => store.photos = v)),
-            _service('GitHub', 'Looks for a new version of the app when the app starts.',
-                'that somebody checked for a new version.', store.updates,
+            _service('GitHub', tr('Looks for a new version of the app when the app starts.'),
+                tr('that somebody checked for a new version.'), store.updates,
                 (v) => store.change(() => store.updates = v)),
-            _service('knowingjesus.today', 'Keeps your devices the same. Off unless you turn it on under My devices.',
-                'a locked copy that it cannot open, and when it was changed. No email and no name.'),
+            _service('knowingjesus.today', tr('Keeps your devices the same. Off unless you turn it on under My devices.'),
+                tr('a locked copy that it cannot open, and when it was changed. No email and no name.')),
             const Heading('Never leaves this device'),
             Text(
-                'Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.',
+                tr('Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.'),
                 style: txt(15)),
             const SizedBox(height: 10),
-            Text('Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.', style: txt(15)),
+            Text(tr('Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.'), style: txt(15)),
             const SizedBox(height: 10),
-            Text('When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.', style: txt(15)),
-            const SizedBox(height: 10),
-            Text(
-                'Your tickets. They are read on this device. Only the flight, day, times, seat and booking reference are kept; your name and the file are not. Printed words in a photo are read by the app itself. A photo is taken with your phone\'s own camera app and deleted right after reading.',
-                style: txt(15)),
+            Text(tr('When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.'), style: txt(15)),
             const SizedBox(height: 10),
             Text(
-                'On Android, the moments to remind you are also kept locked on the phone, so that your alerts come back by themselves after a restart.',
+                tr('Your tickets. They are read on this device. Only the flight, day, times, seat and booking reference are kept; your name and the file are not. Printed words in a photo are read by the app itself. A photo is taken with your phone\'s own camera app and deleted right after reading.'),
                 style: txt(15)),
             const SizedBox(height: 10),
             Text(
-                'Routes, airports, airport maps, airlines, flags and the world map are built in, so looking them up tells nobody anything.',
+                tr('On Android, the moments to remind you are also kept locked on the phone, so that your alerts come back by themselves after a restart.'),
+                style: txt(15)),
+            const SizedBox(height: 10),
+            Text(
+                tr('Routes, airports, airport maps, airlines, flags and the world map are built in, so looking them up tells nobody anything.'),
                 style: txt(15)),
           ]));
 }

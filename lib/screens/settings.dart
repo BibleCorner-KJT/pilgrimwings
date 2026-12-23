@@ -19,27 +19,27 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   Future<String?> _newPassword(BuildContext context, String title, String body) async {
-    final a = await askText(context, title, secret: true, ok: 'Next', body: body);
+    final a = await askText(context, title, secret: true, ok: tr('Next'), body: body);
     if (a == null) return null;
     if (a.length < 6) {
-      say('Use at least 6 characters');
+      say(tr('Use at least 6 characters'));
       return null;
     }
     if (!context.mounted) return null;
-    final b = await askText(context, 'Type it again', secret: true);
+    final b = await askText(context, tr('Type it again'), secret: true);
     if (b == null) return null;
     if (a != b) {
-      say('The two did not match');
+      say(tr('The two did not match'));
       return null;
     }
     return a;
   }
 
   Future<void> _backup(BuildContext context) async {
-    final p = await _newPassword(context, 'Password for the backup',
-        'You need this password to open the backup. It cannot be recovered.');
+    final p = await _newPassword(context, tr('Password for the backup'),
+        tr('You need this password to open the backup. It cannot be recovered.'));
     if (p == null) return;
-    say('Preparing the backup');
+    say(tr('Preparing the backup'));
     final text = await store.makeBackup(p);
     final d = DateTime.now();
     final name =
@@ -52,9 +52,9 @@ class SettingsScreen extends StatelessWidget {
         if (to == null) return;
         await File(to.path).writeAsString(text, flush: true);
       }
-      say('Backup saved');
+      say(tr('Backup saved'));
     } catch (_) {
-      say('The backup could not be saved there');
+      say(tr('The backup could not be saved there'));
     }
   }
 
@@ -64,16 +64,16 @@ class SettingsScreen extends StatelessWidget {
       if (f == null || !context.mounted) return;
       final text = utf8.decode(await f.readAsBytes());
       if (!context.mounted) return;
-      final p = await askText(context, 'Password of the backup',
-          secret: true, ok: 'Open', body: 'What is in the backup is added to what you have. Nothing is removed.');
+      final p = await askText(context, tr('Password of the backup'),
+          secret: true, ok: tr('Open'), body: tr('What is in the backup is added to what you have. Nothing is removed.'));
       if (p == null) return;
-      say('Opening the backup');
+      say(tr('Opening the backup'));
       final n = await store.mergeBackup(text, p);
-      say(n == 0 ? 'Everything was already here' : 'Added $n favourites');
+      say(n == 0 ? tr('Everything was already here') : tr('Added {0} favourites', [n]));
     } on WrongPassword {
-      say('That password does not open this backup');
+      say(tr('That password does not open this backup'));
     } catch (_) {
-      say('That file is not a Safe Travels backup');
+      say(tr('That file is not a Safe Travels backup'));
     }
   }
 
@@ -139,12 +139,12 @@ class SettingsScreen extends StatelessWidget {
                     })),
             ]),
             const SizedBox(height: 6),
-            Text('Labels appear when you zoom in.', style: txt(14, c: pal.muted)),
+            Text(tr('Labels appear when you zoom in.'), style: txt(14, c: pal.muted)),
             const SizedBox(height: 8),
             ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('Map look', style: txt(16, w: 700)),
-                subtitle: Text('Theme, colours, landmarks, animals, weather, night',
+                title: Text(tr('Map look'), style: txt(16, w: 700)),
+                subtitle: Text(tr('Theme, colours, landmarks, animals, weather, night'),
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const LookScreen())),
@@ -154,16 +154,16 @@ class SettingsScreen extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   value: store.background,
                   onChanged: (v) => store.change(() => store.background = v),
-                  title: Text('Alerts when the app is closed', style: txt(16, w: 700)),
+                  title: Text(tr('Alerts when the app is closed'), style: txt(16, w: 700)),
                   subtitle: Text(
-                      'Shows a small notification while it watches, and stops after landing',
+                      tr('Shows a small notification while it watches, and stops after landing'),
                       style: txt(14, c: pal.muted))),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: store.prayers,
                 onChanged: (v) => store.change(() => store.prayers = v),
-                title: Text('Prayers for travellers', style: txt(16, w: 700)),
-                subtitle: Text('A button on flights where you named someone. Prayers are always in the menu',
+                title: Text(tr('Prayers for travellers'), style: txt(16, w: 700)),
+                subtitle: Text(tr('A button on flights where you named someone. Prayers are always under More'),
                     style: txt(14, c: pal.muted))),
             const Heading('Privacy'),
             Material(
@@ -174,10 +174,10 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Private on this device', style: txt(19, w: 700)),
+                      Text(tr('Private on this device'), style: txt(19, w: 700)),
                       const SizedBox(height: 6),
                       Text(
-                          'Names, favourites and tags are encrypted here. No account, no ads, no tracking.',
+                          tr('Names, favourites and tags are encrypted here. No account, no ads, no tracking.'),
                           style: txt(15, c: pal.muted)),
                       const SizedBox(height: 10),
                       BigButton('What the app connects to', () => go(const PrivacyScreen()),
@@ -185,18 +185,18 @@ class SettingsScreen extends StatelessWidget {
                       SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           value: store.hasPassword,
-                          title: Text('Lock with a password', style: txt(16, w: 700)),
+                          title: Text(tr('Lock with a password'), style: txt(16, w: 700)),
                           onChanged: (v) async {
                             if (!v) {
                               await store.setPassword(null);
                               return;
                             }
-                            final p = await _newPassword(context, 'Choose a password',
-                                'You type it each time the app starts. It cannot be recovered, so make a backup too.');
+                            final p = await _newPassword(context, tr('Choose a password'),
+                                tr('You type it each time the app starts. It cannot be recovered, so make a backup too.'));
                             if (p == null) return;
-                            say('Locking your data');
+                            say(tr('Locking your data'));
                             await store.setPassword(p);
-                            say('The lock is on');
+                            say(tr('The lock is on'));
                           }),
                       const SizedBox(height: 8),
                       Row(children: [
@@ -210,24 +210,24 @@ class SettingsScreen extends StatelessWidget {
             if (Platform.isAndroid)
               ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('Check for an update now', style: txt(16, w: 700)),
+                  title: Text(tr('Check for an update now'), style: txt(16, w: 700)),
                   onTap: () async => say(switch (await updater.check()) {
-                        UpdateFound.ready => 'Version ${updater.version} is ready: see the map page',
-                        UpdateFound.newest => 'You have the newest version, $appVersion',
+                        UpdateFound.ready => tr('Version {0} is ready: see the map page', [updater.version]),
+                        UpdateFound.newest => tr('You have the newest version, {0}', [appVersion]),
                         UpdateFound.unreachable =>
-                          'Could not look for a new version. Check your internet and try again.'
+                          tr('Could not look for a new version. Check your internet and try again.')
                       })),
             ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('Aircraft shapes', style: txt(16, w: 700)),
-                subtitle: Text('${offline.shapes.length} outlines used on the map',
+                title: Text(tr('Aircraft shapes'), style: txt(16, w: 700)),
+                subtitle: Text(tr('{0} outlines used on the map', [offline.shapes.length]),
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const ShapesScreen())),
             ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('Data and licences', style: txt(16, w: 700)),
-                subtitle: Text('Safe Travels $appVersion, free and open source. Made by the KJT team',
+                title: Text(tr('Data and licences'), style: txt(16, w: 700)),
+                subtitle: Text(tr('Safe Travels {0}, free and open source. Made by the KJT team', [appVersion]),
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const CreditsScreen())),
@@ -282,7 +282,7 @@ class ThemePicker extends StatelessWidget {
                       child: PlaneIcon(offline.shapes['b789']!,
                           size: 52, turn: 50, color: p.accent))),
               const SizedBox(height: 6),
-              Text(name, textAlign: TextAlign.center, style: txt(15, w: 600)),
+              Text(tr(name), textAlign: TextAlign.center, style: txt(15, w: 600)),
             ])));
   }
 }
@@ -297,9 +297,9 @@ class ShapesScreen extends StatelessWidget {
         Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
             child: Row(children: [
-              SquareButton(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).pop()),
+              SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
               const SizedBox(width: 14),
-              Text('Aircraft shapes', style: txt(26, w: 700)),
+              Text(tr('Aircraft shapes'), style: txt(26, w: 700)),
             ])),
         Expanded(
             child: GridView.extent(
@@ -341,7 +341,7 @@ class CreditsScreen extends StatelessWidget {
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Safe Travels $appVersion', style: txt(20, w: 700)),
-            Text('Made by the KJT team', style: txt(16, c: pal.muted)),
+            Text(tr('Made by the KJT team'), style: txt(16, c: pal.muted)),
           ])),
         ]),
         for (final (t, b) in _items) ...[

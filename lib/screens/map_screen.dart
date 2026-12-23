@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
@@ -204,7 +205,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                         const SizedBox(width: 12),
                                                         Expanded(
                                                             child: Text(
-                                                                'Flight, airport or airline',
+                                                                tr('Flight, airport or airline'),
                                                                 maxLines: 1,
                                                                 overflow:
                                                                     TextOverflow.ellipsis,
@@ -212,10 +213,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                                     c: pal.muted)))
                                                       ]))))),
                                       const SizedBox(width: 10),
-                                      SquareButton(Icons.tune_rounded, 'Filters',
+                                      SquareButton(Icons.tune_rounded, tr('Filters'),
                                           () => go(const FilterScreen()), badge: filter.count),
                                       const SizedBox(width: 8),
-                                      SquareButton(Icons.layers_outlined, 'Map look',
+                                      SquareButton(Icons.layers_outlined, tr('Map look'),
                                           () => go(const LookScreen())),
                                     ]),
                                     const SizedBox(height: 10),
@@ -249,7 +250,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               child: Column(children: [
                 if (a != null) ...[
                   SquareButton(Icons.my_location_rounded,
-                      following.value ? 'Stop following on the map' : 'Keep this plane in the middle',
+                      following.value ? tr('Stop following on the map') : tr('Keep this plane in the middle'),
                       () {
                     following.value = !following.value;
                     if (following.value) mainCamera.show(a.atTime(DateTime.now()));
@@ -257,12 +258,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 8),
                 ],
                 if (wide) ...[
-                  SquareButton(Icons.add_rounded, 'Zoom in', () {
+                  SquareButton(Icons.add_rounded, tr('Zoom in'), () {
                     mainCamera.look(mainCamera.mid, mainCamera.zoom + .8);
                     _moved();
                   }),
                   const SizedBox(height: 8),
-                  SquareButton(Icons.remove_rounded, 'Zoom out', () {
+                  SquareButton(Icons.remove_rounded, tr('Zoom out'), () {
                     mainCamera.look(mainCamera.mid, mainCamera.zoom - .8);
                     _moved();
                   }),
@@ -273,14 +274,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Widget _status() {
     final fleet = filter.worldwide && filter.fleet.isNotEmpty
-        ? '${thousands(live.planes.values.where(filter.shows).length)} ${filter.airlines.length == 1 ? '${offline.airlines[filter.airlines.first]?.name ?? ''} ' : ''}planes found${live.fleetDone < live.fleetTotal ? ', still looking' : ''}'
+        ? tr('{0} {1}planes found{2}', [thousands(live.planes.values.where(filter.shows).length), filter.airlines.length == 1 ? '${offline.airlines[filter.airlines.first]?.name ?? ''} ' : '', live.fleetDone < live.fleetTotal ? tr(', still looking') : ''])
         : null;
     final String? s = live.problem ??
         fleet ??
         (live.filling
-            ? 'Loading planes'
+            ? tr('Loading planes')
             : live.partial && mainCamera.zoom < 5
-                ? 'Zoom in to see every plane'
+                ? tr('Zoom in to see every plane')
                 : null);
     if (s == null) return const SizedBox.shrink();
     return Container(
@@ -302,8 +303,8 @@ class UpdateNote extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: BigButton(
                   updater.progress == null
-                      ? 'Update to ${updater.version}'
-                      : 'Downloading ${(updater.progress! * 100).round()}%',
+                      ? tr('Update to {0}', [updater.version])
+                      : tr('Downloading {0}%', [(updater.progress! * 100).round()]),
                   updater.progress == null ? updater.install : null,
                   icon: Icons.system_update_rounded)));
 }
@@ -319,7 +320,7 @@ class FlightCard extends StatelessWidget {
     final r = live.routeOf(a), line = offline.airlineOf(a.callsign);
     final left = r?.timeLeft(a, here);
     final title = a.callsign.isEmpty
-        ? (a.reg.isEmpty ? 'Unnamed aircraft' : a.reg)
+        ? (a.reg.isEmpty ? tr('Unnamed aircraft') : a.reg)
         : [if (line != null) line.name, offline.flightLabel(a.callsign)].join(' ');
     return Material(
         color: pal.surface,
@@ -348,7 +349,7 @@ class FlightCard extends StatelessWidget {
                               style: txt(19, w: 700, h: 1.2)),
                           Text(
                               [
-                                if (classOf(a) != 'airliner') planeClasses[classOf(a)]!.$1,
+                                if (classOf(a) != 'airliner') tr(planeClasses[classOf(a)]!.$1),
                                 offline.typeName(a.type)
                               ].join(', '),
                               maxLines: 1,
@@ -359,7 +360,7 @@ class FlightCard extends StatelessWidget {
                         MediaQuery.textScalerOf(context).scale(1) < 1.25)
                       AirlineFin(a.callsign, size: 36),
                     IconButton(
-                        tooltip: 'Close',
+                        tooltip: tr('Close'),
                         onPressed: () => selected.value = null,
                         icon: Icon(Icons.close_rounded, color: pal.muted)),
                   ]),
@@ -371,10 +372,10 @@ class FlightCard extends StatelessWidget {
                     const SizedBox(height: 12),
                   ],
                   Stats([
-                    if (left != null) ('Lands in about', leftText(left)),
-                    ('Altitude', a.onGround ? 'On ground' : altText(a.altFt)),
-                    ('Speed', speedText(a.speedKt)),
-                    if (left == null) ('Climb', a.onGround ? '–' : climbText(a.climbFpm)),
+                    if (left != null) (tr('Lands in about'), leftText(left)),
+                    (tr('Altitude'), a.onGround ? tr('On ground') : altText(a.altFt)),
+                    (tr('Speed'), speedText(a.speedKt)),
+                    if (left == null) (tr('Climb'), a.onGround ? '–' : climbText(a.climbFpm)),
                   ]),
                   const SizedBox(height: 14),
                   Row(children: [
@@ -443,7 +444,7 @@ class _AirportCardState extends State<AirportCard> {
                       ]),
                     ])),
                     IconButton(
-                        tooltip: 'Close',
+                        tooltip: tr('Close'),
                         onPressed: () => chosenAirport.value = null,
                         icon: Icon(Icons.close_rounded, color: pal.muted)),
                   ]),
@@ -455,7 +456,7 @@ class _AirportCardState extends State<AirportCard> {
                       Expanded(child: Text(weatherText(w!), style: txt(16, w: 600))),
                     ] else
                       const Spacer(),
-                    if (t != null) Text('${clock(t)} there', style: txt(15, c: pal.muted)),
+                    if (t != null) Text(tr('{0} there', [clock(t)]), style: txt(15, c: pal.muted)),
                   ]),
                   const SizedBox(height: 14),
                   MapLevel(a),

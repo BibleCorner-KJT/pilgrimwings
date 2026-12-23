@@ -425,13 +425,13 @@ class PackingList extends StatelessWidget {
                             : store.packed.remove('$tripKey|$p')),
                         title: Text(tr(p), style: txt(16)))),
                 IconButton(
-                    tooltip: 'Remove $p',
+                    tooltip: tr('Remove {0}', [p]),
                     onPressed: () => store.change(() => store.packing = [for (final x in store.packing) if (x != p) x]),
                     icon: Icon(Icons.close_rounded, size: 20, color: pal.muted)),
               ]),
             const SizedBox(height: 6),
             BigButton('Add something', () async {
-              final s = await askText(context, 'What do you take along?', ok: 'Add');
+              final s = await askText(context, tr('What do you take along?'), ok: tr('Add'));
               if (s != null && s.trim().isNotEmpty && !store.packing.contains(s.trim())) {
                 store.change(() => store.packing = [...store.packing, s.trim()]);
               }
@@ -441,12 +441,12 @@ class PackingList extends StatelessWidget {
 
 /// How much is known about the inside of an airport.
 (int, String, String) mapLevel(Airport a, AirMap? m) => m == null
-    ? (0, 'No airport map yet', 'Only the runways are known.')
+    ? (0, tr('No airport map yet'), tr('Only the runways are known.'))
     : m.gates.length >= 4 && m.places.length >= 4
-        ? (3, 'Detailed map', 'Terminals, ${m.gates.length} gates and ${m.places.length} places.')
+        ? (3, tr('Detailed map'), tr('Terminals, {0} gates and {1} places.', [m.gates.length, m.places.length]))
         : m.gates.isNotEmpty || m.places.length >= 4
-            ? (2, 'Partly mapped', '${m.gates.length} gates and ${m.places.length} places; some are missing.')
-            : (1, 'Basic map', 'Buildings and taxiways, but no gate numbers yet.');
+            ? (2, tr('Partly mapped'), tr('{0} gates and {1} places; some are missing.', [m.gates.length, m.places.length]))
+            : (1, tr('Basic map'), tr('Buildings and taxiways, but no gate numbers yet.'));
 
 class MapLevel extends StatefulWidget {
   final Airport a;

@@ -405,7 +405,7 @@ void main() {
       Trip('', '2019-09-02', '', '', 'EGLL', 'LGAV'), Trip('', '2019-09-12', '', '', 'LGAV', 'EGLL'),
       Trip('', '2024-05-02', '', '', 'EGLL', 'LGTS'), Trip('', '2020-01-02', '', '', 'EGLL', 'OLBA', who: 'Dad'),
     ];
-    final s = stampsOf(l);
+    final s = stampsOf(l.where((t) => t.who.isEmpty));
     expect([for (final x in s) '${x.country} ${x.airport} ${x.times}'], ['GR ATH 2', 'GB LHR 1']);
   });
 

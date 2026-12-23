@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'live.dart';
@@ -36,12 +37,12 @@ List<Step> timeline(FlightRoute r, Aircraft a, LatLon p, DateTime now) {
   final half = off.add(all ~/ 2);
   final down = land.subtract(Duration(minutes: r.km > 700 ? 25 : r.km > 300 ? 18 : 11));
   return [
-    Step('Left the gate', a.leftGate ?? off.subtract(const Duration(minutes: 15)), r.to, true,
+    Step(tr('Left the gate'), a.leftGate ?? off.subtract(const Duration(minutes: 15)), r.to, true,
         a.leftGate != null),
-    Step('Took off', off, r.to, true, a.tookOff != null),
-    Step('Halfway', half, r.to, !half.isAfter(now), false),
-    Step('Starts to descend', down, r.to, !down.isAfter(now), false),
-    Step('Lands', land, r.to, false, false),
+    Step(tr('Took off'), off, r.to, true, a.tookOff != null),
+    Step(tr('Halfway'), half, r.to, !half.isAfter(now), false),
+    Step(tr('Starts to descend'), down, r.to, !down.isAfter(now), false),
+    Step(tr('Lands'), land, r.to, false, false),
   ];
 }
 
@@ -56,14 +57,14 @@ String shareText(Aircraft a, {String who = ''}) {
   final city = offline.cityNear(p);
   final sure = r != null && r.sure;
   return [
-    if (who.isNotEmpty) '$who is on $name.' else '$name.',
-    if (sure) '${r.from.place} (${r.from.code}) to ${r.to.place} (${r.to.code}).',
+    if (who.isNotEmpty) tr('{0} is on {1}.', [who, name]) else '$name.',
+    if (sure) tr('{0} ({1}) to {2} ({3}).', [r.from.place, r.from.code, r.to.place, r.to.code]),
     if (a.onGround)
-      'On the ground${city == null ? '' : ' near $city'}.'
+      tr('On the ground{0}.', [city == null ? '' : tr(' near {0}', [city])])
     else
-      'In the air${city == null ? '' : ' near $city'}, ${altText(a.altFt)}, ${speedText(a.speedKt)}.',
-    if (sure && landingText(r, a, p, now).isNotEmpty) 'Lands ${landingText(r, a, p, now)}.',
-    'Estimate from public live data at ${clock(now)}, made with Safe Travels.'
+      tr('In the air{0}, {1}, {2}.', [city == null ? '' : tr(' near {0}', [city]), altText(a.altFt), speedText(a.speedKt)]),
+    if (sure && landingText(r, a, p, now).isNotEmpty) tr('Lands {0}.', [landingText(r, a, p, now)]),
+    tr('Estimate from public live data at {0}, made with Safe Travels.', [clock(now)])
   ].join(' ');
 }
 
