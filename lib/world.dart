@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'app.dart';
 import 'geo.dart';
+import 'ground.dart';
 import 'offline.dart';
 
 /// A small picture on the map: a landmark, a country's symbol, an animal or a
@@ -124,11 +125,16 @@ class World {
   static const _known = 'assets/air/index.json';
   Set<String> mapped = {};
 
+  /// The day the airport maps were last refreshed.
+  DateTime? mapsFrom;
+
   Future<void> loadIndex() async {
     try {
       mapped = {for (final c in jsonDecode(await rootBundle.loadString(_known)) as List) '$c'};
+      mapsFrom = DateTime.tryParse(
+          '${(jsonDecode(await rootBundle.loadString('assets/air/about.json')) as Map)['date']}');
     } catch (_) {
-      mapped = {};
+      // Without a list there are simply no airport maps.
     }
   }
 
@@ -162,6 +168,43 @@ class AirMap {
   Offset origin = Offset.zero;
   final Path apron = Path(), taxi = Path(), terminal = Path();
   final List<(String, Offset)> terminals = [], gates = [], taxiways = [];
+  final List<GroundPlace> places = [];
+
+  /// Every terminal building with its outline.
+  final List<(String, List<Offset>)> buildings = [];
+
+  /// The building a place belongs to: the one around it, or else the closest.
+  int buildingAt(Offset p) {
+    var best = -1;
+    var near = double.infinity;
+    for (final (i, (_, l)) in buildings.indexed) {
+      var inside = false;
+      for (var a = 0, b = l.length - 1; a < l.length; b = a++) {
+        final u = l[a], v = l[b];
+        if ((u.dy > p.dy) != (v.dy > p.dy) &&
+            p.dx < (v.dx - u.dx) * (p.dy - u.dy) / (v.dy - u.dy) + u.dx) {
+          inside = !inside;
+        }
+        final e = v - u, q = p - u;
+        final t = e.distanceSquared == 0
+            ? 0.0
+            : ((q.dx * e.dx + q.dy * e.dy) / e.distanceSquared).clamp(0.0, 1.0);
+        final d = (q - e * t).distance;
+        if (d < near) {
+          near = d;
+          best = i;
+        }
+      }
+      if (inside) return i;
+    }
+    return best;
+  }
+
+  String terminalAt(Offset p) {
+    final i = buildingAt(p);
+    return i < 0 ? '' : buildings[i].$1;
+  }
+
   AirMap(List j) {
     for (final p in j) {
       final l = [
@@ -181,12 +224,17 @@ class AirMap {
           apron.addPolygon(rel, true);
         case 't':
           terminal.addPolygon(rel, true);
+          buildings.add((name, l));
           if (name.isNotEmpty) terminals.add((name, mid));
         case 'x':
           taxi.addPolygon(rel, false);
           if (name.isNotEmpty) taxiways.add((name, l[l.length ~/ 2]));
         case 'g':
           gates.add((name, l.first));
+        case 's':
+          if (groundKinds.containsKey(name)) {
+            places.add(GroundPlace(name, '${p.length > 3 ? p[3] : ''}', '${p.length > 4 ? p[4] : ''}', l.first));
+          }
       }
     }
   }

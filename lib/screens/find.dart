@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../live.dart';
 import '../looks.dart';
+import 'gate.dart';
 import 'map_screen.dart';
 import 'trips.dart';
 import '../offline.dart';
@@ -160,7 +161,10 @@ class _FindScreenState extends State<FindScreen> {
 
 class PickAirport extends StatefulWidget {
   final String title;
-  const PickAirport(this.title, {super.key});
+
+  /// Goes on to the gates instead of giving the airport back.
+  final bool gates;
+  const PickAirport(this.title, {super.key, this.gates = false});
   @override
   State<PickAirport> createState() => _PickAirportState();
 }
@@ -179,7 +183,7 @@ class _PickAirportState extends State<PickAirport> {
         SearchField(c, 'City or airport code', (_) => setState(() {})),
         const SizedBox(height: 8),
         for (final a in offline.searchAirports(c.text))
-          AirportRow(a, onTap: () => Navigator.of(context).pop(a)),
+          AirportRow(a, onTap: () => widget.gates ? go(GateScreen(a)) : Navigator.of(context).pop(a)),
       ]);
 }
 

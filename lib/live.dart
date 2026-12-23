@@ -571,6 +571,10 @@ class Live extends ChangeNotifier {
           p.lat.toStringAsFixed(3), p.lon.toStringAsFixed(3), math.min(nm, _maxNm))) ??
       const [];
 
+  /// Several flight numbers in one question, wherever they are.
+  Future<List<Aircraft>> byCallsigns(Iterable<String> cs) async => cs.isEmpty
+      ? const []
+      : await _ask((s) => s.find('callsign', cs.take(perAsk).join(','))) ?? const [];
   Future<Aircraft?> byCallsign(String cs) async => _first('callsign', cs);
   Future<Aircraft?> byReg(String reg) async => _first('reg', reg);
   Future<Aircraft?> byHex(String hex) async => _first('hex', hex);

@@ -6,6 +6,9 @@ import '../widgets.dart';
 import '../world.dart';
 import 'devices.dart';
 import 'family.dart';
+import 'find.dart';
+import 'history.dart';
+import 'onboard.dart';
 import 'planes.dart';
 import 'privacy.dart';
 import 'settings.dart';
@@ -37,6 +40,9 @@ void openMenu(BuildContext context) => showModalBottomSheet<void>(
 final _items = <(IconData, String, String, Widget Function())>[
   (Icons.menu_book_rounded, 'Prayers', 'Before leaving, on the way and on arrival', () => const PrayerScreen('')),
   (Icons.event_rounded, 'My coming flights', 'Add a flight from your ticket', () => const TripsScreen()),
+  (Icons.door_front_door_outlined, 'Find my gate', 'Where it is, how far, and what is close', () => const PickAirport('Which airport?', gates: true)),
+  (Icons.airline_seat_recline_normal_rounded, 'On board', 'Where you are, without internet', () => const OnboardScreen()),
+  (Icons.history_rounded, 'My flights', 'Your history and travel map', () => const HistoryScreen()),
   (Icons.alt_route_rounded, 'Search by route', 'Which flights go from one city to another', () => const RouteScreen()),
   (Icons.format_list_bulleted_rounded, 'Planes on the map', 'As a list you can sort', () => const PlanesScreen()),
   (Icons.layers_outlined, 'Map look', 'Colours, landmarks, animals, weather, night', () => const LookScreen()),

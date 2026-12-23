@@ -20,8 +20,7 @@ modules:
       - ln -s /app/lib/safe_travels/safe_travels /app/bin/safe_travels
       - install -Dm644 today.knowingjesus.SafeTravels.desktop -t /app/share/applications
       - install -Dm644 today.knowingjesus.SafeTravels.metainfo.xml -t /app/share/metainfo
-      - install -Dm644 icon.svg /app/share/icons/hicolor/scalable/apps/today.knowingjesus.SafeTravels.svg
-      - install -Dm644 icon-512.png /app/share/icons/hicolor/512x512/apps/today.knowingjesus.SafeTravels.png
+      - install -Dm644 icon-linux.png /app/share/icons/hicolor/512x512/apps/today.knowingjesus.SafeTravels.png
     sources:
       - type: dir
         path: .

@@ -7,7 +7,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Build
+import android.os.Bundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import io.flutter.embedding.android.FlutterActivity
@@ -98,6 +103,11 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(null)
             }
+            "locate" -> locate(result)
+            "locateStop" -> {
+                locateStop()
+                result.success(null)
+            }
             "share" -> {
                 val i = Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, call.arguments as String)
@@ -114,6 +124,71 @@ class MainActivity : FlutterActivity() {
             }
             else -> result.notImplemented()
         }
+    }
+
+    private var asking: MethodChannel.Result? = null
+    private var fix: Location? = null
+    private var searching = false
+    private val places by lazy { getSystemService(Context.LOCATION_SERVICE) as LocationManager }
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(l: Location) {
+            fix = l
+        }
+
+        // Older versions of Android call these, and stop when they are missing.
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
+        override fun onProviderEnabled(p: String) {}
+        override fun onProviderDisabled(p: String) {}
+    }
+
+    /** The position from the satellite receiver alone: no network and no Google service is asked. */
+    private fun locate(result: MethodChannel.Result) {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            asking?.error("denied", null, null)
+            asking = result
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATE
+            )
+            return
+        }
+        if (!places.allProviders.contains(LocationManager.GPS_PROVIDER) ||
+            !places.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        ) return result.error("off", null, null)
+        if (!searching) {
+            places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, listener, mainLooper)
+            searching = true
+        }
+        val l = fix ?: return result.success(null)
+        val none = Double.NaN
+        result.success(
+            listOf(
+                l.latitude, l.longitude,
+                if (l.hasAltitude()) l.altitude else none,
+                if (l.hasSpeed()) l.speed.toDouble() else none,
+                if (l.hasBearing()) l.bearing.toDouble() else none
+            )
+        )
+    }
+
+    private fun locateStop() {
+        if (searching) places.removeUpdates(listener)
+        searching = false
+        fix = null
+    }
+
+    override fun onStop() {
+        locateStop()
+        super.onStop()
+    }
+
+    override fun onRequestPermissionsResult(code: Int, names: Array<out String>, given: IntArray) {
+        super.onRequestPermissionsResult(code, names, given)
+        if (code != LOCATE) return
+        val r = asking ?: return
+        asking = null
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) locate(r)
+        else r.error("denied", null, null)
     }
 
     /**
@@ -191,6 +266,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val SAVE = 41
+        const val LOCATE = 42
         const val INSTALL = "today.knowingjesus.safe_travels.INSTALL"
         const val ALIAS = "safe_travels_device_key"
     }

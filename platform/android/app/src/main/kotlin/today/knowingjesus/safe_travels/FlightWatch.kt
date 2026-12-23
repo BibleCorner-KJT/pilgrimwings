@@ -55,6 +55,7 @@ class FlightWatch : Service() {
         val coming = mutableSetOf<String>()
         var toldInbound = false
         var toldHere = false
+        var toldLate = false
         val waiting get() = dep > 0 && flying != true && System.currentTimeMillis() < dep + 5 * 3600_000L
         val key get() = "$what:$id"
     }
@@ -95,7 +96,7 @@ class FlightWatch : Service() {
                     fresh.flying = o.flying; fresh.seen = o.seen; fresh.told30 = o.told30
                     fresh.toldLost = o.toldLost; fresh.done = o.done; fresh.lastAlt = o.lastAlt
                     fresh.lastKm = o.lastKm; fresh.minutes = o.minutes
-                    fresh.toldInbound = o.toldInbound; fresh.toldHere = o.toldHere; fresh.coming += o.coming
+                    fresh.toldInbound = o.toldInbound; fresh.toldHere = o.toldHere; fresh.toldLate = o.toldLate; fresh.coming += o.coming
                 }
                 fresh
             }.let { new -> if (add) old.values.filter { o -> new.none { it.key == o.key } } + new else new }
@@ -159,26 +160,44 @@ class FlightWatch : Service() {
         }
         if (f.toldHere || f.toldInbound || f.inbound.isEmpty()) return
         Thread.sleep(1200)
-        val u = "https://api.adsb.lol/v2/lat/%.3f/lon/%.3f/dist/120".format(java.util.Locale.ROOT, f.fromLat, f.fromLon)
-        val l = get(u)?.optJSONArray("ac") ?: return
+        val l = get("https://api.adsb.lol/v2/callsign/${f.inbound.joinToString(",")}")?.optJSONArray("ac") ?: return
+        val now = System.currentTimeMillis()
+        val onWay = mutableListOf<Pair<JSONObject, Int>>()
         for (n in 0 until l.length()) {
             val a = l.getJSONObject(n)
             val cs = a.optString("flight").trim()
             if (cs !in f.inbound || !a.has("lat")) continue
-            if (a.optString("alt_baro") != "ground") f.coming += cs
-            else if (cs in f.coming && km(a.getDouble("lat"), a.getDouble("lon"), f.fromLat, f.fromLon) < 9) {
+            if (a.optString("alt_baro") != "ground") {
+                f.coming += cs
+                val far = km(a.getDouble("lat"), a.getDouble("lon"), f.fromLat, f.fromLon)
+                val v = a.optDouble("gs", 0.0) * 1.852
+                if (v < 110) continue
+                val m = (maxOf(0.0, far - 200) / v * 60 + minOf(far, 200.0) / 8 + 3).toInt()
+                if (now + m * 60_000L < f.dep + 5 * 3600_000L) onWay += Pair(a, m)
+            } else if (cs in f.coming && km(a.getDouble("lat"), a.getDouble("lon"), f.fromLat, f.fromLon) < 9) {
                 f.toldInbound = true
                 tell(f, "The plane that probably flies ${f.name} has landed", "$cs is at ${f.fromPlace}. This is a likely match, not a certain one.")
                 return
             }
         }
+        // Too late to leave on time? Only said when there is a single candidate, and only once.
+        val (a, m) = onWay.singleOrNull() ?: return
+        val ready = now + (m + if (a.optString("category") == "A5") 80 else 50) * 60_000L
+        val late = ((ready - f.dep) / 60_000L).toInt()
+        if (late < 20 || f.toldLate) return
+        f.toldLate = true
+        val five = (late + 2) / 5 * 5
+        tell(
+            f, "${f.name} may leave about ${if (five < 60) "$five min" else "${five / 60} h ${five % 60} min"} late",
+            "The plane that probably flies it, ${a.optString("flight").trim()}, is still on its way to ${f.fromPlace}. Be there on time anyway: the airline can use another plane."
+        )
     }
 
     private fun get(u: String): JSONObject? {
         val c = URL(u).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", "SafeTravels/0.3 (+https://knowingjesus.today)")
+        c.setRequestProperty("User-Agent", "SafeTravels/0.4 (+https://knowingjesus.today)")
         return try {
             if (c.responseCode != 200) null else JSONObject(c.inputStream.bufferedReader().readText())
         } finally {
@@ -199,7 +218,7 @@ class FlightWatch : Service() {
                 val c = URL(u).openConnection() as HttpURLConnection
                 c.connectTimeout = 10_000
                 c.readTimeout = 15_000
-                c.setRequestProperty("User-Agent", "SafeTravels/0.3 (+https://knowingjesus.today)")
+                c.setRequestProperty("User-Agent", "SafeTravels/0.4 (+https://knowingjesus.today)")
                 try {
                     if (c.responseCode != 200) continue
                     val j = JSONObject(c.inputStream.bufferedReader().readText())

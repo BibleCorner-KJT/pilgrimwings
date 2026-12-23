@@ -11,6 +11,7 @@ import '../widgets.dart';
 import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
+import 'history.dart';
 import 'map_screen.dart';
 import 'trips.dart';
 
@@ -66,6 +67,10 @@ class Watcher extends ChangeNotifier {
   Future<void> _trips(DateTime now) async {
     if (now.difference(_tripAt).inSeconds < 75) return;
     _tripAt = now;
+    store.archive((t) {
+      final d = departure(t);
+      return d != null && now.isAfter(d.add(const Duration(hours: 22)));
+    });
     for (final t in store.trips) {
       final d = departure(t);
       if (d == null || !activeTrip(t, now)) continue;
@@ -76,8 +81,11 @@ class Watcher extends ChangeNotifier {
       final n = news[t.key] = await lookForPlane(t, inboundFor(t).toSet());
       final s = n.own != null
           ? '${offline.flightLabel(t.callsign)}: ${n.text(t)}'
-          : n.inbound?.onGround == true ? n.text(t) : '';
-      if (s.isNotEmpty && t.alert && _toldTrip.add('${t.key}${n.own != null}')) {
+          : n.inbound?.onGround == true
+              ? n.text(t)
+              : n.late != null ? '${offline.flightLabel(t.callsign)}: ${n.lateText}. The plane that probably flies it is still on its way.' : '';
+      final what = n.own != null ? 'here' : n.late != null ? 'late' : 'in';
+      if (s.isNotEmpty && t.alert && _toldTrip.add('${t.key}$what')) {
         said.add(s);
         say(s);
         if (!(Platform.isAndroid && store.background)) Native.notify('Safe Travels', s);
@@ -334,12 +342,16 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                     Chip2(t, tag == t, () => setState(() => tag = t)),
                 ])),
           if (store.trips.isNotEmpty) const Heading('Coming flights'),
-          for (final t in [...store.trips]..sort((a, b) => a.day.compareTo(b.day)))
-            _trip(t),
+          ...tripRows(_trip),
           Padding(
               padding: const EdgeInsets.only(top: 14),
               child: BigButton('Add a flight from a ticket', () => go(const TripEdit()),
                   quiet: true, icon: Icons.event_rounded)),
+          if (store.past.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: BigButton('My flights so far', () => go(const HistoryScreen()),
+                    quiet: true, icon: Icons.history_rounded)),
           if (store.favs.isEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 24),

@@ -13,7 +13,12 @@ import 'package:safe_travels/main.dart';
 import 'package:safe_travels/map_view.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
+import 'package:safe_travels/screens/connect.dart';
 import 'package:safe_travels/screens/devices.dart';
+import 'package:safe_travels/screens/gate.dart';
+import 'package:safe_travels/screens/history.dart';
+import 'package:safe_travels/screens/onboard.dart';
+import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/find.dart';
 import 'package:safe_travels/screens/privacy.dart';
@@ -107,8 +112,20 @@ void main() {
     store.viewZoom = zoom;
     final soon = DateTime(2026, 12, 29);
     store.trips = [
-      Trip('MEA202', soon.toIso8601String().substring(0, 10), '13:45', '20:35', 'EGLL', 'OLBA', who: 'Mum')
+      Trip('MEA202', soon.toIso8601String().substring(0, 10), '13:45', '20:35', 'EGLL', 'OLBA', who: 'Mum'),
+      if (name.startsWith('4')) ...const [
+        Trip('BAW304', '2026-12-28', '08:00', '10:20', 'EGLL', 'LFPG', gate: 'A10', gateIn: 'K41'),
+        Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', gate: 'M28'),
+      ],
     ];
+    store.past = const [
+      Trip('MEA201', '2026-01-04', '08:00', '11:00', 'OLBA', 'EGLL'),
+      Trip('AFR344', '2025-06-14', '13:00', '', 'LFPG', 'CYUL'),
+      Trip('', '2019-09-02', '', '', 'EGLL', 'LGAV'),
+      Trip('UAE1', '2018-03-02', '08:00', '', 'OMDB', 'EGLL', who: 'Dad'),
+      Trip('SIA317', '2017-03-02', '08:00', '', 'EGLL', 'WSSS'),
+    ];
+    mapExtra.value = null;
     if (name.contains('weather')) {
       store.layers.add('weather');
       for (final (c, sky) in const [('LFPG', 'rain'), ('LIRF', 'clear'), ('EDDF', 'overcast'), ('LSZH', 'snow'), ('LEMD', 'some cloud')]) {
@@ -191,6 +208,26 @@ void main() {
   testWidgets('asia dark', (t) => shoot(t, '24-dark-asia', zoom: 4.2, at0: const LatLon(30, 110)));
   testWidgets('airport map', (t) => shoot(t, '25-airport-map', zoom: 13.4, at0: offline.airport('CDG')!.at));
   testWidgets('airport gates', (t) => shoot(t, '26-airport-gates', theme: 'colour', zoom: 15, at0: offline.airport('LHR')!.at));
+  testWidgets('places inside an airport', (t) => shoot(t, '40-places', theme: 'colour', zoom: 16.5, at0: LatLon(offline.airport('CDG')!.lat - .005, offline.airport('CDG')!.lon + .02)));
+  testWidgets('gate', (t) => shoot(t, '41-gate', page: GateScreen(offline.airport('CDG')!, gate: 'K41'), size: const Size(390, 1150)));
+  testWidgets('gate on the map', (t) => shoot(t, '42-gate-map', theme: 'light', after: () async {
+    final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;
+    final g = findGates(m, 'K41').first, h = findGates(m, 'M28').first;
+    showGround(a, [MapPin(g.$2, 'Gate ${g.$1}', Icons.flight_land_rounded), MapPin(h.$2, 'Gate ${h.$1}', Icons.flight_takeoff_rounded)]);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('change', (t) => shoot(t, '43-change', page: const ConnectionScreen('BAW304 2026-12-28', 'MEA210 2026-12-28')));
+  testWidgets('trips with a change', (t) => shoot(t, '44-trips-change', page: const TripsScreen()));
+  testWidgets('on board', (t) async {
+    // Two hours after the take-off of a flight to Beirut.
+    final z = DateTime.now().toUtc().subtract(const Duration(minutes: 135));
+    String p(int n) => '$n'.padLeft(2, '0');
+    await shoot(t, '45-onboard', size: const Size(390, 1500), theme: 'colour', page: OnboardScreen(
+        trip: Trip('MEA202', '${z.year}-${p(z.month)}-${p(z.day)}', '${p(z.hour)}:${p(z.minute)}', '', 'EGLL', 'OLBA')));
+  });
+  testWidgets('history', (t) => shoot(t, '46-history', page: const HistoryScreen(), size: const Size(390, 1300)));
+  testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));
   testWidgets('menu', (t) => shoot(t, '27-menu', menu: true));
   testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1150)));
   testWidgets('a new theme reaches every word on the screen', (t) async {

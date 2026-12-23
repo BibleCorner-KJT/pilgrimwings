@@ -12,7 +12,7 @@ import '../widgets.dart';
 import 'menu.dart';
 import 'privacy.dart';
 
-const appVersion = '0.3.0';
+const appVersion = '0.4.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -176,7 +176,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('Data and licences', style: txt(16, w: 700)),
-                subtitle: Text('Safe Travels $appVersion, free and open source',
+                subtitle: Text('Safe Travels $appVersion, free and open source. Made by the KJT team',
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const CreditsScreen())),
@@ -270,10 +270,22 @@ class CreditsScreen extends StatelessWidget {
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
     ('Typefaces', 'B612 and Hanken Grotesk, under the SIL Open Font License.'),
-    ('This app', 'GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
+    ('This app', 'Made by the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
   ];
   @override
   Widget build(BuildContext context) => Page2('Data and licences', [
+        const SizedBox(height: 8),
+        Row(children: [
+          ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/icon.png', width: 72)),
+          const SizedBox(width: 16),
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Safe Travels $appVersion', style: txt(20, w: 700)),
+            Text('Made by the KJT team', style: txt(16, c: pal.muted)),
+          ])),
+        ]),
         for (final (t, b) in _items) ...[
           Heading(t),
           Text(b, style: txt(15, c: pal.muted)),

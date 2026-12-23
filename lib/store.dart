@@ -84,19 +84,27 @@ class Trip {
   final String from, to;
   final String who;
   final bool alert;
-  const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
-      {this.who = '', this.alert = true});
 
-  String get key => '$callsign $day';
+  /// The gate it leaves from and the one it arrives at, once known.
+  final String gate, gateIn;
+  const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
+      {this.who = '', this.alert = true, this.gate = '', this.gateIn = ''});
+
+  Trip withGates({String? gate, String? gateIn}) => Trip(callsign, day, dep, arr, from, to,
+      who: who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn);
+
+  String get key => '${callsign.isEmpty ? '$from-$to' : callsign} $day';
   Map<String, dynamic> toJson() => {
-        'c': callsign, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'w': who, 'a': alert
+        'c': callsign, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'w': who, 'a': alert,
+        if (gate.isNotEmpty) 'g': gate,
+        if (gateIn.isNotEmpty) 'h': gateIn,
       };
   static Trip? fromJson(dynamic j) {
     if (j is! Map) return null;
     String s(String k) => j[k] is String ? j[k] as String : '';
-    if (s('c').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}') == null) return null;
+    if (s('c').isEmpty && s('f').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null) return null;
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
-        who: s('w'), alert: j['a'] != false);
+        who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'));
   }
 }
 
@@ -213,6 +221,21 @@ class Native {
     }
   }
 
+  /// The phone's own position from its satellite receiver, asked for only in
+  /// "On board". Null while it is still searching; throws "denied" or "off".
+  static Future<List<double>?> locate() async {
+    try {
+      final l = await _ch.invokeMethod<List<dynamic>>('locate');
+      return l == null ? null : [for (final v in l) (v as num).toDouble()];
+    } on PlatformException catch (e) {
+      throw e.code;
+    }
+  }
+
+  static Future<void> locateStop() async {
+    if (Platform.isAndroid) await _ch.invokeMethod<void>('locateStop');
+  }
+
   static Future<void> askNotify() async {
     if (Platform.isAndroid) await _ch.invokeMethod<void>('askNotify');
   }
@@ -269,6 +292,30 @@ class Store extends ChangeNotifier {
   static const allLayers = ['landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather'];
   Set<String> layers = {'landmarks', 'emblems', 'wildlife', 'hubs', 'night'};
   List<Trip> trips = [];
+
+  /// Flights that are over. They stay on this device and are never synced.
+  List<Trip> past = [];
+
+  /// Changes one coming flight, wherever it is in the list.
+  void setTrip(Trip t) {
+    final i = trips.indexWhere((x) => x.key == t.key);
+    if (i < 0 || jsonEncode(trips[i].toJson()) == jsonEncode(t.toJson())) return;
+    change(() => trips[i] = t);
+  }
+
+  void _toPast(Trip t) {
+    if (!past.any((x) => x.key == t.key)) past.add(t);
+  }
+
+  /// Moves flights that are over to the history.
+  void archive(bool Function(Trip) over) {
+    final l = [for (final t in trips) if (over(t)) t];
+    if (l.isEmpty) return;
+    change(() {
+      l.forEach(_toPast);
+      trips.removeWhere(l.contains);
+    });
+  }
   List<String> tagNames = ['Family', 'My trip', 'Work', 'Spotted'];
   List<Favourite> favs = [];
   double? viewLat, viewLon, viewZoom;
@@ -277,17 +324,30 @@ class Store extends ChangeNotifier {
   String syncKey = '';
   Map<String, dynamic> syncBase = {};
 
+  /// Entries of a newer version of the app, kept as they are.
+  Map<String, dynamic> syncOther = {};
+
   /// Favourites, coming flights and tags as one flat list of named entries.
   Map<String, dynamic> syncDoc() => {
         for (final f in favs) 'f:${f.kind.name}:${f.id}': f.toJson(),
         for (final t in trips) 't:${t.key}': t.toJson(),
         for (final t in tagNames) 'g:$t': 1,
+        ...syncOther,
       };
 
   void takeSync(Map<String, dynamic> shared, Map<String, dynamic> d) => change(() {
         final now = syncDoc();
         syncBase = jsonDecode(jsonEncode(shared)) as Map<String, dynamic>;
         if (jsonEncode(now) == jsonEncode(d)) return;
+        syncOther = {
+          for (final e in d.entries)
+            if (!RegExp('^[ftg]:').hasMatch(e.key)) e.key: e.value
+        };
+        // Another device may have moved a finished flight to its history first.
+        final today = DateTime.now().toIso8601String().substring(0, 10);
+        for (final t in trips) {
+          if (t.day.compareTo(today) < 0 && !d.containsKey('t:${t.key}')) _toPast(t);
+        }
         favs = [
           // Things that did not change stay in the order they had.
           for (final f in favs)
@@ -398,7 +458,7 @@ class Store extends ChangeNotifier {
 
   /// A backup leaves out the sync key: it opens the copy of every device.
   String _write({bool backup = false}) => jsonEncode({
-        if (!backup && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase},
+        if (!backup && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase, 'other': syncOther},
         'v': 1,
         'theme': theme,
         'metric': metric,
@@ -414,6 +474,7 @@ class Store extends ChangeNotifier {
         'favs': [for (final f in favs) f.toJson()],
         'layers': layers.toList(),
         'trips': [for (final t in trips) t.toJson()],
+        'past': [for (final t in past) t.toJson()],
         'view': [viewLat, viewLon, viewZoom],
       });
 
@@ -443,6 +504,11 @@ class Store extends ChangeNotifier {
       for (final t in (j['trips'] ?? const []) as List)
         if (Trip.fromJson(t) case final v?) v
     ];
+    past = [
+      for (final t in (j['past'] ?? const []) as List)
+        if (Trip.fromJson(t) case final v?) v
+    ];
+    syncOther = j['other'] is Map ? (j['other'] as Map).cast<String, dynamic>() : {};
     syncKey = j['sync'] is String ? j['sync'] as String : '';
     syncBase = j['base'] is Map ? (j['base'] as Map).cast<String, dynamic>() : {};
     final v = j['view'];
@@ -515,6 +581,12 @@ class Store extends ChangeNotifier {
         final t = Trip.fromJson(r);
         if (t == null || trips.any((x) => x.key == t.key)) continue;
         trips.add(t);
+        added++;
+      }
+      for (final r in (j['past'] ?? const []) as List) {
+        final t = Trip.fromJson(r);
+        if (t == null || past.any((x) => x.key == t.key)) continue;
+        past.add(t);
         added++;
       }
     });

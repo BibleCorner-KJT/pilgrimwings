@@ -239,6 +239,9 @@ String lateText(Airport to, String ticket, DateTime landing) {
 String leftText(Duration d) => d.inMinutes < 60
     ? '${d.inMinutes} min'
     : '${d.inHours} h ${d.inMinutes % 60} min';
+const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+  'September', 'October', 'November', 'December'];
+String dayText(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 String clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 

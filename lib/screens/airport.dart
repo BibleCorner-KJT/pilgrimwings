@@ -7,12 +7,14 @@ import '../app.dart';
 import '../geo.dart';
 import '../live.dart';
 import '../looks.dart';
+import '../map_view.dart';
 import '../offline.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'trips.dart';
 import 'flight.dart';
+import 'gate.dart';
 import 'map_screen.dart';
 
 /// Roughly when a departed flight took off, from how far it has got. Climbing
@@ -187,6 +189,11 @@ class _AirportScreenState extends State<AirportScreen> {
                                   if (w?.windKmh != null) ('Wind', _wind(w!)),
                                   if (localTime != null) ('Local time', localTime!),
                                 ]),
+                                if (world.mapped.contains(a.icao)) ...[
+                                  const SizedBox(height: 14),
+                                  BigButton('Find my gate', () => go(GateScreen(a)),
+                                      quiet: true, icon: Icons.door_front_door_outlined),
+                                ],
                                 const SizedBox(height: 16),
                                 Segments(const ['Arriving', 'Leaving', 'Ground'], side,
                                     (i) => setState(() => side = i)),
@@ -211,7 +218,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                           style: txt(16, c: pal.muted))),
                                 const SizedBox(height: 10),
                                 Text(
-                                    side == 2 ? 'Parked aircraft usually switch their transmitter off, so many are missing.' : 'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Schedules and gates are not free data, so they are not shown.',
+                                    side == 2 ? 'Parked aircraft usually switch their transmitter off, so many are missing.' : 'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Timetables and the gate of each flight are not free data, so they are not shown.',
                                     style: txt(14, c: pal.muted)),
                                 const Heading('Tell me when one comes near'),
                                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -292,6 +299,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                   following.value = false;
                                   mainCamera.show(a.at,
                                       zoom: world.mapped.contains(a.icao) ? 13.2 : 11.5);
+                                  mapExtra.value = null;
                                 }, quiet: true, icon: Icons.map_outlined),
                               ])))),
             ]));

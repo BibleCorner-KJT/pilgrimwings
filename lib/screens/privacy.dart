@@ -35,7 +35,7 @@ class PrivacyScreen extends StatelessWidget {
       builder: (context, _) => Page2('Privacy', [
             const SizedBox(height: 8),
             Text(
-                'Safe Travels has no account, no ads and no tracking, and never asks for your location. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.',
+                'Safe Travels has no account, no ads and no tracking. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.',
                 style: txt(16)),
             const SizedBox(height: 8),
             Text(
@@ -59,6 +59,12 @@ class PrivacyScreen extends StatelessWidget {
             _service('knowingjesus.today', 'Keeps your devices the same. Off unless you turn it on under My devices.',
                 'a locked copy that it cannot open, and when it was changed. No email and no name.'),
             const Heading('Never leaves this device'),
+            Text(
+                'Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.',
+                style: txt(15)),
+            const SizedBox(height: 10),
+            Text('Your past flights.', style: txt(15)),
+            const SizedBox(height: 10),
             Text(
                 'Routes, airports, airport maps, airlines, flags and the world map are built in, so looking them up tells nobody anything.',
                 style: txt(15)),

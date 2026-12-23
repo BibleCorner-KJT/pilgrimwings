@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'app.dart';
 import 'geo.dart';
+import 'ground.dart';
 import 'live.dart';
 import 'looks.dart';
 import 'offline.dart';
@@ -15,6 +16,29 @@ import 'world.dart';
 /// Raised when something on the map itself changed: weather that came in, an
 /// airport map that was read, or the edge of the night that moved on.
 final mapRedraw = ValueNotifier<int>(0);
+
+/// Something to point out on the map: a gate, a lounge, or where you are.
+class MapPin {
+  final Offset pos;
+  final String label;
+  final IconData icon;
+
+  /// Set for a moving pin, which then points that way.
+  final double? heading;
+  const MapPin(this.pos, this.label, this.icon, {this.heading});
+}
+
+class MapExtra {
+  final List<MapPin> pins;
+  final List<List<Offset>> lines;
+
+  /// Small dots without a name, for airports of past flights.
+  final List<Offset> dots;
+  const MapExtra(this.pins, {this.lines = const [], this.dots = const []});
+}
+
+/// What is pointed out on the main map.
+final mapExtra = ValueNotifier<MapExtra?>(null);
 
 class MapCamera extends ChangeNotifier {
   Offset _mid;
@@ -26,7 +50,7 @@ class MapCamera extends ChangeNotifier {
   /// True while a finger moves the map: a simpler outline of the world is
   /// drawn then, and the detailed one as soon as it stops.
   bool moving = false;
-  static const minZoom = 1.2, maxZoom = 17.0;
+  static const minZoom = 1.2, maxZoom = 18.5;
 
   MapCamera(LatLon at, double zoom)
       : _mid = project(at.lat, at.lon),
@@ -70,6 +94,23 @@ class MapCamera extends ChangeNotifier {
     look(project(p.lat, p.lon).translate(0, coveredBelow / 2 / w), z);
   }
 
+  /// Shows all of [pts], which may run past the date line.
+  void fit(List<Offset> pts, {double closest = 10, double side = 60}) {
+    if (pts.isEmpty) return;
+    var box = Rect.fromPoints(pts.first, pts.first);
+    for (final p in pts) {
+      box = box.expandToInclude(Rect.fromPoints(p, p));
+    }
+    var z = closest;
+    final h = size.height - coveredBelow;
+    while (z > minZoom) {
+      final w = 256 * math.pow(2, z);
+      if (box.width * w < size.width - side * 2 && box.height * w < h - side * 2.4) break;
+      z -= .1;
+    }
+    look(box.center.translate(0, coveredBelow / 2 / (256 * math.pow(2, z))), z);
+  }
+
   void zoomAt(Offset screen, double delta) {
     final before = fromScreen(screen);
     look(_mid, _zoom + delta);
@@ -88,6 +129,8 @@ class MapView extends StatefulWidget {
   final Aircraft? selected;
   final ValueChanged<Aircraft>? onPlane;
   final ValueChanged<Airport>? onAirport;
+  final void Function(Airport, String)? onGate;
+  final ValueNotifier<MapExtra?>? extra;
   final VoidCallback? onEmpty, onMoved, onDragged;
 
   /// Keeps the selected plane in the middle.
@@ -98,6 +141,8 @@ class MapView extends StatefulWidget {
       this.selected,
       this.onPlane,
       this.onAirport,
+      this.onGate,
+      this.extra,
       this.onEmpty,
       this.onMoved,
       this.onDragged,
@@ -197,6 +242,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       }
     }
     if (best != null && widget.onPlane != null) return widget.onPlane!(best);
+    if (cam.zoom >= 14.6 && widget.onEmpty != null && _tapInside(p)) return;
     Airport? port;
     near = 26;
     for (final a in offline.airports) {
@@ -218,6 +264,44 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       }
     }
     widget.onEmpty?.call();
+  }
+
+  /// A gate or a place inside an airport.
+  bool _tapInside(Offset p) {
+    final cam = widget.camera;
+    for (final a in offline.airports) {
+      if (a.size < 2 || !world.mapped.contains(a.icao)) continue;
+      if ((cam.toScreen(a.pos) - p).distance > cam.world * 2e-4) continue;
+      final m = world.airMap(a.icao, () {});
+      if (m == null) continue;
+      var near = 20.0;
+      GroundPlace? place;
+      for (final q in m.places) {
+        if (cam.zoom < groundKinds[q.kind]!.$3) continue;
+        final d = (cam.toScreen(q.pos) - p).distance;
+        if (d < near) {
+          near = d;
+          place = q;
+        }
+      }
+      String? gate;
+      for (final (s, at) in m.gates) {
+        final d = (cam.toScreen(at) - p).distance;
+        if (d < near) {
+          near = d;
+          gate = s;
+        }
+      }
+      if (gate != null && widget.onGate != null) {
+        widget.onGate!(a, gate);
+        return true;
+      }
+      if (place != null) {
+        say(place.label);
+        return true;
+      }
+    }
+    return false;
   }
 
   void _pointerDown(PointerDownEvent e) {
@@ -311,7 +395,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                 child: ClipRect(
                     child: Stack(fit: StackFit.expand, children: [
                   RepaintBoundary(child: CustomPaint(
-                          painter: BasePainter(cam, pal, ratio, plain: widget.onlySelected))),
+                          painter: BasePainter(cam, pal, ratio, plain: widget.onlySelected, extra: widget.extra))),
                   RepaintBoundary(
                       child: CustomPaint(
                           painter: PlanesPainter(cam, pal, widget.selected,
@@ -332,12 +416,17 @@ TextPainter _label(String s, TextStyle st, double ratio) {
     ..layout();
 }
 
+/// An icon as something that can be painted on the map.
+TextPainter _glyph(IconData i, double size, Color c) => _label(String.fromCharCode(i.codePoint),
+    TextStyle(fontFamily: i.fontFamily, fontSize: size, color: c, height: 1), 1);
+
 class BasePainter extends CustomPainter {
   final MapCamera cam;
   final Pal p;
   final double ratio;
-  BasePainter(this.cam, this.p, this.ratio, {this.plain = false})
-      : super(repaint: Listenable.merge([cam, mapRedraw]));
+  final ValueNotifier<MapExtra?>? extra;
+  BasePainter(this.cam, this.p, this.ratio, {this.plain = false, this.extra})
+      : super(repaint: Listenable.merge([cam, mapRedraw, extra]));
 
   /// The small map of one flight: no symbols, night or weather.
   final bool plain;
@@ -388,6 +477,56 @@ class BasePainter extends CustomPainter {
     if (p.fills != null && z < 9.5) _scenery(canvas, size, z);
     if (!plain && z < 10 && store.layers.contains('night')) _night(canvas, size);
     _names(canvas, size, z);
+    if (extra?.value case final e?) _extra(canvas, size, e);
+  }
+
+  void _extra(Canvas canvas, Size size, MapExtra e) {
+    final area = (Offset.zero & size).inflate(60);
+    final under = Paint()
+      ..color = p.surface.withValues(alpha: .7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    final over = Paint()
+      ..color = p.accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    for (final l in e.lines) {
+      if (l.length < 2) continue;
+      final mid = l[l.length ~/ 2].dx;
+      final shift = -(mid - cam.mid.dx).roundToDouble();
+      final path = Path();
+      for (final (i, q) in l.indexed) {
+        final s = cam.toScreenRaw(q, shift);
+        i == 0 ? path.moveTo(s.dx, s.dy) : path.lineTo(s.dx, s.dy);
+      }
+      canvas.drawPath(path, under);
+      canvas.drawPath(path, over);
+    }
+    for (final d in e.dots) {
+      final c = cam.toScreen(d);
+      canvas.drawCircle(c, 4.4, Paint()..color = p.surface);
+      canvas.drawCircle(c, 3.2, Paint()..color = p.accent);
+    }
+    for (final q in e.pins) {
+      final c = cam.toScreen(q.pos);
+      if (!area.contains(c)) continue;
+      canvas.drawCircle(c, 21, Paint()..color = p.surface);
+      canvas.drawCircle(c, 18, Paint()..color = p.accent);
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate((q.heading ?? 0) * math.pi / 180);
+      final g = _glyph(q.icon, 23, p.onAccent);
+      g.paint(canvas, Offset(-g.width / 2, -g.height / 2));
+      canvas.restore();
+      if (q.label.isEmpty) continue;
+      final t = _label(q.label, TextStyle(fontFamily: 'Hanken', fontSize: 15, color: p.ink,
+          fontVariations: const [FontVariation('wght', 700)]), ratio);
+      final r = Rect.fromCenter(center: c + Offset(0, 36 + t.height / 2 - 8), width: t.width + 18, height: t.height + 8);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(9)), Paint()..color = p.surface);
+      t.paint(canvas, r.center - Offset(t.width / 2, t.height / 2));
+    }
   }
 
   void _countries(Canvas canvas, Size size, int n, int i0, int i1, int j0, int j1, int t) {
@@ -500,6 +639,24 @@ class BasePainter extends CustomPainter {
     if (z >= 14.6) {
       for (final (s, at) in m.gates) {
         put(s, at, small, dot: true);
+      }
+    }
+    if (z >= 15) {
+      final d = z < 16.4 ? 17.0 : 22.0;
+      for (final e in groundKinds.entries) {
+        if (z < e.value.$3) continue;
+        for (final q in m.places) {
+          if (q.kind != e.key) continue;
+          final c = cam.toScreen(q.pos);
+          if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: d / 2))) continue;
+          canvas.drawCircle(c, d / 2, Paint()..color = p.ink);
+          final g = _glyph(e.value.$2, d * .68, p.surface);
+          g.paint(canvas, c - Offset(g.width / 2, g.height / 2));
+          if (z < 17 || q.name.isEmpty) continue;
+          final t = _label(q.name, small.copyWith(fontFamily: 'Hanken', fontSize: 12), ratio);
+          final o = c + Offset(-t.width / 2, d / 2 + 2);
+          if (free(o & t.size)) t.paint(canvas, o);
+        }
       }
     }
     if (z >= 14) {
@@ -663,7 +820,7 @@ class BasePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(BasePainter o) => o.p != p || o.cam != cam || o.ratio != ratio;
+  bool shouldRepaint(BasePainter o) => o.p != p || o.cam != cam || o.ratio != ratio || o.extra != extra;
 }
 
 class PlanesPainter extends CustomPainter {

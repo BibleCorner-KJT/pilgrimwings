@@ -5,13 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/geo.dart';
+import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/journey.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/looks.dart';
 import 'package:safe_travels/map_view.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
+import 'package:safe_travels/screens/connect.dart';
 import 'package:safe_travels/screens/family.dart';
+import 'package:safe_travels/screens/history.dart';
+import 'package:safe_travels/screens/onboard.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/world.dart';
@@ -183,6 +187,121 @@ void main() {
     for (final h in world.hubs) {
       expect(offline.airport(h), isNotNull, reason: h);
     }
+  });
+
+  test('gates: found as people type them', () {
+    final m = AirMap([
+      ['t', 'Terminal 1', [[0, 0], [0, .002], [.001, .002], [.001, 0]]],
+      ['t', 'Terminal 2', [[0, .01], [0, .012], [.001, .012], [.001, .01]]],
+      ['g', 'B23', [[.0005, .001]]], ['g', 'A07', [[.0005, .0015]]],
+      ['g', '4', [[.0005, .0005]]], ['g', '4', [[.0005, .011]]],
+      ['s', 'wc', [[.0005, .0011]], '', '1'], ['s', 'wc', [[.0005, .0019]], '', ''],
+      ['s', 'pray', [[.0005, .0112]], 'Chapel', '2'], ['s', 'unknown', [[0, 0]], '', ''],
+    ]);
+    expect(findGates(m, 'gate b 23').single.$1, 'B23');
+    expect(findGates(m, 'a7').single.$1, 'A07');
+    expect(findGates(m, '23').single.$1, 'B23');
+    expect(findGates(m, 'B').single.$1, 'B23');
+    expect(findGates(m, '4').length, 2);
+    expect(findGates(m, 'Z9'), isEmpty);
+    expect(findGates(m, ''), isEmpty);
+    expect([for (final g in findGates(m, '4')) m.terminalAt(g.$2)], ['Terminal 1', 'Terminal 2']);
+    final a = offline.airports.firstWhere((x) => x.lat.abs() < .6);
+    final b23 = findGates(m, 'B23').single.$2, close = closestPlaces(a, m, b23);
+    expect(m.places.length, 3);
+    expect([for (final (p, _) in close) p.kind], ['wc', 'pray']);
+    expect(close.first.$2, closeTo(11, 2));
+    expect(walkBetween(a, m, b23, close.first.$1.pos), 1);
+    expect(walkBetween(a, m, b23, close.last.$1.pos), greaterThan(20));
+  });
+
+  test('every airport map can be read, and has gates inside the airport', () async {
+    var gates = 0, places = 0;
+    for (final c in ['EGLL', 'LFPG', 'CYUL', 'OLBA', 'KJFK', 'EDDF', 'OMDB', 'LGAV']) {
+      final a = offline.airport(c)!, m = (await world.readMap(c))!;
+      gates += m.gates.length;
+      places += m.places.length;
+      for (final (n, at) in m.gates) {
+        expect(groundMetres(a, a.pos, at), lessThan(9000), reason: '$c $n');
+        expect(findGates(m, n), isNotEmpty, reason: '$c $n');
+      }
+    }
+    expect(gates, greaterThan(300));
+    expect(places, greaterThan(100));
+    expect(world.mapsFrom, isNotNull);
+  });
+
+  test('changing planes', () {
+    const a = Trip('BAW304', '2026-12-29', '08:00', '10:20', 'EGLL', 'LFPG');
+    const b = Trip('MEA210', '2026-12-29', '11:55', '17:30', 'LFPG', 'OLBA');
+    const mum = Trip('MEA210', '2026-12-29', '11:55', '17:30', 'LFPG', 'OLBA', who: 'Mum');
+    expect(arrival(a)!.toUtc(), DateTime.utc(2026, 12, 29, 9, 20));
+    expect(connectionsOf([b, a]).single, (a, b));
+    expect(connectionsOf([a, mum]), isEmpty);
+    // 95 minutes, less 10 to leave the plane and 15 before the door closes.
+    final c = Change.of(a, b, DateTime.utc(2026, 12, 29, 7));
+    expect(c.time!.inMinutes, 70);
+    expect(c.isLive, isFalse);
+    expect(changeAdvice(70, 12), startsWith('Comfortable'));
+    expect(changeAdvice(30, 12), startsWith('Enough'));
+    expect(changeAdvice(14, 12), startsWith('Very tight'));
+    expect(changeAdvice(10, 12), startsWith('Too short'));
+    expect(changeAdvice(-3, null), contains('Tell the crew'));
+    const night = Trip('AAL1', '2026-12-29', '22:00', '11:15', 'KJFK', 'LFPG');
+    expect(arrival(night)!.toUtc(), DateTime.utc(2026, 12, 30, 10, 15));
+  });
+
+  test('a late plane: only a real delay is worth a warning', () {
+    final dep = DateTime(2026, 12, 29, 12);
+    expect(lateBy(dep, DateTime(2026, 12, 29, 11)), isNull);
+    expect(lateBy(dep, DateTime(2026, 12, 29, 11, 25)), isNull);
+    expect(lateBy(dep, DateTime(2026, 12, 29, 12, 2))!.inMinutes, 50);
+    expect(lateBy(dep, DateTime(2026, 12, 29, 11, 25), large: true)!.inMinutes, 45);
+  });
+
+  test('on board: the way, the land below and the right window', () {
+    final a = offline.airport('LHR')!, b = offline.airport('BEY')!;
+    final start = alongRoute(a, b, Duration.zero), end = alongRoute(a, b, const Duration(hours: 9));
+    expect(distanceKm(start.at, a.at), lessThan(1));
+    expect(distanceKm(end.at, b.at), lessThan(1));
+    final mid = alongRoute(a, b, airTime(distanceKm(a.at, b.at)) ~/ 2);
+    expect(distanceKm(mid.at, a.at), closeTo(distanceKm(mid.at, b.at), 60));
+    expect(belowText(offline.airport('CDG')!.at), contains('France'));
+    expect(belowText(const LatLon(-40, -120)), 'Over the sea or empty land');
+    // South of Paris and flying east, the Eiffel Tower is on the left.
+    final l = outside(const Here(LatLon(48.5, 2.29), track: 90));
+    expect(l.firstWhere((e) => e.$1 == 'Eiffel Tower').$3, 'left window');
+    final r = outside(const Here(LatLon(48.5, 2.29), track: 270));
+    expect(r.firstWhere((e) => e.$1 == 'Eiffel Tower').$3, 'right window');
+  });
+
+  test('history: finished flights move over, stay after a restart, and are not synced', () async {
+    final d = Directory.systemTemp.createTempSync('past');
+    final s = Store(testDir: d);
+    await s.start();
+    const old = Trip('MEA201', '2026-01-04', '08:00', '11:00', 'OLBA', 'EGLL');
+    const next = Trip('MEA202', '2099-01-04', '13:00', '20:00', 'EGLL', 'OLBA', gate: 'B36');
+    s.change(() => s.trips = [old, next]);
+    s.archive((t) => t.day.compareTo('2026-06-01') < 0);
+    expect(s.trips.single.key, next.key);
+    expect(s.past.single.key, old.key);
+    expect(s.syncDoc().keys.where((k) => k.startsWith('t:')).single, 't:${next.key}');
+    s.setTrip(next.withGates(gate: 'C1'));
+    s.change(() => s.past.add(const Trip('', '1999-05-01', '', '', 'LFPG', 'KJFK')));
+    await s.save();
+    final again = Store(testDir: d);
+    await again.start();
+    expect(again.trips.single.gate, 'C1');
+    expect(again.past.length, 2);
+    final f = Flown.of(again.past);
+    expect((f.flights, f.airports.length, f.countries.length), (2, 4, 4));
+    expect(f.km, closeTo(3470 + 5830, 120));
+    // Entries of a newer version of the app survive, and another device that
+    // tidied up first does not cost this one its history.
+    s.change(() => s.trips.add(const Trip('AFR1', '2026-02-02', '08:00', '', 'LFPG', 'KJFK')));
+    s.takeSync({'x:new': 1}, {'x:new': 1});
+    expect(s.syncDoc()['x:new'], 1);
+    expect([for (final t in s.past) t.callsign], contains('AFR1'));
   });
 
   test('day and night', () {

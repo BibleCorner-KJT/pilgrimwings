@@ -207,8 +207,9 @@ class _LockScreenState extends State<LockScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
-                            child: PlaneIcon(offline.shapes['b789']!,
-                                size: 96, turn: 45, color: pal.accent)),
+                            child: ClipRRect(
+                                borderRadius: BorderRadius.circular(26),
+                                child: Image.asset('assets/icon.png', width: 112))),
                         const SizedBox(height: 20),
                         Text('Safe Travels',
                             textAlign: TextAlign.center, style: txt(32, w: 700)),

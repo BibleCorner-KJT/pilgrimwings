@@ -9,8 +9,12 @@ import '../offline.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'connect.dart';
 import 'find.dart';
 import 'flight.dart';
+import 'gate.dart';
+import 'history.dart';
+import 'onboard.dart';
 
 /// Flight numbers of the same airline that usually bring the aircraft in
 /// from the other end. Only given when the flight leaves from the far end,
@@ -39,13 +43,18 @@ String tripWhen(Trip t) {
   final d = DateTime.parse(t.day);
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}, ${t.dep}';
+  return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}${t.dep.isEmpty ? '' : ', ${t.dep}'}';
 }
 
 /// What is known today about a flight that has not left yet.
 class TripNews {
   final Aircraft? own, inbound;
-  const TripNews(this.own, this.inbound);
+
+  /// How late the flight may leave because its plane still has to come in.
+  final Duration? late;
+  const TripNews(this.own, this.inbound, [this.late]);
+
+  String get lateText => late == null ? '' : 'You may leave about ${leftText(late!)} late';
 
   String text(Trip t) {
     final here = offline.airport(t.from);
@@ -56,8 +65,16 @@ class TripNews {
     final n = offline.flightLabel(a.callsign);
     if (a.onGround) return 'Probably your plane: $n has landed at ${here.place}';
     final left = live.routeOf(a)?.timeLeft(a, a.atTime(DateTime.now()));
-    return 'Probably your plane: $n${left == null ? '' : ', lands in about ${leftText(left)}'}';
+    return 'Probably your plane: $n${left == null ? '' : ', lands in about ${leftText(left)}'}${late == null ? '' : '. $lateText'}';
   }
+}
+
+/// The delay when the plane coming in lands too late to leave on time. Taxiing,
+/// unloading, cleaning and boarding take some 50 minutes, or 80 for a large
+/// aircraft. Small delays are not worth a warning.
+Duration? lateBy(DateTime dep, DateTime landing, {bool large = false}) {
+  final m = landing.add(Duration(minutes: large ? 80 : 50)).difference(dep).inMinutes;
+  return m < 20 ? null : Duration(minutes: (m / 5).round() * 5);
 }
 
 /// Looks at the departure airport for the aircraft of a coming flight.
@@ -74,7 +91,23 @@ Future<TripNews> lookForPlane(Trip t, Set<String> inbound) async {
       if (coming == null || distanceKm(p.at, a.at) < distanceKm(coming.at, a.at)) coming = p;
     }
   }
-  return TripNews(own, coming);
+  if (own != null || coming?.onGround == true || inbound.isEmpty) return TripNews(own, coming);
+  // Not close yet: the numbers that can bring the plane are looked for everywhere.
+  final now = DateTime.now(), dep = departure(t);
+  final far = <(Aircraft, DateTime)>[];
+  for (final p in await live.byCallsigns(inbound)) {
+    final r = live.routeOf(p);
+    if (p.onGround || r == null || !r.sure || r.to.icao != t.from) continue;
+    final left = r.timeLeft(p, p.atTime(now));
+    if (left != null && dep != null && left < dep.difference(now) + const Duration(hours: 5)) {
+      far.add((p, now.add(left)));
+    }
+  }
+  if (far.isEmpty) return TripNews(own, coming);
+  far.sort((x, y) => x.$2.compareTo(y.$2));
+  // With two on the way it is unknown which one it will be, so no warning.
+  return TripNews(null, far.first.$1,
+      far.length > 1 ? null : lateBy(dep!, far.first.$2, large: far.first.$1.category == 'A5'));
 }
 
 class TripsScreen extends StatelessWidget {
@@ -91,9 +124,23 @@ class TripsScreen extends StatelessWidget {
             const SizedBox(height: 14),
             BigButton('Add a flight', () => go(const TripEdit()), icon: Icons.add_rounded),
             const SizedBox(height: 8),
-            for (final t in [...store.trips]..sort((a, b) => a.day.compareTo(b.day)))
-              TripRow(t),
+            ...tripRows((t) => TripRow(t)),
+            const SizedBox(height: 18),
+            BigButton('Flights that are over', () => go(const HistoryScreen()),
+                quiet: true, icon: Icons.history_rounded),
           ]));
+}
+
+/// All coming flights in order, with the change of planes between them.
+List<Widget> tripRows(Widget Function(Trip) row) {
+  final l = [...store.trips]..sort((a, b) => '${a.day}${a.dep}'.compareTo('${b.day}${b.dep}'));
+  final change = {for (final (a, b) in connectionsOf(l)) a.key: b};
+  return [
+    for (final t in l) ...[
+      row(t),
+      if (change[t.key] case final b?) ChangeRow(t, b),
+    ]
+  ];
 }
 
 class TripRow extends StatelessWidget {
@@ -122,6 +169,16 @@ class TripRow extends StatelessWidget {
                 Text('${a?.place ?? t.from} to ${b?.place ?? t.to}', style: txt(15)),
                 Text(tripWhen(t), style: txt(14, c: pal.muted)),
                 if (news.isNotEmpty) Text(news, style: txt(15, w: 700, c: pal.accent)),
+                if (a != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (world.mapped.contains(a.icao))
+                      Chip2(t.gate.isEmpty ? 'Find my gate' : 'Gate ${t.gate}', false,
+                          () => go(GateScreen(a, gate: t.gate,
+                              keep: (s) => store.setTrip(t.withGates(gate: s, gateIn: t.gateIn))))),
+                    if (activeTrip(t, DateTime.now())) Chip2('On board', false, () => go(OnboardScreen(trip: t))),
+                  ]),
+                ],
               ])),
               if (world.countryCode(b?.country) case final c?) Flag(c, width: 34),
             ])));
@@ -130,7 +187,10 @@ class TripRow extends StatelessWidget {
 
 class TripEdit extends StatefulWidget {
   final Trip? trip;
-  const TripEdit({super.key, this.trip});
+
+  /// For a flight that is over.
+  final bool past;
+  const TripEdit({super.key, this.trip, this.past = false});
   @override
   State<TripEdit> createState() => _TripEditState();
 }
@@ -141,7 +201,7 @@ class _TripEditState extends State<TripEdit> {
   late final who = TextEditingController(text: widget.trip?.who ?? '');
   late String callsign = widget.trip?.callsign ?? '';
   late DateTime day = DateTime.tryParse(widget.trip?.day ?? '') ??
-      DateTime.now().add(const Duration(days: 1));
+      DateTime.now().add(Duration(days: widget.past ? -1 : 1));
   late String dep = widget.trip?.dep ?? '', arr = widget.trip?.arr ?? '';
   late Airport? from = widget.trip == null ? null : offline.airport(widget.trip!.from);
   late Airport? to = widget.trip == null ? null : offline.airport(widget.trip!.to);
@@ -205,18 +265,19 @@ class _TripEditState extends State<TripEdit> {
   }
 
   void _save() {
-    if (callsign.isEmpty) return say('Type the flight number first');
+    if (callsign.isEmpty && !widget.past) return say('Type the flight number first');
     if (from == null || to == null) return say('Choose both airports');
-    if (dep.isEmpty) return say('Choose the departure time on your ticket');
+    if (dep.isEmpty && !widget.past) return say('Choose the departure time on your ticket');
     final d = '${day.year}-${'${day.month}'.padLeft(2, '0')}-${'${day.day}'.padLeft(2, '0')}';
     final t = Trip(callsign, d, dep, arr, from!.icao, to!.icao,
-        who: who.text.trim(), alert: alert);
+        who: who.text.trim(), alert: alert,
+        gate: widget.trip?.gate ?? '', gateIn: widget.trip?.gateIn ?? '');
     store.change(() {
-      store.trips.remove(widget.trip);
-      store.trips.removeWhere((x) => x.key == t.key);
-      store.trips.add(t);
+      (widget.past ? store.past : store.trips)
+        ..removeWhere((x) => x.key == widget.trip?.key || x.key == t.key)
+        ..add(t);
     });
-    if (alert) Native.askNotify();
+    if (alert && !widget.past) Native.askNotify();
     Navigator.of(context).pop();
   }
 
@@ -233,33 +294,33 @@ class _TripEditState extends State<TripEdit> {
             onChanged: _number,
             style: figure(22),
             decoration: InputDecoration(
-                labelText: 'Flight number', labelStyle: txt(15, c: pal.muted), hintText: 'ME 212')),
+                labelText: widget.past ? 'Flight number (optional)' : 'Flight number', labelStyle: txt(15, c: pal.muted), hintText: 'ME 212')),
         const SizedBox(height: 8),
         _row(Icons.calendar_today_rounded, 'Day',
-            tripWhen(Trip('', day.toIso8601String().substring(0, 10), '', '', '', ''))
+            widget.past ? dayText(day) : tripWhen(Trip('', day.toIso8601String().substring(0, 10), '', '', '', ''))
                 .replaceAll(', ', ''), () async {
           final now = DateTime.now();
           final d = await showDatePicker(
               context: context,
-              initialDate: day.isBefore(now) ? now : day,
-              firstDate: now.subtract(const Duration(days: 1)),
-              lastDate: now.add(const Duration(days: 400)));
+              initialDate: widget.past ? (day.isAfter(now) ? now : day) : day.isBefore(now) ? now : day,
+              firstDate: widget.past ? DateTime(1950) : now.subtract(const Duration(days: 1)),
+              lastDate: widget.past ? now : now.add(const Duration(days: 400)));
           if (d != null) setState(() => day = d);
         }),
         _row(Icons.flight_takeoff_rounded, 'Leaves from',
             from == null ? '' : '${from!.place} (${from!.code})', () => _port(true)),
         _row(Icons.flight_land_rounded, 'Goes to',
             to == null ? '' : '${to!.place} (${to!.code})', () => _port(false)),
-        _row(Icons.schedule_rounded, 'Departure on the ticket', dep, () => _time(true)),
-        _row(Icons.schedule_rounded, 'Arrival on the ticket', arr, () => _time(false)),
+        if (!widget.past) _row(Icons.schedule_rounded, 'Departure on the ticket', dep, () => _time(true)),
+        if (!widget.past) _row(Icons.schedule_rounded, 'Arrival on the ticket', arr, () => _time(false)),
         const SizedBox(height: 8),
         TextField(
             controller: who,
             style: txt(16),
             decoration: InputDecoration(
-                labelText: 'Who is travelling (optional)', labelStyle: txt(15, c: pal.muted))),
+                labelText: 'Who is travelling, if not you', labelStyle: txt(15, c: pal.muted))),
         const SizedBox(height: 8),
-        SwitchListTile(
+        if (!widget.past) SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: alert,
             onChanged: (v) => setState(() => alert = v),
@@ -270,7 +331,7 @@ class _TripEditState extends State<TripEdit> {
                     : 'Works while Safe Travels is open',
                 style: txt(14, c: pal.muted))),
         const SizedBox(height: 6),
-        Text(
+        if (!widget.past) Text(
             'Kept only on this device, encrypted. Which aircraft will fly is not public in advance, so the app tells you when it really sees your flight number at the airport. Always follow the airline and the airport screens for changes.',
             style: txt(14, c: pal.muted)),
         const SizedBox(height: 18),
@@ -279,7 +340,7 @@ class _TripEditState extends State<TripEdit> {
           const SizedBox(height: 10),
           BigButton('Remove this flight', () {
             final t = widget.trip!;
-            store.change(() => store.trips.remove(t));
+            store.change(() => (widget.past ? store.past : store.trips).removeWhere((x) => x.key == t.key));
             Navigator.of(context).pop();
           }, quiet: true),
         ],

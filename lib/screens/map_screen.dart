@@ -15,6 +15,7 @@ import '../update.dart';
 import 'airport.dart';
 import 'find.dart';
 import 'flight.dart';
+import 'gate.dart';
 import 'menu.dart';
 
 /// Shared so other screens can point the map somewhere.
@@ -140,11 +141,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([selected, live, filter, chosenAirport, following]),
+      listenable: Listenable.merge([selected, live, filter, chosenAirport, following, mapExtra]),
       builder: (context, _) {
         final wide = MediaQuery.sizeOf(context).width > 760;
         final a = selected.value, port = a == null ? chosenAirport.value : null;
-        mainCamera.coveredBelow = a != null && !wide ? 260 : port != null && !wide ? 210 : 0;
+        mainCamera.coveredBelow = a != null && !wide ? 260 : port != null && !wide ? 270 : 0;
         return Stack(children: [
           Positioned.fill(
               child: MapView(mainCamera,
@@ -157,6 +158,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     following.value = false;
                     chosenAirport.value = p;
                   },
+                  extra: mapExtra,
+                  onGate: (p, g) => go(GateScreen(p, gate: g)),
                   onEmpty: () {
                     selected.value = null;
                     chosenAirport.value = null;
@@ -210,6 +213,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                     ]),
                                     const SizedBox(height: 10),
                                     _status(),
+                                    if (mapExtra.value != null)
+                                      Padding(
+                                          padding: const EdgeInsets.only(top: 8),
+                                          child: BigButton('Done', () => mapExtra.value = null,
+                                              icon: Icons.close_rounded)),
                                     const UpdateNote(),
                                   ])))))),
           if (a != null)
@@ -230,7 +238,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         child: AirportCard(port, key: ValueKey(port.icao), rounded: wide)))),
           Positioned(
               right: 16,
-              bottom: wide || (a == null && port == null) ? 24 : a == null ? 240 : 290,
+              bottom: wide || (a == null && port == null) ? 24 : a == null ? 300 : 290,
               child: Column(children: [
                 if (a != null) ...[
                   SquareButton(Icons.my_location_rounded,
@@ -443,6 +451,11 @@ class _AirportCardState extends State<AirportCard> {
                     if (t != null) Text('${clock(t)} there', style: txt(15, c: pal.muted)),
                   ]),
                   const SizedBox(height: 14),
+                  if (world.mapped.contains(a.icao)) ...[
+                    BigButton('Find my gate', () => go(GateScreen(a)),
+                        quiet: true, icon: Icons.door_front_door_outlined),
+                    const SizedBox(height: 10),
+                  ],
                   Row(children: [
                     Expanded(child: BigButton('Flights', () => go(AirportScreen(a)))),
                     const SizedBox(width: 10),
