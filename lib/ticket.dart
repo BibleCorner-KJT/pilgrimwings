@@ -153,6 +153,11 @@ List<Trip> readTicketText(String raw, DateTime now) {
 
   final hits = <(int, String, String, String)>[]; // place, callsign, from, to
   for (final m in RegExp(r'(?<![A-Z0-9])([A-Z][A-Z0-9]|[0-9][A-Z]) ?-?0{0,3}([1-9][0-9]{0,3})(?![0-9A-Z:/%]|[.,][0-9])').allMatches(t)) {
+    // Gate B36 and seat 2A 14 look like flight numbers too.
+    if (RegExp(r'(GATE|SEAT|TERMINAL|ZONE|GROUP|ROW|PORTE|PUERTA|SITZ|SIEGE)[ :]*$')
+        .hasMatch(t.substring(math.max(0, m.start - 12), m.start))) {
+      continue;
+    }
     final n = '${m[1]}${m[2]}';
     String? cs, from, to;
     for (final c in offline.callsignsFor(n)) {
@@ -242,7 +247,9 @@ List<Trip> readTicketText(String raw, DateTime now) {
 List<Trip> joinTickets(List<Trip> passes, List<Trip> words) {
   final out = <Trip>[];
   for (final p in passes) {
-    final w = words.where((x) => x.day == p.day && (x.callsign == p.callsign || x.from == p.from && x.to == p.to)).firstOrNull;
+    final same = [for (final x in words) if (x.day == p.day) x];
+    final w = same.where((x) => x.callsign == p.callsign).firstOrNull ??
+        same.where((x) => x.from == p.from && x.to == p.to).firstOrNull;
     final t = w == null ? p : p.copy(dep: w.dep, arr: w.arr);
     if (!out.any((x) => x.key == t.key)) out.add(t);
   }
