@@ -110,6 +110,25 @@ def places(found):
     return n > 0
 
 
+def rings(parts):
+    """Joins the pieces of an outline, in whatever order and direction they come, to closed rings."""
+    parts, out = [list(p) for p in parts if len(p) > 1], []
+    while parts:
+        r = parts.pop()
+        while r[0] != r[-1]:
+            for i, p in enumerate(parts):
+                if r[-1] in (p[0], p[-1]):
+                    r += (p if p[0] == r[-1] else p[::-1])[1:]
+                    parts.pop(i)
+                    break
+            else:
+                break
+        if len(r) > 3 and r[0] == r[-1]:
+            out.append(r)
+    # The largest part first: that one carries the name on the map.
+    return sorted(out, key=lambda r: -Polygon(r).area)
+
+
 def terminals(found):
     e = overpass(f'[out:json][timeout:240][maxsize:536870912];{TERMINAL};out tags geom qt;', 3000)
     n = 0
@@ -117,11 +136,10 @@ def terminals(found):
         t = x.get('tags', {})
         name = t.get('name:en') or t.get('name') or ('Terminal ' + t['ref'] if t.get('ref') else '')
         parts = ([x.get('geometry', [])] if x['type'] == 'way' else
-                 [m['geometry'] for m in x.get('members', []) if m.get('role') == 'outer' and m.get('geometry')])
-        for i, g in enumerate(parts):
-            g = [[p['lat'], p['lon']] for p in g if p]
-            if len(g) > 3 and (a := near(*g[0])):
-                found[a].append(['t', name if i == 0 else '', g])
+                 [m['geometry'] for m in x.get('members', []) if m.get('role') != 'inner' and m.get('geometry')])
+        for g in rings([[p['lat'], p['lon']] for p in part if p] for part in parts):
+            if a := near(*g[0]):
+                found[a].append(['t', name, g])
                 n += 1
     print('terminals', n, flush=True)
     return n > 0
