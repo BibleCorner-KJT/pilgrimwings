@@ -8,7 +8,9 @@ import 'package:flutter/rendering.dart';
 
 import '../app.dart';
 import '../geo.dart';
+import '../i18n.dart';
 import '../offline.dart';
+import '../people.dart';
 import '../pilgrim.dart';
 import '../store.dart';
 import '../widgets.dart';
@@ -32,7 +34,7 @@ class Stamp {
 
 /// One stamp for each country, with the first arrival there.
 List<Stamp> stampsOf(Iterable<Trip> trips) {
-  final l = [for (final t in trips) if (t.who.isEmpty) t]..sort((a, b) => '${a.day}${a.dep}'.compareTo('${b.day}${b.dep}'));
+  final l = [...trips]..sort((a, b) => '${a.day}${a.dep}'.compareTo('${b.day}${b.dep}'));
   final out = <String, Stamp>{};
   for (final t in l) {
     final a = offline.airport(t.from), b = offline.airport(t.to);
@@ -46,7 +48,9 @@ List<Stamp> stampsOf(Iterable<Trip> trips) {
 }
 
 class PassportScreen extends StatefulWidget {
-  const PassportScreen({super.key});
+  /// Whose passport; '' is the person who uses the app.
+  final String who;
+  const PassportScreen({super.key, this.who = ''});
   @override
   State<PassportScreen> createState() => _PassportScreenState();
 }
@@ -54,6 +58,7 @@ class PassportScreen extends StatefulWidget {
 class _PassportScreenState extends State<PassportScreen> {
   final pages = PageController(viewportFraction: .92);
   int at = 0;
+  late String who = widget.who;
 
   @override
   void dispose() {
@@ -65,13 +70,16 @@ class _PassportScreenState extends State<PassportScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final own = [for (final t in store.past) if (t.who.isEmpty) t];
-        final stamps = stampsOf(own), holy = [for (final h in pilgrim.places) if (store.visited.contains(h.name)) h];
+        final all = {'', ...store.names};
+        if (!all.contains(who)) who = '';
+        final own = flown(DateTime.now(), who: who);
+        final stamps = stampsOf(own);
+        final holy = [for (final h in pilgrim.places) if (who.isEmpty && store.visited.contains(h.name)) h];
         final f = Flown.of(own);
         final years = {for (final t in own) t.day.substring(0, 4)}.toList()..sort((a, b) => b.compareTo(a));
         final cover = passportColours[store.passport.clamp(0, passportColours.length - 1)].$2;
         final leaves = <Widget>[
-          _Cover(cover),
+          _Cover(cover, nameOf(who), show: all.length > 1 || (personOf('')?.name.isNotEmpty ?? false)),
           _Leaf(child: _facts(f, stamps.length, holy.length)),
           for (var i = 0; i < stamps.length; i += 4)
             _Leaf(child: _four([for (final s in stamps.skip(i).take(4)) CustomPaint(painter: StampPainter(s))])),
@@ -81,10 +89,18 @@ class _PassportScreenState extends State<PassportScreen> {
             _Leaf(child: Center(
                 child: Padding(
                     padding: const EdgeInsets.all(30),
-                    child: Text('Your first stamp comes after your first flight. You can also add flights you took before.',
+                    child: Text('The first stamp comes when the first flight has landed. You can also add flights you took before.',
                         textAlign: TextAlign.center, style: txt(18, c: _inkBlue))))),
         ];
-        return Page2('My passport', [
+        return Page2(who.isEmpty ? tr('My passport') : tr('Passport of {0}', [who]), [
+          if (all.length > 1)
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final n in all)
+                Chip2(nameOf(n), n == who, () {
+                  pages.jumpToPage(0);
+                  setState(() { who = n; at = 0; });
+                }),
+            ]),
           const SizedBox(height: 8),
           SizedBox(
               height: 470,
@@ -112,8 +128,8 @@ class _PassportScreenState extends State<PassportScreen> {
           if (years.isNotEmpty) ...[
             const Heading('My travel story'),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final y in years) Chip2(y, false, () => go(StoryScreen(y))),
-              if (years.length > 1) Chip2('All years', false, () => go(const StoryScreen(''))),
+              for (final y in years) Chip2(y, false, () => go(StoryScreen(y, who: who))),
+              if (years.length > 1) Chip2('All years', false, () => go(StoryScreen('', who: who))),
             ]),
           ],
           const Heading('Cover'),
@@ -148,7 +164,7 @@ class _PassportScreenState extends State<PassportScreen> {
     return Padding(
         padding: const EdgeInsets.fromLTRB(26, 26, 26, 14),
         child: ListView(padding: EdgeInsets.zero, children: [
-          Text('Traveller', style: txt(26, w: 700, c: const Color(0xFF14213F))),
+          Text(nameOf(who), style: txt(26, w: 700, c: const Color(0xFF14213F))),
           const SizedBox(height: 10),
           row('Flights', '${f.flights}'),
           row('Countries', '$countries'),
@@ -166,7 +182,9 @@ class _PassportScreenState extends State<PassportScreen> {
 
 class _Cover extends StatelessWidget {
   final Color c;
-  const _Cover(this.c);
+  final String name;
+  final bool show;
+  const _Cover(this.c, this.name, {this.show = false});
   @override
   Widget build(BuildContext context) => Container(
       decoration: BoxDecoration(
@@ -179,7 +197,8 @@ class _Cover extends StatelessWidget {
         const Spacer(),
         const CustomPaint(size: Size(190, 190), painter: _GlobePainter()),
         const Spacer(),
-        Text('Passport', style: txt(34, w: 700, c: _gold)),
+        Text(tr('Passport'), style: txt(34, w: 700, c: _gold)),
+        if (show) FittedBox(child: Text(name, style: txt(24, w: 600, c: _gold))),
         const SizedBox(height: 4),
         Text('Made by the KJT team', style: txt(14, c: _gold)),
       ]));
@@ -342,8 +361,8 @@ class HolyStampPainter extends CustomPainter {
 
 /// A picture of one year of travelling, to keep or to share.
 class StoryScreen extends StatelessWidget {
-  final String year;
-  const StoryScreen(this.year, {super.key});
+  final String year, who;
+  const StoryScreen(this.year, {super.key, this.who = ''});
 
   static final _card = GlobalKey();
 
@@ -366,9 +385,9 @@ class StoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final own = [for (final t in store.past) if (t.who.isEmpty && t.day.startsWith(year)) t];
+    final mine = flown(DateTime.now(), who: who), own = [for (final t in mine) if (t.day.startsWith(year)) t];
     final f = Flown.of(own);
-    final before = {for (final t in store.past) if (t.who.isEmpty && t.day.compareTo(year) < 0) ...[offline.airport(t.from)?.country, offline.airport(t.to)?.country]};
+    final before = {for (final t in mine) if (t.day.compareTo(year) < 0) ...[offline.airport(t.from)?.country, offline.airport(t.to)?.country]};
     final fresh = f.countries.where((c) => !before.contains(c)).length;
     final cross = own.where((t) => (offline.airport(t.from)?.lat ?? 1) * (offline.airport(t.to)?.lat ?? 1) < 0).length;
     const white = Color(0xFFFDF8EA), soft = Color(0xFFC0CBE8);
@@ -385,7 +404,9 @@ class StoryScreen extends StatelessWidget {
               color: const Color(0xFF0A1F4D),
               padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
               child: Column(children: [
-                Text(year.isEmpty ? 'My travels' : 'My travels in $year', style: txt(26, w: 700, c: white)),
+                Text(who.isEmpty
+                        ? year.isEmpty ? tr('My travels') : tr('My travels in {0}', [year])
+                        : year.isEmpty ? tr('Travels of {0}', [who]) : tr('Travels of {0} in {1}', [who, year]), style: txt(26, w: 700, c: white)),
                 const SizedBox(height: 16),
                 AspectRatio(aspectRatio: 1.62, child: CustomPaint(painter: _WorldPainter(own))),
                 const SizedBox(height: 18),

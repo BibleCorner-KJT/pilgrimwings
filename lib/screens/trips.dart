@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../geo.dart';
+import '../i18n.dart';
 import '../live.dart';
 import '../offline.dart';
+import '../people.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
@@ -13,8 +15,13 @@ import 'connect.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'gate.dart';
+import 'map_screen.dart';
 import 'history.dart';
+import 'lists.dart';
 import 'onboard.dart';
+import 'people.dart';
+import 'seats.dart';
+import 'share.dart';
 import 'ticket.dart';
 import 'timeline.dart';
 
@@ -43,9 +50,7 @@ bool activeTrip(Trip t, DateTime now) {
 
 String tripWhen(Trip t) {
   final d = DateTime.parse(t.day);
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}${t.dep.isEmpty ? '' : ', ${t.dep}'}';
+  return '${shortDay(d)}${t.dep.isEmpty ? '' : ', ${t.dep}'}';
 }
 
 /// What is known today about a flight that has not left yet.
@@ -112,80 +117,199 @@ Future<TripNews> lookForPlane(Trip t, Set<String> inbound) async {
       far.length > 1 ? null : lateBy(dep!, far.first.$2, large: far.first.$1.category == 'A5'));
 }
 
+/// Which half of the trips page is open.
+final pastTrips = ValueNotifier<bool>(false);
+
+void openTrips({bool past = false}) {
+  pastTrips.value = past;
+  nav.currentState!.popUntil((r) => r.isFirst);
+  tab.value = tripsTab;
+}
+
+/// Every way to put a trip in, in one place.
+void addTrip(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: pal.surface,
+    showDragHandle: true,
+    isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (c) => SafeArea(
+        child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final (icon, name, note, page) in <(IconData, String, String, Widget Function())>[
+                (Icons.confirmation_number_outlined, tr('Read my ticket'), tr('From a PDF, a picture or a barcode'), () => const TicketScreen()),
+                (Icons.mail_outline_rounded, tr('From a message'), tr('A trip that somebody shared with you, or a booking email'), () => const TicketScreen(paste: true)),
+                (Icons.edit_outlined, tr('Type a flight in'), tr('With the flight number'), () => const TripEdit()),
+                (Icons.history_rounded, tr('A flight I took before'), tr('For your passport and your history'), () => const TripEdit(past: true)),
+              ])
+                ListTile(
+                    minTileHeight: 64,
+                    leading: Icon(icon, color: pal.accent, size: 26),
+                    title: Text(name, style: txt(17, w: 700)),
+                    subtitle: Text(note, style: txt(14, c: pal.muted)),
+                    onTap: () {
+                      Navigator.of(c).pop();
+                      go(page());
+                    }),
+            ]))));
+
+/// The one place for the person's flights: those to come, and the history.
 class TripsScreen extends StatelessWidget {
   const TripsScreen({super.key});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: store,
-      builder: (context, _) => Page2('My coming flights', [
-            const SizedBox(height: 8),
-            Text(
-                'Add a flight from your ticket. You are reminded the evening before, and told when your plane is at the airport.',
-                style: txt(16, c: pal.muted)),
-            const SizedBox(height: 14),
-            BigButton('Read my ticket', () => go(const TicketScreen()), icon: Icons.confirmation_number_outlined),
-            const SizedBox(height: 10),
-            BigButton('Type a flight in', () => go(const TripEdit()), quiet: true, icon: Icons.add_rounded),
-            const SizedBox(height: 8),
-            ...tripRows((t) => TripRow(t)),
+      listenable: Listenable.merge([store, watcher, live, pastTrips]),
+      builder: (context, _) {
+        final now = DateTime.now(), past = pastTrips.value;
+        final gone = {for (final t in flown(now)) t.key};
+        final next = [for (final t in store.trips) if (!gone.contains(t.key)) t];
+        return Page2(past ? tr('My history') : tr('Trips'), [
+          Segments([tr('Upcoming'), tr('Past flights')], past ? 1 : 0, (i) => pastTrips.value = i == 1),
+          const SizedBox(height: 14),
+          if (past)
+            const HistoryView()
+          else ...[
+            if (next.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 16),
+                  child: Text(
+                      tr('Add a flight from your ticket. You are reminded the evening before, and told when your plane is at the airport.'),
+                      style: txt(17, c: pal.muted))),
+            ...tripRows(next),
             const SizedBox(height: 18),
-            BigButton('Flights that are over', () => go(const HistoryScreen()),
-                quiet: true, icon: Icons.history_rounded),
-          ]));
+            BigButton(tr('Add a trip'), () => addTrip(context), icon: Icons.add_rounded, quiet: next.isNotEmpty),
+            if (next.length > 1) ...[
+              const SizedBox(height: 10),
+              BigButton(tr('Share all of these'), () => go(ShareTrips(next)), quiet: true, icon: Icons.share_rounded),
+            ],
+          ],
+        ], action: SquareButton(Icons.add_rounded, tr('Add a trip'), () => addTrip(context), on: true));
+      });
 }
 
 /// All coming flights in order, with the change of planes between them.
-List<Widget> tripRows(Widget Function(Trip) row) {
-  final l = [...store.trips]..sort((a, b) => '${a.day}${a.dep}'.compareTo('${b.day}${b.dep}'));
-  final change = {for (final (a, b) in connectionsOf(l)) a.key: b};
+List<Widget> tripRows(List<Trip> l) {
+  final rows = together(l);
+  final change = {for (final (a, b) in connectionsOf([for (final (t, _) in rows) t])) a.key: b};
   return [
-    for (final t in l) ...[
-      row(t),
+    for (final (t, all) in rows) ...[
+      TripRow(t, all),
       if (change[t.key] case final b?) ChangeRow(t, b),
     ]
   ];
 }
 
+/// Removes a flight for everybody in it, with a way back.
+void removeTrips(BuildContext context, List<Trip> l, {bool past = false}) {
+  final keys = {for (final t in l) t.key};
+  final was = store.trips, before = store.past;
+  store.change(() {
+    store.trips = [for (final t in was) if (!keys.contains(t.key)) t];
+    store.past = [for (final t in before) if (!keys.contains(t.key)) t];
+  });
+  final m = ScaffoldMessenger.of(context);
+  m.clearSnackBars();
+  m.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: pal.ink,
+      duration: const Duration(seconds: 7),
+      content: Text(tr('Trip deleted'), style: txt(15, w: 600, c: pal.surface)),
+      action: SnackBarAction(
+          label: tr('Undo'),
+          textColor: pal.surface,
+          onPressed: () => store.change(() {
+                store.trips = [...store.trips, for (final t in was) if (keys.contains(t.key)) t];
+                store.past = [...store.past, for (final t in before) if (keys.contains(t.key)) t];
+              }))));
+}
+
+/// Change, share or delete, behind the three dots of a flight.
+class TripMenu extends StatelessWidget {
+  final Trip t;
+  final List<Trip> all;
+  final bool past;
+  const TripMenu(this.t, this.all, {super.key, this.past = false});
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<int>(
+      tooltip: tr('Change, share or delete'),
+      color: pal.raised,
+      icon: Icon(Icons.more_vert_rounded, color: pal.muted),
+      onSelected: (i) => switch (i) {
+            0 => go(TripEdit(trip: t, past: past)),
+            1 => go(ShareTrips(all)),
+            _ => removeTrips(context, all, past: past),
+          },
+      itemBuilder: (_) => [
+            for (final (i, icon, s) in [
+              (0, Icons.edit_outlined, tr('Change')),
+              (1, Icons.share_rounded, tr('Share')),
+              (2, Icons.delete_outline_rounded, tr('Delete')),
+            ])
+              PopupMenuItem(
+                  value: i,
+                  child: Row(children: [
+                    Icon(icon, color: pal.accent, size: 22),
+                    const SizedBox(width: 12),
+                    Text(s, style: txt(16, w: 600)),
+                  ])),
+          ]);
+}
+
 class TripRow extends StatelessWidget {
   final Trip t;
 
-  /// What is known today, on the day itself.
-  final String news;
-  const TripRow(this.t, {super.key, this.news = ''});
+  /// The same flight for each person who takes it.
+  final List<Trip> all;
+  const TripRow(this.t, this.all, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    final a = offline.airport(t.from), b = offline.airport(t.to);
+    final a = offline.airport(t.from), b = offline.airport(t.to), now = DateTime.now();
+    final plane = activeTrip(t, now) ? watcher.of(watcher.asFav(t)) : null;
+    final r = plane == null || plane.onGround ? null : live.routeOf(plane);
+    final left = r?.timeLeft(plane!, plane.atTime(now));
+    final news = r != null
+        ? left == null
+            ? tr('In the air')
+            : t.arr.isEmpty ? tr('Lands in about {0}', [leftText(left)]) : lateText(r.to, t.arr, now.add(left))
+        : activeTrip(t, now) ? watcher.news[t.key]?.text(t) ?? '' : '';
+    final who = whoText(all);
+    final seats = [for (final x in all) if (x.seat.isNotEmpty) all.length > 1 ? '${nameOf(x.who)} ${x.seat}' : x.seat];
+    final refs = {for (final x in all) if (x.ref.isNotEmpty) x.ref};
     return InkWell(
-        onTap: () => go(TripEdit(trip: t)),
+        onTap: () => go(TimelineScreen(t.key)),
         child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
-            child: Row(children: [
-              Icon(Icons.event_rounded, color: pal.accent),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Flag(world.countryCode(b?.country), width: 32)),
               const SizedBox(width: 12),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                    [if (t.who.isNotEmpty) '${t.who}:', offline.flightLabel(t.callsign)].join(' '),
-                    style: txt(17, w: 700)),
-                Text('${a?.place ?? t.from} to ${b?.place ?? t.to}', style: txt(15)),
-                Text([tripWhen(t), if (t.seat.isNotEmpty) 'seat ${t.seat}'].join(', '), style: txt(14, c: pal.muted)),
+                Text(tr('{0} to {1}', [a?.place ?? t.from, b?.place ?? t.to]), style: txt(18, w: 700)),
+                Text([offline.flightLabel(t.callsign), tripWhen(t)].where((s) => s.isNotEmpty).join(', '), style: txt(15)),
+                if (who.isNotEmpty) Text(who, style: txt(15, w: 600)),
+                if (refs.isNotEmpty)
+                  Text(tr('Booking reference {0}', [refs.join(', ')]), style: figure(15)),
+                if (seats.isNotEmpty) Text(tr('Seat {0}', [seats.join(', ')]), style: txt(15, c: pal.muted)),
                 if (news.isNotEmpty) Text(news, style: txt(15, w: 700, c: pal.accent)),
-                if (a != null) ...[
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    Chip2('Step by step', false, () => go(TimelineScreen(t.key))),
-                    if (world.mapped.contains(a.icao))
-                      Chip2(t.gate.isEmpty ? 'Find my gate' : 'Gate ${t.gate}', false,
-                          () => go(GateScreen(a, gate: t.gate,
-                              keep: (s) => store.setTrip(t.withGates(gate: s, gateIn: t.gateIn))))),
-                    if (activeTrip(t, DateTime.now())) Chip2('On board', false, () => go(OnboardScreen(trip: t))),
-                  ]),
-                ],
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  if (r != null) Chip2(tr('See this flight'), true, () => go(FlightScreen(plane!))),
+                  if (a != null && world.mapped.contains(a.icao))
+                    Chip2(t.gate.isEmpty ? tr('Find my gate') : tr('Gate {0}', [t.gate]), false,
+                        () => go(GateScreen(a, gate: t.gate,
+                            keep: (s) => store.setTrip(t.withGates(gate: s, gateIn: t.gateIn))))),
+                  if (t.seat.isEmpty) Chip2(tr('Where to sit'), false, () => go(SeatScreen(trip: t))),
+                  if (activeTrip(t, now)) Chip2(tr('On board'), false, () => go(OnboardScreen(trip: t))),
+                ]),
               ])),
-              if (world.countryCode(b?.country) case final c?) Flag(c, width: 34),
+              TripMenu(t, all),
             ])));
   }
 }
@@ -204,10 +328,17 @@ class TripEdit extends StatefulWidget {
 
 class _TripEditState extends State<TripEdit> {
   Trip? get _t => widget.trip ?? widget.draft;
-  late final seat = TextEditingController(text: _t?.seat ?? '');
+  /// The same flight of everybody else in it.
+  late final List<Trip> group = widget.trip == null
+      ? const []
+      : [for (final x in widget.past ? store.past : store.trips) if (x.together(widget.trip!)) x];
+  late Set<String> people = widget.trip == null ? {_t?.who ?? ''} : {for (final x in group) x.who, widget.trip!.who};
+  final Map<String, TextEditingController> _seats = {};
+  TextEditingController _seat(String who) => _seats[who] ??= TextEditingController(
+      text: [for (final x in group) if (x.who == who) x.seat].firstOrNull ?? (who == _t?.who ? _t?.seat ?? '' : ''));
+  late final ref = TextEditingController(text: _t?.ref ?? '');
   late final number = TextEditingController(
       text: _t == null ? '' : offline.flightLabel(_t!.callsign));
-  late final who = TextEditingController(text: _t?.who ?? '');
   late String callsign = _t?.callsign ?? '';
   late DateTime day = DateTime.tryParse(_t?.day ?? '') ??
       DateTime.now().add(Duration(days: widget.past ? -1 : 1));
@@ -219,8 +350,10 @@ class _TripEditState extends State<TripEdit> {
   @override
   void dispose() {
     number.dispose();
-    who.dispose();
-    seat.dispose();
+    ref.dispose();
+    for (final c in _seats.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -279,17 +412,24 @@ class _TripEditState extends State<TripEdit> {
     if (from == null || to == null) return say('Choose both airports');
     if (dep.isEmpty && !widget.past) return say('Choose the departure time on your ticket');
     final d = '${day.year}-${'${day.month}'.padLeft(2, '0')}-${'${day.day}'.padLeft(2, '0')}';
-    final t = Trip(callsign, d, dep, arr, from!.icao, to!.icao,
-        who: who.text.trim(), alert: alert,
-        gate: widget.trip?.gate ?? '', gateIn: widget.trip?.gateIn ?? '',
-        seat: seat.text.trim().toUpperCase(), home: _t?.home);
+    final l = [
+      for (final who in people)
+        () {
+          final old = [for (final x in group) if (x.who == who) x].firstOrNull ?? widget.trip;
+          return Trip(callsign, d, dep, arr, from!.icao, to!.icao,
+              who: who, alert: alert, gate: old?.gate ?? '', gateIn: old?.gateIn ?? '',
+              seat: _seat(who).text.trim().toUpperCase(), home: _t?.home,
+              ref: ref.text.trim().toUpperCase());
+        }()
+    ];
+    final out = {for (final x in group) x.key, if (widget.trip != null) widget.trip!.key, for (final x in l) x.key};
     store.change(() {
       (widget.past ? store.past : store.trips)
-        ..removeWhere((x) => x.key == widget.trip?.key || x.key == t.key)
-        ..add(t);
+        ..removeWhere((x) => out.contains(x.key))
+        ..addAll(l);
     });
     if (alert && !widget.past) Native.askNotify();
-    Navigator.of(context).pop(t);
+    Navigator.of(context).pop(l.first);
   }
 
   @override
@@ -313,8 +453,8 @@ class _TripEditState extends State<TripEdit> {
           final now = DateTime.now();
           final d = await showDatePicker(
               context: context,
-              initialDate: widget.past ? (day.isAfter(now) ? now : day) : day.isBefore(now) ? now : day,
-              firstDate: widget.past ? DateTime(1950) : now.subtract(const Duration(days: 1)),
+              initialDate: widget.past ? (day.isAfter(now) ? now : day) : day,
+              firstDate: widget.past ? DateTime(1950) : now.subtract(const Duration(days: 400)),
               lastDate: widget.past ? now : now.add(const Duration(days: 400)));
           if (d != null) setState(() => day = d);
         }),
@@ -325,19 +465,28 @@ class _TripEditState extends State<TripEdit> {
         if (!widget.past) _row(Icons.schedule_rounded, 'Departure on the ticket', dep, () => _time(true)),
         if (!widget.past) _row(Icons.schedule_rounded, 'Arrival on the ticket', arr, () => _time(false)),
         const SizedBox(height: 8),
-        TextField(
-            controller: seat,
-            autocorrect: false,
-            textCapitalization: TextCapitalization.characters,
-            style: txt(16),
-            decoration: InputDecoration(
-                labelText: 'Seat (optional)', labelStyle: txt(15, c: pal.muted), hintText: '14A')),
+        Heading(tr('Who is travelling?')),
+        WhoPicker(people, (v) => setState(() => people = v)),
+        const SizedBox(height: 8),
+        for (final who in people)
+          TextField(
+              key: ValueKey('seat $who'),
+              controller: _seat(who),
+              autocorrect: false,
+              textCapitalization: TextCapitalization.characters,
+              style: txt(16),
+              decoration: InputDecoration(
+                  labelText: people.length > 1 ? tr('Seat of {0} (optional)', [nameOf(who)]) : tr('Seat (optional)'),
+                  labelStyle: txt(15, c: pal.muted), hintText: '14A')),
         const SizedBox(height: 8),
         TextField(
-            controller: who,
-            style: txt(16),
+            controller: ref,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.characters,
+            style: figure(17),
             decoration: InputDecoration(
-                labelText: 'Who is travelling, if not you', labelStyle: txt(15, c: pal.muted))),
+                labelText: tr('Booking reference (optional)'), labelStyle: txt(15, c: pal.muted), hintText: 'K7XQ2M')),
         const SizedBox(height: 8),
         if (!widget.past) SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -357,11 +506,12 @@ class _TripEditState extends State<TripEdit> {
         BigButton('Save', _save),
         if (widget.trip != null) ...[
           const SizedBox(height: 10),
-          BigButton('Remove this flight', () {
-            final t = widget.trip!;
-            store.change(() => (widget.past ? store.past : store.trips).removeWhere((x) => x.key == t.key));
+          BigButton(tr('Share'), () => go(ShareTrips([widget.trip!])), quiet: true, icon: Icons.share_rounded),
+          const SizedBox(height: 10),
+          BigButton(tr('Delete this trip'), () {
+            removeTrips(context, group.isEmpty ? [widget.trip!] : group, past: widget.past);
             Navigator.of(context).pop();
-          }, quiet: true),
+          }, quiet: true, icon: Icons.delete_outline_rounded),
         ],
       ]);
 }
@@ -390,6 +540,7 @@ class _RouteScreenState extends State<RouteScreen> {
         ? const []
         : offline.routes.between(from!.icao, to!.icao);
     all = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _flying(); });
   }
 
   Future<void> _pick(bool leaving) async {
@@ -420,22 +571,31 @@ class _RouteScreenState extends State<RouteScreen> {
                         style: txt(14, c: pal.muted)),
                   ])))));
 
-  Future<void> _open(String cs) async {
-    say('Looking for ${offline.flightLabel(cs)}');
-    final a = await live.byCallsign(cs);
-    if (!mounted) return;
-    if (a != null) {
-      go(FlightScreen(a));
-    } else {
-      say('${offline.flightLabel(cs)} is not in the air right now');
-    }
+  final Map<String, Aircraft> now = {};
+  bool looking = false;
+  int _n = 0;
+
+  /// Which of these flights are in the air. All are asked in one question.
+  Future<void> _flying() async {
+    final mine = ++_n, l = found.take(120).toSet();
+    now.clear();
+    if (l.isEmpty) return;
+    setState(() => looking = true);
+    final got = await live.byCallsigns(l);
+    if (!mounted || mine != _n) return;
+    setState(() {
+      looking = false;
+      for (final a in got) {
+        final r = live.routeOf(a);
+        if (!a.onGround && (r == null || r.to.icao == to?.icao)) now[a.callsign] = a;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: Listenable.merge([live, store]),
       builder: (context, _) {
-        final flying = {for (final a in live.planes.values) if (!a.onGround) a.callsign: a};
         final byLine = <String, List<String>>{};
         for (final c in found) {
           (byLine[c.substring(0, 3)] ??= []).add(c);
@@ -460,9 +620,35 @@ class _RouteScreenState extends State<RouteScreen> {
             Heading(found.isEmpty
                 ? 'No direct flight in the list'
                 : '${lines.length} ${lines.length == 1 ? 'airline' : 'airlines'}, ${distText(distanceKm(from!.at, to!.at))}'),
-            Text(
-                'From the built-in public list${world.routesFrom == null ? '' : ' of ${dayText(world.routesFrom!)}'}, which may include seasonal or ended flights. Nothing is sent. Tap a number to see whether it is flying now.',
-                style: txt(14, c: pal.muted)),
+            if (found.isNotEmpty) ...[
+              Text(tr('Tap a flight to follow it or add it to your trips.'), style: txt(16)),
+              Heading(tr('In the air now')),
+              if (looking) Text(tr('Searching live flights'), style: txt(15, c: pal.muted)),
+              if (!looking && now.isEmpty) Text(tr('None at this moment'), style: txt(15, c: pal.muted)),
+              for (final a in now.values)
+                Row(children: [
+                  Expanded(
+                      child: PlaneRow(a,
+                          right: switch (live.routeOf(a)?.timeLeft(a, a.atTime(DateTime.now()))) {
+                            final d? => tr('lands in {0}', [leftText(d)]),
+                            _ => null
+                          })),
+                  StarButton(FavKind.flight, a.callsign),
+                ]),
+              const SizedBox(height: 12),
+              BigButton(tr('Watch this route on the map'), () {
+                filter.set(() {
+                  filter.clear();
+                  filter.from = from;
+                  filter.to = to;
+                });
+                selected.value = null;
+                tab.value = 0;
+                nav.currentState!.popUntil((r) => r.isFirst);
+                mainCamera.fit(greatCircle(from!.at, to!.at), closest: 7, side: 50);
+              }, quiet: true, icon: Icons.map_outlined),
+              Heading(tr('All flights on this route')),
+            ],
             for (final l in lines.take(all ? 100 : 12)) ...[
               const SizedBox(height: 14),
               Row(children: [
@@ -474,7 +660,7 @@ class _RouteScreenState extends State<RouteScreen> {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final c in byLine[l]!.take(all ? 200 : 14))
-                  Chip2(offline.flightLabel(c), flying.containsKey(c), () => _open(c)),
+                  Chip2(offline.flightLabel(c), now.containsKey(c), () => go(RouteFlight(c, from!, to!, now[c]))),
               ]),
             ],
             if (lines.length > 12 || byLine.values.any((v) => v.length > 14))
@@ -482,7 +668,62 @@ class _RouteScreenState extends State<RouteScreen> {
                   padding: const EdgeInsets.only(top: 14),
                   child: BigButton(all ? 'Show fewer' : 'Show all',
                       () => setState(() => all = !all), quiet: true)),
+            const SizedBox(height: 14),
+            Text(
+                world.routesFrom == null
+                    ? tr('From the built-in public list, which may include seasonal or ended flights.')
+                    : tr('From the built-in public list of {0}, which may include seasonal or ended flights.', [dayText(world.routesFrom!)]),
+                style: txt(14, c: pal.muted)),
           ],
+        ]);
+      });
+}
+
+/// One flight number of a route: follow it, add it to a trip, or see it now.
+class RouteFlight extends StatelessWidget {
+  final String cs;
+  final Airport from, to;
+  final Aircraft? now;
+  const RouteFlight(this.cs, this.from, this.to, this.now, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final line = offline.airlineOf(cs), km = distanceKm(from.at, to.at), a = now;
+        final left = a == null ? null : live.routeOf(a)?.timeLeft(a, a.atTime(DateTime.now()));
+        return Page2(offline.flightLabel(cs), [
+          Row(children: [
+            AirlineBadge(cs.substring(0, 3), size: 40),
+            const SizedBox(width: 12),
+            Expanded(child: Text(line?.name ?? '', style: txt(18, w: 700))),
+          ]),
+          const SizedBox(height: 10),
+          Text(tr('{0} to {1}', [from.place, to.place]), style: txt(20, w: 700)),
+          Text('${distText(km)}, ${tr('about {0} in the air', [leftText(airTime(km))])}', style: txt(16, c: pal.muted)),
+          const SizedBox(height: 12),
+          Text(
+              a == null
+                  ? tr('Not in the air right now')
+                  : left == null ? tr('In the air now') : tr('In the air now, lands in about {0}', [leftText(left)]),
+              style: txt(17, w: 700, c: pal.accent)),
+          const SizedBox(height: 18),
+          if (a != null) ...[
+            BigButton(tr('See this flight'), () => go(FlightScreen(a)), icon: Icons.flight_rounded),
+            const SizedBox(height: 10),
+          ],
+          FollowButton(FavKind.flight, cs),
+          const SizedBox(height: 10),
+          BigButton(tr('Add to my trips'), () {
+            final d = DateTime.now().add(const Duration(days: 1));
+            go(TripEdit(draft: Trip(cs, d.toIso8601String().substring(0, 10), '', '', from.icao, to.icao)));
+          }, quiet: true, icon: Icons.luggage_outlined),
+          const SizedBox(height: 10),
+          BigButton(tr('Where to sit'), () => go(SeatScreen(type: a?.type ?? '')), quiet: true,
+              icon: Icons.airline_seat_recline_normal_rounded),
+          const SizedBox(height: 14),
+          Text(tr('A flight that you follow is kept under Favourites. You can be told when it takes off and lands.'),
+              style: txt(14, c: pal.muted)),
         ]);
       });
 }

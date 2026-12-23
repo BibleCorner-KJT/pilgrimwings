@@ -12,7 +12,11 @@ import 'package:safe_travels/screens/passport.dart';
 import 'package:safe_travels/screens/timeline.dart';
 import 'package:safe_travels/ticket.dart';
 import 'package:safe_travels/version.dart';
+import 'package:safe_travels/i18n.dart';
 import 'package:safe_travels/journey.dart';
+import 'package:safe_travels/people.dart';
+import 'package:safe_travels/share_trip.dart';
+import 'package:safe_travels/screens/seats.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/looks.dart';
 import 'package:safe_travels/map_view.dart';
@@ -335,7 +339,7 @@ void main() {
     expect(dayKey(passDay(60, DateTime(2028, 1, 10))!), '2028-02-29');
     expect(passDay(0, buying), isNull);
     expect(jsonEncode(b.first.toJson()), isNot(contains('HADDAD')));
-    expect(jsonEncode(b.first.toJson()), isNot(contains('ABC123')));
+    expect(b.first.ref, 'ABC123');
   });
 
   test('ticket text: several ways to write it', () {
@@ -771,5 +775,91 @@ void main() {
     expect(w.said, ['Mum has landed']);
     final again = Favourite.fromJson(f.toJson())!;
     expect((again.who, again.drive, again.wait), ('Mum', null, 45));
+  });
+
+  test('booking sites: airline names, a reference and several pages', () {
+    String one(String s) => [for (final t in readTicketText(s, buying)) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.ref}'].join('; ');
+    // The order in which Expedia prints a trip.
+    const expedia = 'Trip to Beirut Expedia itinerary: 72700000000000 Flight to London Dec 28, 2026 Air France '
+        'Confirmation: K7XQ2M London to Paris 8:00 a.m. Departs Mon, Dec 28 London, England, United Kingdom (LHR-Heathrow) '
+        '10:20 a.m. Arrives Mon, Dec 28 Paris, France (CDG-Roissy-Charles de Gaulle) Terminal 2E 1h 20m duration Air France 1681 Economy / Coach (Q) '
+        'Paris to Beirut 12:05 p.m. Departs Mon, Dec 28 Paris, France (CDG-Roissy-Charles de Gaulle) '
+        '5:30 p.m. Arrives Mon, Dec 28 Beirut, Lebanon (BEY-Rafic Hariri Intl.) 4h 25m duration Middle East Airlines 210 Economy '
+        'Traveller info Ticket # 0570000000000 Taxes and fees CA \$165.16 Groß Gerau ﬁne print';
+    expect(one(expedia), 'AFR1681 2026-12-28 EGLL-LFPG 08:00-10:20 K7XQ2M; MEA210 2026-12-28 LFPG-OLBA 12:05-17:30 K7XQ2M');
+  });
+
+  test('a shared trip can be read again, without private things', () {
+    const t = Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', who: 'Anna', seat: '14A', ref: 'K7XQ2M', gate: 'M28');
+    final plainCode = readTripCode('Hello!\n${tripMessage([t])}\nbye').single;
+    expect([plainCode.callsign, plainCode.day, plainCode.dep, plainCode.arr, plainCode.from, plainCode.to], ['MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA']);
+    expect([plainCode.who, plainCode.seat, plainCode.ref, plainCode.gate], ['', '', '', '']);
+    expect(tripMessage([t]), isNot(contains('Anna')));
+    expect(tripMessage([t]), isNot(contains('K7XQ2M')));
+    final full = readTripCode(tripMessage([t], details: true)).single;
+    expect([full.seat, full.ref, full.who], ['14A', 'K7XQ2M', '']);
+    expect(readTripCode('SAFETRAVELS1.not-a-real-code'), isEmpty);
+  });
+
+  test('passports are checked in time', () {
+    final now = DateTime(2026, 12, 23);
+    expect(passportState('2026-12-01', now), PassportState.expired);
+    expect(passportState('2027-06-22', now), PassportState.short);
+    expect(passportState('2027-06-23', now), PassportState.renew);
+    expect(passportState('2027-12-23', now), PassportState.good);
+    expect(passportState('', now), PassportState.unknown);
+    expect(addMonths(DateTime(2027, 8, 31), 6), DateTime(2028, 2, 29));
+    expect(lastsFor('2028-01-10', '2027-08-01'), isFalse);
+  });
+
+  test('a flight is stamped as soon as it has landed', () {
+    final z = DateTime.now().toUtc();
+    String day(DateTime d) => d.toIso8601String().substring(0, 10);
+    String at(DateTime d) => d.toIso8601String().substring(11, 16);
+    final out = z.subtract(const Duration(hours: 7)), on = z.add(const Duration(hours: 5));
+    final before = store.trips, past = store.past;
+    store.trips = [
+      Trip('BAW304', day(out), at(out), '', 'EGLL', 'LFPG'),
+      Trip('BAW304', day(out), at(out), '', 'EGLL', 'LFPG', who: 'Anna'),
+      Trip('MEA210', day(on), at(on), '', 'LFPG', 'OLBA'),
+    ];
+    store.past = [];
+    expect([for (final t in flown(DateTime.now(), who: '')) t.callsign], ['BAW304']);
+    expect(stampsOf(flown(DateTime.now(), who: 'Anna')).single.airport, 'CDG');
+    expect(together(store.trips).first.$2.length, 2);
+    expect(journeyOf(store.trips.last).length, 2);
+    store.trips = before;
+    store.past = past;
+  });
+
+  test('seats', () {
+    expect(seatKind(cabins['a320']!, 'A'), SeatKind.window);
+    expect(seatKind(cabins['a320']!, 'C'), SeatKind.aisle);
+    expect(seatKind(cabins['a320']!, 'E'), SeatKind.middle);
+    expect(seatKind(cabins['a330']!, 'K'), SeatKind.window);
+    expect(seatKind(cabins['a330']!, 'D'), SeatKind.aisle);
+    expect(cabinOf('B38M'), 'b737');
+    expect(cabinOf('B350'), isNull);
+  });
+
+  test('every measurement has its own unit', () {
+    store.units = {'speed': 'km/h', 'height': 'ft', 'distance': 'mi', 'temperature': '°C'};
+    expect(speedText(450), '833 km/h');
+    expect(altText(37000), '37,000 ft');
+    expect(distText(1609.344), '1,000 mi');
+    store.units = {...Store.metricUnits};
+  });
+
+  test('the languages know the same words and keep what is filled in', () async {
+    await loadLanguages();
+    final marks = RegExp(r'\{\d\}');
+    final all = {for (final l in languages.keys) if (l != 'en') l: jsonDecode(File('assets/lang/$l.json').readAsStringSync()) as Map};
+    for (final e in all.entries) {
+      expect(e.value.keys.toSet().difference(all['es']!.keys.toSet()), isEmpty, reason: e.key);
+      expect(all['es']!.keys.toSet().difference(e.value.keys.toSet()), isEmpty, reason: e.key);
+      for (final w in e.value.entries) {
+        expect({for (final m in marks.allMatches('${w.value}')) m[0]}, {for (final m in marks.allMatches('${w.key}')) m[0]}, reason: '${e.key}: ${w.key}');
+      }
+    }
   });
 }

@@ -20,7 +20,7 @@ class SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
       controller: c,
-      autofocus: true,
+      autofocus: !(ModalRoute.of(context)?.isFirst ?? true),
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: TextInputAction.search,
@@ -216,9 +216,7 @@ class _PickAirlineState extends State<PickAirline> {
 }
 
 class FilterScreen extends StatelessWidget {
-  /// Shown as one of the bottom tabs, without a back button.
-  final bool tabbed;
-  const FilterScreen({super.key, this.tabbed = false});
+  const FilterScreen({super.key});
 
   Future<void> _port(BuildContext context, bool from) async {
     final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
@@ -248,10 +246,8 @@ class FilterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([filter, live, if (tabbed) tab]),
-      builder: (context, _) => tabbed && tab.value != 3
-          ? const SizedBox.shrink()
-          : Page2('Filters', [
+      listenable: Listenable.merge([filter, live]),
+      builder: (context, _) => Page2('Filters', [
             const Heading('Route'),
             Stack(alignment: Alignment.center, children: [
               Row(children: [
@@ -338,10 +334,11 @@ class FilterScreen extends StatelessWidget {
                       'Show ${thousands(live.planes.values.where(filter.shows).length)} on map',
                       () {
                         if (filter.worldwide && filter.fleet.isNotEmpty) seeTheWorld();
-                        tabbed ? tab.value = 0 : Navigator.of(context).pop();
+                        tab.value = 0;
+                        nav.currentState!.popUntil((r) => r.isFirst);
                       })),
             ]),
-          ], back: !tabbed));
+          ]));
 
   Widget _kind(String k, String name, String shape) {
     final on = filter.kinds.contains(k), ink = on ? pal.onAccent : pal.ink;

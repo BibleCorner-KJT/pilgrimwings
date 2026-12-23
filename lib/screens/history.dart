@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../geo.dart';
+import '../i18n.dart';
 import '../map_view.dart';
+import '../people.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
@@ -37,13 +39,13 @@ class Flown {
   }
 }
 
-class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+class HistoryView extends StatefulWidget {
+  const HistoryView({super.key});
   @override
-  State<HistoryScreen> createState() => _HistoryScreenState();
+  State<HistoryView> createState() => _HistoryViewState();
 }
 
-class _HistoryScreenState extends State<HistoryScreen> {
+class _HistoryViewState extends State<HistoryView> {
   final cam = MapCamera(const LatLon(30, 15), 2);
   final extra = ValueNotifier<MapExtra?>(null);
   int _n = -1;
@@ -72,7 +74,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final all = [...store.past]..sort((a, b) => b.day.compareTo(a.day));
+        final all = flown(DateTime.now())..sort((a, b) => '${b.day}${b.dep}'.compareTo('${a.day}${a.dep}'));
         final mine = [for (final t in all) if (t.who.isEmpty) t];
         final s = Flown.of(mine);
         if (_n != mine.length) {
@@ -80,7 +82,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _draw(mine); });
         }
         final laps = s.km / 40075;
-        return Page2('My flights', [
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('Travel map and flights'), style: txt(16, c: pal.muted)),
+          const SizedBox(height: 12),
           if (all.isEmpty)
             Text('Your coming flights move here when they are over. You can also add flights from the past.',
                 style: txt(17, c: pal.muted)),
@@ -114,12 +118,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ],
           const SizedBox(height: 16),
           BigButton('My passport', () => go(const PassportScreen()), quiet: true, icon: Icons.import_contacts_rounded),
-          const SizedBox(height: 10),
-          BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
           if (all.isNotEmpty) const Heading('All flights'),
-          for (final t in all)
+          for (final (t, people) in together(all).reversed)
             InkWell(
-                onTap: () => go(TripEdit(trip: t, past: true)),
+                onTap: () => go(TripEdit(trip: t, past: store.past.any((x) => x.key == t.key))),
                 child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
@@ -129,13 +131,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         Text('${offline.airport(t.from)?.place ?? t.from} to ${offline.airport(t.to)?.place ?? t.to}',
                             style: txt(16, w: 700)),
                         Text(
-                            [if (t.who.isNotEmpty) t.who, offline.flightLabel(t.callsign), dayText(DateTime.parse(t.day))]
+                            [whoText(people), offline.flightLabel(t.callsign), dayText(DateTime.parse(t.day))]
                                 .where((s) => s.isNotEmpty)
                                 .join(', '),
                             style: txt(14, c: pal.muted)),
                       ])),
                       if (world.countryCode(offline.airport(t.to)?.country) case final c?) Flag(c, width: 32),
+                      TripMenu(t, people, past: store.past.any((x) => x.key == t.key)),
                     ]))),
+          const SizedBox(height: 16),
+          BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
           const SizedBox(height: 16),
           Text(
               'Kept only on this device, encrypted, and in your own backups. My devices does not copy it. Times in the air are worked out from the distance.',

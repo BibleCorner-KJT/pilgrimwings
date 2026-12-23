@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/geo.dart';
+import 'package:safe_travels/i18n.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/main.dart';
 import 'package:safe_travels/map_view.dart';
@@ -16,7 +17,6 @@ import 'package:safe_travels/screens/airport.dart';
 import 'package:safe_travels/screens/connect.dart';
 import 'package:safe_travels/screens/devices.dart';
 import 'package:safe_travels/screens/gate.dart';
-import 'package:safe_travels/screens/history.dart';
 import 'package:safe_travels/screens/onboard.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
@@ -31,7 +31,10 @@ import 'package:safe_travels/screens/flight.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/map_screen.dart';
 import 'package:safe_travels/screens/menu.dart';
+import 'package:safe_travels/screens/people.dart';
 import 'package:safe_travels/screens/planes.dart';
+import 'package:safe_travels/screens/seats.dart';
+import 'package:safe_travels/screens/share.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/world.dart';
 import 'package:safe_travels/screens/settings.dart';
@@ -60,6 +63,7 @@ Future<void> _fonts() async {
   }
 
   await add('B612', ['fonts/B612-Regular.ttf', 'fonts/B612-Bold.ttf']);
+  await add('NotoArabic', ['fonts/NotoSansArabic-Regular.ttf', 'fonts/NotoSansArabic-Bold.ttf']);
   await add('Hanken', ['fonts/HankenGrotesk.ttf']);
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
@@ -71,6 +75,7 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await _fonts();
+    await loadLanguages();
     tzdata.initializeTimeZones();
     d = Directory.systemTemp.createTempSync('shots');
     offline = await Offline.load();
@@ -112,6 +117,9 @@ void main() {
     live.ingest(jsonEncode({'ac': ac}));
     live.lastUpdate = DateTime.now();
     store.theme = theme;
+    store.language = 'en';
+    pastTrips.value = false;
+    store.people = const [Traveller('George', 'me', until: '2031-05-01'), Traveller('Mum', 'parent', until: '2027-04-01'), Traveller('Anna', 'child')];
     store.viewLat = at0.lat;
     store.viewLon = at0.lon;
     store.viewZoom = zoom;
@@ -154,7 +162,7 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
     await t.pump(const Duration(milliseconds: 300));
     if (menu) {
-      openMenu(t.element(find.byType(MapScreen)));
+      tab.value = 5;
       await t.pump();
       await t.pump(const Duration(seconds: 1));
     }
@@ -202,7 +210,7 @@ void main() {
   testWidgets('prayer', (t) => shoot(t, '16-prayer', page: const PrayerScreen(''), size: const Size(390, 1300)));
   testWidgets('airport leaving', (t) => shoot(t, '14-airport-leaving', page: AirportScreen(offline.airport('ATH')!, startSide: 1)));
   testWidgets('airport yul', (t) => shoot(t, '05-airport-yul', page: AirportScreen(offline.airport('YUL')!), theme: 'light'));
-  testWidgets('filters', (t) => shoot(t, '06-filters', at: 3));
+  testWidgets('filters', (t) => shoot(t, '06-filters', page: const FilterScreen()));
   testWidgets('find', (t) => shoot(t, '07-find', page: const FindScreen()));
   testWidgets('favourites', (t) => shoot(t, '08-favourites', at: 2));
   testWidgets('settings', (t) => shoot(t, '09-settings', page: const SettingsScreen(), size: const Size(390, 1150)));
@@ -232,7 +240,7 @@ void main() {
     await shoot(t, '45-onboard', size: const Size(390, 1500), theme: 'colour', page: OnboardScreen(
         trip: Trip('MEA202', '${z.year}-${p(z.month)}-${p(z.day)}', '${p(z.hour)}:${p(z.minute)}', '', 'EGLL', 'OLBA')));
   });
-  testWidgets('history', (t) => shoot(t, '46-history', page: const HistoryScreen(), size: const Size(390, 1300)));
+  testWidgets('history', (t) => shoot(t, '46-history', at: 3, before: () => pastTrips.value = true, size: const Size(390, 1300)));
   String p2(int n) => '$n'.padLeft(2, '0');
   Trip soon(Duration d, {String gate = '', String seat = '14A', String who = ''}) {
     final z = DateTime.now().toUtc().add(d);
@@ -293,4 +301,17 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await shoot(t, '13-large-text', size: const Size(360, 720), pick: true);
   });
+  testWidgets('people', (t) => shoot(t, '70-people', page: const PeopleScreen()));
+  testWidgets('share', (t) => shoot(t, '71-share', page: const ShareTrips([Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', seat: '14A', ref: 'K7XQ2M')]), size: const Size(390, 1000)));
+  testWidgets('seats', (t) => shoot(t, '72-seats', page: const SeatScreen(type: 'B789'), size: const Size(390, 1500)));
+  testWidgets('journey, on the way', (t) => shoot(t, '73-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {
+    await t.tap(find.text('On the way'));
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));
+  for (final l in ['es', 'fr', 'it', 'de', 'ar']) {
+    testWidgets('home in $l', (t) => shoot(t, '80-home-$l', at: 4, size: const Size(390, 1000), before: () { store.language = l; store.trips = [soon(const Duration(hours: 20))]; }));
+    testWidgets('more in $l', (t) => shoot(t, '81-more-$l', at: 5, size: const Size(390, 1500), before: () => store.language = l));
+    testWidgets('settings in $l', (t) => shoot(t, '82-settings-$l', page: const SettingsScreen(), size: const Size(390, 1700), before: () => store.language = l));
+  }
 }

@@ -5,15 +5,16 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../geo.dart';
+import '../i18n.dart';
 import '../live.dart';
+import '../people.dart';
 import '../store.dart';
 import '../widgets.dart';
 import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
-import 'history.dart';
 import 'map_screen.dart';
-import 'ticket.dart';
+import 'timeline.dart';
 import 'trips.dart';
 
 class AirportsScreen extends StatelessWidget {
@@ -68,11 +69,10 @@ class Watcher extends ChangeNotifier {
   Future<void> _trips(DateTime now) async {
     if (now.difference(_tripAt).inSeconds < 75) return;
     _tripAt = now;
-    store.archive((t) {
-      final d = departure(t);
-      return d != null && now.isAfter(d.add(const Duration(hours: 22)));
-    });
-    for (final t in store.trips) {
+    // Stamped in the passport from the landing on; moved out of the way once
+    // the whole journey it belongs to is over.
+    store.archive((t) => journeyOf(t).every((x) => phaseOf(x, now) == Phase.over));
+    for (final (t, _) in together(store.trips)) {
       final d = departure(t);
       if (d == null || !activeTrip(t, now)) continue;
       if (now.isAfter(d.add(const Duration(hours: 6))) || of(asFav(t))?.onGround == false) {
@@ -100,7 +100,20 @@ class Watcher extends ChangeNotifier {
   void _plan(DateTime now) {
     final l = <Map<String, dynamic>>[];
     if (store.background) {
-      for (final t in store.trips) {
+      for (final p in store.people) {
+        final end = DateTime.tryParse(p.until);
+        if (end == null) continue;
+        for (final m in const [12, 9, 6]) {
+          final day = addMonths(end, -m), at = DateTime(day.year, day.month, day.day, 10);
+          if (at.isBefore(now)) continue;
+          l.add({
+            'at': at.millisecondsSinceEpoch,
+            'title': p.kind == 'me' ? tr('Your passport ends in {0} months', [m]) : tr('The passport of {0} ends in {1} months', [p.name, m]),
+            'body': tr('Many countries want six months more than your trip. Renew it in time.')
+          });
+        }
+      }
+      for (final (t, all) in together(store.trips)) {
         final d = departure(t);
         if (d == null || !t.alert || d.isBefore(now)) continue;
         final eve = DateTime(d.toLocal().year, d.toLocal().month, d.toLocal().day - 1, 18);
@@ -108,8 +121,8 @@ class Watcher extends ChangeNotifier {
         if (eve.isAfter(now)) {
           l.add({
             'at': eve.millisecondsSinceEpoch,
-            'title': 'Tomorrow: $n to $to',
-            'body': 'Leaves ${offline.airport(t.from)?.place ?? t.from} at ${t.dep}${t.who.isEmpty ? '' : ' (${t.who})'}'
+            'title': tr('Tomorrow: {0} to {1}', [n, to]),
+            'body': '${tr('Leaves {0} at {1}', [offline.airport(t.from)?.place ?? t.from, t.dep])}${whoText(all).isEmpty ? '' : ' (${whoText(all)})'}'
           });
         }
         final start = d.subtract(const Duration(hours: 6));
@@ -186,7 +199,7 @@ class Watcher extends ChangeNotifier {
     _plan(today);
     final l = <Map<String, dynamic>>[];
     if (store.background) {
-      for (final t in store.trips) {
+      for (final (t, _) in together(store.trips)) {
         final d = departure(t);
         if (d != null && t.alert && activeTrip(t, today)) l.add(_tripItem(t, d));
       }
@@ -236,7 +249,7 @@ class Watcher extends ChangeNotifier {
     final now = DateTime.now();
     final l = [
       for (final f in store.favs) if (f.kind != FavKind.airport) f,
-      for (final t in store.trips)
+      for (final (t, _) in together(store.trips))
         if (activeTrip(t, now) && store.fav(FavKind.flight, t.callsign) == null) asFav(t)
     ];
     if (l.isEmpty) {
@@ -342,17 +355,6 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                   for (final t in used)
                     Chip2(t, tag == t, () => setState(() => tag = t)),
                 ])),
-          if (store.trips.isNotEmpty) const Heading('Coming flights'),
-          ...tripRows(_trip),
-          Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: BigButton('Read my ticket', () => go(const TicketScreen()),
-                  quiet: true, icon: Icons.confirmation_number_outlined)),
-          if (store.past.isNotEmpty)
-            Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: BigButton('My flights so far', () => go(const HistoryScreen()),
-                    quiet: true, icon: Icons.history_rounded)),
           if (store.favs.isEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 24),
@@ -373,31 +375,6 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                 Icons.add_rounded, 'Add a favourite', () => go(const FindScreen()),
                 on: true));
       });
-
-  Widget _trip(Trip t) {
-    final now = DateTime.now();
-    if (!activeTrip(t, now)) return TripRow(t);
-    final f = watcher.asFav(t), a = watcher.of(f);
-    final r = a == null ? null : live.routeOf(a);
-    final left = a == null ? null : r?.timeLeft(a, a.atTime(now));
-    if (a == null || a.onGround || r == null) {
-      return TripRow(t, news: watcher.news[t.key]?.text(t) ?? 'Today');
-    }
-    return InkWell(
-        onTap: () => go(FlightScreen(a)),
-        child: Column(children: [
-          TripRow(t,
-              news: left == null
-                  ? 'In the air'
-                  : t.arr.isEmpty
-                      ? 'Lands in about ${leftText(left)}'
-                      : lateText(r.to, t.arr, now.add(left))),
-          const SizedBox(height: 10),
-          RouteLine(r, r.progress(a.atTime(now)), offline.shapeFor(a.type, a.category), size: 26),
-          const SizedBox(height: 6),
-          BigButton('See this flight', () => go(FlightScreen(a)), quiet: true),
-        ]));
-  }
 
   Widget _fav(BuildContext context, Favourite f) {
     final a = watcher.of(f);

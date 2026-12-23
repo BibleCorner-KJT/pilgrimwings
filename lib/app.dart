@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import 'geo.dart';
+import 'i18n.dart';
 import 'live.dart';
 import 'offline.dart';
 import 'looks.dart';
@@ -133,6 +134,7 @@ ThemeData themeOf(Pal p) => ThemeData(
       useMaterial3: true,
       brightness: p.brightness,
       fontFamily: 'Hanken',
+      fontFamilyFallback: const ['NotoArabic'],
       scaffoldBackgroundColor: p.surface,
       canvasColor: p.surface,
       splashFactory: InkSparkle.splashFactory,
@@ -148,6 +150,7 @@ ThemeData themeOf(Pal p) => ThemeData(
 
 TextStyle txt(double size, {int w = 500, Color? c, double h = 1.35}) => TextStyle(
     fontFamily: 'Hanken',
+    fontFamilyFallback: const ['NotoArabic'],
     fontSize: size,
     height: h,
     color: c ?? pal.ink,
@@ -158,6 +161,7 @@ TextStyle txt(double size, {int w = 500, Color? c, double h = 1.35}) => TextStyl
 TextStyle figure(double size, {Color? c, double h = 1.3, bool bold = true}) =>
     TextStyle(
         fontFamily: 'B612',
+        fontFamilyFallback: const ['Hanken', 'NotoArabic'],
         fontSize: size,
         height: h,
         color: c ?? pal.ink,
@@ -174,28 +178,39 @@ String thousands(num v) {
 
 String altText(int? ft) => ft == null
     ? '–'
-    : store.metric
+    : store.unit('height') == 'm'
         ? '${thousands((ft * .3048 / 10).round() * 10)} m'
         : '${thousands(ft)} ft';
 String speedText(double? kt) => kt == null
     ? '–'
-    : store.metric
-        ? '${thousands(kt * 1.852)} km/h'
-        : '${thousands(kt)} kt';
+    : kmhText(kt * 1.852);
+String kmhText(double v) => switch (store.unit('speed')) {
+      'kt' => '${thousands(v / 1.852)} kt',
+      'mph' => '${thousands(v / 1.609344)} mph',
+      _ => '${thousands(v)} km/h'
+    };
+String heightText(num m) => store.unit('height') == 'm' ? '${thousands(m)} m' : '${thousands(m / .3048)} ft';
+String tempText(double c, {bool sign = false}) => store.unit('temperature') == '°C'
+    ? '${c.round()}°${sign ? 'C' : ''}'
+    : '${(c * 1.8 + 32).round()}°F';
 String distText(double km) =>
-    store.metric ? '${thousands(km)} km' : '${thousands(km / 1.852)} nm';
+    switch (store.unit('distance')) {
+      'nm' => '${thousands(km / 1.852)} nm',
+      'mi' => '${thousands(km / 1.609344)} mi',
+      _ => '${thousands(km)} km'
+    };
 String climbText(double? fpm) => fpm == null || fpm.abs() < 150
     ? 'Level'
-    : '${fpm > 0 ? 'Up' : 'Down'} ${store.metric ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
+    : '${fpm > 0 ? 'Up' : 'Down'} ${store.unit('height') == 'm' ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';
 /// "13° clear, wind 26 km/h N"
 String weatherText(Weather w) {
   final k = w.windKmh;
   return [
-    '${w.tempC == null ? '' : store.metric ? '${w.tempC!.round()}° ' : '${(w.tempC! * 1.8 + 32).round()}°F '}${w.sky}',
+    '${w.tempC == null ? '' : '${tempText(w.tempC!)} '}${w.sky}',
     if (k != null)
       k < 2
           ? 'no wind'
-          : 'wind ${store.metric ? '${k.round()} km/h' : '${(k / 1.852).round()} kt'}${w.windDir == null ? '' : ' ${compass(w.windDir!)}'}'
+          : 'wind ${kmhText(k)}${w.windDir == null ? '' : ' ${compass(w.windDir!)}'}'
   ].join(', ');
 }
 
@@ -262,7 +277,10 @@ String leftText(Duration d) => d.inMinutes < 60
     : '${d.inHours} h ${d.inMinutes % 60} min';
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
   'September', 'October', 'November', 'December'];
-String dayText(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+const _short = ['Jan', 'Feb', 'Mar', 'Apr', 'May (short)', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+String dayText(DateTime d) => '${d.day} ${tr(_months[d.month - 1])} ${d.year}';
+String shortDay(DateTime d) => '${tr(_days[d.weekday - 1])} ${d.day} ${tr(_short[d.month - 1]).replaceAll(' (short)', '')}';
 String clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 

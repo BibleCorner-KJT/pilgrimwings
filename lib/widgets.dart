@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'airline_colors.dart';
 import 'app.dart';
+import 'i18n.dart';
 import 'live.dart';
 import 'looks.dart';
 import 'offline.dart';
@@ -274,6 +276,24 @@ class FollowButton extends StatelessWidget {
       });
 }
 
+/// The same as [FollowButton], as a star beside a row.
+class StarButton extends StatelessWidget {
+  final FavKind kind;
+  final String id;
+  const StarButton(this.kind, this.id, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (_, __) {
+        final on = store.fav(kind, id) != null;
+        return IconButton(
+            tooltip: on ? tr('Following') : tr('Follow'),
+            onPressed: () => store.toggle(kind, id),
+            icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: pal.accent, size: 28));
+      });
+}
+
 class Segments extends StatelessWidget {
   final List<String> names;
   final int at;
@@ -483,6 +503,9 @@ class Heading extends StatelessWidget {
 }
 
 /// Page with a back button and a width that stays readable on a computer.
+/// The first page of the app has nothing to go back to.
+bool _first(BuildContext c) => ModalRoute.of(c)?.isFirst ?? true;
+
 class Page2 extends StatelessWidget {
   final String title;
   final List<Widget> children;
@@ -501,7 +524,7 @@ class Page2 extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                       children: [
                         Row(children: [
-                          if (back) ...[
+                          if (back && !_first(context)) ...[
                             SquareButton(Icons.arrow_back_rounded, 'Back',
                                 () => Navigator.of(context).pop()),
                             const SizedBox(width: 14)
@@ -510,12 +533,29 @@ class Page2 extends StatelessWidget {
                               child: Semantics(
                                   header: true,
                                   child: Text(title,
-                                      style: txt(back ? 26 : 32, w: 700, h: 1.15)))),
+                                      style: txt(back && !_first(context) ? 26 : 32, w: 700, h: 1.15)))),
                           if (action != null) action!,
                         ]),
                         const SizedBox(height: 8),
                         ...children
                       ])))));
+}
+
+/// Asks before anything opens outside the app.
+Future<void> leaveApp(BuildContext context, String link, String site) async {
+  final u = Uri.tryParse(link);
+  if (u == null || !u.isScheme('https')) return;
+  final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+              backgroundColor: pal.raised,
+              title: Text(tr('Open {0}?', [site]), style: txt(20, w: 700)),
+              content: Text(tr('This leaves Safe Travels and opens your web browser.'), style: txt(16)),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Stay here'), style: txt(16, w: 700))),
+                TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Open'), style: txt(16, w: 700, c: pal.accent))),
+              ]));
+  if (yes == true) await launchUrl(u, mode: LaunchMode.externalApplication);
 }
 
 Future<String?> askText(BuildContext context, String title,

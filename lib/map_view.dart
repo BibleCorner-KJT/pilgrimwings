@@ -765,7 +765,7 @@ class BasePainter extends CustomPainter {
         final t = _label(
             wx?.tempC == null
                 ? a.code
-                : '${a.code}  ${store.metric ? wx!.tempC!.round() : (wx!.tempC! * 1.8 + 32).round()}°',
+                : '${a.code}  ${tempText(wx!.tempC!)}',
             hub ? code.copyWith(color: p.ink, fontWeight: FontWeight.w700) : code,
             ratio);
         if (free(Rect.fromLTWH(c.dx - 4, c.dy - 8, t.width + 14, 18))) {

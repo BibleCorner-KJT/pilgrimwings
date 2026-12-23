@@ -24,7 +24,7 @@ late MapCamera mainCamera;
 final selected = ValueNotifier<Aircraft?>(null);
 
 /// The first page. Its number comes last because the map has always been 0.
-const homeTab = 4;
+const homeTab = 4, tripsTab = 3;
 final tab = ValueNotifier<int>(homeTab);
 
 /// The airport whose small card is open, and whether the map stays with the
@@ -212,8 +212,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                                     c: pal.muted)))
                                                       ]))))),
                                       const SizedBox(width: 10),
-                                      SquareButton(Icons.menu_rounded, 'Menu',
-                                          () => openMenu(context)),
+                                      SquareButton(Icons.tune_rounded, 'Filters',
+                                          () => go(const FilterScreen()), badge: filter.count),
+                                      const SizedBox(width: 8),
+                                      SquareButton(Icons.layers_outlined, 'Map look',
+                                          () => go(const LookScreen())),
                                     ]),
                                     const SizedBox(height: 10),
                                     _status(),

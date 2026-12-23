@@ -1,61 +1,118 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../i18n.dart';
 import '../map_view.dart';
+import '../pilgrim.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'devices.dart';
 import 'family.dart';
 import 'find.dart';
-import 'history.dart';
+import 'lists.dart';
+import 'map_screen.dart';
 import 'onboard.dart';
 import 'passport.dart';
+import 'people.dart';
 import 'pilgrim.dart';
 import 'planes.dart';
 import 'privacy.dart';
+import 'seats.dart';
 import 'settings.dart';
-import 'ticket.dart';
 import 'trips.dart';
 
-/// Everything that is not needed all the time, behind the three lines.
-void openMenu(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: pal.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: 560),
-    builder: (c) => SafeArea(
-        child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              for (final (icon, name, note, page) in _items)
-                ListTile(
-                    minTileHeight: 60,
-                    leading: Icon(icon, color: pal.accent, size: 26),
-                    title: Text(name, style: txt(17, w: 700)),
-                    subtitle: Text(note, style: txt(14, c: pal.muted)),
-                    onTap: () {
-                      Navigator.of(c).pop();
-                      go(page());
-                    }),
-            ]))));
+/// An Orthodox prayer rope: knots in a ring, a cross and a tassel.
+class RopeIcon extends StatelessWidget {
+  final double size;
+  final Color? color;
+  const RopeIcon({super.key, this.size = 28, this.color});
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _RopePainter(color ?? pal.accent));
+}
 
-final _items = <(IconData, String, String, Widget Function())>[
-  (Icons.confirmation_number_outlined, 'Read my ticket', 'From a PDF, a picture or a barcode', () => const TicketScreen()),
-  (Icons.import_contacts_rounded, 'My passport', 'Stamps, travel story and history', () => const PassportScreen()),
-  (Icons.church_rounded, 'Pilgrim Mode', 'Holy places and journeys of the Bible', () => const PilgrimScreen()),
-  (Icons.menu_book_rounded, 'Prayers', 'Before leaving, on the way and on arrival', () => const PrayerScreen('')),
-  (Icons.event_rounded, 'My coming flights', 'Add a flight from your ticket', () => const TripsScreen()),
-  (Icons.door_front_door_outlined, 'Find my gate', 'Where it is, how far, and what is close', () => const PickAirport('Which airport?', gates: true)),
-  (Icons.airline_seat_recline_normal_rounded, 'On board', 'Where you are, without internet', () => const OnboardScreen()),
-  (Icons.history_rounded, 'My flights', 'Your history and travel map', () => const HistoryScreen()),
-  (Icons.alt_route_rounded, 'Search by route', 'Which flights go from one city to another', () => const RouteScreen()),
-  (Icons.format_list_bulleted_rounded, 'Planes on the map', 'As a list you can sort', () => const PlanesScreen()),
-  (Icons.layers_outlined, 'Map look', 'Colours, landmarks, animals, weather, night', () => const LookScreen()),
-  (Icons.devices_rounded, 'My devices', 'The same flights on phone and computer', () => const DevicesScreen()),
-  (Icons.settings_outlined, 'Settings', 'Units, alerts, backup, lock', () => const SettingsScreen()),
-  (Icons.shield_outlined, 'Privacy', 'What the app connects to', () => const PrivacyScreen()),
-];
+class _RopePainter extends CustomPainter {
+  final Color c;
+  _RopePainter(this.c);
+
+  @override
+  void paint(Canvas canvas, Size z) {
+    final s = z.width, p = Paint()..color = c;
+    // The ring hangs a little pointed towards the cross.
+    const n = 17;
+    for (var i = 0; i < n; i++) {
+      final a = math.pi / 2 + 2 * math.pi * (i + .5) / n;
+      final y = math.sin(a);
+      canvas.drawCircle(Offset(s * (.5 + .27 * math.cos(a) * (1 - .12 * y)), s * (.29 + .245 * y)), s * .047, p);
+    }
+    canvas.drawCircle(Offset(s * .5, s * .565), s * .058, p);
+    // paintCross raises the slanted bar on the viewer's left.
+    paintCross(canvas, Offset(s * .5, s * .745), s * .33, c);
+    final t = Paint()..color = c..strokeWidth = s * .035..strokeCap = StrokeCap.round;
+    for (final d in const [-.06, 0.0, .06]) {
+      canvas.drawLine(Offset(s * .5, s * .895), Offset(s * (.5 + d), s * .985), t);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RopePainter o) => o.c != c;
+}
+
+/// Everything that has no place of its own in the bar below, in four groups.
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+
+  static final _groups = <(String, List<(Object, String, String, void Function())>)>[
+    ('Travel', [
+      (Icons.import_contacts_rounded, 'My passport', 'Stamps and travel story, for you and your family', () => go(const PassportScreen())),
+      (Icons.history_rounded, 'My history', 'Travel map and flights', () => openTrips(past: true)),
+      (Icons.groups_rounded, 'Travellers', 'Family and friends, and when their passports end', () => go(const PeopleScreen())),
+      (Icons.door_front_door_outlined, 'Find my gate', 'Where it is, how far, and what is close', () => go(const PickAirport('Which airport?', gates: true))),
+      (Icons.airline_seat_recline_normal_rounded, 'Where to sit', 'Window, aisle and wing in each aircraft', () => go(const SeatScreen())),
+      (Icons.public_rounded, 'On board', 'Where you are, without internet', () => go(const OnboardScreen())),
+    ]),
+    ('Faith', [
+      (const CrossIcon(size: 28), 'Pilgrim Mode', 'Holy places and journeys of the Bible', () => go(const PilgrimScreen())),
+      (const RopeIcon(size: 32), 'Prayers', 'Before leaving, on the way and on arrival', () => go(const PrayerScreen(''))),
+    ]),
+    ('Look around', [
+      (Icons.alt_route_rounded, 'Search by route', 'Every flight from one city to another', () => go(const RouteScreen())),
+      (Icons.connecting_airports_rounded, 'Airports', 'Arrivals, departures, weather and maps', () => go(const AirportsScreen())),
+      (Icons.format_list_bulleted_rounded, 'Planes on the map', 'As a list you can sort', () => go(const PlanesScreen())),
+      (Icons.tune_rounded, 'Filters', 'Show only some planes on the map', () => go(const FilterScreen())),
+      (Icons.layers_outlined, 'Map look', 'Colours, landmarks, animals, weather, night', () => go(const LookScreen())),
+    ]),
+    ('The app', [
+      (Icons.settings_outlined, 'Settings', 'Language, units, bar below, alerts, backup, lock', () => go(const SettingsScreen())),
+      (Icons.devices_rounded, 'My devices', 'The same flights on phone and computer', () => go(const DevicesScreen())),
+      (Icons.shield_outlined, 'Privacy', 'What the app connects to', () => go(const PrivacyScreen())),
+    ]),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Page2('More', [
+        for (final (title, items) in _groups) ...[
+          Heading(title),
+          Material(
+              color: pal.raised,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                for (final (icon, name, note, on) in items)
+                  ListTile(
+                      minTileHeight: 62,
+                      leading: SizedBox(
+                          width: 32,
+                          child: Center(child: icon is IconData ? Icon(icon, color: pal.accent, size: 27) : icon as Widget)),
+                      title: Text(tr(name), style: txt(17, w: 700)),
+                      subtitle: Text(tr(note), style: txt(14, c: pal.muted)),
+                      onTap: on),
+              ])),
+        ],
+      ]);
+}
 
 /// How the map looks, and which layers are drawn.
 class LookScreen extends StatelessWidget {

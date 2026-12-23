@@ -221,7 +221,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                           style: txt(16, c: pal.muted))),
                                 const SizedBox(height: 10),
                                 Text(
-                                    side == 2 ? 'Parked aircraft usually switch their transmitter off, so many are missing.' : 'Live flights within about ${store.metric ? '460 km' : '250 nm'}. Timetables and the gate of each flight are not free data, so they are not shown.',
+                                    side == 2 ? 'Parked aircraft usually switch their transmitter off, so many are missing.' : 'Live flights within about ${distText(460)}. Timetables and the gate of each flight are not free data, so they are not shown.',
                                     style: txt(14, c: pal.muted)),
                                 const Heading('Tell me when one comes near'),
                                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -261,7 +261,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                 const Heading('Airport'),
                                 Stats([
                                   ('Codes', [a.iata, a.icao].where((s) => s.isNotEmpty).join(' ')),
-                                  ('Height', store.metric ? '${thousands(a.elevM)} m' : '${thousands(a.elevM / .3048)} ft'),
+                                  ('Height', heightText(a.elevM)),
                                   ('Runways', '${a.runways.length}'),
                                 ]),
                                 const SizedBox(height: 8),
@@ -275,9 +275,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                             child: Text([r.a, r.b].where((s) => s.isNotEmpty).join(' / '),
                                                 style: figure(16))),
                                         Text(
-                                            store.metric
-                                                ? '${thousands(r.lengthM)} m'
-                                                : '${thousands(r.lengthM / .3048)} ft',
+                                            heightText(r.lengthM),
                                             style: txt(16)),
                                       ])),
                                 if (w != null) ...[
@@ -310,10 +308,10 @@ class _AirportScreenState extends State<AirportScreen> {
 
   String _temp(Weather w) => w.tempC == null
       ? ''
-      : store.metric ? '${w.tempC!.round()}°' : '${(w.tempC! * 1.8 + 32).round()}°F';
+      : tempText(w.tempC!);
   String _wind(Weather w) {
     if (w.windKmh! < 2) return 'Calm';
-    final v = store.metric ? '${w.windKmh!.round()} km/h' : '${(w.windKmh! / 1.852).round()} kt';
+    final v = kmhText(w.windKmh!);
     return w.windDir == null ? v : '${compass(w.windDir!)} $v';
   }
 }

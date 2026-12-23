@@ -1,16 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'app.dart';
 import 'live.dart';
 import 'offline.dart';
+import 'i18n.dart';
 import 'screens/lists.dart';
-import 'screens/home.dart';
+import 'shell.dart';
 import 'screens/map_screen.dart';
 import 'screens/ticket.dart';
-import 'screens/find.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'update.dart';
@@ -31,9 +32,14 @@ Future<void> main() async {
         ['B612'], await rootBundle.loadString('fonts/OFL-B612.txt'));
     yield LicenseEntryWithLineBreaks(['Hanken Grotesk'],
         await rootBundle.loadString('fonts/OFL-HankenGrotesk.txt'));
+    yield LicenseEntryWithLineBreaks(
+        ['Noto Sans Arabic'], await rootBundle.loadString('fonts/OFL-NotoSansArabic.txt'));
+    yield LicenseEntryWithLineBreaks(
+        ['Tesseract', 'Leptonica'], await rootBundle.loadString('assets/ocr/LICENSE'));
   });
   tzdata.initializeTimeZones();
   store = Store();
+  await loadLanguages();
   final data = Offline.load(), extra = World.load();
   await store.start();
   offline = await data;
@@ -96,7 +102,8 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final look = '${store.theme}${store.metric}';
+        useLanguage(store.language);
+        final look = '${store.theme}${store.units}${store.language}';
         if (_look.isNotEmpty && look != _look) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _redraw());
         }
@@ -111,7 +118,9 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
         }
         return MaterialApp(
             title: 'Safe Travels',
-            navigatorKey: nav,
+            locale: Locale(lang),
+            supportedLocales: [for (final l in languages.keys) Locale(l)],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             debugShowCheckedModeBanner: false,
             theme: themeOf(pal),
             home: switch (store.state) {
@@ -121,82 +130,6 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
               StoreState.loading => const SizedBox.shrink(),
             });
       });
-}
-
-class Shell extends StatelessWidget {
-  const Shell({super.key});
-
-  static const _tabs = [
-    (Icons.map_outlined, Icons.map_rounded, 'Map'),
-    (Icons.connecting_airports_rounded, Icons.connecting_airports_rounded, 'Airports'),
-    (Icons.star_outline_rounded, Icons.star_rounded, 'Favourites'),
-    (Icons.tune_rounded, Icons.tune_rounded, 'Filters'),
-    (Icons.home_outlined, Icons.home_rounded, 'Home'),
-  ];
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-      valueListenable: tab,
-      builder: (context, t, _) => PopScope(
-          canPop: t == homeTab,
-          onPopInvokedWithResult: (did, _) {
-            if (!did) tab.value = homeTab;
-          },
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-              value: pal.brightness == Brightness.dark
-                  ? SystemUiOverlayStyle.light
-                  : SystemUiOverlayStyle.dark,
-              child: Scaffold(
-                  backgroundColor: pal.surface,
-                  body: IndexedStack(index: t, children: [
-                    TickerMode(enabled: t == 0, child: const MapScreen()),
-                    const AirportsScreen(),
-                    const FavouritesScreen(),
-                    const FilterScreen(tabbed: true),
-                    const HomeScreen(),
-                  ]),
-                  bottomNavigationBar: Container(
-                      decoration: BoxDecoration(
-                          color: pal.surface,
-                          border: Border(top: BorderSide(color: pal.line))),
-                      child: SafeArea(
-                          top: false,
-                          child: Row(children: [
-                            for (final i in const [homeTab, 0, 1, 2, 3])
-                              if (_tabs[i] case (final icon, final full, final name))
-                              Expanded(
-                                  child: Semantics(
-                                      selected: i == t,
-                                      button: true,
-                                      child: InkWell(
-                                          onTap: () => tab.value = i,
-                                          child: ConstrainedBox(
-                                              constraints: const BoxConstraints(minHeight: 64),
-                                              child: Column(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  children: [
-                                                    ListenableBuilder(
-                                                        listenable: filter,
-                                                        builder: (_, child) => Badge(
-                                                            isLabelVisible:
-                                                                i == 3 && filter.count > 0,
-                                                            label: Text('${filter.count}'),
-                                                            backgroundColor: pal.accent,
-                                                            textColor: pal.onAccent,
-                                                            child: child),
-                                                        child: Icon(i == t ? full : icon,
-                                                            color: i == t
-                                                                ? pal.accent
-                                                                : pal.muted)),
-                                                    const SizedBox(height: 2),
-                                                    Text(name,
-                                                        maxLines: 1,
-                                                        style: txt(13,
-                                                            w: 600,
-                                                            c: i == t ? pal.accent : pal.muted)),
-                                                  ]))))),
-                          ])))))));
 }
 
 class LockScreen extends StatefulWidget {

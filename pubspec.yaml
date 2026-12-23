@@ -1,11 +1,13 @@
 name: safe_travels
 description: Safe Travels, a private, open-source live flight map.
 publish_to: none
-version: 0.5.0+6
+version: 0.6.0+7
 environment:
   sdk: ^3.5.0
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   cryptography: ^2.7.0
   file_selector: ^1.0.3
@@ -22,9 +24,12 @@ flutter:
   assets:
     - assets/
     - assets/air/
+    - assets/lang/
+    - assets/ocr/
     - LICENSE
     - fonts/OFL-B612.txt
     - fonts/OFL-HankenGrotesk.txt
+    - fonts/OFL-NotoSansArabic.txt
   fonts:
     - family: B612
       fonts:
@@ -34,3 +39,8 @@ flutter:
     - family: Hanken
       fonts:
         - asset: fonts/HankenGrotesk.ttf
+    - family: NotoArabic
+      fonts:
+        - asset: fonts/NotoSansArabic-Regular.ttf
+        - asset: fonts/NotoSansArabic-Bold.ttf
+          weight: 700

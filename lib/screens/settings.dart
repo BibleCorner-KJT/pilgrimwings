@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app.dart';
+import '../i18n.dart';
+import '../shell.dart';
 import '../store.dart';
 import '../update.dart';
 import '../version.dart';
@@ -79,6 +81,56 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) => Page2('Settings', [
+            Heading(tr('Language')),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              Chip2(tr('As on this device'), store.language == 'auto', () => store.change(() => store.language = 'auto')),
+              for (final e in languages.entries)
+                Chip2(e.value, store.language == e.key, () => store.change(() => store.language = e.key)),
+            ]),
+            Heading(tr('Units')),
+            for (final (k, name) in const [('speed', 'Speed'), ('height', 'Altitude'), ('distance', 'Distance'), ('temperature', 'Temperature')])
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(children: [
+                    Expanded(flex: 2, child: Text(tr(name), style: txt(16, w: 600))),
+                    Expanded(
+                        flex: 3,
+                        child: Segments(
+                            // In words where the sign alone may be unknown.
+                            [for (final u in Store.unitChoices[k]!) tr(const {'kt': 'knots', 'm': 'metres', 'ft': 'feet', 'mi': 'miles', 'nm': 'sea miles'}[u] ?? u)],
+                            Store.unitChoices[k]!.indexOf(store.unit(k)),
+                            (i) => store.change(() => store.units = {...store.units, k: Store.unitChoices[k]![i]}))),
+                  ])),
+            Heading(tr('Bar at the bottom')),
+            Text(tr('Home and More always stay. Choose the three between them.'), style: txt(15, c: pal.muted)),
+            const SizedBox(height: 8),
+            for (var i = 0; i < 3; i++)
+              Row(children: [
+                SizedBox(width: 34, child: Text('${i + 2}', style: figure(17, c: pal.muted))),
+                Expanded(
+                    child: DropdownButton<String>(
+                        isExpanded: true,
+                        value: store.bar[i],
+                        dropdownColor: pal.raised,
+                        style: txt(16, w: 700),
+                        items: [
+                          for (final n in Store.barChoices)
+                            DropdownMenuItem(
+                                value: n,
+                                child: Row(children: [
+                                  Icon(tabPages[n]!.$2, color: pal.accent, size: 22),
+                                  const SizedBox(width: 12),
+                                  Text(tr(tabPages[n]!.$4), style: txt(16, w: 700)),
+                                ]))
+                        ],
+                        onChanged: (v) => store.change(() {
+                              // Choosing one that is there already swaps the two.
+                              final next = [...store.bar], at = next.indexOf(v!);
+                              if (at >= 0) next[at] = next[i];
+                              next[i] = v;
+                              store.bar = next;
+                            }))),
+              ]),
             const Heading('Show on plane labels'),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final l in const ['Flight', 'Airline', 'Route', 'Aircraft', 'Altitude', 'Speed'])
@@ -96,9 +148,6 @@ class SettingsScreen extends StatelessWidget {
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const LookScreen())),
-            const Heading('Units'),
-            Segments(const ['Metric', 'Feet, knots'], store.metric ? 0 : 1,
-                (i) => store.change(() => store.metric = i == 0)),
             const Heading('Following'),
             if (Platform.isAndroid)
               SwitchListTile(
@@ -277,8 +326,8 @@ class CreditsScreen extends StatelessWidget {
     ('Landmarks and symbols', 'Landmarks and scenery drawn for Safe Travels. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
-    ('Typefaces', 'B612 and Hanken Grotesk, under the SIL Open Font License.'),
-    ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Holy places and their texts: the KJT team'),
+    ('Typefaces', 'B612, Hanken Grotesk and Noto Sans Arabic, under the SIL Open Font License.'),
+    ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Printed words: Tesseract with Leptonica (Apache 2.0 and BSD). Holy places and their texts: the KJT team'),
     ('This app', 'Made by the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
   ];
   @override

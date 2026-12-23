@@ -91,23 +91,31 @@ class Trip {
   /// The seat, such as 14A, and the minutes it takes to get to the airport.
   final String seat;
   final int? home;
+
+  /// The airline's booking reference, as printed on the ticket.
+  final String ref;
   const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
       {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
-      this.seat = '', this.home});
+      this.seat = '', this.home, this.ref = ''});
 
-  Trip copy({String? dep, String? arr, String? gate, String? gateIn, int? home}) =>
+  Trip copy({String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
+          String? who, String? seat}) =>
       Trip(callsign, day, dep ?? this.dep, arr ?? this.arr, from, to,
-          who: who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
-          seat: seat, home: home ?? this.home);
+          who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
+          seat: seat ?? this.seat, home: home ?? this.home, ref: ref ?? this.ref);
+  /// The same flight on the same day, whoever sits in it.
+  bool together(Trip o) => callsign == o.callsign && day == o.day && from == o.from && to == o.to;
   Trip withGates({String? gate, String? gateIn}) => copy(gate: gate, gateIn: gateIn);
 
-  String get key => '${callsign.isEmpty ? '$from-$to' : callsign} $day';
+  /// Two people on the same flight are two entries.
+  String get key => '${callsign.isEmpty ? '$from-$to' : callsign} $day${who.isEmpty ? '' : ' $who'}';
   Map<String, dynamic> toJson() => {
         'c': callsign, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'w': who, 'a': alert,
         if (gate.isNotEmpty) 'g': gate,
         if (gateIn.isNotEmpty) 'h': gateIn,
         if (seat.isNotEmpty) 'e': seat,
         if (home != null) 'v': home,
+        if (ref.isNotEmpty) 'b': ref,
       };
   static Trip? fromJson(dynamic j) {
     if (j is! Map) return null;
@@ -115,8 +123,27 @@ class Trip {
     if (s('c').isEmpty && s('f').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null) return null;
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
         who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
-        seat: s('e'), home: j['v'] is int ? j['v'] as int : null);
+        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, ref: s('b'));
   }
+}
+
+/// Somebody the person travels with. Kept on this device only: never synced
+/// and never part of a shared trip.
+class Traveller {
+  final String name;
+
+  /// 'me', 'wife', 'husband', 'child', 'parent', 'family' or 'friend'.
+  final String kind;
+
+  /// Passport number and its last day, "2031-04-30"; both may be empty.
+  final String number, until;
+  const Traveller(this.name, this.kind, {this.number = '', this.until = ''});
+
+  static const kinds = ['wife', 'husband', 'child', 'parent', 'family', 'friend'];
+  Map<String, dynamic> toJson() => {'n': name, 'k': kind, 'p': number, 'u': until};
+  static Traveller? fromJson(dynamic j) => j is Map && j['n'] is String && j['k'] is String
+      ? Traveller(j['n'] as String, j['k'] as String, number: '${j['p'] ?? ''}', until: '${j['u'] ?? ''}')
+      : null;
 }
 
 class WrongPassword implements Exception {}
@@ -223,6 +250,10 @@ class Native {
   /// itself never uses the camera.
   static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
 
+  /// Printed words in a picture, read by Tesseract inside the app.
+  static Future<String> words(Uint8List png, String data) async =>
+      await _ch.invokeMethod<String>('words', {'png': png, 'data': data}) ?? '';
+
   /// A file or text that another app shared with Safe Travels, once.
   static Future<Uint8List?> shared() async =>
       Platform.isAndroid ? _ch.invokeMethod<Uint8List>('shared') : null;
@@ -295,7 +326,27 @@ class Store extends ChangeNotifier {
   String? _salt;
 
   String theme = 'dark';
-  bool metric = true;
+
+  /// What each kind of measurement is shown in.
+  Map<String, String> units = {...metricUnits};
+  static const metricUnits = {'speed': 'km/h', 'height': 'm', 'distance': 'km', 'temperature': '°C'};
+  static const flyingUnits = {'speed': 'kt', 'height': 'ft', 'distance': 'nm', 'temperature': '°F'};
+  static const unitChoices = {
+    'speed': ['km/h', 'mph', 'kt'], 'height': ['m', 'ft'],
+    'distance': ['km', 'mi', 'nm'], 'temperature': ['°C', '°F'],
+  };
+  String unit(String k) => units[k] ?? metricUnits[k]!;
+
+  /// 'auto' follows the device.
+  String language = 'auto';
+
+  /// The three pages in the middle of the bar below.
+  List<String> bar = [...firstBar];
+  static const firstBar = ['map', 'trips', 'favourites'];
+  static const barChoices = ['map', 'trips', 'favourites', 'airports', 'passport', 'pilgrim', 'search'];
+
+  /// The person first, then family and friends.
+  List<Traveller> people = [];
 
   /// Planes on the map in their airline's colour.
   bool liveries = true;
@@ -322,8 +373,31 @@ class Store extends ChangeNotifier {
   void setTrip(Trip t) {
     final i = trips.indexWhere((x) => x.key == t.key);
     if (i < 0 || jsonEncode(trips[i].toJson()) == jsonEncode(t.toJson())) return;
-    change(() => trips[i] = t);
+    change(() {
+      // Times and gates are the same for everybody on that flight.
+      trips = [
+        for (final x in trips)
+          x.key == t.key
+              ? t
+              : x.together(t)
+                  ? x.copy(dep: t.dep, arr: t.arr, gate: t.gate, gateIn: t.gateIn, home: t.home)
+                  : x
+      ];
+    });
   }
+
+  /// Saves one flight for each of [names]; '' is the person themselves.
+  void saveTrips(Iterable<Trip> l) => change(() {
+        for (final t in l) {
+          trips..removeWhere((x) => x.key == t.key)..add(t);
+        }
+      });
+
+  /// Everybody's name that is known, the family first.
+  List<String> get names => {
+        for (final p in people) if (p.kind != 'me') p.name,
+        for (final t in [...trips, ...past]) if (t.who.isNotEmpty) t.who,
+      }.toList();
 
   void _toPast(Trip t) {
     if (!past.any((x) => x.key == t.key)) past.add(t);
@@ -498,7 +572,11 @@ class Store extends ChangeNotifier {
         if (!backup && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase, 'other': syncOther},
         'v': 1,
         'theme': theme,
-        'metric': metric,
+        'metric': unit('distance') == 'km',
+        'units': units,
+        'language': language,
+        'bar': bar,
+        'people': [for (final p in people) p.toJson()],
         'liveries': liveries,
         'photos': photos,
         'background': background,
@@ -525,7 +603,20 @@ class Store extends ChangeNotifier {
     theme = themes.contains(j['theme'])
         ? j['theme'] as String
         : 'dark';
-    metric = j['metric'] != false;
+    units = {...j['metric'] == false ? flyingUnits : metricUnits};
+    if (j['units'] is Map) {
+      for (final e in unitChoices.entries) {
+        final v = (j['units'] as Map)[e.key];
+        if (e.value.contains(v)) units[e.key] = '$v';
+      }
+    }
+    language = j['language'] is String ? j['language'] as String : 'auto';
+    final b = [for (final v in (j['bar'] is List ? j['bar'] as List : const [])) if (barChoices.contains(v)) '$v'];
+    bar = b.toSet().length == 3 ? b : [...firstBar];
+    people = [
+      for (final p in (j['people'] is List ? j['people'] as List : const []))
+        if (Traveller.fromJson(p) case final v?) v
+    ];
     liveries = j['liveries'] != false;
     photos = j['photos'] == true;
     background = j['background'] != false;
@@ -635,6 +726,12 @@ class Store extends ChangeNotifier {
         final t = Trip.fromJson(r);
         if (t == null || past.any((x) => x.key == t.key)) continue;
         past.add(t);
+        added++;
+      }
+      for (final p in (j['people'] is List ? j['people'] as List : const [])) {
+        final v = Traveller.fromJson(p);
+        if (v == null || people.any((x) => x.name == v.name && x.kind == v.kind)) continue;
+        people.add(v);
         added++;
       }
       visited.addAll([for (final v in (j['visited'] is List ? j['visited'] as List : const [])) '$v']);

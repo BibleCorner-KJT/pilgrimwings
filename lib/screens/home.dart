@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../i18n.dart';
 import '../live.dart';
 import '../map_view.dart';
 import '../offline.dart';
+import '../people.dart';
 import '../pilgrim.dart';
 import '../store.dart';
 import '../widgets.dart';
@@ -18,11 +20,10 @@ import 'gate.dart';
 import 'history.dart';
 import 'lists.dart';
 import 'map_screen.dart';
-import 'menu.dart';
 import 'onboard.dart';
 import 'passport.dart';
 import 'pilgrim.dart';
-import 'ticket.dart';
+import 'people.dart';
 import 'timeline.dart';
 import 'trips.dart';
 
@@ -67,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([store, watcher, tab]),
+      listenable: Listenable.merge([store, watcher, tab, mainCamera]),
       builder: (context, _) {
         final now = DateTime.now(), t = nextTrip(now);
         final others = [
@@ -76,14 +77,21 @@ class _HomeScreenState extends State<HomeScreen> {
               if (watcher.of(f) case final a? when !a.onGround) (f, a)
         ];
         return Page2('Safe Travels', [
+          for (final p in store.people)
+            if (passportText(p, now) case final x when x.isNotEmpty)
+              _card([
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.import_contacts_rounded, color: emergencyInk),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(x, style: txt(16, w: 700))),
+                ])
+              ], on: () => go(PersonEdit(p))),
           if (t != null) _journey(t, now) else _noTrip(),
           for (final (f, a) in others.take(3)) _flying(f, a, now),
           const SizedBox(height: 18),
           _actions(),
           if (t == null || phaseOf(t, now) == Phase.before) ..._world(now),
-        ],
-            back: false,
-            action: SquareButton(Icons.menu_rounded, 'Menu', () => openMenu(context)));
+        ], back: false);
       });
 
   Widget _card(List<Widget> l, {VoidCallback? on, Color? color}) => Padding(
@@ -109,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final a = offline.airport(t.from)!, b = offline.airport(t.to)!;
     final d = departure(t)!, land = landingOf(t)!, p = phaseOf(t, now);
     final plane = watcher.of(watcher.asFav(t));
-    final who = t.who.isEmpty ? '' : '${t.who}: ';
+    final everybody = whoText([for (final x in store.trips) if (x.together(t)) x]);
     final head = switch (p) {
       Phase.before || Phase.soon => '${offline.flightLabel(t.callsign)} ${untilText(d, now)}',
       Phase.airport => d.isAfter(now) ? 'Leaves ${untilText(d, now)}' : 'Leaving now',
@@ -127,8 +135,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(child: Text('${x.place}: ${w == null ? 'no weather report' : weatherText(w)}', style: txt(15))),
         ]));
     return _card([
-      Text('$who$head', style: txt(26, w: 700, h: 1.15, c: pal.accent)),
+      Text(head, style: txt(26, w: 700, h: 1.15, c: pal.accent)),
       if (p == Phase.before || p == Phase.soon) Text(tripWhen(t), style: txt(16, c: pal.muted)),
+      if (everybody.isNotEmpty) Text(everybody, style: txt(16, w: 600)),
       const SizedBox(height: 14),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _port(a, t.dep, false),
@@ -138,6 +147,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 size: 38, turn: 90, color: pal.accent)),
         _port(b, t.arr, true),
       ]),
+      if (t.ref.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(tr('Booking reference {0}', [t.ref]), style: figure(16))),
       if (t.seat.isNotEmpty || t.gate.isNotEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -185,7 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       if (next != null) ChangeRow(t, next),
       const SizedBox(height: 12),
-      BigButton('The whole journey, step by step', () => go(TimelineScreen(t.key)),
+      BigButton(tr('Preparation and every step'), () => go(TimelineScreen(t.key)),
           quiet: true, icon: Icons.timeline_rounded),
     ]);
   }
@@ -198,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 270,
               child: Stack(children: [
                 // The same map as on its own page, only to look at here.
-                if (tab.value == homeTab) IgnorePointer(child: MapView(_little)),
+                if (tab.value == homeTab) IgnorePointer(child: MapView(_little, key: ValueKey(mainCamera.mid))),
                 Positioned.fill(
                     child: Material(
                         color: Colors.transparent,
@@ -220,7 +233,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                     style: txt(15, w: 700)))))),
               ]))));
 
-  late final _little = MapCamera(mainCamera.centre, (mainCamera.zoom + .5).clamp(3, 9).toDouble());
+MapCamera? _small;
+  Offset? _at;
+
+  /// Always the place where the person left the big map.
+  MapCamera get _little {
+    if (_small == null || _at != mainCamera.mid) {
+      _at = mainCamera.mid;
+      _small = MapCamera(mainCamera.centre, (mainCamera.zoom + .5).clamp(3, 9).toDouble());
+    }
+    return _small!;
+  }
+
 
   Widget _flying(Favourite f, Aircraft a, DateTime now) {
     final r = live.routeOf(a), left = r?.timeLeft(a, a.atTime(now)), pickup = pickupText(f, a, now);
@@ -237,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _actions() {
     final l = <(IconData, String, VoidCallback)>[
-      (Icons.confirmation_number_outlined, 'Read my ticket', () => go(const TicketScreen())),
+      (Icons.add_rounded, 'Add a trip', () => addTrip(context)),
       (Icons.door_front_door_outlined, 'Find my gate', () => go(const PickAirport('Which airport?', gates: true))),
       (Icons.airline_seat_recline_normal_rounded, 'On board', () => go(const OnboardScreen())),
       (Icons.import_contacts_rounded, 'My passport', () => go(const PassportScreen())),
@@ -259,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Icon(icon, color: pal.accent, size: 28),
                             const SizedBox(height: 10),
-                            Text(name, style: txt(16, w: 700)),
+                            Text(tr(name), style: txt(16, w: 700)),
                           ]))))),
       ]);
     });
@@ -278,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (s != null && !a.onGround && !rare.any((x) => x.$2 == s)) rare.add((a, s));
       if (rare.length == 3) break;
     }
-    final own = [for (final t in store.past) if (t.who.isEmpty) t], f = Flown.of(own);
+    final own = flown(now, who: ''), f = Flown.of(own);
     final h = pilgrim.places.isEmpty ? null : pilgrim.ofDay(now);
     return [
       if (rare.isNotEmpty) const Heading('Special planes near your map'),

@@ -320,7 +320,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       _row('To', b == null ? '' : '${b.place} (${b.code})', () => _pick(false)),
       _row('Took off at', off == null ? '' : clock(off!.toLocal()), _time),
       const SizedBox(height: 16),
-      BigButton('Prayers for the way', () => go(const PrayerScreen('')), quiet: true, icon: Icons.menu_book_rounded),
+      BigButton('Prayers for the way', () => go(const PrayerScreen('')), quiet: true),
       const SizedBox(height: 14),
       Text(
           Platform.isAndroid

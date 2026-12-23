@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -16,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import com.googlecode.tesseract.android.TessBaseAPI
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -44,6 +46,20 @@ class MainActivity : FlutterActivity() {
                 out.write(part, 0, n)
             }
             null
+        }
+    }
+
+    /** Printed words in a picture. Tesseract works on the phone alone; nothing is sent. */
+    private fun words(png: ByteArray, data: String): String {
+        val b = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return ""
+        val t = TessBaseAPI()
+        try {
+            if (!t.init(data, "eng")) return ""
+            t.setImage(b)
+            return t.utF8Text ?: ""
+        } finally {
+            t.recycle()
+            b.recycle()
         }
     }
 
@@ -80,6 +96,19 @@ class MainActivity : FlutterActivity() {
                     photo = null
                     result.error("none", null, null)
                 }
+            }
+            "words" -> {
+                val png = call.argument<ByteArray>("png")!!
+                val data = call.argument<String>("data")!!
+                // Takes a few seconds, so it runs beside the screen.
+                Thread {
+                    val text = try {
+                        words(png, data)
+                    } catch (e: Throwable) {
+                        ""
+                    }
+                    runOnUiThread { result.success(text) }
+                }.start()
             }
             "shared" -> result.success(shared())
             "sharePicture" -> {

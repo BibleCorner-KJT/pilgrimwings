@@ -6,16 +6,21 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../i18n.dart';
 import '../store.dart';
 import '../ticket.dart';
 import '../widgets.dart';
+import 'people.dart';
 import 'trips.dart';
 
 /// Fills in coming flights from a boarding pass or a ticket.
 class TicketScreen extends StatefulWidget {
   /// A file that another app shared.
   final Uint8List? file;
-  const TicketScreen({super.key, this.file});
+
+  /// Opened to paste a message.
+  final bool paste;
+  const TicketScreen({super.key, this.file, this.paste = false});
   @override
   State<TicketScreen> createState() => _TicketScreenState();
 }
@@ -24,11 +29,13 @@ class _TicketScreenState extends State<TicketScreen> {
   List<Trip> found = [];
   bool busy = false;
   String note = '';
+  Set<String> people = {''};
 
   @override
   void initState() {
     super.initState();
     if (widget.file != null) WidgetsBinding.instance.addPostFrameCallback((_) => _read(widget.file!));
+    if (widget.paste) WidgetsBinding.instance.addPostFrameCallback((_) => _paste());
   }
 
   Future<void> _read(Uint8List b) async {
@@ -42,10 +49,10 @@ class _TicketScreenState extends State<TicketScreen> {
     try {
       l = await readTicketFile(b);
       if (l.isEmpty) {
-        n = 'No flight found in it. Try the boarding pass with its barcode, or type the flight in.';
+        n = tr('No flight found in it. Try another page or the boarding pass, or type the flight in.');
       }
     } catch (_) {
-      n = 'This file could not be read. A PDF with a password has to be opened and saved without one first.';
+      n = tr('This file could not be read. A PDF with a password has to be opened and saved without one first.');
     }
     if (mounted) setState(() { busy = false; found = l; note = n; });
   }
@@ -66,7 +73,7 @@ class _TicketScreenState extends State<TicketScreen> {
 
   Future<void> _paste() async {
     final s = await askText(context, 'Paste the text', ok: 'Read',
-        body: 'Copy the whole text of the confirmation email and paste it here.');
+        body: tr('A trip that somebody sent you, or the whole text of a booking email.'));
     if (s != null && s.trim().isNotEmpty) await _read(Uint8List.fromList(utf8.encode(s)));
   }
 
@@ -77,11 +84,11 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   void _all() {
-    store.change(() {
-      for (final t in found) {
-        store.trips..removeWhere((x) => x.key == t.key)..add(t);
-      }
-    });
+    store.saveTrips([
+      for (final t in found)
+        // A seat belongs to one person only.
+        for (final (i, n) in people.indexed) t.copy(who: n, seat: i == 0 ? t.seat : ''),
+    ]);
     Native.askNotify();
     say(found.length == 1 ? 'Flight saved' : '${found.length} flights saved');
     Navigator.of(context).pop();
@@ -117,7 +124,7 @@ class _TicketScreenState extends State<TicketScreen> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Row(children: [
                               Expanded(child: Text(offline.flightLabel(t.callsign), style: figure(22))),
-                              Text('Change', style: txt(15, w: 700, c: pal.accent)),
+                              Text(tr('Change'), style: txt(15, w: 700, c: pal.accent)),
                             ]),
                             const SizedBox(height: 4),
                             Text('${offline.airport(t.from)?.place ?? t.from} to ${offline.airport(t.to)?.place ?? t.to}',
@@ -129,10 +136,15 @@ class _TicketScreenState extends State<TicketScreen> {
                                   if (t.seat.isNotEmpty) 'seat ${t.seat}'
                                 ].join(', '),
                                 style: txt(16)),
+                            if (t.ref.isNotEmpty)
+                              Text(tr('Booking reference {0}', [t.ref]), style: figure(15)),
                             if (t.dep.isEmpty)
                               Text('Tap to add the departure time', style: txt(16, w: 700, c: pal.accent)),
                           ]))))),
         if (ready) ...[
+          Heading(tr('Who is travelling?')),
+          WhoPicker(people, (v) => setState(() => people = v)),
+          const SizedBox(height: 14),
           Text('Compare it with your ticket before you save.', style: txt(15, c: pal.muted)),
           const SizedBox(height: 10),
           BigButton(found.length == 1 ? 'Save this flight' : 'Save all ${found.length} flights', _all,
@@ -146,16 +158,21 @@ class _TicketScreenState extends State<TicketScreen> {
         BigButton('Choose a PDF or picture', _file, quiet: ready, icon: Icons.upload_file_rounded),
         if (Platform.isAndroid) ...[
           const SizedBox(height: 10),
-          BigButton('Take a photo of the barcode', _photo, quiet: true, icon: Icons.photo_camera_outlined),
+          BigButton('Take a photo', _photo, quiet: true, icon: Icons.photo_camera_outlined),
         ],
         const SizedBox(height: 10),
-        BigButton('Paste the text of an email', _paste, quiet: true, icon: Icons.content_paste_rounded),
+        BigButton('Paste a message or email', _paste, quiet: true, icon: Icons.content_paste_rounded),
         const SizedBox(height: 10),
         BigButton('Type it in myself', () => go(const TripEdit()), quiet: true, icon: Icons.edit_outlined),
       ],
       const SizedBox(height: 18),
+      if (Platform.isAndroid)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(tr('You can also open the ticket in your email or files, tap Share, and choose Safe Travels.'),
+                style: txt(14, c: pal.muted))),
       Text(
-          '${Platform.isAndroid ? 'You can also open the ticket in your email or files, tap Share, and choose Safe Travels. ' : ''}Read on this device and never sent. Only the flight, day, times and seat are kept, not your name, booking code or the file. A barcode does not hold the departure time, so you may have to add it.',
+          tr('Read on this device and never sent, printed words in photos too. Only the flight, day, times, seat and booking reference are kept, not your name or the file. A barcode does not hold the departure time, so you may have to add it.'),
           style: txt(14, c: pal.muted)),
     ]);
   }

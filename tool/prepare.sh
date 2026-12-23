@@ -9,3 +9,14 @@ cp -r platform/android/. android/
 sed -i 's/set(APPLICATION_ID "[^"]*")/set(APPLICATION_ID "today.knowingjesus.SafeTravels")/' linux/CMakeLists.txt
 grep -rl '"safe_travels"' linux/runner | xargs -r sed -i 's/title(\(.*\), "safe_travels")/title(\1, "Safe Travels")/'
 flutter pub get
+# Tesseract reads printed words in photos of tickets, on the phone itself.
+cat >> android/app/build.gradle.kts <<'G'
+
+repositories {
+    maven {
+        url = uri("https://jitpack.io")
+        content { includeGroupByRegex("cz\\.adaptech.*") }
+    }
+}
+dependencies { implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0") }
+G
