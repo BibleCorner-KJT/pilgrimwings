@@ -59,8 +59,12 @@ jobs:
           press "Show"; sleep 6; adb exec-out screencap -p > out/android-9-world.png
           # A ticket shared from another app.
           adb shell "am start -a android.intent.action.SEND -t text/plain -n $APP/.MainActivity --es android.intent.extra.TEXT 'Flight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'" >> out/watch.txt; sleep 5; adb exec-out screencap -p > out/android-20-shared.png
-          press "Save this flight"; sleep 3; adb exec-out screencap -p > out/android-21-home.png
-          adb shell input swipe 500 1600 500 700 300; sleep 1; press "Read my ticket"; adb exec-out screencap -p > out/android-22-ticket.png; press "Take a photo of the barcode"; sleep 5; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+          press "Save this flight"; sleep 2; press Allow; press Home; sleep 2; adb exec-out screencap -p > out/android-21-home.png
+          # A PDF from the phone's own files, read by the finished app.
+          adb push test/tickets/booking.pdf /sdcard/Download/booking.pdf; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
+          ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep booking | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/file/$ID
+          adb shell "am start -a android.intent.action.SEND -t application/pdf -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" > out/pdf.txt 2>&1; sleep 14; adb exec-out screencap -p > out/android-22-pdf.png
+          press "Take a photo of the barcode"; sleep 6; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 27; sleep 6; adb exec-out screencap -p > out/android-25-photo.png; press Done; sleep 8; adb exec-out screencap -p > out/android-26-after-photo.png; adb shell "run-as $APP ls cache/shelf" >> out/pdf.txt 2>&1; press Back; press Home
           press "My passport"; sleep 2; adb exec-out screencap -p > out/android-24-passport.png; adb shell input keyevent 4; sleep 2; press Map
           # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
           press Menu; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png

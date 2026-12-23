@@ -220,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     style: txt(15, w: 700)))))),
               ]))));
 
-  late final _little = MapCamera(mainCamera.centre, (mainCamera.zoom - .8).clamp(3, 8).toDouble());
+  late final _little = MapCamera(mainCamera.centre, (mainCamera.zoom + .5).clamp(3, 9).toDouble());
 
   Widget _flying(Favourite f, Aircraft a, DateTime now) {
     final r = live.routeOf(a), left = r?.timeLeft(a, a.atTime(now)), pickup = pickupText(f, a, now);
