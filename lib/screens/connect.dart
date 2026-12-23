@@ -5,7 +5,6 @@ import '../geo.dart';
 import '../ground.dart';
 import '../live.dart';
 import '../map_view.dart';
-import '../offline.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';

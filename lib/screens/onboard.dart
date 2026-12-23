@@ -32,7 +32,7 @@ Here alongRoute(Airport a, Airport b, Duration gone) {
   final km = distanceKm(a.at, b.at);
   final f = (gone.inSeconds / math.max(60, airTime(km).inSeconds)).clamp(0.0, 1.0);
   final g = greatCircle(a.at, b.at, steps: 200);
-  final x = f * (g.length - 1), i = x.floor().clamp(0, math.max(0, g.length - 2));
+  final x = f * (g.length - 1), i = math.min(x.floor(), math.max(0, g.length - 2));
   final p = g.length < 2 ? g.first : Offset.lerp(g[i], g[i + 1], x - i)!;
   final at = unproject(p);
   return Here(at, track: f >= 1 ? null : bearing(at, b.at), measured: false);

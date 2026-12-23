@@ -139,7 +139,7 @@ class _GateScreenState extends State<GateScreen> {
               () => showGround(a, [if (f != null && f != g) gatePin(f), gatePin(g)]),
               icon: Icons.map_outlined),
           if (close.isNotEmpty) const Heading('Closest to this gate'),
-          for (final (p, d) in close)
+          for (final (p, _) in close)
             InkWell(
                 onTap: () => showGround(
                     a, [gatePin(g), MapPin(p.pos, p.title, groundKinds[p.kind]!.$2)]),
