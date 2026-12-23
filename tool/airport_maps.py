@@ -2,7 +2,8 @@
 """Refreshes the airport ground maps in assets/air from the newest open data.
 
 Taxiways, aprons and gates: Overture Maps (from OpenStreetMap). Terminal
-buildings: one question to OpenStreetMap's Overpass service. An airport whose
+buildings, and the toilets, water, food, lounges and prayer rooms in them: two
+questions to OpenStreetMap's Overpass service. An airport whose
 new map lost much of its detail keeps the old one, and nothing at all is
 written when the new data looks incomplete.
 """
@@ -63,20 +64,52 @@ def overture(found):
     return release
 
 
-def terminals(found):
-    q = ('[out:json][timeout:240][maxsize:536870912];'
-         '(way["aeroway"="terminal"];relation["aeroway"="terminal"];);out tags geom qt;')
-    for go in range(8):
+def overpass(q, least, tries=8):
+    for go in range(tries):
         try:
             r = urllib.request.Request('https://overpass-api.de/api/interpreter', headers=UA,
                                        data=urllib.parse.urlencode({'data': q}).encode())
             e = json.loads(urllib.request.urlopen(r, timeout=300).read())['elements']
-            if len(e) > 3000:
-                break
+            if len(e) > least:
+                return e
         except Exception as x:
-            print('terminals:', repr(x)[:120], flush=True)
+            print('Overpass:', repr(x)[:120], flush=True)
         time.sleep(60)
-    else:
+    return None
+
+
+TERMINAL = '(way["aeroway"="terminal"];relation["aeroway"="terminal"];)'
+# What people look for inside an airport, by the tag it has in OpenStreetMap.
+KINDS = {'toilets': 'wc', 'drinking_water': 'water', 'place_of_worship': 'pray', 'lounge': 'lounge',
+         'restaurant': 'food', 'fast_food': 'food', 'cafe': 'food', 'food_court': 'food', 'bar': 'food', 'pub': 'food',
+         'pharmacy': 'help', 'clinic': 'help', 'first_aid': 'help', 'atm': 'cash', 'bureau_de_change': 'cash',
+         'taxi': 'taxi', 'bus_station': 'train', 'shower': 'shower'}
+
+
+def places(found):
+    e = overpass(f'[out:json][timeout:280][maxsize:800000000];{TERMINAL}->.t;'
+                 f'(nwr(around.t:15)["amenity"~"^({"|".join(KINDS)})$"];nwr(around.t:15)["aeroway"="lounge"];'
+                 'nwr(around.t:15)["railway"~"^(station|subway_entrance)$"];);out center tags qt;', 8000)
+    n = 0
+    for x in e or []:
+        t = x.get('tags', {})
+        la, lo = (x.get('center') or x).get('lat'), (x.get('center') or x).get('lon')
+        if la is None or t.get('access') in ('private', 'no', 'employees') or not (a := near(la, lo)):
+            continue
+        kind = 'train' if t.get('railway') else KINDS.get(t.get('amenity'), 'lounge')
+        name = t.get('name:en') or t.get('name') or t.get('operator') or ''
+        if kind in ('wc', 'water', 'cash', 'taxi'):
+            name = ''
+        level = t.get('level', '')
+        found[a].append(['s', kind, [[la, lo]], name[:34], level if re.fullmatch(r'-?\d{1,2}', level) else ''])
+        n += 1
+    print('places inside', n, flush=True)
+    return n > 0
+
+
+def terminals(found):
+    e = overpass(f'[out:json][timeout:240][maxsize:536870912];{TERMINAL};out tags geom qt;', 3000)
+    if e is None:
         sys.exit('No terminal buildings came in: the maps stay as they are.')
     n = 0
     for x in e:
@@ -94,7 +127,14 @@ def terminals(found):
 
 def tidy(parts):
     out, seen = [], set()
-    for t, name, r in parts:
+    for t, name, r, *more in parts:
+        if t == 's':
+            # The same thing drawn twice, a few steps apart, is one thing.
+            if any(q[1] == name and q[3:] == more and math.hypot(q[2][0][0] - r[0][0], q[2][0][1] - r[0][1]) < 8e-5
+                   for q in out if q[0] == 's'):
+                continue
+            out.append([t, name, [[round(r[0][0], 5), round(r[0][1], 5)]], *more])
+            continue
         if t == 'g':
             if name in seen:
                 continue
@@ -106,7 +146,7 @@ def tidy(parts):
             r = s.exterior.coords if s.geom_type == 'Polygon' else s.coords
         out.append([t, name[:28], [[round(a, 5), round(b, 5)] for a, b in r]])
     # The same order every time, so that only real changes count as changes.
-    return sorted(out, key=lambda x: ('axtg'.index(x[0]), x[1], x[2]))
+    return sorted(out, key=lambda x: ('axtgs'.index(x[0]), *x[1:]))
 
 
 def worth(k, c):
@@ -117,6 +157,7 @@ def worth(k, c):
 found = collections.defaultdict(list)
 release = overture(found)
 terminals(found)
+have_places = places(found)
 old = set(json.load(open(AIR / 'index.json')))
 new, kept, changed = {}, [], []
 for k, parts in found.items():
@@ -125,11 +166,14 @@ for k, parts in found.items():
         new[k] = tidy(parts)
 if len(new) < len(old) * .95:
     sys.exit(f'Only {len(new)} airports instead of {len(old)}: the maps stay as they are.')
-gates = 0
+gates = inside = 0
 for k in sorted(old | set(new)):
     f = AIR / f'{k}.gz'
     was = json.loads(gzip.open(f, 'rt').read()) if k in old else None
     now = new.get(k)
+    # Without an answer about what is inside, what was known stays.
+    if was and now and not have_places:
+        now = now + [p for p in was if p[0] == 's']
     if now is None or (was and any(sum(p[0] == t for p in now) < .6 * sum(p[0] == t for p in was) for t in 'xtg')):
         kept.append(k)
         now = was
@@ -137,8 +181,9 @@ for k in sorted(old | set(new)):
         changed.append(k)
         f.write_bytes(gzip.compress(json.dumps(now, separators=(',', ':'), ensure_ascii=False).encode(), 9, mtime=0))
     gates += sum(p[0] == 'g' for p in now)
+    inside += sum(p[0] == 's' for p in now)
 (AIR / 'index.json').write_text(json.dumps(sorted(old | set(new)), separators=(',', ':')))
 (AIR / 'about.json').write_text(json.dumps({'date': datetime.date.today().isoformat(), 'source': release,
-                                            'airports': len(old | set(new)), 'gates': gates}))
-print(f'{len(old | set(new))} airports, {gates} gates; {len(set(new) - old)} new, {len(changed)} changed, '
+                                            'airports': len(old | set(new)), 'gates': gates, 'places': inside}))
+print(f'{len(old | set(new))} airports, {gates} gates, {inside} places inside; {len(set(new) - old)} new, {len(changed)} changed, '
       f'{len(kept)} kept as they were {[airports[k][1] for k in kept][:20]}')

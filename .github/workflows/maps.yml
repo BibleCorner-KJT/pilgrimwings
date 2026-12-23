@@ -1,4 +1,4 @@
-# On the 3rd of every month: the newest gates, terminals and taxiways. The next release carries them.
+# On the 3rd of every month: the newest gates, terminals, taxiways and what is inside them. The next release carries them.
 name: Refresh the airport maps
 on:
   schedule: [{ cron: '23 4 3 * *' }]
