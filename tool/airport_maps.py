@@ -126,7 +126,7 @@ def terminals(found):
 
 
 def tidy(parts):
-    out, seen = [], set()
+    out, seen = [], collections.defaultdict(list)
     for t, name, r, *more in parts:
         if t == 's':
             # The same thing drawn twice, a few steps apart, is one thing.
@@ -136,9 +136,10 @@ def tidy(parts):
             out.append([t, name, [[round(r[0][0], 5), round(r[0][1], 5)]], *more])
             continue
         if t == 'g':
-            if name in seen:
+            # Two terminals may both have a gate 4; the same gate drawn twice is close by.
+            if any(math.hypot(a - r[0][0], b - r[0][1]) < 7e-4 for a, b in seen[name]):
                 continue
-            seen.add(name)
+            seen[name].append(r[0])
         elif len(r) > 2:
             s = (Polygon(r) if t in 'at' and len(r) > 3 else LineString(r)).simplify(1.2e-5 if t == 't' else 2e-5)
             if s.is_empty:
