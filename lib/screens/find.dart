@@ -19,7 +19,21 @@ class SearchField extends StatelessWidget {
   const SearchField(this.c, this.hint, this.onChanged, {super.key});
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => Stack(alignment: AlignmentDirectional.centerStart, children: [
+        _field(context),
+        // The hint is drawn here, because some phones did not show the field's own.
+        ValueListenableBuilder(
+            valueListenable: c,
+            builder: (_, v, __) => v.text.isNotEmpty
+                ? const SizedBox.shrink()
+                : IgnorePointer(
+                    child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 48, end: 12),
+                        child: Text(hint,
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(16, c: pal.muted))))),
+      ]);
+
+  Widget _field(BuildContext context) => TextField(
       controller: c,
       autofocus: !(ModalRoute.of(context)?.isFirst ?? true),
       autocorrect: false,
@@ -28,9 +42,6 @@ class SearchField extends StatelessWidget {
       onChanged: onChanged,
       style: txt(17),
       decoration: InputDecoration(
-          hintText: hint,
-          hintFadeDuration: Duration.zero,
-          hintStyle: txt(16, c: pal.muted),
           prefixIcon: Icon(Icons.search_rounded, color: pal.muted),
           filled: true,
           fillColor: pal.sea,

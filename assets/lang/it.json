@@ -782,7 +782,6 @@
 "No saved copy belongs to this key. Check every letter.": "Nessuna copia salvata appartiene a questa chiave. Controlla ogni lettera.",
 "The website could not be reached.": "Non è stato possibile raggiungere il sito.",
 "Too many tries. Wait an hour.": "Troppi tentativi. Aspetta un'ora.",
-"The website does not answer for sync yet.": "Il sito non risponde ancora alla sincronizzazione.",
 "Another device is saving. It is tried again later.": "Un altro dispositivo sta salvando. Si riproverà più tardi.",
 "The saved copy could not be opened. Nothing was changed.": "Non è stato possibile aprire la copia salvata. Nulla è cambiato.",
 "The download was damaged and has been deleted. Please try again.": "Il file scaricato era danneggiato ed è stato cancellato. Riprova.",
@@ -841,5 +840,6 @@
 " tomorrow": " domani",
 "{0} min": "{0} min",
 "now": "ora",
-"about ": "circa "
+"about ": "circa ",
+"The website is not ready for sync yet. Its newest KJT Local Bible plugin has to be installed first. (Code {0})": "Il sito non è ancora pronto per la sincronizzazione. Prima va installata lì l'ultima versione del plugin KJT Local Bible. (Codice {0})"
 }

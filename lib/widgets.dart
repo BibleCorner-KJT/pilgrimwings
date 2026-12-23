@@ -320,10 +320,12 @@ class Segments extends StatelessWidget {
                           child: SizedBox(
                               height: 44,
                               child: Center(
-                                  child: Text(tr(names[i]),
-                                      style: txt(15,
-                                          w: 700,
-                                          c: i == at ? pal.surface : pal.muted))))))))
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(tr(names[i]),
+                                          style: txt(15,
+                                              w: 700,
+                                              c: i == at ? pal.surface : pal.muted)))))))))
       ]));
 }
 

@@ -296,6 +296,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await shoot(t, '13-large-text', size: const Size(360, 720), pick: true);
   });
+  testWidgets('which airport', (t) => shoot(t, '75-which', page: const PickAirport('Which airport?', gates: true)));
   testWidgets('people', (t) => shoot(t, '70-people', page: const PeopleScreen()));
   testWidgets('share', (t) => shoot(t, '71-share', page: const ShareTrips([Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', seat: '14A', ref: 'K7XQ2M')]), size: const Size(390, 1000)));
   testWidgets('seats', (t) => shoot(t, '72-seats', page: const SeatScreen(type: 'B789'), size: const Size(390, 1500)));

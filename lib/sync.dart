@@ -177,7 +177,9 @@ class Syncer extends ChangeNotifier {
     if (code == 409) return {'changed': true};
     throw SyncProblem(code == 429
         ? tr('Too many tries. Wait an hour.')
-        : tr('The website does not answer for sync yet.'));
+        // A plain 400 without a reason means that the site does not know the question.
+        : tr('The website is not ready for sync yet. Its newest KJT Local Bible plugin has to be installed first. (Code {0})',
+            ['$code${d['code'] is String ? ' ${d['code']}' : ''}']));
   }
 
   Future<void> run({bool rethrowing = false}) async {
