@@ -269,9 +269,9 @@ void main() {
   testWidgets('holy place', (t) => shoot(t, '65-holy', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
   testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));
   testWidgets('menu', (t) => shoot(t, '27-menu', menu: true));
-  testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1150)));
+  testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1350)));
   testWidgets('a new theme reaches every word on the screen', (t) async {
-    await shoot(t, '34-theme-change', page: const LookScreen(), after: () async {
+    await shoot(t, '34-theme-change', page: const LookScreen(), size: const Size(390, 1500), after: () async {
       store.change(() => store.theme = 'colour');
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));

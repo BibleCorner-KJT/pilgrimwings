@@ -126,8 +126,8 @@ List<(int, DateTime)> _dates(String t, DateTime now) {
 List<(int, String)> _times(String t) => [
       for (final m in RegExp(r'(?<![\d:.])([01]?\d|2[0-3])[:H]([0-5]\d)(?!\d)(?: ?([AP])\.?M)?').allMatches(t))
         // The time to be at the gate is not the time of departure.
-        if (!RegExp(r'BOARD|GATE CLOS|CHECK.?IN|EMBARQU|EINSTEIG|DROP')
-            .hasMatch(t.substring(math.max(0, m.start - 26), m.start)))
+        if (!RegExp(r'(BOARD|GATE CLOS|CHECK.?IN|EMBARQU|EINSTEIG|DROP)[^0-9]{0,22}$')
+            .hasMatch(t.substring(math.max(0, m.start - 34), m.start)))
           (m.start, () {
             var h = int.parse(m[1]!);
             if (m[3] == 'P' && h < 12) h += 12;
@@ -289,6 +289,55 @@ Grey _half(Grey g) {
   return (nw, nh, o);
 }
 
+/// The parts of a picture that are as busy as a barcode: blocks with many
+/// jumps between dark and light, joined to areas, the largest first.
+List<Grey> _busy(Grey g) {
+  final (w, h, d) = g;
+  const b = 16;
+  final bw = w ~/ b, bh = h ~/ b, on = Uint8List(bw * bh);
+  for (var j = 0; j < bh; j++) {
+    for (var i = 0; i < bw; i++) {
+      var n = 0;
+      for (var y = j * b; y < j * b + b; y += 2) {
+        for (var x = i * b; x < i * b + b - 1; x++) {
+          if ((d[y * w + x] - d[y * w + x + 1]).abs() > 45) n++;
+        }
+      }
+      if (n > 9) on[j * bw + i] = 1;
+    }
+  }
+  final out = <(int, Grey)>[];
+  for (var k = 0; k < on.length; k++) {
+    if (on[k] != 1) continue;
+    var x0 = bw, x1 = 0, y0 = bh, y1 = 0, n = 0;
+    final todo = [k];
+    on[k] = 2;
+    while (todo.isNotEmpty) {
+      final q = todo.removeLast(), x = q % bw, y = q ~/ bw;
+      n++;
+      x0 = math.min(x0, x);
+      x1 = math.max(x1, x);
+      y0 = math.min(y0, y);
+      y1 = math.max(y1, y);
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final u = x + dx, v = y + dy;
+          if (u < 0 || v < 0 || u >= bw || v >= bh || on[v * bw + u] != 1) continue;
+          on[v * bw + u] = 2;
+          todo.add(v * bw + u);
+        }
+      }
+    }
+    if (n < 12 || y1 - y0 < 3) continue;
+    // A white edge around the code, which readers need.
+    final a = math.max(0, x0 - 2) * b, c = math.max(0, y0 - 2) * b;
+    final e = math.min(w, (x1 + 3) * b), f = math.min(h, (y1 + 3) * b);
+    out.add((n, _cut(g, a / w, c / h, e / w, f / h)));
+  }
+  out.sort((p, q) => q.$1.compareTo(p.$1));
+  return [for (final (_, q) in out.take(4)) q];
+}
+
 /// Texts of the barcodes in a picture. Runs beside the app, not in it, so
 /// the screen stays smooth.
 List<String> scanGrey(Grey g) {
@@ -304,8 +353,9 @@ List<String> scanGrey(Grey g) {
     }
   }
 
+  final busy = _busy(g);
   for (final q in [
-    g, _half(g), _cut(g, 0, 0, 1, .55), _cut(g, 0, .45, 1, 1), _cut(g, .1, .2, .9, .8),
+    ...busy, for (final q in busy) _half(q), g, _half(g), _cut(g, 0, 0, 1, .55), _cut(g, 0, .45, 1, 1), _cut(g, .1, .2, .9, .8),
   ]) {
     if (q.$1 < 40 || q.$2 < 40) continue;
     for (final r in [q, _turn(q)]) {
