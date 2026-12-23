@@ -64,13 +64,13 @@ jobs:
           adb push test/tickets/booking.pdf /sdcard/Download/booking.pdf; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
           ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep booking | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/file/$ID
           adb shell "am start -a android.intent.action.SEND -t application/pdf -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" > out/pdf.txt 2>&1; sleep 14; adb exec-out screencap -p > out/android-22-pdf.png
-          press "Save all 2 flights"; sleep 2; press Trips; adb exec-out screencap -p > out/android-30-trips.png
+          press "Save all 2 flights"; sleep 2; press Allow; press Trips; adb exec-out screencap -p > out/android-30-trips.png
           # Printed words without a barcode: a picture, read by Tesseract on the phone.
           adb push test/tickets/words.png /sdcard/Pictures/words.png; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
           ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep words | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID
           adb shell "am start -a android.intent.action.SEND -t image/png -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" >> out/pdf.txt 2>&1; sleep 25; adb exec-out screencap -p > out/android-31-words.png
           press "Take a photo"; sleep 6; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 27; sleep 6; adb exec-out screencap -p > out/android-25-photo.png; press Done; sleep 8; adb exec-out screencap -p > out/android-26-after-photo.png; adb shell "run-as $APP ls cache/shelf" >> out/pdf.txt 2>&1; press Back; press Home
-          press More; press Settings; press Deutsch; sleep 2; adb exec-out screencap -p > out/android-32-german.png; press Karte; press Mehr; adb exec-out screencap -p > out/android-33-german-more.png; press Einstellungen; press English; press Home
+          press More; adb shell input swipe 500 1700 500 300 300; sleep 1; press Settings; press Deutsch; sleep 2; adb exec-out screencap -p > out/android-32-german.png; press Karte; press Mehr; adb exec-out screencap -p > out/android-33-german-more.png; adb shell input swipe 500 1700 500 300 300; sleep 1; press Einstellungen; press English; press Home
           press "My passport"; sleep 2; adb exec-out screencap -p > out/android-24-passport.png; adb shell input keyevent 4; sleep 2; press Map
           # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
           press More; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png

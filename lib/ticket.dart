@@ -285,6 +285,9 @@ List<Trip> readTicketText(String raw, DateTime now) {
       out[have] = trip;
     }
   }
+  // A seat is believed only when there is one flight and one seat.
+  final seats = {for (final m in RegExp(r'(?:SEAT|ASIENTO|SIÈGE|POSTO|SITZ)[ :]{1,3}0?([1-9][0-9]?[A-K])(?![A-Z0-9])').allMatches(t)) m[1]!};
+  if (out.length == 1 && seats.length == 1) return [out.first.copy(seat: seats.first)];
   return out;
 }
 
@@ -305,7 +308,7 @@ List<Trip> joinTickets(List<Trip> passes, List<Trip> words) {
     final same = [for (final x in words) if (x.day == p.day) x];
     final w = same.where((x) => x.callsign == p.callsign).firstOrNull ??
         same.where((x) => x.from == p.from && x.to == p.to).firstOrNull;
-    final t = w == null ? p : p.copy(dep: w.dep, arr: w.arr, ref: p.ref.isEmpty ? w.ref : p.ref);
+    final t = w == null ? p : p.copy(dep: w.dep, arr: w.arr, seat: p.seat.isEmpty ? w.seat : p.seat, ref: p.ref.isEmpty ? w.ref : p.ref);
     if (!out.any((x) => x.key == t.key)) out.add(t);
   }
   for (final w in words) {

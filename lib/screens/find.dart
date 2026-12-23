@@ -29,6 +29,7 @@ class SearchField extends StatelessWidget {
       style: txt(17),
       decoration: InputDecoration(
           hintText: hint,
+          hintFadeDuration: Duration.zero,
           hintStyle: txt(16, c: pal.muted),
           prefixIcon: Icon(Icons.search_rounded, color: pal.muted),
           filled: true,

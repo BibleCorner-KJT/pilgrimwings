@@ -804,6 +804,11 @@ void main() {
     expect(tr('Trips'), 'Trips');
   });
 
+  test('words that were read from a photo', () {
+    final t = readTicketText('Your booking is confirmed\nBooking reference: K7XQ2M\n\nMonday, 28 December 2026\nME 202\n\n13:45 London Heathrow (LHR)\n20:35 Beirut (BEY)\n\nMiddle East Airlines, Airbus A321neo\nSeat 14A, Economy\nBags: 1 x 23 kg included', buying).single;
+    expect([t.callsign, t.day, t.dep, t.arr, t.seat, t.ref], ['MEA202', '2026-12-28', '13:45', '20:35', '14A', 'K7XQ2M']);
+  });
+
   test('a shared trip can be read again, without private things', () {
     const t = Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', who: 'Anna', seat: '14A', ref: 'K7XQ2M', gate: 'M28');
     final plainCode = readTripCode('Hello!\n${tripMessage([t])}\nbye').single;
