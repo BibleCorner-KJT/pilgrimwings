@@ -196,7 +196,8 @@ for k in sorted(old | set(new)):
     f = AIR / f'{k}.gz'
     was = before.get(k)
     now = new.get(k)
-    if now is None or (was and any(sum(p[0] == t for p in now) < .6 * sum(p[0] == t for p in was) for t in 'xtg')):
+    many = lambda l, t: sum(p[0] == t for p in l)
+    if now is None or (was and (any(many(now, t) < .6 * many(was, t) for t in 'xg') or (many(was, 't') and not many(now, 't')))):
         kept.append(k)
         now = was
     elif was is None or sorted(map(json.dumps, was)) != sorted(map(json.dumps, now)):
