@@ -16,14 +16,14 @@ modules:
   - name: leptonica
     buildsystem: cmake-ninja
     builddir: true
-    config-opts: [-DBUILD_SHARED_LIBS=ON, -DBUILD_PROG=OFF, -DCMAKE_BUILD_TYPE=Release]
+    config-opts: [-DCMAKE_INSTALL_LIBDIR=lib, -DBUILD_SHARED_LIBS=ON, -DBUILD_PROG=OFF, -DCMAKE_BUILD_TYPE=Release]
     cleanup: [/include, /lib/pkgconfig, /lib/cmake, '*.a']
     sources:
       - { type: git, url: 'https://github.com/DanBloomberg/leptonica.git', tag: 1.85.0, commit: 63aef18d98432b8582a1565e241f7bd2ee9cc8d9 }
   - name: tesseract
     buildsystem: cmake-ninja
     builddir: true
-    config-opts: [-DBUILD_SHARED_LIBS=ON, -DBUILD_TRAINING_TOOLS=OFF, -DBUILD_TESTS=OFF, -DDISABLE_CURL=ON, -DDISABLE_ARCHIVE=ON, -DENABLE_NATIVE=OFF, -DCMAKE_BUILD_TYPE=Release]
+    config-opts: [-DCMAKE_INSTALL_LIBDIR=lib, -DBUILD_SHARED_LIBS=ON, -DBUILD_TRAINING_TOOLS=OFF, -DBUILD_TESTS=OFF, -DDISABLE_CURL=ON, -DDISABLE_ARCHIVE=ON, -DENABLE_NATIVE=OFF, -DCMAKE_BUILD_TYPE=Release]
     cleanup: [/include, /lib/pkgconfig, /lib/cmake, '*.a']
     sources:
       - { type: git, url: 'https://github.com/tesseract-ocr/tesseract.git', tag: 5.5.0, commit: 64eab6c457b2337dd690746a5fde5c222b40d5f8 }
