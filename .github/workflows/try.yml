@@ -51,7 +51,7 @@ jobs:
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
           adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           # Finds a button by its spoken name and presses it.
-          press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
+          press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
           press Close; press Menu; adb exec-out screencap -p > out/android-5-menu.png
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
@@ -60,7 +60,7 @@ jobs:
           # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
           press Menu; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
           adb shell svc wifi disable; adb shell svc data disable
-          press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
+          cp u.xml out/ask.xml; press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
           adb shell dumpsys location | grep -A3 -i "$APP" | head -20 > out/location-on.txt
           adb shell input keyevent 4; sleep 4; adb shell dumpsys location | grep -i "$APP" | grep -i "request" | head > out/location-off.txt
           press Menu; press "Find my gate"; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press "CDG"; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 2; adb exec-out screencap -p > out/android-14-gate.png

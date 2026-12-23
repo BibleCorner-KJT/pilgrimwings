@@ -173,18 +173,26 @@ class AirMap {
   /// Every terminal building with its outline.
   final List<(String, List<Offset>)> buildings = [];
 
+  static bool _inside(Offset p, List<Offset> l) {
+    var inside = false;
+    for (var a = 0, b = l.length - 1; a < l.length; b = a++) {
+      final u = l[a], v = l[b];
+      if ((u.dy > p.dy) != (v.dy > p.dy) &&
+          p.dx < (v.dx - u.dx) * (p.dy - u.dy) / (v.dy - u.dy) + u.dx) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
   /// The building a place belongs to: the one around it, or else the closest.
   int buildingAt(Offset p) {
     var best = -1;
     var near = double.infinity;
     for (final (i, (_, l)) in buildings.indexed) {
-      var inside = false;
+      if (_inside(p, l)) return i;
       for (var a = 0, b = l.length - 1; a < l.length; b = a++) {
         final u = l[a], v = l[b];
-        if ((u.dy > p.dy) != (v.dy > p.dy) &&
-            p.dx < (v.dx - u.dx) * (p.dy - u.dy) / (v.dy - u.dy) + u.dx) {
-          inside = !inside;
-        }
         final e = v - u, q = p - u;
         final t = e.distanceSquared == 0
             ? 0.0
@@ -195,14 +203,29 @@ class AirMap {
           best = i;
         }
       }
-      if (inside) return i;
     }
     return best;
   }
 
+  static Offset _middle(List<Offset> l) {
+    var s = Offset.zero;
+    for (final q in l) {
+      s += q / l.length.toDouble();
+    }
+    return s;
+  }
+
   String terminalAt(Offset p) {
+    // One building can be on the map as "Terminal 2E" and "Terminal 2E - Hall K":
+    // the longest name says the most.
     final i = buildingAt(p);
-    return i < 0 ? '' : buildings[i].$1;
+    var name = i < 0 ? '' : buildings[i].$1;
+    if (i < 0) return name;
+    final near = _inside(p, buildings[i].$2) ? p : _middle(buildings[i].$2);
+    for (final (n, l) in buildings) {
+      if (n.length > name.length && _inside(near, l)) name = n;
+    }
+    return name;
   }
 
   AirMap(List j) {
