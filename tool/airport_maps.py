@@ -110,18 +110,36 @@ def places(found):
     return n > 0
 
 
+def rings(parts):
+    """Joins the pieces of an outline, in whatever order and direction they come, to closed rings."""
+    parts, out = [list(p) for p in parts if len(p) > 1], []
+    while parts:
+        r = parts.pop()
+        while r[0] != r[-1]:
+            for i, p in enumerate(parts):
+                if r[-1] in (p[0], p[-1]):
+                    r += (p if p[0] == r[-1] else p[::-1])[1:]
+                    parts.pop(i)
+                    break
+            else:
+                break
+        if len(r) > 3 and r[0] == r[-1]:
+            # All the same way round, so that overlapping outlines never cancel each other.
+            out.append(r if Polygon(r).exterior.is_ccw else r[::-1])
+    return out
+
+
 def terminals(found):
-    e = overpass(f'[out:json][timeout:240][maxsize:536870912];{TERMINAL};out tags geom qt;', 3000)
+    e = overpass(f'[out:json][timeout:240][maxsize:536870912];{TERMINAL};out body geom qt;', 3000)
     n = 0
     for x in e or []:
         t = x.get('tags', {})
         name = t.get('name:en') or t.get('name') or ('Terminal ' + t['ref'] if t.get('ref') else '')
         parts = ([x.get('geometry', [])] if x['type'] == 'way' else
-                 [m['geometry'] for m in x.get('members', []) if m.get('role') == 'outer' and m.get('geometry')])
-        for i, g in enumerate(parts):
-            g = [[p['lat'], p['lon']] for p in g if p]
-            if len(g) > 3 and (a := near(*g[0])):
-                found[a].append(['t', name if i == 0 else '', g])
+                 [m['geometry'] for m in x.get('members', []) if m.get('role') in ('outer', 'outline', '') and m.get('geometry')])
+        for g in rings([[p['lat'], p['lon']] for p in part if p] for part in parts):
+            if a := near(*g[0]):
+                found[a].append(['t', name, g])
                 n += 1
     print('terminals', n, flush=True)
     return n > 0
@@ -146,7 +164,9 @@ def tidy(parts):
             s = (Polygon(r) if t in 'at' and len(r) > 3 else LineString(r)).simplify(1.2e-5 if t == 't' else 2e-5)
             if s.is_empty:
                 continue
-            r = s.exterior.coords if s.geom_type == 'Polygon' else s.coords
+            r = list(s.exterior.coords if s.geom_type == 'Polygon' else s.coords)
+            if t == 't' and len(r) > 3 and not Polygon(r).exterior.is_ccw:
+                r = r[::-1]
         out.append([t, name[:28], [[round(a, 5), round(b, 5)] for a, b in r]])
     # The same order every time, so that only real changes count as changes.
     return sorted(out, key=lambda x: ('axtgs'.index(x[0]), *x[1:]))
@@ -178,7 +198,8 @@ for k in sorted(old | set(new)):
     f = AIR / f'{k}.gz'
     was = before.get(k)
     now = new.get(k)
-    if now is None or (was and any(sum(p[0] == t for p in now) < .6 * sum(p[0] == t for p in was) for t in 'xtg')):
+    many = lambda l, t: sum(p[0] == t for p in l)
+    if now is None or (was and (any(many(now, t) < .6 * many(was, t) for t in 'xg') or (many(was, 't') and not many(now, 't')))):
         kept.append(k)
         now = was
     elif was is None or sorted(map(json.dumps, was)) != sorted(map(json.dumps, now)):
