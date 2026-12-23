@@ -559,7 +559,7 @@ Future<void> leaveApp(BuildContext context, String link, String site) async {
 }
 
 Future<String?> askText(BuildContext context, String title,
-    {String hint = '', bool secret = false, String ok = tr('Save'), String? body}) {
+    {String hint = '', bool secret = false, String ok = 'Save', String? body}) {
   final c = TextEditingController();
   return showDialog<String>(
       context: context,
@@ -587,7 +587,7 @@ Future<String?> askText(BuildContext context, String title,
                     child: Text(tr('Cancel'), style: txt(16, w: 600))),
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, c.text),
-                    child: Text(ok, style: txt(16, w: 700, c: pal.accent))),
+                    child: Text(tr(ok), style: txt(16, w: 700, c: pal.accent))),
               ]));
 }
 

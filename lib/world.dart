@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'app.dart';
 import 'geo.dart';
 import 'ground.dart';
+import 'i18n.dart';
 import 'offline.dart';
 import 'pilgrim.dart';
 
