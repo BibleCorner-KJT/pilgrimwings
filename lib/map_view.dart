@@ -506,7 +506,7 @@ class BasePainter extends CustomPainter {
     }
     final k = (.55 + (z - 2) * .22).clamp(.5, 2.4);
     for (final (l, s) in [(small, 1.0), (big, 2.0)]) {
-      for (final (w, a) in const [(9.0, .07), (4.5, .16), (1.5, .9)]) {
+      for (final (w, a) in const [(16.0, .09), (8.0, .2), (2.4, .95)]) {
         canvas.drawPoints(
             PointMode.points,
             l,

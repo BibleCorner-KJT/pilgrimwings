@@ -220,7 +220,8 @@ List<Trip> readTicketText(String raw, DateTime now) {
     for (var j = 0; j + 1 < near.length; j++) {
       final (p, x) = near[j];
       final (q, y) = near[j + 1];
-      final cost = gap(p, sa) + gap(q, sb) + (p - h.$1).abs() * .3;
+      // Two times on both sides of the number usually belong to two flights.
+      final cost = gap(p, sa) + gap(q, sb) + (p - h.$1).abs() * .3 + (p < h.$1 && q > h.$1 ? 150 : 0);
       if (cost < best) {
         best = cost;
         l = [x, y];

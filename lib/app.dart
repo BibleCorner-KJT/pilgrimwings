@@ -106,8 +106,8 @@ class Pal {
       Color(0xFF8FA4D6), Color(0xFF0A1F4D), Color(0xFF15306B), Color(0xFFFDF8EA),
       Color(0xFFC0CBE8), Color(0xFFF2CC6B), Color(0xFF14213F), Color(0xFF8193C4),
       fills: [
-        Color(0xFF3F6E5C), Color(0xFF8A6B35), Color(0xFF7C4A4A), Color(0xFF5A4C8C),
-        Color(0xFF2F6F86), Color(0xFF6D7A3A), Color(0xFF7A5C6E)
+        Color(0xFF3F6E5C), Color(0xFF8A6B35), Color(0xFF2B5A9E), Color(0xFF5A4C8C),
+        Color(0xFF2F6F86), Color(0xFF6D7A3A), Color(0xFF4A6E7E)
       ]);
 
   /// The earth at night, with its cities lit.

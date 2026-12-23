@@ -288,13 +288,13 @@ class StampPainter extends CustomPainter {
   void paint(Canvas canvas, Size z) {
     final n = _seed(s.country), r = math.min(z.width, z.height) * .46;
     var ink = world.flagColors(s.country)?.$1 ?? _inkBlue;
+    // Real stamps are dark: light colours of a flag are deepened.
     if (ink.computeLuminance() > .28) ink = Color.lerp(ink, const Color(0xFF101830), .55)!;
-    if (ink.computeLuminance() > .3) ink = _inkBlue;
+    ink = Color.lerp(ink, const Color(0xFF1A1420), .28)!;
     canvas.save();
     canvas.translate(z.width / 2, z.height / 2);
     canvas.rotate(((n >> 4) % 17 - 8) * math.pi / 180);
     final kind = n % 5;
-    canvas.drawPath(_outline(kind, r), Paint()..color = ink.withValues(alpha: .07));
     canvas.drawPath(_outline(kind, r), Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 3);
     canvas.drawPath(_outline(kind, r * .92), Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1);
     final name = world.country(s.country);
@@ -327,7 +327,6 @@ class HolyStampPainter extends CustomPainter {
     canvas.save();
     canvas.translate(z.width / 2, z.height / 2);
     canvas.rotate((n % 11 - 5) * math.pi / 180);
-    canvas.drawCircle(Offset.zero, r, Paint()..color = ink.withValues(alpha: .07));
     canvas.drawCircle(Offset.zero, r, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 3);
     canvas.drawCircle(Offset.zero, r * .92, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1);
     paintCross(canvas, Offset(0, -r * .3), r * .74, ink);
