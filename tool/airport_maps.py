@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Refreshes the airport ground maps in assets/air from the newest open data.
+
+Taxiways, aprons and gates: Overture Maps (from OpenStreetMap). Terminal
+buildings: one question to OpenStreetMap's Overpass service. An airport whose
+new map lost much of its detail keeps the old one, and nothing at all is
+written when the new data looks incomplete.
+"""
+import collections, datetime, gzip, json, math, pathlib, re, sys, time, urllib.parse, urllib.request
+
+import duckdb
+from shapely.geometry import LineString, Polygon
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+AIR = ROOT / 'assets/air'
+UA = {'User-Agent': 'SafeTravels/0.3 (+https://knowingjesus.today)'}
+airports = {a[0]: a for a in json.load(open(ROOT / 'assets/airports.json')) if a[8] >= 2}
+grid = collections.defaultdict(list)
+for a in airports.values():
+    grid[int(a[5] // .5), int(a[6] // .5)].append(a)
+
+
+def near(la, lo):
+    best, m = None, .055
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for a in grid.get((int(la // .5) + i, int(lo // .5) + j), ()):
+                d = math.hypot(a[5] - la, (a[6] - lo) * math.cos(math.radians(la)))
+                if d < m:
+                    m, best = d, a[0]
+    return best
+
+
+def overture(found):
+    base = 'https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/'
+    page = urllib.request.urlopen(base, timeout=60).read().decode()
+    release = sorted(re.findall(r'<Prefix>release/([^/<]+)/</Prefix>', page))[-1]
+    print('Overture', release, flush=True)
+    c = duckdb.connect()
+    c.execute("INSTALL httpfs;LOAD httpfs;INSTALL spatial;LOAD spatial;SET s3_region='us-west-2';SET enable_progress_bar=false")
+    rows = c.execute(f"""SELECT class,names.primary,names.common,source_tags,ST_AsGeoJSON(geometry)
+        FROM read_parquet('s3://overturemaps-us-west-2/release/{release}/theme=base/type=infrastructure/*',hive_partitioning=1)
+        WHERE subtype='airport' AND class IN ('airport_gate','gate','apron','taxiway')""").fetchall()
+    for cls, name, common, tags, geo in rows:
+        q = json.loads(geo)
+        kind, xy = q['type'], q['coordinates']
+        rings = ([[xy]] if kind == 'Point' else [xy] if kind == 'LineString' else [xy[0]] if kind == 'Polygon'
+                 else [p[0] for p in xy] if kind == 'MultiPolygon' else xy if kind == 'MultiLineString' else [])
+        if not rings:
+            continue
+        a = near(rings[0][0][1], rings[0][0][0])
+        if not a:
+            continue
+        ref = str(dict(tags or {}).get('ref') or '') or name or ''
+        if cls in ('airport_gate', 'gate'):
+            r = rings[0]
+            if ref:
+                found[a].append(['g', ref[:6], [[sum(p[1] for p in r) / len(r), sum(p[0] for p in r) / len(r)]]])
+            continue
+        k = 'x' if cls == 'taxiway' else 'a'
+        for i, r in enumerate(rings):
+            found[a].append([k, (ref if k == 'x' else name or '') if i == 0 else '', [[p[1], p[0]] for p in r]])
+    return release
+
+
+def terminals(found):
+    q = ('[out:json][timeout:240][maxsize:536870912];'
+         '(way["aeroway"="terminal"];relation["aeroway"="terminal"];);out tags geom qt;')
+    for go in range(8):
+        try:
+            r = urllib.request.Request('https://overpass-api.de/api/interpreter', headers=UA,
+                                       data=urllib.parse.urlencode({'data': q}).encode())
+            e = json.loads(urllib.request.urlopen(r, timeout=300).read())['elements']
+            if len(e) > 3000:
+                break
+        except Exception as x:
+            print('terminals:', repr(x)[:120], flush=True)
+        time.sleep(60)
+    else:
+        sys.exit('No terminal buildings came in: the maps stay as they are.')
+    n = 0
+    for x in e:
+        t = x.get('tags', {})
+        name = t.get('name:en') or t.get('name') or ('Terminal ' + t['ref'] if t.get('ref') else '')
+        parts = ([x.get('geometry', [])] if x['type'] == 'way' else
+                 [m['geometry'] for m in x.get('members', []) if m.get('role') == 'outer' and m.get('geometry')])
+        for i, g in enumerate(parts):
+            g = [[p['lat'], p['lon']] for p in g if p]
+            if len(g) > 3 and (a := near(*g[0])):
+                found[a].append(['t', name if i == 0 else '', g])
+                n += 1
+    print('terminals', n, flush=True)
+
+
+def tidy(parts):
+    out, seen = [], set()
+    for t, name, r in parts:
+        if t == 'g':
+            if name in seen:
+                continue
+            seen.add(name)
+        elif len(r) > 2:
+            s = (Polygon(r) if t in 'at' and len(r) > 3 else LineString(r)).simplify(1.2e-5 if t == 't' else 2e-5)
+            if s.is_empty:
+                continue
+            r = s.exterior.coords if s.geom_type == 'Polygon' else s.coords
+        out.append([t, name[:28], [[round(a, 5), round(b, 5)] for a, b in r]])
+    # The same order every time, so that only real changes count as changes.
+    return sorted(out, key=lambda x: ('axtg'.index(x[0]), x[1], x[2]))
+
+
+def worth(k, c):
+    big = airports[k][8] == 3
+    return (c['t'] or (big and c['x'] >= 8)) and c['x'] >= 3 and (big or c['x'] + c['g'] >= 25)
+
+
+found = collections.defaultdict(list)
+release = overture(found)
+terminals(found)
+old = set(json.load(open(AIR / 'index.json')))
+new, kept, changed = {}, [], []
+for k, parts in found.items():
+    c = collections.Counter(p[0] for p in parts)
+    if worth(k, c):
+        new[k] = tidy(parts)
+if len(new) < len(old) * .95:
+    sys.exit(f'Only {len(new)} airports instead of {len(old)}: the maps stay as they are.')
+gates = 0
+for k in sorted(old | set(new)):
+    f = AIR / f'{k}.gz'
+    was = json.loads(gzip.open(f, 'rt').read()) if k in old else None
+    now = new.get(k)
+    if now is None or (was and any(sum(p[0] == t for p in now) < .6 * sum(p[0] == t for p in was) for t in 'xtg')):
+        kept.append(k)
+        now = was
+    elif was is None or sorted(map(json.dumps, was)) != sorted(map(json.dumps, now)):
+        changed.append(k)
+        f.write_bytes(gzip.compress(json.dumps(now, separators=(',', ':'), ensure_ascii=False).encode(), 9, mtime=0))
+    gates += sum(p[0] == 'g' for p in now)
+(AIR / 'index.json').write_text(json.dumps(sorted(old | set(new)), separators=(',', ':')))
+(AIR / 'about.json').write_text(json.dumps({'date': datetime.date.today().isoformat(), 'source': release,
+                                            'airports': len(old | set(new)), 'gates': gates}))
+print(f'{len(old | set(new))} airports, {gates} gates; {len(set(new) - old)} new, {len(changed)} changed, '
+      f'{len(kept)} kept as they were {[airports[k][1] for k in kept][:20]}')
