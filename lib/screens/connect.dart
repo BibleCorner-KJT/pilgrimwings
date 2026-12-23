@@ -150,7 +150,7 @@ class ConnectionScreen extends StatelessWidget {
                     ]))),
           if (both) ...[
             const SizedBox(height: 14),
-            BigButton('Show the way on the map', () => showGround(port, [
+            BigButton('Show both gates on the map', () => showGround(port, [
                   MapPin(g.first.$2, 'Gate ${g.first.$1}', Icons.flight_land_rounded),
                   MapPin(h.first.$2, 'Gate ${h.first.$1}', Icons.flight_takeoff_rounded)
                 ]), icon: Icons.map_outlined),

@@ -57,6 +57,15 @@ jobs:
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
           press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
           press "Show"; sleep 6; adb exec-out screencap -p > out/android-9-world.png
+          # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
+          press Menu; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
+          adb shell svc wifi disable; adb shell svc data disable
+          press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
+          adb shell dumpsys location | grep -A3 -i "$APP" | head -20 > out/location-on.txt
+          adb shell input keyevent 4; sleep 4; adb shell dumpsys location | grep -i "$APP" | grep -i "request" | head > out/location-off.txt
+          press Menu; press "Find my gate"; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press "CDG"; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 2; adb exec-out screencap -p > out/android-14-gate.png
+          press "Show on the map"; sleep 3; adb exec-out screencap -p > out/android-15-gate-map.png
+          adb shell svc wifi enable; adb shell svc data enable; sleep 8
           # Closed-app alerts: watch a real flight with the app shut.
           CS=$(curl -s https://api.adsb.lol/v2/lat/50/lon/8/dist/200 | jq -r '[.ac[]|select(.alt_baro!="ground" and (.flight//""|test("^[A-Z]{3}[0-9]")))][0].flight' | tr -d ' ')
           adb root; sleep 4; adb shell pm grant $APP android.permission.POST_NOTIFICATIONS; adb shell am force-stop $APP

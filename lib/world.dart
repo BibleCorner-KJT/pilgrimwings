@@ -206,6 +206,7 @@ class AirMap {
   }
 
   AirMap(List j) {
+    final largest = <String, (double, Offset)>{};
     for (final p in j) {
       final l = [
         for (final q in p[2] as List)
@@ -225,7 +226,15 @@ class AirMap {
         case 't':
           terminal.addPolygon(rel, true);
           buildings.add((name, l));
-          if (name.isNotEmpty) terminals.add((name, mid));
+          // A terminal in several parts gets its name once, on the largest.
+          var size = 0.0;
+          for (var i = 0; i < rel.length; i++) {
+            final u = rel[i], v = rel[(i + 1) % rel.length];
+            size += u.dx * v.dy - v.dx * u.dy;
+          }
+          if (name.isNotEmpty && size.abs() > (largest[name]?.$1 ?? -1)) {
+            largest[name] = (size.abs(), mid);
+          }
         case 'x':
           taxi.addPolygon(rel, false);
           if (name.isNotEmpty) taxiways.add((name, l[l.length ~/ 2]));
@@ -236,6 +245,9 @@ class AirMap {
             places.add(GroundPlace(name, '${p.length > 3 ? p[3] : ''}', '${p.length > 4 ? p[4] : ''}', l.first));
           }
       }
+    }
+    for (final e in largest.entries) {
+      terminals.add((e.key, e.value.$2));
     }
   }
 }
