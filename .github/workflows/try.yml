@@ -52,10 +52,10 @@ jobs:
           press Map; sleep 6; adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           # Finds a button by its spoken name and presses it.
           press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
-          press Close; press Map; press Menu; adb exec-out screencap -p > out/android-5-menu.png
+          press Close; press Map; press More; adb exec-out screencap -p > out/android-5-menu.png
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
-          press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
+          press Map; press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
           press "Show"; sleep 6; adb exec-out screencap -p > out/android-9-world.png
           # A ticket shared from another app.
           adb shell "am start -a android.intent.action.SEND -t text/plain -n $APP/.MainActivity --es android.intent.extra.TEXT 'Flight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'" >> out/watch.txt; sleep 5; adb exec-out screencap -p > out/android-20-shared.png
@@ -64,15 +64,21 @@ jobs:
           adb push test/tickets/booking.pdf /sdcard/Download/booking.pdf; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
           ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep booking | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/file/$ID
           adb shell "am start -a android.intent.action.SEND -t application/pdf -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" > out/pdf.txt 2>&1; sleep 14; adb exec-out screencap -p > out/android-22-pdf.png
-          press "Take a photo of the barcode"; sleep 6; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 27; sleep 6; adb exec-out screencap -p > out/android-25-photo.png; press Done; sleep 8; adb exec-out screencap -p > out/android-26-after-photo.png; adb shell "run-as $APP ls cache/shelf" >> out/pdf.txt 2>&1; press Back; press Home
+          press "Save all 2 flights"; sleep 2; press Trips; adb exec-out screencap -p > out/android-30-trips.png
+          # Printed words without a barcode: a picture, read by Tesseract on the phone.
+          adb push test/tickets/words.png /sdcard/Pictures/words.png; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
+          ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep words | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID
+          adb shell "am start -a android.intent.action.SEND -t image/png -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" >> out/pdf.txt 2>&1; sleep 25; adb exec-out screencap -p > out/android-31-words.png
+          press "Take a photo"; sleep 6; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 27; sleep 6; adb exec-out screencap -p > out/android-25-photo.png; press Done; sleep 8; adb exec-out screencap -p > out/android-26-after-photo.png; adb shell "run-as $APP ls cache/shelf" >> out/pdf.txt 2>&1; press Back; press Home
+          press More; press Settings; press Deutsch; sleep 2; adb exec-out screencap -p > out/android-32-german.png; press Karte; press Mehr; adb exec-out screencap -p > out/android-33-german-more.png; press Einstellungen; press English; press Home
           press "My passport"; sleep 2; adb exec-out screencap -p > out/android-24-passport.png; adb shell input keyevent 4; sleep 2; press Map
           # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
-          press Menu; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
+          press More; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
           adb shell svc wifi disable; adb shell svc data disable
           cp u.xml out/ask.xml; press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
           adb shell dumpsys location | grep -A3 -i "$APP" | head -20 > out/location-on.txt
           adb shell input keyevent 4; sleep 4; adb shell dumpsys location | grep -i "$APP" | grep -i "request" | head > out/location-off.txt
-          press Menu; press "Find my gate"; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press "Paris, France"; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 2; adb exec-out screencap -p > out/android-14-gate.png
+          press More; press "Find my gate"; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press CDG; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 2; adb exec-out screencap -p > out/android-14-gate.png
           press "Show on the map"; sleep 3; adb exec-out screencap -p > out/android-15-gate-map.png
           adb shell svc wifi enable; adb shell svc data enable; sleep 8
           # Closed-app alerts: watch a real flight with the app shut.

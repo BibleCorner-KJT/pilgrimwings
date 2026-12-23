@@ -400,7 +400,7 @@ class StoryScreen extends StatelessWidget {
           FittedBox(child: Text(n, style: figure(32, c: _gold))),
           Text(what, textAlign: TextAlign.center, style: txt(14, c: soft)),
         ]));
-    return Page2(year.isEmpty ? tr('All my travels') : 'My $year', [
+    return Page2(year.isEmpty ? tr('All my travels') : tr('My travels in {0}', [year]), [
       const SizedBox(height: 8),
       RepaintBoundary(
           key: _card,

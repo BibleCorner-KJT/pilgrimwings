@@ -63,7 +63,8 @@ class _RopePainter extends CustomPainter {
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
-  static final _groups = <(String, List<(Object, String, String, void Function())>)>[
+  // Made anew each time, so that it follows a change of language.
+  static List<(String, List<(Object, String, String, void Function())>)> get _groups => [
     (tr('Travel'), [
       (Icons.import_contacts_rounded, tr('My passport'), tr('Stamps and travel story, for you and your family'), () => go(const PassportScreen())),
       (Icons.history_rounded, tr('My history'), tr('Travel map and flights'), () => openTrips(past: true)),

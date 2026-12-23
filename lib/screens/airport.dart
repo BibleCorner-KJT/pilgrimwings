@@ -114,7 +114,7 @@ class _AirportScreenState extends State<AirportScreen> {
     if (p.onGround) return distanceKm(here, a.at) < 8 ? tr('At the airport') : tr('On the ground');
     if (side == 1) return leftAgo(distanceKm(here, a.at), p.speedKt);
     final left = live.routeOf(p)?.timeLeft(p, here);
-    return left == null ? tr('In the air') : 'in ${leftText(left)}';
+    return left == null ? tr('In the air') : tr('in {0}', [leftText(left)]);
   }
 
   @override

@@ -835,5 +835,11 @@
 "{0} is at {1}. This is a likely match, not a certain one.": "{0} está en {1}. Es probable, pero no seguro.",
 "{0} lands in about 30 min": "{0} aterriza en unos 30 min",
 "{0} may leave about {1} late": "{0} puede salir unos {1} tarde",
-"{0}: seen on the ground": "{0}: visto en tierra"
+"{0}: seen on the ground": "{0}: visto en tierra",
+"in {0}": "en {0}",
+" in {0}": " en {0}",
+" tomorrow": " mañana",
+"{0} min": "{0} min",
+"now": "ahora",
+"about ": "hacia las "
 }

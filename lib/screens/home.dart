@@ -32,7 +32,7 @@ String untilText(DateTime at, DateTime now) {
   final d = at.difference(now);
   if (d.inHours >= 48) return tr('in {0} days', [(d.inHours / 24).round()]);
   if (d.inHours >= 24) return tr('in {0} hours', [d.inHours]);
-  return d.isNegative ? 'now' : 'in ${leftText(d)}';
+  return d.isNegative ? tr('now') : tr('in {0}', [leftText(d)]);
 }
 
 /// What matters today: the next journey, or the world when there is none.
@@ -107,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l)))));
 
   Widget _port(Airport a, String time, bool right) => Expanded(
-      child: Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: right == (Directionality.of(context) == TextDirection.ltr) ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
         Text(a.code, style: figure(38, h: 1.1)),
         Text(a.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(15, c: pal.muted)),
         if (time.isNotEmpty) Text(time, style: figure(19)),
@@ -139,7 +139,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (p == Phase.before || p == Phase.soon) Text(tripWhen(t), style: txt(16, c: pal.muted)),
       if (everybody.isNotEmpty) Text(everybody, style: txt(16, w: 600)),
       const SizedBox(height: 14),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // Flights are written from left to right in every language.
+      Row(textDirection: TextDirection.ltr, crossAxisAlignment: CrossAxisAlignment.start, children: [
         _port(a, t.dep, false),
         Padding(
             padding: const EdgeInsets.only(top: 6),

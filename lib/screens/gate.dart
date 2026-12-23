@@ -168,7 +168,7 @@ class _GateScreenState extends State<GateScreen> {
                                   style: txt(14, c: pal.muted)),
                           ])),
                       const SizedBox(width: 10),
-                      Text('${walkBetween(a, x, g.$2, p.pos)} min', style: figure(16)),
+                      Text(tr('{0} min', [walkBetween(a, x, g.$2, p.pos)]), style: figure(16)),
                     ]))),
         ],
         const SizedBox(height: 16),

@@ -17,7 +17,7 @@ class Step {
   final bool seen;
   const Step(this.label, this.at, this.place, this.done, this.seen);
 
-  String get time => '${seen ? '' : 'about '}${clock(zoneTime(place, _round(at)) ?? at)}';
+  String get time => '${seen ? '' : tr('about ')}${clock(zoneTime(place, _round(at)) ?? at)}';
   DateTime _round(DateTime t) => seen
       ? t
       : DateTime.fromMillisecondsSinceEpoch((t.millisecondsSinceEpoch / 300000).round() * 300000);

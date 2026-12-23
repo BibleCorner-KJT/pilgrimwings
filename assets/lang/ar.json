@@ -835,5 +835,11 @@
 "{0} is at {1}. This is a likely match, not a certain one.": "{0} في {1}. هذا مرجّح وليس مؤكدًا.",
 "{0} lands in about 30 min": "تهبط {0} بعد حوالي 30 د",
 "{0} may leave about {1} late": "قد تتأخر مغادرة {0} حوالي {1}",
-"{0}: seen on the ground": "{0}: شوهدت على الأرض"
+"{0}: seen on the ground": "{0}: شوهدت على الأرض",
+"in {0}": "بعد {0}",
+" in {0}": " في {0}",
+" tomorrow": " غدًا",
+"{0} min": "{0} د",
+"now": "الآن",
+"about ": "حوالي "
 }

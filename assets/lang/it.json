@@ -835,5 +835,11 @@
 "{0} is at {1}. This is a likely match, not a certain one.": "{0} è a {1}. È probabile, ma non certo.",
 "{0} lands in about 30 min": "{0} atterra tra circa 30 min",
 "{0} may leave about {1} late": "{0} potrebbe partire con circa {1} di ritardo",
-"{0}: seen on the ground": "{0}: visto a terra"
+"{0}: seen on the ground": "{0}: visto a terra",
+"in {0}": "tra {0}",
+" in {0}": " a {0}",
+" tomorrow": " domani",
+"{0} min": "{0} min",
+"now": "ora",
+"about ": "circa "
 }

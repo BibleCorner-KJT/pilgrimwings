@@ -221,8 +221,8 @@ String landingText(FlightRoute r, Aircraft a, LatLon p, DateTime now) {
   final z = zoneTime(r.to, l.$1), y = zoneTime(r.to, l.$2);
   if (z == null || y == null) return tr('{0}–{1} your time', [clock(l.$1), clock(l.$2)]);
   final other = z.timeZoneOffset != l.$1.timeZoneOffset;
-  final next = z.day != zoneTime(r.to, now)!.day ? ' tomorrow' : '';
-  return '${clock(z)}–${clock(y)}$next${other ? ' in ${r.to.place}' : ''}';
+  final next = z.day != zoneTime(r.to, now)!.day ? tr(' tomorrow') : '';
+  return '${clock(z)}–${clock(y)}$next${other ? tr(' in {0}', [r.to.place]) : ''}';
 }
 
 /// The moment [t] on the airport's own clock, daylight saving included.
@@ -269,11 +269,11 @@ String lateText(Airport to, String ticket, DateTime landing) {
   if (t == null) return '';
   final m = gate.difference(t).inMinutes, five = (m.abs() / 5).round() * 5;
   if (five < 10) return tr('About on time by your ticket ({0})', [ticket]);
-  return tr('About {0} {1} by your ticket ({2})', [leftText(Duration(minutes: five)), m > 0 ? 'late' : 'early', ticket]);
+  return tr('About {0} {1} by your ticket ({2})', [leftText(Duration(minutes: five)), m > 0 ? tr('late') : tr('early'), ticket]);
 }
 
 String leftText(Duration d) => d.inMinutes < 60
-    ? '${d.inMinutes} min'
+    ? tr('{0} min', [d.inMinutes])
     : tr('{0} h {1} min', [d.inHours, d.inMinutes % 60]);
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
   'September', 'October', 'November', 'December'];

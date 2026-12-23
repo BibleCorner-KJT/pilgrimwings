@@ -97,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
                         flex: 3,
                         child: Segments(
                             // In words where the sign alone may be unknown.
-                            [for (final u in Store.unitChoices[k]!) tr(const {'kt': 'knots', 'm': 'metres', 'ft': 'feet', 'mi': 'miles', 'nm': 'sea miles'}[u] ?? u)],
+                            [for (final u in Store.unitChoices[k]!) tr(const {'kt': 'knots', 'm': 'metres', 'ft': 'feet', 'mi': 'miles', 'nm': 'sea miles', '°C': '\u200e°C', '°F': '\u200e°F'}[u] ?? u)],
                             Store.unitChoices[k]!.indexOf(store.unit(k)),
                             (i) => store.change(() => store.units = {...store.units, k: Store.unitChoices[k]![i]}))),
                   ])),

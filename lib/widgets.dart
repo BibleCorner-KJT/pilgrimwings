@@ -366,7 +366,10 @@ class RouteLine extends StatelessWidget {
   const RouteLine(this.r, this.progress, this.shape, {super.key, this.size = 34});
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => Directionality(
+      // From left to right in every language, as on a ticket.
+      textDirection: TextDirection.ltr,
+      child: Column(children: [
         Row(children: [
           Text(r.from.code, style: figure(size, h: 1.1)),
           const SizedBox(width: 12),
@@ -406,7 +409,7 @@ class RouteLine extends StatelessWidget {
               child: Text(r.to.place,
                   textAlign: TextAlign.right, style: txt(14, c: pal.muted))),
         ])
-      ]);
+      ]));
 }
 
 class AirportRow extends StatelessWidget {

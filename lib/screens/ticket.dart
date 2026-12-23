@@ -127,7 +127,7 @@ class _TicketScreenState extends State<TicketScreen> {
                               Text(tr('Change'), style: txt(15, w: 700, c: pal.accent)),
                             ]),
                             const SizedBox(height: 4),
-                            Text('${offline.airport(t.from)?.place ?? t.from} to ${offline.airport(t.to)?.place ?? t.to}',
+                            Text(tr('{0} to {1}', [offline.airport(t.from)?.place ?? t.from, offline.airport(t.to)?.place ?? t.to]),
                                 style: txt(17, w: 700)),
                             Text(
                                 [

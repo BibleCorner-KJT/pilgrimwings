@@ -16,6 +16,7 @@ import 'package:safe_travels/i18n.dart';
 import 'package:safe_travels/journey.dart';
 import 'package:safe_travels/people.dart';
 import 'package:safe_travels/share_trip.dart';
+import 'package:safe_travels/shell.dart';
 import 'package:safe_travels/screens/seats.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/looks.dart';
@@ -361,6 +362,9 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
     expect(await read('pass.pdf'), ['MEA202 2026-12-28 EGLL-OLBA 13:45-20:35 14A']);
+    // Four pages as a booking site makes them, without any barcode.
+    expect(await read('expedia.pdf'), ['BAW304 2026-12-28 EGLL-LFPG 08:00-10:20 ', 'MEA210 2026-12-28 LFPG-OLBA 12:05-17:30 ']);
+    expect([for (final t in await readTicketFile(File('test/tickets/expedia.pdf').readAsBytesSync(), now: buying)) t.ref], ['K7XQ2M', 'ZP4R8T']);
     expect(await read('booking.pdf'), ['BAW304 2026-12-28 EGLL-LFPG 08:00-10:20 ', 'MEA210 2026-12-28 LFPG-OLBA 12:05-17:30 ']);
     expect(await read('wallet.pkpass'), ['MEA202 2026-12-28 EGLL-OLBA 13:45- 14A']);
     expect(await read('screenshot.png'), ['MEA202 2026-12-28 EGLL-OLBA - 14A']);
@@ -787,6 +791,17 @@ void main() {
         '5:30 p.m. Arrives Mon, Dec 28 Beirut, Lebanon (BEY-Rafic Hariri Intl.) 4h 25m duration Middle East Airlines 210 Economy '
         'Traveller info Ticket # 0570000000000 Taxes and fees CA \$165.16 Groß Gerau ﬁne print';
     expect(one(expedia), 'AFR1681 2026-12-28 EGLL-LFPG 08:00-10:20 K7XQ2M; MEA210 2026-12-28 LFPG-OLBA 12:05-17:30 K7XQ2M');
+  });
+
+  test('every page of the app speaks the language that was chosen', () async {
+    await loadLanguages();
+    useLanguage('de');
+    expect(tr('Trips'), 'Reisen');
+    expect(tr('{0} to {1}', ['A', 'B']), 'A nach B');
+    expect(tripWhen(const Trip('', '2026-12-28', '08:00', '', 'EGLL', 'LFPG')), 'Mo. 28 Dez., 08:00');
+    expect([for (final p in tabPages.values) p.$4], contains('Trips'));
+    useLanguage('en');
+    expect(tr('Trips'), 'Trips');
   });
 
   test('a shared trip can be read again, without private things', () {

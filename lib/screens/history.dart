@@ -128,7 +128,7 @@ class _HistoryViewState extends State<HistoryView> {
                     child: Row(children: [
                       Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${offline.airport(t.from)?.place ?? t.from} to ${offline.airport(t.to)?.place ?? t.to}',
+                        Text(tr('{0} to {1}', [offline.airport(t.from)?.place ?? t.from, offline.airport(t.to)?.place ?? t.to]),
                             style: txt(16, w: 700)),
                         Text(
                             [whoText(people), offline.flightLabel(t.callsign), dayText(DateTime.parse(t.day))]
