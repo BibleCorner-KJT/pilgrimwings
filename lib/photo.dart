@@ -6,9 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app.dart';
 import 'live.dart';
+import 'version.dart';
 import 'widgets.dart';
 
-const _agent = {'User-Agent': 'SafeTravels/0.2 (+https://knowingjesus.today)'};
+const _agent = {'User-Agent': appAgent};
 
 /// A photo of this very aircraft from Planespotters.net, fetched only when
 /// asked for. Their rules: credit the photographer, link to the photo's page,

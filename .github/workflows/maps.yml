@@ -1,4 +1,4 @@
-# Twice a month: the newest gates, terminals, taxiways and what is inside them. The next release carries them.
+# Twice a month: the newest gates, terminals, taxiways what is inside them, and the flight routes. The next release carries them.
 name: Refresh the airport maps
 on:
   schedule: [{ cron: '23 4 3,17 * *' }]
@@ -15,8 +15,9 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: main }
       - run: pip install -q duckdb shapely && python3 tool/airport_maps.py | tee /tmp/said.txt; exit ${PIPESTATUS[0]}
+      - run: git clone -q --depth 1 https://github.com/vradarserver/standing-data /tmp/routes && python3 tool/routes.py /tmp/routes
       - run: |
           git config user.email ci@local; git config user.name CI
-          git add assets/air
+          git add assets/air assets/routes.bin assets/routes.json
           git commit -qm "Airport maps refreshed [skip ci]" -m "$(tail -1 /tmp/said.txt)"
           git pull -q --rebase && git push -q

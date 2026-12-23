@@ -16,6 +16,7 @@ import 'trips.dart';
 import 'flight.dart';
 import 'gate.dart';
 import 'map_screen.dart';
+import 'timeline.dart';
 
 /// Roughly when a departed flight took off, from how far it has got. Climbing
 /// out is slower than cruising, so a few minutes are added.
@@ -189,8 +190,10 @@ class _AirportScreenState extends State<AirportScreen> {
                                   if (w?.windKmh != null) ('Wind', _wind(w!)),
                                   if (localTime != null) ('Local time', localTime!),
                                 ]),
+                                const SizedBox(height: 14),
+                                MapLevel(a),
                                 if (world.mapped.contains(a.icao)) ...[
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 10),
                                   BigButton('Find my gate', () => go(GateScreen(a)),
                                       quiet: true, icon: Icons.door_front_door_outlined),
                                 ],

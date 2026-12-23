@@ -7,6 +7,7 @@ import '../offline.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'map_screen.dart';
+import 'timeline.dart';
 
 /// Opens the main map on places inside an airport, joined by a line.
 void showGround(Airport a, List<MapPin> pins) {
@@ -100,6 +101,8 @@ class _GateScreenState extends State<GateScreen> {
     MapPin gatePin((String, Offset) q) => MapPin(q.$2, 'Gate ${q.$1}', Icons.flight_rounded);
     return Page2('Find my gate', [
       Text('${a.shortName} (${a.code})', style: txt(16, w: 600, c: pal.muted)),
+      const SizedBox(height: 8),
+      MapLevel(a),
       const SizedBox(height: 10),
       if (!read)
         const SizedBox.shrink()

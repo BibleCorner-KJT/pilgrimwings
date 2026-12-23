@@ -87,24 +87,35 @@ class Trip {
 
   /// The gate it leaves from and the one it arrives at, once known.
   final String gate, gateIn;
-  const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
-      {this.who = '', this.alert = true, this.gate = '', this.gateIn = ''});
 
-  Trip withGates({String? gate, String? gateIn}) => Trip(callsign, day, dep, arr, from, to,
-      who: who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn);
+  /// The seat, such as 14A, and the minutes it takes to get to the airport.
+  final String seat;
+  final int? home;
+  const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
+      {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
+      this.seat = '', this.home});
+
+  Trip copy({String? dep, String? arr, String? gate, String? gateIn, int? home}) =>
+      Trip(callsign, day, dep ?? this.dep, arr ?? this.arr, from, to,
+          who: who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
+          seat: seat, home: home ?? this.home);
+  Trip withGates({String? gate, String? gateIn}) => copy(gate: gate, gateIn: gateIn);
 
   String get key => '${callsign.isEmpty ? '$from-$to' : callsign} $day';
   Map<String, dynamic> toJson() => {
         'c': callsign, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'w': who, 'a': alert,
         if (gate.isNotEmpty) 'g': gate,
         if (gateIn.isNotEmpty) 'h': gateIn,
+        if (seat.isNotEmpty) 'e': seat,
+        if (home != null) 'v': home,
       };
   static Trip? fromJson(dynamic j) {
     if (j is! Map) return null;
     String s(String k) => j[k] is String ? j[k] as String : '';
     if (s('c').isEmpty && s('f').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null) return null;
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
-        who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'));
+        who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
+        seat: s('e'), home: j['v'] is int ? j['v'] as int : null);
   }
 }
 
@@ -208,6 +219,16 @@ class Native {
     }
   }
 
+  /// Opens the phone's own camera app and gives the picture back. Safe Travels
+  /// itself never uses the camera.
+  static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
+
+  /// A file or text that another app shared with Safe Travels, once.
+  static Future<Uint8List?> shared() async =>
+      Platform.isAndroid ? _ch.invokeMethod<Uint8List>('shared') : null;
+
+  static Future<void> sharePicture(Uint8List png) => _ch.invokeMethod<void>('sharePicture', png);
+
   static Future<void> install(String path) => _ch.invokeMethod<void>('install', path);
 
   /// Hands the flights to watch to Android; an empty list stops it.
@@ -289,7 +310,8 @@ class Store extends ChangeNotifier {
   Set<String> labels = {'Flight'};
 
   /// What is drawn on the map besides planes.
-  static const allLayers = ['landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather'];
+  static const themes = ['dark', 'light', 'contrast', 'colour', 'royal', 'midnight'];
+  static const allLayers = ['pilgrim', 'landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather'];
   Set<String> layers = {'landmarks', 'emblems', 'wildlife', 'hubs', 'night'};
   List<Trip> trips = [];
 
@@ -323,6 +345,21 @@ class Store extends ChangeNotifier {
   /// Empty while sync is off. [syncBase] is what all devices had last time.
   String syncKey = '';
   Map<String, dynamic> syncBase = {};
+
+  /// Set when another device deleted the copy on the website, until it is read.
+  bool syncEnded = false;
+
+  /// What to take along, and what is packed for which journey.
+  List<String> packing = [...firstPacking];
+  static const firstPacking = [
+    'Passport or identity card', 'Visa, if you need one', 'Boarding pass', 'Phone and charger',
+    'Medicines', 'Keys and wallet',
+  ];
+  Set<String> packed = {};
+
+  /// Holy places the person has been to, and the colour of the passport.
+  Set<String> visited = {};
+  int passport = 0;
 
   /// Entries of a newer version of the app, kept as they are.
   Map<String, dynamic> syncOther = {};
@@ -475,12 +512,17 @@ class Store extends ChangeNotifier {
         'layers': layers.toList(),
         'trips': [for (final t in trips) t.toJson()],
         'past': [for (final t in past) t.toJson()],
+        'packing': packing,
+        'packed': packed.toList(),
+        'visited': visited.toList(),
+        'passport': passport,
+        if (syncEnded) 'ended': true,
         'view': [viewLat, viewLon, viewZoom],
       });
 
   void _read(String text) {
     final j = jsonDecode(text) as Map<String, dynamic>;
-    theme = const ['dark', 'light', 'contrast', 'colour'].contains(j['theme'])
+    theme = themes.contains(j['theme'])
         ? j['theme'] as String
         : 'dark';
     metric = j['metric'] != false;
@@ -508,6 +550,12 @@ class Store extends ChangeNotifier {
       for (final t in (j['past'] ?? const []) as List)
         if (Trip.fromJson(t) case final v?) v
     ];
+    Set<String> set(String k) => {for (final v in (j[k] is List ? j[k] as List : const [])) '$v'};
+    if (j['packing'] is List) packing = set('packing').toList();
+    packed = set('packed');
+    visited = set('visited');
+    passport = j['passport'] is int ? j['passport'] as int : 0;
+    syncEnded = j['ended'] == true;
     syncOther = j['other'] is Map ? (j['other'] as Map).cast<String, dynamic>() : {};
     syncKey = j['sync'] is String ? j['sync'] as String : '';
     syncBase = j['base'] is Map ? (j['base'] as Map).cast<String, dynamic>() : {};
@@ -589,6 +637,7 @@ class Store extends ChangeNotifier {
         past.add(t);
         added++;
       }
+      visited.addAll([for (final v in (j['visited'] is List ? j['visited'] as List : const [])) '$v']);
     });
     return added;
   }

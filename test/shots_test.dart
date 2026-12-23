@@ -19,6 +19,11 @@ import 'package:safe_travels/screens/gate.dart';
 import 'package:safe_travels/screens/history.dart';
 import 'package:safe_travels/screens/onboard.dart';
 import 'package:safe_travels/ground.dart';
+import 'package:safe_travels/pilgrim.dart';
+import 'package:safe_travels/screens/passport.dart';
+import 'package:safe_travels/screens/pilgrim.dart';
+import 'package:safe_travels/screens/ticket.dart';
+import 'package:safe_travels/screens/timeline.dart';
 import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/find.dart';
 import 'package:safe_travels/screens/privacy.dart';
@@ -79,7 +84,7 @@ void main() {
   Future<void> shoot(WidgetTester t, String name, {Widget? page, int at = 0,
       Size size = const Size(390, 844), String theme = 'dark', bool pick = false,
       LatLon at0 = const LatLon(44, 12), double zoom = 5.1, String? port, bool menu = false,
-      Future<void> Function()? after}) async {
+      Future<void> Function()? after, void Function()? before}) async {
     t.view.physicalSize = size * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -132,6 +137,7 @@ void main() {
         live.putWeather(c, Weather(11, 200, 20, null, 1012, sky, '', ''));
       }
     }
+    before?.call();
     chosenAirport.value = port == null ? null : offline.airport(port);
     filter.clear();
     store.favs = [
@@ -227,6 +233,40 @@ void main() {
         trip: Trip('MEA202', '${z.year}-${p(z.month)}-${p(z.day)}', '${p(z.hour)}:${p(z.minute)}', '', 'EGLL', 'OLBA')));
   });
   testWidgets('history', (t) => shoot(t, '46-history', page: const HistoryScreen(), size: const Size(390, 1300)));
+  String p2(int n) => '$n'.padLeft(2, '0');
+  Trip soon(Duration d, {String gate = '', String seat = '14A', String who = ''}) {
+    final z = DateTime.now().toUtc().add(d);
+    return Trip('MEA202', '${z.year}-${p2(z.month)}-${p2(z.day)}', '${p2(z.hour)}:${p2(z.minute)}', '', 'EGLL', 'OLBA', gate: gate, seat: seat, who: who, home: 45);
+  }
+  testWidgets('home, no trip', (t) => shoot(t, '50-home', at: 4, size: const Size(390, 1250), before: () => store.trips = []));
+  testWidgets('home, tomorrow', (t) => shoot(t, '51-home-soon', at: 4, theme: 'royal', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: 20))]));
+  testWidgets('home, at the airport', (t) => shoot(t, '52-home-airport', at: 4, theme: 'light', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(minutes: 95), gate: 'B36')]));
+  testWidgets('home, in the air', (t) => shoot(t, '53-home-air', at: 4, theme: 'midnight', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: -2))]));
+  testWidgets('timeline', (t) => shoot(t, '44-timeline', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1750)));
+  testWidgets('ticket', (t) => shoot(t, '54-ticket', page: const TicketScreen()));
+  testWidgets('passport', (t) => shoot(t, '55-passport', page: const PassportScreen()));
+  testWidgets('stamps', (t) => shoot(t, '56-stamps', page: const PassportScreen(), before: () => store.visited = {'Mount Athos', 'Balamand'}, after: () async {
+    await t.drag(find.byType(PageView), const Offset(-300, 0));
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+    await t.drag(find.byType(PageView), const Offset(-300, 0));
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('holy stamps', (t) => shoot(t, '57-holy-stamps', page: const PassportScreen(), before: () => store.visited = {'Mount Athos', 'Balamand', 'Patmos, Cave of the Apocalypse'}, after: () async {
+    for (var i = 0; i < 3; i++) {
+      await t.drag(find.byType(PageView), const Offset(-300, 0));
+      await t.pump(); await t.pump(const Duration(seconds: 1));
+    }
+  }));
+  testWidgets('story', (t) => shoot(t, '58-story', page: const StoryScreen(''), size: const Size(390, 1000)));
+  testWidgets('royal', (t) => shoot(t, '60-royal', theme: 'royal', zoom: 4.6, at0: const LatLon(42, 18)));
+  testWidgets('midnight', (t) => shoot(t, '61-midnight', theme: 'midnight', zoom: 4.6, at0: const LatLon(42, 18)));
+  testWidgets('pilgrim map', (t) => shoot(t, '62-pilgrim-map', theme: 'colour', zoom: 6.6, at0: const LatLon(39.2, 24.5), before: () => store.layers.add('pilgrim')));
+  testWidgets('saint paul', (t) => shoot(t, '63-paul', theme: 'royal', after: () async {
+    showWay(pilgrim.ways[1]);
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('pilgrim list', (t) => shoot(t, '64-pilgrim', page: const PilgrimScreen()));
+  testWidgets('holy place', (t) => shoot(t, '65-holy', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
   testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));
   testWidgets('menu', (t) => shoot(t, '27-menu', menu: true));
   testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1150)));

@@ -72,9 +72,11 @@ class Pal {
 
   /// Seven country colours, for the colourful map only.
   final List<Color>? fills;
+  /// City lights, for the night map.
+  final Color? lights;
   const Pal(this.brightness, this.sea, this.land, this.shore, this.line, this.surface,
       this.raised, this.ink, this.muted, this.accent, this.onAccent, this.edge,
-      {this.fills});
+      {this.fills, this.lights});
 
   static const dark = Pal(
       Brightness.dark, Color(0xFF0E1C20), Color(0xFF1B3036), Color(0xFF35545D),
@@ -98,10 +100,29 @@ class Pal {
         Color(0xFFA5DFC6), Color(0xFFE4EDB0), Color(0xFFE5D0A8)
       ]);
 
+  /// Deep blue seas, rich land and gold.
+  static const royal = Pal(
+      Brightness.dark, Color(0xFF0D2C6B), Color(0xFF37528F), Color(0xFFD9B45B),
+      Color(0xFF8FA4D6), Color(0xFF0A1F4D), Color(0xFF15306B), Color(0xFFFDF8EA),
+      Color(0xFFC0CBE8), Color(0xFFF2CC6B), Color(0xFF14213F), Color(0xFF8193C4),
+      fills: [
+        Color(0xFF3F6E5C), Color(0xFF8A6B35), Color(0xFF7C4A4A), Color(0xFF5A4C8C),
+        Color(0xFF2F6F86), Color(0xFF6D7A3A), Color(0xFF7A5C6E)
+      ]);
+
+  /// The earth at night, with its cities lit.
+  static const midnight = Pal(
+      Brightness.dark, Color(0xFF04081A), Color(0xFF0D1734), Color(0xFF24376B),
+      Color(0xFF1B2A55), Color(0xFF070D22), Color(0xFF111C3D), Color(0xFFEAF1FF),
+      Color(0xFF9DB0D8), Color(0xFF6FC3FF), Color(0xFF041426), Color(0xFF43598F),
+      lights: Color(0xFFFFC76A));
+
   static Pal byName(String n) => switch (n) {
         'light' => light,
         'contrast' => contrast,
         'colour' => colour,
+        'royal' => royal,
+        'midnight' => midnight,
         _ => dark
       };
 }

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import 'ground.dart';
 import 'live.dart';
 import 'looks.dart';
 import 'offline.dart';
+import 'pilgrim.dart';
+import 'screens/pilgrim.dart';
 import 'sprites.dart';
 import 'world.dart';
 
@@ -34,7 +37,9 @@ class MapExtra {
 
   /// Small dots without a name, for airports of past flights.
   final List<Offset> dots;
-  const MapExtra(this.pins, {this.lines = const [], this.dots = const []});
+  /// Small dots with a name, for the stops of a journey.
+  final List<(Offset, String)> named;
+  const MapExtra(this.pins, {this.lines = const [], this.dots = const [], this.named = const []});
 }
 
 /// What is pointed out on the main map.
@@ -254,6 +259,15 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       }
     }
     if (port != null && widget.onAirport != null) return widget.onAirport!(port);
+    if (store.layers.contains('pilgrim') && !widget.onlySelected && widget.onEmpty != null) {
+      for (final h in pilgrim.places) {
+        if (BasePainter.showsHoly(h, cam.zoom) &&
+            (cam.toScreen(h.pos) - const Offset(0, 13) - p).distance < 24) {
+          go(HolyScreen(h));
+          return;
+        }
+      }
+    }
     if (store.layers.contains('landmarks') && !widget.onlySelected) {
       for (final s in world.landmarks) {
         if (BasePainter.showsLandmark(s, cam.zoom) &&
@@ -433,6 +447,7 @@ class BasePainter extends CustomPainter {
 
   static bool isHub(Airport a) => store.layers.contains('hubs') && world.hubs.contains(a.icao);
   static bool showsLandmark(Spot s, double z) => z >= (s.rank == 1 ? 3.9 : 5.6);
+  static bool showsHoly(Holy h, double z) => z >= const [0, 4, 5.2, 6.4, 7.6][h.rank];
   static bool showsAirport(Airport a, double z) =>
       isHub(a) ? z >= 3.2 : a.size == 3 ? z >= 5 : a.size == 2 ? z >= 7.5 : z >= 9;
 
@@ -475,9 +490,32 @@ class BasePainter extends CustomPainter {
       }
     }
     if (p.fills != null && z < 9.5) _scenery(canvas, size, z);
+    if (p.lights != null) _lights(canvas, size, z);
     if (!plain && z < 10 && store.layers.contains('night')) _night(canvas, size);
     _names(canvas, size, z);
     if (extra?.value case final e?) _extra(canvas, size, e);
+  }
+
+  /// Cities as warm lights: a wide glow, a closer one and a bright middle.
+  void _lights(Canvas canvas, Size size, double z) {
+    final area = (Offset.zero & size).inflate(30);
+    final big = <Offset>[], small = <Offset>[];
+    for (final q in offline.places) {
+      final c = cam.toScreen(q.pos);
+      if (area.contains(c)) (q.rank < 4 ? big : small).add(c);
+    }
+    final k = (.55 + (z - 2) * .22).clamp(.5, 2.4);
+    for (final (l, s) in [(small, 1.0), (big, 2.0)]) {
+      for (final (w, a) in const [(9.0, .07), (4.5, .16), (1.5, .9)]) {
+        canvas.drawPoints(
+            PointMode.points,
+            l,
+            Paint()
+              ..color = p.lights!.withValues(alpha: a)
+              ..strokeCap = StrokeCap.round
+              ..strokeWidth = w * k * (w < 2 ? math.sqrt(s) : s));
+      }
+    }
   }
 
   void _extra(Canvas canvas, Size size, MapExtra e) {
@@ -508,6 +546,28 @@ class BasePainter extends CustomPainter {
       final c = cam.toScreen(d);
       canvas.drawCircle(c, 4.4, Paint()..color = p.surface);
       canvas.drawCircle(c, 3.2, Paint()..color = p.accent);
+    }
+    final names = <Rect>[];
+    for (final (at, s) in e.named) {
+      final c = cam.toScreen(at);
+      if (!area.contains(c)) continue;
+      canvas.drawCircle(c, 7, Paint()..color = p.surface);
+      canvas.drawCircle(c, 5, Paint()..color = p.accent);
+      final t = _label(s, TextStyle(fontFamily: 'Hanken', fontSize: 14, color: p.ink,
+          fontVariations: const [FontVariation('wght', 700)]), ratio);
+      // Below the dot, or above or beside it when that place is taken.
+      for (final o in [
+        Offset(-t.width / 2, 11), Offset(-t.width / 2, -13 - t.height), Offset(12, -t.height / 2),
+        Offset(-12 - t.width, -t.height / 2),
+      ]) {
+        final r = ((c + o) & t.size).inflate(3);
+        if (names.any((x) => x.overlaps(r))) continue;
+        names.add(r);
+        canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)),
+            Paint()..color = p.surface.withValues(alpha: .86));
+        t.paint(canvas, c + o);
+        break;
+      }
     }
     for (final q in e.pins) {
       final c = cam.toScreen(q.pos);
@@ -761,6 +821,21 @@ class BasePainter extends CustomPainter {
   /// mountain ranges and deserts.
   void _landmarks(Canvas canvas, Rect area, double z, bool Function(Rect) free,
       List<(int, Offset, double)> icons) {
+    if (store.layers.contains('pilgrim')) {
+      for (final h in pilgrim.places) {
+        if (!showsHoly(h, z)) continue;
+        final c = cam.toScreen(h.pos) - const Offset(0, 13);
+        if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: 12))) continue;
+        canvas.drawCircle(c, 12.5, Paint()..color = const Color(0xFFFFFFFF));
+        canvas.drawCircle(c, 11, Paint()..color = const Color(0xFF7A1F2B));
+        paintCross(canvas, c, 16, const Color(0xFFF6D98A));
+        if (z < 6.6 + h.rank * .5) continue;
+        final t = _label(h.name.split(',').first, TextStyle(fontFamily: 'Hanken', fontSize: 12.5, color: p.ink,
+            fontVariations: const [FontVariation('wght', 700)]), ratio);
+        final o = c + Offset(-t.width / 2, 14);
+        if (free(o & t.size)) t.paint(canvas, o);
+      }
+    }
     if (store.layers.contains('landmarks')) {
       final s = (24 + (z - 4) * 5).clamp(24.0, 46.0);
       for (final q in world.landmarks) {

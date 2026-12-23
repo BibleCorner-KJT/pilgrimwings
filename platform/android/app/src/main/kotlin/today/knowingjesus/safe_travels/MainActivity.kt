@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -11,22 +12,41 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
+import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 class MainActivity : FlutterActivity() {
+    private var photo: MethodChannel.Result? = null
+
+    /** What another app shared, handed over once. */
+    private fun shared(): ByteArray? {
+        val i = intent ?: return null
+        if (i.action != Intent.ACTION_SEND || i.getBooleanExtra(TAKEN, false)) return null
+        i.putExtra(TAKEN, true)
+        @Suppress("DEPRECATION")
+        val u = i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            ?: return i.getStringExtra(Intent.EXTRA_TEXT)?.take(200_000)?.toByteArray()
+        // Only files another app hands over, never the app's own.
+        if (u.scheme != "content" || u.authority?.startsWith(packageName) == true) return null
+        return contentResolver.openInputStream(u)?.use { s ->
+            val out = java.io.ByteArrayOutputStream()
+            val part = ByteArray(65536)
+            while (out.size() < 25_000_000) {
+                val n = s.read(part)
+                if (n < 0) return@use out.toByteArray()
+                out.write(part, 0, n)
+            }
+            null
+        }
+    }
+
     private var saving: Pair<MethodChannel.Result, String>? = null
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
@@ -43,16 +63,33 @@ class MainActivity : FlutterActivity() {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "wrap" -> {
-                val c = Cipher.getInstance("AES/GCM/NoPadding")
-                c.init(Cipher.ENCRYPT_MODE, key())
-                result.success(c.iv + c.doFinal(call.arguments as ByteArray))
+            "wrap" -> result.success(DeviceKey.lock(call.arguments as ByteArray))
+            "unwrap" -> result.success(DeviceKey.open(call.arguments as ByteArray))
+            "photo" -> {
+                photo?.success(null)
+                photo = result
+                Shelf.file(this, Shelf.PHOTO).delete()
+                val u = Shelf.link(this, Shelf.PHOTO)
+                val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                i.clipData = ClipData.newRawUri(null, u)
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(i, PHOTO)
+                } catch (e: Exception) {
+                    photo = null
+                    result.error("none", null, null)
+                }
             }
-            "unwrap" -> {
-                val b = call.arguments as ByteArray
-                val c = Cipher.getInstance("AES/GCM/NoPadding")
-                c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
-                result.success(c.doFinal(b, 12, b.size - 12))
+            "shared" -> result.success(shared())
+            "sharePicture" -> {
+                Shelf.file(this, Shelf.PICTURE).writeBytes(call.arguments as ByteArray)
+                val u = Shelf.link(this, Shelf.PICTURE)
+                val i = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                i.clipData = ClipData.newRawUri(null, u)
+                startActivity(Intent.createChooser(i, null))
+                result.success(null)
             }
             "save" -> {
                 saving?.first?.success(false)
@@ -95,6 +132,7 @@ class MainActivity : FlutterActivity() {
             "watch" -> {
                 val i = Intent(this, FlightWatch::class.java)
                 val items = call.argument<String>("items")!!
+                Kept.save(this, "watch", items, call.argument<Boolean>("backup") ?: true)
                 if (items == "[]") {
                     stopService(i)
                 } else {
@@ -216,6 +254,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_SEND) setIntent(intent)
         if (intent.action != INSTALL) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
@@ -225,25 +264,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** Made inside the phone's keystore; it can be used but never read out. */
-    private fun key(): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        val g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        g.init(
-            KeyGenParameterSpec.Builder(
-                ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build()
-        )
-        return g.generateKey()
-    }
-
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(code: Int, status: Int, data: Intent?) {
+        if (code == PHOTO) {
+            val r = photo ?: return
+            photo = null
+            val f = Shelf.file(this, Shelf.PHOTO)
+            r.success(if (status == Activity.RESULT_OK && f.length() in 1..40_000_000) f.readBytes() else null)
+            f.delete()
+            return
+        }
         if (code != SAVE) {
             @Suppress("DEPRECATION")
             super.onActivityResult(code, status, data)
@@ -267,7 +297,8 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val SAVE = 41
         const val LOCATE = 42
+        const val PHOTO = 43
+        const val TAKEN = "safe_travels.taken"
         const val INSTALL = "today.knowingjesus.safe_travels.INSTALL"
-        const val ALIAS = "safe_travels_device_key"
     }
 }

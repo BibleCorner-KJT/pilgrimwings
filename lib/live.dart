@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'geo.dart';
 import 'offline.dart';
+import 'version.dart';
 
 class Aircraft {
   final String hex;
@@ -253,7 +254,7 @@ class Live extends ChangeNotifier {
   final Map<String, (DateTime, Weather?)> _weather = {};
   final HttpClient _http = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
-    ..userAgent = 'SafeTravels/0.3 (+https://knowingjesus.today)';
+    ..userAgent = appAgent;
   String? problem;
   String sourceName = '';
   DateTime? lastUpdate;

@@ -49,14 +49,19 @@ jobs:
           adb shell am force-stop $APP; sleep 2; adb shell am start -W -n $APP/.MainActivity
           sleep 10; adb shell dumpsys gfxinfo $APP reset > /dev/null; adb shell input swipe 700 1200 400 1000 500; sleep 1; adb shell input swipe 400 1000 700 1200 500; sleep 10; adb exec-out screencap -p > out/android-2-restarted.png
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
-          adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
+          press Map; sleep 6; adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           # Finds a button by its spoken name and presses it.
           press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
-          press Close; press Menu; adb exec-out screencap -p > out/android-5-menu.png
+          press Close; press Map; press Menu; adb exec-out screencap -p > out/android-5-menu.png
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
           press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
           press "Show"; sleep 6; adb exec-out screencap -p > out/android-9-world.png
+          # A ticket shared from another app.
+          adb shell "am start -a android.intent.action.SEND -t text/plain -n $APP/.MainActivity --es android.intent.extra.TEXT 'Flight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'" >> out/watch.txt; sleep 5; adb exec-out screencap -p > out/android-20-shared.png
+          press "Save this flight"; sleep 3; adb exec-out screencap -p > out/android-21-home.png
+          press "Read my ticket"; adb exec-out screencap -p > out/android-22-ticket.png; press "Take a photo of the barcode"; sleep 5; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+          press "My passport"; sleep 2; adb exec-out screencap -p > out/android-24-passport.png; adb shell input keyevent 4; sleep 2; press Map
           # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
           press Menu; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
           adb shell svc wifi disable; adb shell svc data disable
@@ -78,6 +83,9 @@ jobs:
           adb shell "am broadcast -n $APP/.Wake --es title 'Tomorrow: ME 202 to Beirut' --es body 'Leaves London at 13:45'" >> out/watch.txt 2>&1
           sleep 20; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > out/android-10-wake.png
           adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" >> out/watch.txt
+          # The phone restarts: the locked plan is read again and the moments are set.
+          adb shell am force-stop $APP; sleep 2; adb shell dumpsys alarm | grep -c "$APP" > out/boot.txt; adb shell ls -la /data/data/$APP/no_backup >> out/boot.txt
+          adb shell "am broadcast -a android.intent.action.BOOT_COMPLETED -n $APP/.Boot" >> out/boot.txt 2>&1; sleep 4; adb shell dumpsys alarm | grep "$APP" | head -6 >> out/boot.txt
           adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|safe_travels" | tail -80 > out/android.txt
           adb shell pidof $APP >> out/android.txt
           S

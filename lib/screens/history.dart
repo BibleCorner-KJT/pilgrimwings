@@ -6,6 +6,7 @@ import '../map_view.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'passport.dart';
 import 'trips.dart';
 
 /// Sums over a list of flights.
@@ -112,6 +113,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       style: txt(16, w: 600))),
           ],
           const SizedBox(height: 16),
+          BigButton('My passport', () => go(const PassportScreen()), quiet: true, icon: Icons.import_contacts_rounded),
+          const SizedBox(height: 10),
           BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
           if (all.isNotEmpty) const Heading('All flights'),
           for (final t in all)

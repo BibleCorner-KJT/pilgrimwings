@@ -25,7 +25,7 @@ import kotlin.math.sqrt
 
 /**
  * Watches the followed flights while the app is closed, with a visible notification the whole time.
- * It asks the same public networks as the app, only for those flights, writes nothing to storage and
+ * It asks the same public networks as the app, only for those flights, keeps only a locked list of them, and
  * ends by itself after landing.
  */
 class FlightWatch : Service() {
@@ -60,6 +60,10 @@ class FlightWatch : Service() {
         val key get() = "$what:$id"
     }
 
+    /** The same introduction as the app itself, with the version that is installed. */
+    private val agent by lazy {
+        "SafeTravels/${packageManager.getPackageInfo(packageName, 0).versionName} (+https://knowingjesus.today)"
+    }
     private lateinit var thread: HandlerThread
     private lateinit var work: Handler
     private var lock: PowerManager.WakeLock? = null
@@ -86,6 +90,16 @@ class FlightWatch : Service() {
         val list = JSONArray(i.getStringExtra("items") ?: "[]")
         val add = i.getBooleanExtra("add", false)
         backup = i.getBooleanExtra("backup", true)
+        if (add) {
+            // Keep what was being watched and add the new flight to the copy for after a restart.
+            val had = Kept.read(this, "watch")?.optJSONArray("items") ?: JSONArray()
+            val all = JSONArray(list.toString())
+            for (n in 0 until had.length()) {
+                val h = had.getJSONObject(n)
+                if ((0 until list.length()).none { list.getJSONObject(it).optString("id") == h.optString("id") }) all.put(h)
+            }
+            Kept.save(this, "watch", all.toString(), backup)
+        }
         show("Starting")
         work.post {
             val old = items.associateBy { it.key }
@@ -108,6 +122,7 @@ class FlightWatch : Service() {
     }
 
     private fun stop() {
+        Kept.clear(this, "watch")
         work.removeCallbacksAndMessages(null)
         if (lock?.isHeld == true) lock?.release()
         @Suppress("DEPRECATION")
@@ -197,7 +212,7 @@ class FlightWatch : Service() {
         val c = URL(u).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", "SafeTravels/0.4 (+https://knowingjesus.today)")
+        c.setRequestProperty("User-Agent", agent)
         return try {
             if (c.responseCode != 200) null else JSONObject(c.inputStream.bufferedReader().readText())
         } finally {
@@ -218,7 +233,7 @@ class FlightWatch : Service() {
                 val c = URL(u).openConnection() as HttpURLConnection
                 c.connectTimeout = 10_000
                 c.readTimeout = 15_000
-                c.setRequestProperty("User-Agent", "SafeTravels/0.4 (+https://knowingjesus.today)")
+                c.setRequestProperty("User-Agent", agent)
                 try {
                     if (c.responseCode != 200) continue
                     val j = JSONObject(c.inputStream.bufferedReader().readText())

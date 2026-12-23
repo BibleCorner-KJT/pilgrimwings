@@ -7,7 +7,9 @@ import 'app.dart';
 import 'live.dart';
 import 'offline.dart';
 import 'screens/lists.dart';
+import 'screens/home.dart';
 import 'screens/map_screen.dart';
+import 'screens/ticket.dart';
 import 'screens/find.dart';
 import 'store.dart';
 import 'sync.dart';
@@ -47,7 +49,35 @@ class SafeTravels extends StatefulWidget {
   State<SafeTravels> createState() => _SafeTravelsState();
 }
 
-class _SafeTravelsState extends State<SafeTravels> {
+class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _shared();
+  }
+
+  /// A ticket that was shared from an email or a file app.
+  Future<void> _shared() async {
+    if (store.state != StoreState.ready) return;
+    try {
+      final b = await Native.shared();
+      if (b != null && b.isNotEmpty) go(TicketScreen(file: b));
+    } catch (_) {
+      say('That file could not be opened');
+    }
+  }
+
   bool _open = false;
   String _look = '';
 
@@ -77,6 +107,7 @@ class _SafeTravelsState extends State<SafeTravels> {
           watcher.start();
           syncer = Syncer(store)..start();
           if (store.updates) updater.check();
+          WidgetsBinding.instance.addPostFrameCallback((_) => _shared());
         }
         return MaterialApp(
             title: 'Safe Travels',
@@ -100,15 +131,16 @@ class Shell extends StatelessWidget {
     (Icons.connecting_airports_rounded, Icons.connecting_airports_rounded, 'Airports'),
     (Icons.star_outline_rounded, Icons.star_rounded, 'Favourites'),
     (Icons.tune_rounded, Icons.tune_rounded, 'Filters'),
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
   ];
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
       valueListenable: tab,
       builder: (context, t, _) => PopScope(
-          canPop: t == 0,
+          canPop: t == homeTab,
           onPopInvokedWithResult: (did, _) {
-            if (!did) tab.value = 0;
+            if (!did) tab.value = homeTab;
           },
           child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: pal.brightness == Brightness.dark
@@ -121,6 +153,7 @@ class Shell extends StatelessWidget {
                     const AirportsScreen(),
                     const FavouritesScreen(),
                     const FilterScreen(tabbed: true),
+                    const HomeScreen(),
                   ]),
                   bottomNavigationBar: Container(
                       decoration: BoxDecoration(
@@ -129,7 +162,8 @@ class Shell extends StatelessWidget {
                       child: SafeArea(
                           top: false,
                           child: Row(children: [
-                            for (final (i, (icon, full, name)) in _tabs.indexed)
+                            for (final i in const [homeTab, 0, 1, 2, 3])
+                              if (_tabs[i] case (final icon, final full, final name))
                               Expanded(
                                   child: Semantics(
                                       selected: i == t,

@@ -1,0 +1,311 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../geo.dart';
+import '../live.dart';
+import '../map_view.dart';
+import '../offline.dart';
+import '../pilgrim.dart';
+import '../store.dart';
+import '../widgets.dart';
+import '../world.dart';
+import 'connect.dart';
+import 'family.dart';
+import 'find.dart';
+import 'flight.dart';
+import 'gate.dart';
+import 'history.dart';
+import 'lists.dart';
+import 'map_screen.dart';
+import 'menu.dart';
+import 'onboard.dart';
+import 'passport.dart';
+import 'pilgrim.dart';
+import 'ticket.dart';
+import 'timeline.dart';
+import 'trips.dart';
+
+/// "in 5 days", "tomorrow", "in 3 h 20 min"
+String untilText(DateTime at, DateTime now) {
+  final d = at.difference(now);
+  if (d.inHours >= 48) return 'in ${(d.inHours / 24).round()} days';
+  if (d.inHours >= 24) return 'in ${d.inHours} hours';
+  return d.isNegative ? 'now' : 'in ${leftText(d)}';
+}
+
+/// What matters today: the next journey, or the world when there is none.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  Timer? _t;
+  final Map<String, Weather?> _wx = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 30), (_) { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Weather? _weather(Airport a) {
+    if (!_wx.containsKey(a.icao)) {
+      _wx[a.icao] = null;
+      live.weather(a).then((w) { if (mounted) setState(() => _wx[a.icao] = w); });
+    }
+    return _wx[a.icao];
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([store, watcher, tab]),
+      builder: (context, _) {
+        final now = DateTime.now(), t = nextTrip(now);
+        final others = [
+          for (final f in store.favs)
+            if (f.kind != FavKind.airport)
+              if (watcher.of(f) case final a? when !a.onGround) (f, a)
+        ];
+        return Page2('Safe Travels', [
+          if (t != null) _journey(t, now) else _noTrip(),
+          for (final (f, a) in others.take(3)) _flying(f, a, now),
+          const SizedBox(height: 18),
+          _actions(),
+          if (t == null || phaseOf(t, now) == Phase.before) ..._world(now),
+        ],
+            back: false,
+            action: SquareButton(Icons.menu_rounded, 'Menu', () => openMenu(context)));
+      });
+
+  Widget _card(List<Widget> l, {VoidCallback? on, Color? color}) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Material(
+          color: color ?? pal.raised,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+              onTap: on,
+              child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l)))));
+
+  Widget _port(Airport a, String time, bool right) => Expanded(
+      child: Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+        Text(a.code, style: figure(38, h: 1.1)),
+        Text(a.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(15, c: pal.muted)),
+        if (time.isNotEmpty) Text(time, style: figure(19)),
+      ]));
+
+  Widget _journey(Trip t, DateTime now) {
+    final a = offline.airport(t.from)!, b = offline.airport(t.to)!;
+    final d = departure(t)!, land = landingOf(t)!, p = phaseOf(t, now);
+    final plane = watcher.of(watcher.asFav(t));
+    final who = t.who.isEmpty ? '' : '${t.who}: ';
+    final head = switch (p) {
+      Phase.before || Phase.soon => '${offline.flightLabel(t.callsign)} ${untilText(d, now)}',
+      Phase.airport => d.isAfter(now) ? 'Leaves ${untilText(d, now)}' : 'Leaving now',
+      Phase.air => 'In the air',
+      _ => 'Arrived in ${b.place}',
+    };
+    final news = watcher.news[t.key]?.text(t) ?? '';
+    final next = [for (final (x, y) in connectionsOf(store.trips)) if (x.key == t.key) y].firstOrNull;
+    final wa = _weather(a), wb = _weather(b);
+    Widget sky(Airport x, Weather? w) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [
+          if (w != null) SymbolIcon(w.icon, size: 28),
+          const SizedBox(width: 10),
+          Expanded(child: Text('${x.place}: ${w == null ? 'no weather report' : weatherText(w)}', style: txt(15))),
+        ]));
+    return _card([
+      Text('$who$head', style: txt(26, w: 700, h: 1.15, c: pal.accent)),
+      if (p == Phase.before || p == Phase.soon) Text(tripWhen(t), style: txt(16, c: pal.muted)),
+      const SizedBox(height: 14),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _port(a, t.dep, false),
+        Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: PlaneIcon(offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'),
+                size: 38, turn: 90, color: pal.accent)),
+        _port(b, t.arr, true),
+      ]),
+      if (t.seat.isNotEmpty || t.gate.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text([if (t.gate.isNotEmpty) 'Gate ${t.gate}', if (t.seat.isNotEmpty) 'Seat ${t.seat}'].join(', '),
+                style: figure(18))),
+      if (news.isNotEmpty && p != Phase.air && p != Phase.arrived)
+        Padding(padding: const EdgeInsets.only(top: 10), child: Text(news, style: txt(16, w: 700, c: pal.accent))),
+      ...switch (p) {
+        Phase.before => const <Widget>[],
+        Phase.soon => [
+            if (t.home != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                      'Leave home at ${clock(zoneTime(a, d.subtract(Duration(minutes: leadMinutes(t) + t.home!))) ?? d)}',
+                      style: txt(18, w: 700))),
+            const SizedBox(height: 4),
+            sky(a, wa),
+            sky(b, wb),
+          ],
+        Phase.airport => [
+            const SizedBox(height: 14),
+            if (world.mapped.contains(a.icao))
+              BigButton(t.gate.isEmpty ? 'Find my gate' : 'Way to gate ${t.gate}',
+                  () => go(GateScreen(a, gate: t.gate, keep: (s) => store.setTrip(t.withGates(gate: s)))),
+                  icon: Icons.door_front_door_outlined),
+            sky(b, wb),
+          ],
+        Phase.air => [
+            const SizedBox(height: 10),
+            Text('Lands ${untilText(land, now)}${zoneTime(b, now) == null ? '' : '. It is ${clock(zoneTime(b, now)!)} there'}',
+                style: txt(17, w: 600)),
+            const SizedBox(height: 14),
+            BigButton(t.who.isEmpty ? 'Where am I?' : 'See the flight',
+                () => go(t.who.isEmpty || plane == null ? OnboardScreen(trip: t) : FlightScreen(plane)),
+                icon: Icons.public_rounded),
+          ],
+        _ => [
+            const SizedBox(height: 14),
+            if (t.who.isEmpty)
+              BigButton('Tell them I arrived safely', () async {
+                if (!await Native.share('I have arrived safely in ${b.place}. Thank God.')) say('Copied. Paste it in a message.');
+              }, icon: Icons.send_rounded),
+          ],
+      },
+      if (next != null) ChangeRow(t, next),
+      const SizedBox(height: 12),
+      BigButton('The whole journey, step by step', () => go(TimelineScreen(t.key)),
+          quiet: true, icon: Icons.timeline_rounded),
+    ]);
+  }
+
+  Widget _noTrip() => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: SizedBox(
+              height: 270,
+              child: Stack(children: [
+                // The same map as on its own page, only to look at here.
+                if (tab.value == homeTab) IgnorePointer(child: MapView(_little)),
+                Positioned.fill(
+                    child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                            onTap: () => tab.value = 0,
+                            child: Semantics(button: true, label: 'Open the map')))),
+                Positioned(
+                    left: 14, bottom: 14,
+                    child: IgnorePointer(
+                        child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(12)),
+                            child: ListenableBuilder(
+                                listenable: live,
+                                builder: (_, __) => Text(
+                                    live.planes.isEmpty
+                                        ? 'Open the map'
+                                        : '${thousands(live.planes.values.where((a) => !a.onGround).length)} planes in the air on your map',
+                                    style: txt(15, w: 700)))))),
+              ]))));
+
+  late final _little = MapCamera(mainCamera.centre, (mainCamera.zoom - .8).clamp(3, 8).toDouble());
+
+  Widget _flying(Favourite f, Aircraft a, DateTime now) {
+    final r = live.routeOf(a), left = r?.timeLeft(a, a.atTime(now)), pickup = pickupText(f, a, now);
+    return _card([
+      Text('${f.who.isNotEmpty ? f.who : f.kind == FavKind.flight ? offline.flightLabel(f.id) : f.id}${left == null ? ' is in the air' : ' lands in about ${leftText(left)}'}',
+          style: txt(18, w: 700)),
+      if (r != null) ...[
+        const SizedBox(height: 10),
+        RouteLine(r, r.progress(a.atTime(now)), offline.shapeFor(a.type, a.category), size: 26),
+      ],
+      if (pickup.isNotEmpty) PickupNote(pickup),
+    ], on: () => go(FlightScreen(a)));
+  }
+
+  Widget _actions() {
+    final l = <(IconData, String, VoidCallback)>[
+      (Icons.confirmation_number_outlined, 'Read my ticket', () => go(const TicketScreen())),
+      (Icons.door_front_door_outlined, 'Find my gate', () => go(const PickAirport('Which airport?', gates: true))),
+      (Icons.airline_seat_recline_normal_rounded, 'On board', () => go(const OnboardScreen())),
+      (Icons.import_contacts_rounded, 'My passport', () => go(const PassportScreen())),
+    ];
+    return LayoutBuilder(builder: (_, b) {
+      final w = (b.maxWidth - 10) / 2;
+      return Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final (icon, name, on) in l)
+          SizedBox(
+              width: w,
+              child: Material(
+                  color: pal.raised,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: on,
+                      child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Icon(icon, color: pal.accent, size: 28),
+                            const SizedBox(height: 10),
+                            Text(name, style: txt(16, w: 700)),
+                          ]))))),
+      ]);
+    });
+  }
+
+  static const _rare = {
+    'A388': 'Airbus A380, the largest airliner', 'B748': 'Boeing 747, the Jumbo', 'B744': 'Boeing 747, the Jumbo',
+    'A124': 'Antonov An-124, a giant freighter', 'C5M': 'Lockheed Galaxy, a giant transport', 'BLCF': 'Dreamlifter',
+    'A3ST': 'Airbus Beluga', 'A337': 'Airbus Beluga XL', 'CONC': 'Concorde',
+  };
+
+  List<Widget> _world(DateTime now) {
+    final rare = <(Aircraft, String)>[];
+    for (final a in live.planes.values) {
+      final s = a.emergency != null ? 'Emergency signal' : _rare[a.type];
+      if (s != null && !a.onGround && !rare.any((x) => x.$2 == s)) rare.add((a, s));
+      if (rare.length == 3) break;
+    }
+    final own = [for (final t in store.past) if (t.who.isEmpty) t], f = Flown.of(own);
+    final h = pilgrim.places.isEmpty ? null : pilgrim.ofDay(now);
+    return [
+      if (rare.isNotEmpty) const Heading('Special planes near your map'),
+      for (final (a, s) in rare) PlaneRow(a, right: s.split(',').first),
+      if (h != null) ...[
+        const Heading('Place of the day'),
+        InkWell(
+            onTap: () => go(HolyScreen(h)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(padding: EdgeInsets.only(top: 4), child: CrossIcon(size: 32)),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(h.name, style: txt(17, w: 700)),
+                Text(h.text, maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(15, c: pal.muted)),
+              ])),
+            ])),
+      ],
+      if (f.flights > 0) ...[
+        const Heading('Your travels'),
+        InkWell(
+            onTap: () => go(const PassportScreen()),
+            child: Stats([
+              ('Flights', '${f.flights}'), ('Countries', '${f.countries.length}'), ('Distance', distText(f.km)),
+            ])),
+      ],
+    ];
+  }
+}

@@ -16,12 +16,16 @@ import 'airport.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'gate.dart';
+import 'timeline.dart';
 import 'menu.dart';
 
 /// Shared so other screens can point the map somewhere.
 late MapCamera mainCamera;
 final selected = ValueNotifier<Aircraft?>(null);
-final tab = ValueNotifier<int>(0);
+
+/// The first page. Its number comes last because the map has always been 0.
+const homeTab = 4;
+final tab = ValueNotifier<int>(homeTab);
 
 /// The airport whose small card is open, and whether the map stays with the
 /// selected plane.
@@ -145,7 +149,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       builder: (context, _) {
         final wide = MediaQuery.sizeOf(context).width > 760;
         final a = selected.value, port = a == null ? chosenAirport.value : null;
-        mainCamera.coveredBelow = a != null && !wide ? 260 : port != null && !wide ? 270 : 0;
+        mainCamera.coveredBelow = a != null && !wide ? 260 : port != null && !wide ? 305 : 0;
         return Stack(children: [
           Positioned.fill(
               child: MapView(mainCamera,
@@ -238,7 +242,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         child: AirportCard(port, key: ValueKey(port.icao), rounded: wide)))),
           Positioned(
               right: 16,
-              bottom: wide || (a == null && port == null) ? 24 : a == null ? 300 : 290,
+              bottom: wide || (a == null && port == null) ? 24 : a == null ? 335 : 290,
               child: Column(children: [
                 if (a != null) ...[
                   SquareButton(Icons.my_location_rounded,
@@ -451,6 +455,8 @@ class _AirportCardState extends State<AirportCard> {
                     if (t != null) Text('${clock(t)} there', style: txt(15, c: pal.muted)),
                   ]),
                   const SizedBox(height: 14),
+                  MapLevel(a),
+                  const SizedBox(height: 10),
                   if (world.mapped.contains(a.icao)) ...[
                     BigButton('Find my gate', () => go(GateScreen(a)),
                         quiet: true, icon: Icons.door_front_door_outlined),

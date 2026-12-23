@@ -8,12 +8,14 @@ import '../app.dart';
 import '../geo.dart';
 import '../map_view.dart';
 import '../offline.dart';
+import '../pilgrim.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
 import 'family.dart';
 import 'find.dart';
+import 'pilgrim.dart';
 import 'trips.dart';
 
 /// Where the plane is: from the phone's satellite receiver, or worked out
@@ -60,6 +62,11 @@ List<(String, double, String)> outside(Here h) {
   for (final q in offline.places) {
     if (q.rank > 7) break;
     add(q.name, unproject(q.pos), 110);
+  }
+  if (store.layers.contains('pilgrim')) {
+    for (final h in pilgrim.places) {
+      add(h.name.split(',').first, h.at, 130);
+    }
   }
   l.sort((a, b) => a.$2.compareTo(b.$2));
   return l.where((e) => e.$3 != 'behind you').take(8).toList();
@@ -277,6 +284,20 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
           Text('It is ${clock(there)} in ${b!.place}', style: txt(16, w: 600)),
         ],
         if (view.isNotEmpty) const Heading('Out of the window'),
+        if (store.layers.contains('pilgrim'))
+          for (final (holy, km) in pilgrim.near(h.at, 130).take(2))
+            Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                    onTap: () => go(HolyScreen(holy)),
+                    child: Row(children: [
+                      const CrossIcon(size: 26),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Text('You are near ${holy.name}, ${distText(km)}',
+                              style: txt(16, w: 700, c: pal.accent))),
+                      Icon(Icons.chevron_right_rounded, color: pal.muted),
+                    ]))),
         for (final (name, km, side) in view)
           Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),

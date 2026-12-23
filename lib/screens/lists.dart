@@ -13,6 +13,7 @@ import 'find.dart';
 import 'flight.dart';
 import 'history.dart';
 import 'map_screen.dart';
+import 'ticket.dart';
 import 'trips.dart';
 
 class AirportsScreen extends StatelessWidget {
@@ -345,8 +346,8 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
           ...tripRows(_trip),
           Padding(
               padding: const EdgeInsets.only(top: 14),
-              child: BigButton('Add a flight from a ticket', () => go(const TripEdit()),
-                  quiet: true, icon: Icons.event_rounded)),
+              child: BigButton('Read my ticket', () => go(const TicketScreen()),
+                  quiet: true, icon: Icons.confirmation_number_outlined)),
           if (store.past.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 10),

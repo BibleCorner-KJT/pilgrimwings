@@ -11,6 +11,7 @@ import 'app.dart';
 import 'geo.dart';
 import 'ground.dart';
 import 'offline.dart';
+import 'pilgrim.dart';
 
 /// A small picture on the map: a landmark, a country's symbol, an animal or a
 /// piece of scenery.
@@ -126,9 +127,11 @@ class World {
   Set<String> mapped = {};
 
   /// The day the airport maps were last refreshed.
-  DateTime? mapsFrom;
+  DateTime? mapsFrom, routesFrom;
 
   Future<void> loadIndex() async {
+    pilgrim = await Pilgrim.load();
+    routesFrom = DateTime.tryParse('${(jsonDecode(await rootBundle.loadString('assets/routes.json')) as Map)['date']}');
     try {
       mapped = {for (final c in jsonDecode(await rootBundle.loadString(_known)) as List) '$c'};
       mapsFrom = DateTime.tryParse(

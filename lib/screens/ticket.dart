@@ -1,0 +1,162 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../store.dart';
+import '../ticket.dart';
+import '../widgets.dart';
+import 'trips.dart';
+
+/// Fills in coming flights from a boarding pass or a ticket.
+class TicketScreen extends StatefulWidget {
+  /// A file that another app shared.
+  final Uint8List? file;
+  const TicketScreen({super.key, this.file});
+  @override
+  State<TicketScreen> createState() => _TicketScreenState();
+}
+
+class _TicketScreenState extends State<TicketScreen> {
+  List<Trip> found = [];
+  bool busy = false;
+  String note = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.file != null) WidgetsBinding.instance.addPostFrameCallback((_) => _read(widget.file!));
+  }
+
+  Future<void> _read(Uint8List b) async {
+    setState(() {
+      busy = true;
+      note = '';
+      found = [];
+    });
+    var l = <Trip>[];
+    var n = '';
+    try {
+      l = await readTicketFile(b);
+      if (l.isEmpty) {
+        n = 'No flight found in it. Try the boarding pass with its barcode, or type the flight in.';
+      }
+    } catch (_) {
+      n = 'This file could not be read. A PDF with a password has to be opened and saved without one first.';
+    }
+    if (mounted) setState(() { busy = false; found = l; note = n; });
+  }
+
+  Future<void> _file() async {
+    final f = await openFile();
+    if (f != null) await _read(await f.readAsBytes());
+  }
+
+  Future<void> _photo() async {
+    try {
+      final b = await Native.photo();
+      if (b != null && b.isNotEmpty) await _read(b);
+    } catch (_) {
+      say('No camera app was found');
+    }
+  }
+
+  Future<void> _paste() async {
+    final s = await askText(context, 'Paste the text', ok: 'Read',
+        body: 'Copy the whole text of the confirmation email and paste it here.');
+    if (s != null && s.trim().isNotEmpty) await _read(Uint8List.fromList(utf8.encode(s)));
+  }
+
+  Future<void> _open(int i) async {
+    final t = await Navigator.of(context).push(MaterialPageRoute<Trip>(builder: (_) => TripEdit(draft: found[i])));
+    if (t != null && mounted) setState(() => found.removeAt(i));
+    if (found.isEmpty && t != null && mounted) Navigator.of(context).pop();
+  }
+
+  void _all() {
+    store.change(() {
+      for (final t in found) {
+        store.trips..removeWhere((x) => x.key == t.key)..add(t);
+      }
+    });
+    Native.askNotify();
+    say(found.length == 1 ? 'Flight saved' : '${found.length} flights saved');
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = found.isNotEmpty && found.every((t) => t.dep.isNotEmpty);
+    return Page2('Read my ticket', [
+      Text('Boarding pass, ticket or booking email. The app finds the flight, and you check it.',
+          style: txt(17)),
+      const SizedBox(height: 16),
+      if (busy)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 26),
+            child: Row(children: [
+              SizedBox.square(dimension: 26, child: CircularProgressIndicator(color: pal.accent, strokeWidth: 3)),
+              const SizedBox(width: 16),
+              Expanded(child: Text('Reading', style: txt(18, w: 700))),
+            ]))
+      else ...[
+        for (final (i, t) in found.indexed)
+          Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                  color: pal.raised,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _open(i),
+                      child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Expanded(child: Text(offline.flightLabel(t.callsign), style: figure(22))),
+                              Text('Change', style: txt(15, w: 700, c: pal.accent)),
+                            ]),
+                            const SizedBox(height: 4),
+                            Text('${offline.airport(t.from)?.place ?? t.from} to ${offline.airport(t.to)?.place ?? t.to}',
+                                style: txt(17, w: 700)),
+                            Text(
+                                [
+                                  tripWhen(t),
+                                  if (t.arr.isNotEmpty) 'arrives ${t.arr}',
+                                  if (t.seat.isNotEmpty) 'seat ${t.seat}'
+                                ].join(', '),
+                                style: txt(16)),
+                            if (t.dep.isEmpty)
+                              Text('Tap to add the departure time', style: txt(16, w: 700, c: pal.accent)),
+                          ]))))),
+        if (ready) ...[
+          Text('Compare it with your ticket before you save.', style: txt(15, c: pal.muted)),
+          const SizedBox(height: 10),
+          BigButton(found.length == 1 ? 'Save this flight' : 'Save all ${found.length} flights', _all,
+              icon: Icons.check_rounded),
+          const SizedBox(height: 22),
+        ],
+        if (note.isNotEmpty) ...[
+          Text(note, style: txt(17, w: 700, c: pal.accent)),
+          const SizedBox(height: 16),
+        ],
+        BigButton('Choose a PDF or picture', _file, quiet: ready, icon: Icons.upload_file_rounded),
+        if (Platform.isAndroid) ...[
+          const SizedBox(height: 10),
+          BigButton('Take a photo of the barcode', _photo, quiet: true, icon: Icons.photo_camera_outlined),
+        ],
+        const SizedBox(height: 10),
+        BigButton('Paste the text of an email', _paste, quiet: true, icon: Icons.content_paste_rounded),
+        const SizedBox(height: 10),
+        BigButton('Type it in myself', () => go(const TripEdit()), quiet: true, icon: Icons.edit_outlined),
+      ],
+      const SizedBox(height: 18),
+      Text(
+          '${Platform.isAndroid ? 'You can also open the ticket in your email or files, tap Share, and choose Safe Travels. ' : ''}Read on this device and never sent. Only the flight, day, times and seat are kept, not your name, booking code or the file. A barcode does not hold the departure time, so you may have to add it.',
+          style: txt(14, c: pal.muted)),
+    ]);
+  }
+}

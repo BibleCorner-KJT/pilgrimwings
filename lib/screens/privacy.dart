@@ -63,7 +63,15 @@ class PrivacyScreen extends StatelessWidget {
                 'Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.',
                 style: txt(15)),
             const SizedBox(height: 10),
-            Text('Your past flights.', style: txt(15)),
+            Text('Your past flights, your passport and the holy places you visited.', style: txt(15)),
+            const SizedBox(height: 10),
+            Text(
+                'Your tickets. They are read on this device. Only the flight, day, times and seat are kept; your name, booking code and the file are not. A photo is taken with your phone\'s own camera app and deleted right after reading.',
+                style: txt(15)),
+            const SizedBox(height: 10),
+            Text(
+                'On Android, the moments to remind you are also kept locked on the phone, so that your alerts come back by themselves after a restart.',
+                style: txt(15)),
             const SizedBox(height: 10),
             Text(
                 'Routes, airports, airport maps, airlines, flags and the world map are built in, so looking them up tells nobody anything.',

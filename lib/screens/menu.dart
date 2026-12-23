@@ -9,9 +9,12 @@ import 'family.dart';
 import 'find.dart';
 import 'history.dart';
 import 'onboard.dart';
+import 'passport.dart';
+import 'pilgrim.dart';
 import 'planes.dart';
 import 'privacy.dart';
 import 'settings.dart';
+import 'ticket.dart';
 import 'trips.dart';
 
 /// Everything that is not needed all the time, behind the three lines.
@@ -38,6 +41,9 @@ void openMenu(BuildContext context) => showModalBottomSheet<void>(
             ]))));
 
 final _items = <(IconData, String, String, Widget Function())>[
+  (Icons.confirmation_number_outlined, 'Read my ticket', 'From a PDF, a picture or a barcode', () => const TicketScreen()),
+  (Icons.import_contacts_rounded, 'My passport', 'Stamps, travel story and history', () => const PassportScreen()),
+  (Icons.church_rounded, 'Pilgrim Mode', 'Holy places and journeys of the Bible', () => const PilgrimScreen()),
   (Icons.menu_book_rounded, 'Prayers', 'Before leaving, on the way and on arrival', () => const PrayerScreen('')),
   (Icons.event_rounded, 'My coming flights', 'Add a flight from your ticket', () => const TripsScreen()),
   (Icons.door_front_door_outlined, 'Find my gate', 'Where it is, how far, and what is close', () => const PickAirport('Which airport?', gates: true)),
@@ -56,6 +62,7 @@ class LookScreen extends StatelessWidget {
   const LookScreen({super.key});
 
   static const _layers = [
+    ('pilgrim', 'church', 'Holy places', 'Pilgrim Mode. Tap one to read about it'),
     ('landmarks', 'eiffel', 'Famous landmarks', 'Eiffel Tower, pyramids, Himalayas. Tap one for its name'),
     ('emblems', 'panda', 'A symbol for each country', 'Panda for China, cedar for Lebanon'),
     ('wildlife', 'elephant', 'Animals', 'Savannah, rainforest, seas and the poles'),

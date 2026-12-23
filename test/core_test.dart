@@ -1,11 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/ground.dart';
+import 'package:safe_travels/pilgrim.dart';
+import 'package:safe_travels/screens/passport.dart';
+import 'package:safe_travels/screens/timeline.dart';
+import 'package:safe_travels/ticket.dart';
+import 'package:safe_travels/version.dart';
 import 'package:safe_travels/journey.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/looks.dart';
@@ -304,6 +310,117 @@ void main() {
     expect([for (final t in s.past) t.callsign], contains('AFR1'));
   });
 
+  test('one version number everywhere', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
+    expect(File('flatpak/today.knowingjesus.SafeTravels.metainfo.xml').readAsStringSync(),
+        contains('<releases><release version="$appVersion"'));
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      expect(f.readAsStringSync().contains(RegExp(r'SafeTravels/\d')), isFalse, reason: f.path);
+    }
+  });
+
+  final buying = DateTime(2026, 12, 23);
+  final codes = jsonDecode(File('test/tickets/codes.json').readAsStringSync()) as Map;
+
+  test('boarding pass: one flight, two flights, and nonsense', () {
+    final a = readPass(codes['one'], buying).single;
+    expect((a.callsign, a.day, a.from, a.to, a.seat, a.dep), ('MEA202', '2026-12-28', 'EGLL', 'OLBA', '14A', ''));
+    final b = readPass(codes['two'], buying);
+    expect([for (final t in b) '${t.callsign} ${t.from} ${t.to} ${t.seat}'], ['BAW304 EGLL LFPG 7C', 'MEA210 LFPG OLBA 22F']);
+    expect(readPass('https://example.org/a-link-that-is-long-enough-to-look-like-something-else', buying), isEmpty);
+    expect(readPass('M1', buying), isEmpty);
+    expect(readPass('${codes['one']}'.substring(0, 58), buying).length, 1);
+    // Bought in December for January, and in January for the leap day.
+    expect(dayKey(passDay(5, buying)!), '2027-01-05');
+    expect(dayKey(passDay(60, DateTime(2028, 1, 10))!), '2028-02-29');
+    expect(passDay(0, buying), isNull);
+    expect(jsonEncode(b.first.toJson()), isNot(contains('HADDAD')));
+    expect(jsonEncode(b.first.toJson()), isNot(contains('ABC123')));
+  });
+
+  test('ticket text: several ways to write it', () {
+    String one(String s) => [for (final t in readTicketText(s, buying)) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr}'].join('; ');
+    expect(one('Flight ME 202 28 Dec 2026 London LHR to Beirut BEY Boarding 13:00 Departure 13:45 Arrival 20:35'),
+        'MEA202 2026-12-28 EGLL-OLBA 13:45-20:35');
+    expect(one('Vol ME0202 du 28 décembre 2026, Londres LHR 13h45 - Beyrouth BEY 20h35'),
+        'MEA202 2026-12-28 EGLL-OLBA 13:45-20:35');
+    expect(one('ME202 | LHR-BEY | 2026-12-28 | 1:45 PM | 8:35 PM'), 'MEA202 2026-12-28 EGLL-OLBA 13:45-20:35');
+    expect(one('Thank you for your order of 12 Dec 2026. AT 20 euros, ON 14 items. Call us at 15:00.'), '');
+    expect(one(''), '');
+  });
+
+  test('tickets as files: PDF, photo, screenshot, wallet and email', () async {
+    Future<List<String>> read(String f) async => [
+          for (final t in await readTicketFile(File('test/tickets/$f').readAsBytesSync(), now: buying))
+            '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.seat}'
+        ];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'), (_) async => Directory.systemTemp.path);
+    expect(await read('pass.pdf'), ['MEA202 2026-12-28 EGLL-OLBA 13:45-20:35 14A']);
+    expect(await read('booking.pdf'), ['BAW304 2026-12-28 EGLL-LFPG 08:00-10:20 ', 'MEA210 2026-12-28 LFPG-OLBA 12:05-17:30 ']);
+    expect(await read('wallet.pkpass'), ['MEA202 2026-12-28 EGLL-OLBA 13:45- 14A']);
+    expect(await read('screenshot.png'), ['MEA202 2026-12-28 EGLL-OLBA - 14A']);
+    expect(await read('photo.jpg'), ['BAW304 2026-12-28 EGLL-LFPG - 7C', 'MEA210 2026-12-28 LFPG-OLBA - 22F']);
+  }, timeout: const Timeout(Duration(minutes: 4)));
+
+  test('phases of a journey, and which one comes first', () {
+    const t = Trip('MEA202', '2026-12-28', '13:45', '20:35', 'EGLL', 'OLBA');
+    DateTime at(int d, int h, [int m = 0]) => DateTime.utc(2026, 12, d, h, m);
+    expect(phaseOf(t, at(20, 12)), Phase.before);
+    expect(phaseOf(t, at(27, 20)), Phase.soon);
+    expect(phaseOf(t, at(28, 11)), Phase.airport);
+    expect(phaseOf(t, at(28, 16)), Phase.air);
+    expect(phaseOf(t, at(28, 19)), Phase.arrived);
+    expect(phaseOf(t, at(29, 5)), Phase.over);
+    final s = store.trips;
+    addTearDown(() => store.trips = s);
+    const mum = Trip('BAW304', '2026-12-27', '08:00', '10:20', 'EGLL', 'LFPG', who: 'Mum');
+    store.trips = [mum, t];
+    expect(nextTrip(at(20, 12))!.key, t.key);
+    expect(nextTrip(at(27, 9))!.key, mum.key);
+  });
+
+  test('timeline of a whole journey runs in order', () {
+    const a = Trip('BAW304', '2026-12-28', '08:00', '10:20', 'EGLL', 'LFPG', home: 40);
+    const b = Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', seat: '22F');
+    final s = store.trips;
+    addTearDown(() => store.trips = s);
+    store.trips = const [b, a];
+    expect([for (final t in journeyOf(b)) t.key], [a.key, b.key]);
+    final m = momentsOf(journeyOf(a), DateTime.utc(2026, 12, 27));
+    for (var i = 1; i < m.length; i++) {
+      expect(m[i].at.isBefore(m[i - 1].at), isFalse, reason: m[i].title);
+    }
+    expect(m.first.title, 'Leave home');
+    expect(m.first.at.toUtc(), DateTime.utc(2026, 12, 28, 4, 20));
+    expect([for (final x in m) x.title], containsAll(['Change planes', 'ME 210 leaves Paris', 'Arrive in Beirut']));
+  });
+
+  test('passport stamps', () {
+    const l = [
+      Trip('', '2019-09-02', '', '', 'EGLL', 'LGAV'), Trip('', '2019-09-12', '', '', 'LGAV', 'EGLL'),
+      Trip('', '2024-05-02', '', '', 'EGLL', 'LGTS'), Trip('', '2020-01-02', '', '', 'EGLL', 'OLBA', who: 'Dad'),
+    ];
+    final s = stampsOf(l);
+    expect([for (final x in s) '${x.country} ${x.airport} ${x.times}'], ['GR ATH 2', 'GB LHR 1']);
+  });
+
+  test('holy places and journeys', () {
+    expect(pilgrim.places.length, greaterThan(120));
+    expect(pilgrim.ways.length, 8);
+    expect(pilgrim.near(offline.airport('SKG')!.at, 120).map((x) => x.$1.name), contains('Mount Athos'));
+    expect({for (var d = 0; d < 60; d++) pilgrim.ofDay(DateTime(2026, 1, 1 + d)).name}.length, 60);
+    for (final h in pilgrim.places) {
+      expect(Holy.kinds.containsKey(h.kind), isTrue);
+    }
+  });
+
+  test('how complete an airport map is', () async {
+    Future<int> n(String c) async => mapLevel(offline.airport(c)!, await world.readMap(c)).$1;
+    expect(await n('LFPG'), 3);
+    expect(mapLevel(offline.airport('LFPG')!, null).$1, 0);
+  });
+
   test('day and night', () {
     // Midsummer noon in Greenwich: the sun is over the tropic, near longitude 0.
     final s = sunAt(DateTime.utc(2026, 6, 21, 12));
@@ -562,6 +679,20 @@ void main() {
       c.ask = (_) async => throw const SocketException('off');
       await expectLater(c.turnOn(SyncKey.make(), fresh: true), throwsA(isA<SyncProblem>()));
       expect(c.on, isFalse);
+    });
+
+    test('deleting the copy stops every device, and no flight is lost', () async {
+      final a = await device(), b = await device();
+      a.store.favs = [Favourite(FavKind.airport, 'CYUL')];
+      await a.turnOn(SyncKey.make(), fresh: true);
+      await b.turnOn(a.key!, fresh: false);
+      await a.erase();
+      expect(a.on, isFalse);
+      await b.run();
+      expect(b.on, isFalse);
+      expect(b.store.syncEnded, isTrue);
+      expect(site, isEmpty);
+      expect(b.store.favs.single.id, 'CYUL');
     });
 
     test('saving at the same moment loses nothing', () async {

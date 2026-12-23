@@ -8,11 +8,10 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../store.dart';
 import '../update.dart';
+import '../version.dart';
 import '../widgets.dart';
 import 'menu.dart';
 import 'privacy.dart';
-
-const appVersion = '0.4.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -163,9 +162,12 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text('Check for an update now', style: txt(16, w: 700)),
-                  onTap: () async => say(await updater.check()
-                      ? 'Version ${updater.version} is ready: see the map page'
-                      : 'This is the newest version, or GitHub could not be reached')),
+                  onTap: () async => say(switch (await updater.check()) {
+                        UpdateFound.ready => 'Version ${updater.version} is ready: see the map page',
+                        UpdateFound.newest => 'You have the newest version, $appVersion',
+                        UpdateFound.unreachable =>
+                          'Could not look for a new version. Check your internet and try again.'
+                      })),
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('Aircraft shapes', style: txt(16, w: 700)),
@@ -187,13 +189,19 @@ class ThemePicker extends StatelessWidget {
   const ThemePicker({super.key});
 
   @override
-  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final (i, (k, name)) in const [
-          ('dark', 'Dark'), ('light', 'Light'), ('colour', 'Colourful'), ('contrast', 'High contrast')
-        ].indexed) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: _theme(k, name)),
-        ]
+  Widget build(BuildContext context) => Column(children: [
+        for (final row in const [
+          [('dark', 'Dark'), ('light', 'Light'), ('colour', 'Colourful')],
+          [('royal', 'Royal'), ('midnight', 'Midnight'), ('contrast', 'High contrast')],
+        ])
+          Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, (k, name)) in row.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: _theme(k, name)),
+                ]
+              ])),
       ]);
 
     Widget _theme(String k, String name) {
@@ -270,6 +278,7 @@ class CreditsScreen extends StatelessWidget {
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
     ('Typefaces', 'B612 and Hanken Grotesk, under the SIL Open Font License.'),
+    ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Holy places and their texts: the KJT team'),
     ('This app', 'Made by the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
   ];
   @override

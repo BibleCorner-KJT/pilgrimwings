@@ -60,6 +60,12 @@ class _DevicesScreenState extends State<DevicesScreen> {
       builder: (context, _) => Page2('My devices', [
             const SizedBox(height: 8),
             if (!syncer.on) ...[
+              if (store.syncEnded) ...[
+                Text(
+                    'The copy on the website was deleted, so this device stopped syncing. Your flights are still here. Make a new key if you want to sync again.',
+                    style: txt(17, w: 700, c: pal.accent)),
+                const SizedBox(height: 14),
+              ],
               Text(
                   'Keep your followed flights, coming flights, names and tags the same on your phone and computer.',
                   style: txt(17)),
@@ -111,9 +117,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
                 }
               }, quiet: true),
               const SizedBox(height: 10),
-              BigButton('Delete the copy on the website', () async {
+              BigButton('Delete the copy and stop everywhere', () async {
                 if (await _sure('Delete the copy?',
-                    'The locked copy on the website is erased and this device stops syncing. Your flights stay on each device. Stop sync on your other devices too, or they save a new copy.',
+                    'The locked copy on the website is erased and this device stops syncing. Your flights stay on each device. Your other devices stop by themselves the next time they look. A device with a version older than 0.5.0 has to be updated or stopped first, or it saves a new copy.',
                     'Delete')) {
                   await _do(syncer.erase, 'The copy is deleted');
                 }

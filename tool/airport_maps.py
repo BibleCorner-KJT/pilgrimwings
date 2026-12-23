@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Polygon
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AIR = ROOT / 'assets/air'
-UA = {'User-Agent': 'SafeTravels/0.3 (+https://knowingjesus.today)'}
+UA = {'User-Agent': f"SafeTravels/{re.search(r'version: ([0-9.]+)', (pathlib.Path(__file__).resolve().parent.parent / 'pubspec.yaml').read_text())[1]} (+https://knowingjesus.today)"}
 airports = {a[0]: a for a in json.load(open(ROOT / 'assets/airports.json')) if a[8] >= 2}
 grid = collections.defaultdict(list)
 for a in airports.values():

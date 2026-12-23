@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
 import 'store.dart';
+import 'version.dart';
 
 /// The key that opens the same favourites on every device. It is made on the
 /// device from 160 random bits and never sent anywhere: the website only gets
@@ -90,7 +91,7 @@ class Syncer extends ChangeNotifier {
   static Future<(int, Map<String, dynamic>)> _post(Map<String, String> f) async {
     final http = HttpClient()
       ..connectionTimeout = const Duration(seconds: 12)
-      ..userAgent = 'SafeTravels/0.3 (+https://knowingjesus.today)';
+      ..userAgent = appAgent;
     try {
       final req = await http.postUrl(Uri.parse(home));
       req.followRedirects = false;
@@ -134,6 +135,7 @@ class Syncer extends ChangeNotifier {
       }
     }
     store.change(() {
+      store.syncEnded = false;
       store.syncKey = k.raw;
       store.syncBase = {};
     });
@@ -187,6 +189,14 @@ class Syncer extends ChangeNotifier {
         final r = await _call({'op': 'get'}, k);
         final rev = r['rev'] as int? ?? 0;
         final box = '${r['data'] ?? ''}';
+        if (rev == 0 && store.syncBase.isNotEmpty) {
+          // There was a copy and now it is gone: another device deleted it.
+          // This one stops too instead of putting it back; its flights stay.
+          _quiet = true;
+          turnOff();
+          store.change(() => store.syncEnded = true);
+          return;
+        }
         final theirs = rev == 0 ? <String, dynamic>{} : await _open(box, k);
         final mine = store.syncDoc();
         // An empty website (a new key, or a box that expired) never removes

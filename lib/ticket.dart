@@ -1,0 +1,432 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:zxing_lib/common.dart';
+import 'package:zxing_lib/zxing.dart';
+
+import 'app.dart';
+import 'offline.dart';
+import 'store.dart';
+
+/// Reading tickets and boarding passes. Everything happens on the device, and
+/// only the flight itself is kept: never the name, the booking code or the file.
+
+String _two(int n) => '$n'.padLeft(2, '0');
+String dayKey(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+
+/// Day [n] of the year, in the year that puts it closest to now. Tickets are
+/// mostly for days to come, so the past counts three times as far away.
+DateTime? passDay(int n, DateTime now) {
+  if (n < 1 || n > 366) return null;
+  DateTime? best;
+  double far(DateTime d) {
+    final x = d.difference(now).inHours / 24;
+    return x < -2 ? -x * 3 : x.abs();
+  }
+
+  for (final y in [now.year - 1, now.year, now.year + 1]) {
+    final d = DateTime(y, 1, n);
+    if (d.year == y && (best == null || far(d) < far(best))) best = d;
+  }
+  return best;
+}
+
+/// The callsign that belongs to "ME 202", preferring one known to fly there.
+String _callsign(String number, String from, String to) {
+  final l = offline.callsignsFor(number);
+  for (final c in l) {
+    final s = offline.routes.find(c);
+    if (s.contains(from) && s.contains(to)) return c;
+  }
+  for (final c in l) {
+    if (offline.routes.find(c).isNotEmpty) return c;
+  }
+  return l.isEmpty ? '' : l.first;
+}
+
+/// The text inside a boarding pass barcode, by the airlines' worldwide
+/// standard: every detail stands at a fixed place.
+List<Trip> readPass(String s, DateTime now) {
+  if (!RegExp(r'^[MS][1-4]').hasMatch(s) || s.length < 58) return const [];
+  final out = <Trip>[];
+  var p = 23;
+  for (var leg = 0; leg < int.parse(s[1]); leg++) {
+    if (s.length < p + 35) break;
+    String at(int a, int b) => s.substring(p + a, p + b).trim();
+    final from = offline.airport(at(7, 10)), to = offline.airport(at(10, 13));
+    final n = RegExp(r'^0*(\d+)').firstMatch(at(16, 21));
+    final d = passDay(int.tryParse(at(21, 24)) ?? 0, now);
+    final seat = at(25, 29).replaceFirst(RegExp('^0+'), '');
+    if (from != null && to != null && n != null && d != null) {
+      out.add(Trip(_callsign('${at(13, 16)}${n[1]}', from.icao, to.icao), dayKey(d), '', '',
+          from.icao, to.icao,
+          seat: RegExp(r'^\d+[A-Z]$').hasMatch(seat) ? seat : ''));
+    }
+    final more = s.length >= p + 37 ? int.tryParse(s.substring(p + 35, p + 37), radix: 16) ?? 0 : 0;
+    p += 37 + more;
+  }
+  return out;
+}
+
+const _notPorts = {
+  'THE', 'AND', 'FOR', 'DAY', 'MAY', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'JAN', 'FEB',
+  'MAR', 'APR', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'VIA', 'PDF', 'EUR', 'USD', 'GBP',
+  'CAD', 'AUD', 'CHF', 'TAX', 'ALL', 'ANY', 'ARE', 'NOT', 'YOU', 'OUT', 'NEW', 'ONE', 'TWO', 'MRS',
+  'ADT', 'CHD', 'INF', 'BAG', 'PNR', 'SEQ', 'GMT', 'UTC', 'VOL', 'REF', 'PER', 'PCS', 'AIR',
+};
+const _months = [
+  ['JAN', 'ENE', 'GEN'], ['FEB', 'FEV', 'FÉV'], ['MAR', 'MÄR', 'MRZ'], ['APR', 'AVR', 'ABR'],
+  ['MAY', 'MAI', 'MAG'], ['JUIN', 'JUN', 'GIU'], ['JUIL', 'JUL', 'LUG'], ['AUG', 'AOU', 'AOÛ', 'AGO'],
+  ['SEP', 'SET'], ['OCT', 'OKT', 'OUT', 'OTT'], ['NOV'], ['DEC', 'DÉC', 'DIC', 'DEZ'],
+];
+final _monthText = [for (final m in _months) ...m].join('|');
+
+List<(int, DateTime)> _dates(String t, DateTime now) {
+  final out = <(int, DateTime)>[];
+  void add(int at, int d, int m, String? y) {
+    if (d < 1 || d > 31 || m < 1 || m > 12) return;
+    DateTime? x;
+    if (y == null || y.isEmpty) {
+      for (final yy in [now.year - 1, now.year, now.year + 1]) {
+        final c = DateTime(yy, m, d);
+        if (x == null || (c.difference(now).inDays + 30).abs() < (x.difference(now).inDays + 30).abs() && c.isAfter(now.subtract(const Duration(days: 40)))) x = c;
+      }
+    } else {
+      x = DateTime(int.parse(y) + (y.length == 2 ? 2000 : 0), m, d);
+    }
+    if (x == null || x.day != d) return;
+    final far = x.difference(now).inDays;
+    if (far > -400 && far < 400) out.add((at, x));
+  }
+
+  int month(String s) => _months.indexWhere((l) => l.contains(s)) + 1;
+  for (final m in RegExp('(?<![0-9])([0-3]?[0-9])[ .\\-/]{0,2}($_monthText)[A-ZÉÛÄ]*\\.?[ ,\\-/]{0,2}(20[0-9]{2}|[0-9]{2}(?![0-9:HA-Z]))?').allMatches(t)) {
+    add(m.start, int.parse(m[1]!), month(m[2]!), m[3]);
+  }
+  for (final m in RegExp('(?<![A-Z])($_monthText)[A-ZÉÛÄ]*\\.? ([0-3]?[0-9])(?:ST|ND|RD|TH)?(?![0-9:])(?:,? +(20[0-9]{2}))?').allMatches(t)) {
+    // "28 DEC 2026" is already read above; this is "DEC 28, 2026".
+    if (out.any((e) => (e.$1 - m.start).abs() < 5)) continue;
+    add(m.start, int.parse(m[2]!), month(m[1]!), m[3]);
+  }
+  for (final m in RegExp(r'(20\d{2})-(\d{2})-(\d{2})').allMatches(t)) {
+    add(m.start, int.parse(m[3]!), int.parse(m[2]!), m[1]);
+  }
+  for (final m in RegExp(r'(?<![\d/.])(\d{1,2})[/.](\d{1,2})[/.](20\d{2}|\d{2})(?!\d)').allMatches(t)) {
+    final a = int.parse(m[1]!), b = int.parse(m[2]!);
+    b > 12 ? add(m.start, b, a, m[3]) : add(m.start, a, b, m[3]);
+  }
+  return out..sort((a, b) => a.$1.compareTo(b.$1));
+}
+
+List<(int, String)> _times(String t) => [
+      for (final m in RegExp(r'(?<![\d:.])([01]?\d|2[0-3])[:H]([0-5]\d)(?!\d)(?: ?([AP])\.?M)?').allMatches(t))
+        // The time to be at the gate is not the time of departure.
+        if (!RegExp(r'BOARD|GATE CLOS|CHECK.?IN|EMBARQU|EINSTEIG|DROP')
+            .hasMatch(t.substring(math.max(0, m.start - 26), m.start)))
+          (m.start, () {
+            var h = int.parse(m[1]!);
+            if (m[3] == 'P' && h < 12) h += 12;
+            if (m[3] == 'A' && h == 12) h = 0;
+            return '${_two(h)}:${m[2]}';
+          }())
+    ];
+
+/// Flights in the words of a ticket or a booking. Only a flight number whose
+/// route is known, or that stands between two airport codes, is believed.
+List<Trip> readTicketText(String raw, DateTime now) {
+  final text = raw.replaceAll(RegExp(r'[\s\u00a0\u202f]+'), ' ').trim();
+  final t = text.toUpperCase();
+  if (t.length != text.length) return const [];
+  final ports = <(int, Airport)>[
+    for (final m in RegExp(r'(?<![A-Za-z0-9])[A-Z]{3}(?![A-Za-z0-9])').allMatches(text))
+      if (!_notPorts.contains(m[0]))
+        if (offline.airport(m[0]!) case final a? when a.size >= 2 && a.iata == m[0]) (m.start, a)
+  ];
+  final words = plain(text);
+  bool named(Airport a) =>
+      ports.any((p) => p.$2.icao == a.icao) || a.city.length > 3 && words.contains(plain(a.city));
+
+  final hits = <(int, String, String, String)>[]; // place, callsign, from, to
+  for (final m in RegExp(r'(?<![A-Z0-9])([A-Z][A-Z0-9]|[0-9][A-Z]) ?-?0{0,3}([1-9][0-9]{0,3})(?![0-9A-Z:/%]|[.,][0-9])').allMatches(t)) {
+    final n = '${m[1]}${m[2]}';
+    String? cs, from, to;
+    for (final c in offline.callsignsFor(n)) {
+      if (!c.startsWith(RegExp('[A-Z]{3}'))) continue;
+      final s = offline.routes.find(c);
+      for (var i = 0; i + 1 < s.length; i++) {
+        final a = offline.airport(s[i]), b = offline.airport(s[i + 1]);
+        if (a != null && b != null && named(a) && named(b)) {
+          cs = c;
+          from = a.icao;
+          to = b.icao;
+          break;
+        }
+      }
+      if (cs != null) break;
+    }
+    if (cs == null) {
+      // A new number: believed only beside two airport codes.
+      final near = [
+        for (final p in ports) if (p.$1 > m.start - 120 && p.$1 < m.start + 260) p
+      ];
+      final l = offline.callsignsFor(n).where((c) => offline.airlineOf(c) != null).toList();
+      if (near.length < 2 || l.isEmpty) continue;
+      final a = near.first.$2;
+      final b = near.map((p) => p.$2).where((x) => x.icao != a.icao).firstOrNull;
+      if (b == null) continue;
+      cs = l.first;
+      from = a.icao;
+      to = b.icao;
+    }
+    hits.add((m.start, cs, from!, to!));
+  }
+  if (hits.isEmpty) return const [];
+  final dates = _dates(t, now), times = _times(t);
+  final out = <Trip>[];
+  for (final (i, h) in hits.indexed) {
+    int edge(int step) {
+      for (var j = i + step; j >= 0 && j < hits.length; j += step) {
+        if (hits[j].$2 != h.$2) return hits[j].$1;
+      }
+      return step < 0 ? 0 : t.length;
+    }
+
+    final low = edge(-1), high = math.min(edge(1), h.$1 + 700);
+    (int, DateTime)? day;
+    for (final d in dates) {
+      if (day == null || (d.$1 - h.$1).abs() < (day.$1 - h.$1).abs()) day = d;
+    }
+    if (day == null) continue;
+    // Of all times around the flight number, the two that stand beside its
+    // own two airports. Tickets print them before or after the number.
+    final near = [for (final x in times) if (x.$1 > math.max(low, h.$1 - 400) && x.$1 < high) x];
+    List<int> spots(String icao) {
+      final a = offline.airport(icao)!, c = plain(a.city);
+      return [
+        for (final p in ports) if (p.$2.icao == icao) p.$1,
+        if (c.length > 3) for (final m in RegExp(RegExp.escape(c)).allMatches(words)) m.start
+      ];
+    }
+
+    final sa = spots(h.$3), sb = spots(h.$4);
+    int gap(int at, List<int> l) => l.fold(500, (m, x) => math.min(m, (x - at).abs()));
+    var l = <String>[if (near.length == 1) near.first.$2];
+    var best = double.infinity;
+    for (var j = 0; j + 1 < near.length; j++) {
+      final (p, x) = near[j], (q, y) = near[j + 1];
+      final cost = gap(p, sa) + gap(q, sb) + (p - h.$1).abs() * .3;
+      if (cost < best) {
+        best = cost;
+        l = [x, y];
+      }
+    }
+    final trip = Trip(h.$2, dayKey(day.$2), l.isEmpty ? '' : l.first, l.length < 2 ? '' : l[1], h.$3, h.$4);
+    final have = out.indexWhere((x) => x.key == trip.key);
+    if (have < 0) {
+      out.add(trip);
+    } else if (out[have].dep.isEmpty && trip.dep.isNotEmpty) {
+      out[have] = trip;
+    }
+  }
+  return out;
+}
+
+/// The barcode knows the flight for certain, the words know the times.
+List<Trip> joinTickets(List<Trip> passes, List<Trip> words) {
+  final out = <Trip>[];
+  for (final p in passes) {
+    final w = words.where((x) => x.day == p.day && (x.callsign == p.callsign || x.from == p.from && x.to == p.to)).firstOrNull;
+    final t = w == null ? p : p.copy(dep: w.dep, arr: w.arr);
+    if (!out.any((x) => x.key == t.key)) out.add(t);
+  }
+  for (final w in words) {
+    if (!out.any((x) => x.key == w.key || x.day == w.day && x.from == w.from)) out.add(w);
+  }
+  return out..sort((a, b) => '${a.day}${a.dep}'.compareTo('${b.day}${b.dep}'));
+}
+
+// --- Pictures ---------------------------------------------------------------
+
+/// Grey values of a picture, one byte for each point.
+typedef Grey = (int, int, Uint8List);
+
+Grey _turn(Grey g) {
+  final (w, h, d) = g;
+  final o = Uint8List(w * h);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      o[x * h + (h - 1 - y)] = d[y * w + x];
+    }
+  }
+  return (h, w, o);
+}
+
+Grey _cut(Grey g, double x0, double y0, double x1, double y1) {
+  final (w, h, d) = g;
+  final a = (w * x0).round(), b = (h * y0).round(), nw = (w * (x1 - x0)).floor(), nh = (h * (y1 - y0)).floor();
+  final o = Uint8List(nw * nh);
+  for (var y = 0; y < nh; y++) {
+    o.setRange(y * nw, y * nw + nw, d, (b + y) * w + a);
+  }
+  return (nw, nh, o);
+}
+
+Grey _half(Grey g) {
+  final (w, h, d) = g;
+  final nw = w ~/ 2, nh = h ~/ 2, o = Uint8List(nw * nh);
+  for (var y = 0; y < nh; y++) {
+    for (var x = 0; x < nw; x++) {
+      final i = y * 2 * w + x * 2;
+      o[y * nw + x] = (d[i] + d[i + 1] + d[i + w] + d[i + w + 1]) >> 2;
+    }
+  }
+  return (nw, nh, o);
+}
+
+/// Texts of the barcodes in a picture. Runs beside the app, not in it, so
+/// the screen stays smooth.
+List<String> scanGrey(Grey g) {
+  final out = <String>{};
+  String? read(Grey q) {
+    try {
+      return MultiFormatReader()
+          .decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource.orig(q.$1, q.$2, q.$3))),
+              const DecodeHint(tryHarder: true))
+          .text;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  for (final q in [
+    g, _half(g), _cut(g, 0, 0, 1, .55), _cut(g, 0, .45, 1, 1), _cut(g, .1, .2, .9, .8),
+  ]) {
+    if (q.$1 < 40 || q.$2 < 40) continue;
+    for (final r in [q, _turn(q)]) {
+      final s = read(r);
+      if (s != null && s.isNotEmpty) out.add(s);
+      if (out.any((s) => RegExp(r'^[MS][1-4]').hasMatch(s) && s.length > 57)) return out.toList();
+    }
+  }
+  return out.toList();
+}
+
+Future<List<String>> _picture(Uint8List b) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(b);
+  final info = await ui.ImageDescriptor.encoded(buffer);
+  final most = math.max(info.width, info.height), k = most > 2000 ? 2000 / most : 1.0;
+  final c = await info.instantiateCodec(
+      targetWidth: (info.width * k).round(), targetHeight: (info.height * k).round());
+  final img = (await c.getNextFrame()).image;
+  final d = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+  final g = _grey(d, img.width, img.height, false);
+  img.dispose();
+  return compute(scanGrey, g);
+}
+
+Grey _grey(Uint8List d, int w, int h, bool bgr) {
+  final o = Uint8List(w * h), r = bgr ? 2 : 0, b = bgr ? 0 : 2;
+  for (var i = 0, p = 0; i < o.length; i++, p += 4) {
+    // Clear parts of a picture count as white paper.
+    final a = d[p + 3];
+    final v = (d[p + r] * 77 + d[p + 1] * 151 + d[p + b] * 28) >> 8;
+    o[i] = a == 255 ? v : (v * a + 255 * (255 - a)) ~/ 255;
+  }
+  return (w, h, o);
+}
+
+// --- Files ------------------------------------------------------------------
+
+Future<(List<String>, String)> _pdf(Uint8List b) async {
+  await pdfrxFlutterInitialize();
+  final doc = await PdfDocument.openData(b);
+  final codes = <String>[], words = StringBuffer();
+  try {
+    for (final page in doc.pages.take(8)) {
+      final t = await page.loadText();
+      if (t != null) words.write('${t.fullText}\n');
+      final k = 1500 / page.width;
+      final img = await page.render(
+          fullWidth: page.width * k, fullHeight: page.height * k, backgroundColor: 0xFFFFFFFF);
+      if (img == null) continue;
+      final g = _grey(Uint8List.fromList(img.pixels), img.width, img.height, true);
+      img.dispose();
+      codes.addAll(await compute(scanGrey, g));
+    }
+  } finally {
+    await doc.dispose();
+  }
+  return (codes, words.toString());
+}
+
+/// One file out of a zip, which is what a wallet pass is.
+Uint8List? unzipOne(Uint8List b, String name) {
+  final d = ByteData.sublistView(b);
+  for (var e = b.length - 22; e >= 0 && e > b.length - 70000; e--) {
+    if (d.getUint32(e, Endian.little) != 0x06054b50) continue;
+    var p = d.getUint32(e + 16, Endian.little);
+    for (var n = d.getUint16(e + 10, Endian.little); n > 0; n--) {
+      final l = d.getUint16(p + 28, Endian.little);
+      if (utf8.decode(b.sublist(p + 46, p + 46 + l), allowMalformed: true) == name) {
+        final size = d.getUint32(p + 20, Endian.little), h = d.getUint32(p + 42, Endian.little);
+        if (d.getUint32(p + 24, Endian.little) > 5000000) return null;
+        final from = h + 30 + d.getUint16(h + 26, Endian.little) + d.getUint16(h + 28, Endian.little);
+        final part = b.sublist(from, from + size);
+        return d.getUint16(p + 10, Endian.little) == 0
+            ? part
+            : Uint8List.fromList(ZLibDecoder(raw: true).convert(part));
+      }
+      p += 46 + l + d.getUint16(p + 30, Endian.little) + d.getUint16(p + 32, Endian.little);
+    }
+    return null;
+  }
+  return null;
+}
+
+(List<String>, String) _wallet(Uint8List b) {
+  final f = unzipOne(b, 'pass.json');
+  if (f == null) return (const [], '');
+  final j = jsonDecode(utf8.decode(f, allowMalformed: true)) as Map;
+  final codes = [
+    for (final c in [j['barcode'], ...(j['barcodes'] is List ? j['barcodes'] as List : const [])])
+      if (c is Map && c['message'] is String) c['message'] as String
+  ];
+  final words = StringBuffer();
+  if (j['boardingPass'] is Map) {
+    for (final l in (j['boardingPass'] as Map).values) {
+      if (l is! List) continue;
+      for (final v in l) {
+        if (v is Map) words.write('${v['label'] ?? ''} ${v['value'] ?? ''} ');
+      }
+    }
+  }
+  return (codes, words.toString());
+}
+
+class NotATicket implements Exception {}
+
+/// Finds the flights in a PDF, a picture, a wallet pass or plain text.
+Future<List<Trip>> readTicketFile(Uint8List b, {DateTime? now}) async {
+  final at = now ?? DateTime.now();
+  bool starts(List<int> s) => b.length > s.length && [for (var i = 0; i < s.length; i++) b[i] == s[i]].every((x) => x);
+  var codes = <String>[], words = '';
+  if (starts(const [0x25, 0x50, 0x44, 0x46])) {
+    (codes, words) = await _pdf(b);
+  } else if (starts(const [0x50, 0x4b, 3, 4])) {
+    (codes, words) = _wallet(b);
+  } else {
+    try {
+      codes = await _picture(b);
+    } catch (_) {
+      if (b.length > 2000000) throw NotATicket();
+      words = utf8.decode(b, allowMalformed: true);
+    }
+  }
+  return joinTickets(
+      [for (final c in codes) ...readPass(c, at)], readTicketText(words, at));
+}

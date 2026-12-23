@@ -12,8 +12,7 @@ import org.json.JSONArray
 
 /**
  * Called by Android at the moments the app asked for: a reminder the evening before a flight, and six
- * hours before departure to start watching. The details are held by Android in memory only and are
- * never written to storage, so after a restart of the phone the app has to be opened once.
+ * hours before departure to start watching. A locked copy is kept for after a restart of the phone.
  */
 class Wake : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
@@ -31,7 +30,8 @@ class Wake : BroadcastReceiver() {
         say(c, i.getStringExtra("title") ?: return, i.getStringExtra("body") ?: "")
     }
 
-    private fun say(c: Context, title: String, body: String) {
+    companion object {
+    fun say(c: Context, title: String, body: String) {
         FlightWatch.channels(c)
         val open = PendingIntent.getActivity(
             c, 0, Intent(c, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -47,11 +47,11 @@ class Wake : BroadcastReceiver() {
         )
     }
 
-    companion object {
         private const val FIRST = 100
         private const val MOST = 60
 
         fun plan(c: Context, json: String, backup: Boolean) {
+            Kept.save(c, "plan", json, backup)
             val m = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             for (n in 0 until MOST) {
                 PendingIntent.getBroadcast(

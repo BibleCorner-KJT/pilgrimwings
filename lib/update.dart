@@ -6,12 +6,15 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
-import 'screens/settings.dart' show appVersion;
 import 'store.dart';
+import 'version.dart';
 
 /// Looks for a newer version on the project's own GitHub page. Nothing about
 /// the person or the phone is sent. Android itself refuses any file that is
 /// not signed with the same key as the installed app.
+/// What came out of looking for a new version.
+enum UpdateFound { ready, newest, unreachable }
+
 class Updater extends ChangeNotifier {
   static const _base =
       'https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/bundle/';
@@ -29,25 +32,25 @@ class Updater extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> check() async {
+  Future<UpdateFound> check() async {
     // On Linux the software centre updates the app.
-    if (!Platform.isAndroid || live.paused) return false;
+    if (!Platform.isAndroid || live.paused) return UpdateFound.newest;
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
       final res = await (await http.getUrl(Uri.parse('${_base}version.json'))).close();
-      if (res.statusCode != 200) return false;
+      if (res.statusCode != 200) return UpdateFound.unreachable;
       final j = jsonDecode(await res.transform(utf8.decoder).join()) as Map;
       final v = '${j['version']}', f = '${j['apk']}', s = '${j['sha256']}';
       if (!RegExp(r'^safe-travels-[0-9.]+\.apk$').hasMatch(f) || !newer(v, appVersion)) {
-        return false;
+        return UpdateFound.newest;
       }
       version = v;
       _file = f;
       _sum = s;
       notifyListeners();
-      return true;
+      return UpdateFound.ready;
     } catch (_) {
-      return false;
+      return UpdateFound.unreachable;
     } finally {
       http.close(force: true);
     }

@@ -15,6 +15,8 @@ import 'flight.dart';
 import 'gate.dart';
 import 'history.dart';
 import 'onboard.dart';
+import 'ticket.dart';
+import 'timeline.dart';
 
 /// Flight numbers of the same airline that usually bring the aircraft in
 /// from the other end. Only given when the flight leaves from the far end,
@@ -122,7 +124,9 @@ class TripsScreen extends StatelessWidget {
                 'Add a flight from your ticket. You are reminded the evening before, and told when your plane is at the airport.',
                 style: txt(16, c: pal.muted)),
             const SizedBox(height: 14),
-            BigButton('Add a flight', () => go(const TripEdit()), icon: Icons.add_rounded),
+            BigButton('Read my ticket', () => go(const TicketScreen()), icon: Icons.confirmation_number_outlined),
+            const SizedBox(height: 10),
+            BigButton('Type a flight in', () => go(const TripEdit()), quiet: true, icon: Icons.add_rounded),
             const SizedBox(height: 8),
             ...tripRows((t) => TripRow(t)),
             const SizedBox(height: 18),
@@ -167,11 +171,12 @@ class TripRow extends StatelessWidget {
                     [if (t.who.isNotEmpty) '${t.who}:', offline.flightLabel(t.callsign)].join(' '),
                     style: txt(17, w: 700)),
                 Text('${a?.place ?? t.from} to ${b?.place ?? t.to}', style: txt(15)),
-                Text(tripWhen(t), style: txt(14, c: pal.muted)),
+                Text([tripWhen(t), if (t.seat.isNotEmpty) 'seat ${t.seat}'].join(', '), style: txt(14, c: pal.muted)),
                 if (news.isNotEmpty) Text(news, style: txt(15, w: 700, c: pal.accent)),
                 if (a != null) ...[
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
+                    Chip2('Step by step', false, () => go(TimelineScreen(t.key))),
                     if (world.mapped.contains(a.icao))
                       Chip2(t.gate.isEmpty ? 'Find my gate' : 'Gate ${t.gate}', false,
                           () => go(GateScreen(a, gate: t.gate,
@@ -190,27 +195,32 @@ class TripEdit extends StatefulWidget {
 
   /// For a flight that is over.
   final bool past;
-  const TripEdit({super.key, this.trip, this.past = false});
+  /// What was read from a ticket; not saved yet.
+  final Trip? draft;
+  const TripEdit({super.key, this.trip, this.past = false, this.draft});
   @override
   State<TripEdit> createState() => _TripEditState();
 }
 
 class _TripEditState extends State<TripEdit> {
+  Trip? get _t => widget.trip ?? widget.draft;
+  late final seat = TextEditingController(text: _t?.seat ?? '');
   late final number = TextEditingController(
-      text: widget.trip == null ? '' : offline.flightLabel(widget.trip!.callsign));
-  late final who = TextEditingController(text: widget.trip?.who ?? '');
-  late String callsign = widget.trip?.callsign ?? '';
-  late DateTime day = DateTime.tryParse(widget.trip?.day ?? '') ??
+      text: _t == null ? '' : offline.flightLabel(_t!.callsign));
+  late final who = TextEditingController(text: _t?.who ?? '');
+  late String callsign = _t?.callsign ?? '';
+  late DateTime day = DateTime.tryParse(_t?.day ?? '') ??
       DateTime.now().add(Duration(days: widget.past ? -1 : 1));
-  late String dep = widget.trip?.dep ?? '', arr = widget.trip?.arr ?? '';
-  late Airport? from = widget.trip == null ? null : offline.airport(widget.trip!.from);
-  late Airport? to = widget.trip == null ? null : offline.airport(widget.trip!.to);
-  late bool alert = widget.trip?.alert ?? true;
+  late String dep = _t?.dep ?? '', arr = _t?.arr ?? '';
+  late Airport? from = _t == null ? null : offline.airport(_t!.from);
+  late Airport? to = _t == null ? null : offline.airport(_t!.to);
+  late bool alert = _t?.alert ?? true;
 
   @override
   void dispose() {
     number.dispose();
     who.dispose();
+    seat.dispose();
     super.dispose();
   }
 
@@ -271,23 +281,24 @@ class _TripEditState extends State<TripEdit> {
     final d = '${day.year}-${'${day.month}'.padLeft(2, '0')}-${'${day.day}'.padLeft(2, '0')}';
     final t = Trip(callsign, d, dep, arr, from!.icao, to!.icao,
         who: who.text.trim(), alert: alert,
-        gate: widget.trip?.gate ?? '', gateIn: widget.trip?.gateIn ?? '');
+        gate: widget.trip?.gate ?? '', gateIn: widget.trip?.gateIn ?? '',
+        seat: seat.text.trim().toUpperCase(), home: _t?.home);
     store.change(() {
       (widget.past ? store.past : store.trips)
         ..removeWhere((x) => x.key == widget.trip?.key || x.key == t.key)
         ..add(t);
     });
     if (alert && !widget.past) Native.askNotify();
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(t);
   }
 
   @override
   Widget build(BuildContext context) =>
-      Page2(widget.trip == null ? 'Add a flight' : 'Flight', [
+      Page2(widget.draft != null ? 'Check your flight' : widget.trip == null ? 'Add a flight' : 'Flight', [
         const SizedBox(height: 10),
         TextField(
             controller: number,
-            autofocus: widget.trip == null,
+            autofocus: _t == null,
             autocorrect: false,
             enableSuggestions: false,
             textCapitalization: TextCapitalization.characters,
@@ -315,6 +326,14 @@ class _TripEditState extends State<TripEdit> {
         if (!widget.past) _row(Icons.schedule_rounded, 'Arrival on the ticket', arr, () => _time(false)),
         const SizedBox(height: 8),
         TextField(
+            controller: seat,
+            autocorrect: false,
+            textCapitalization: TextCapitalization.characters,
+            style: txt(16),
+            decoration: InputDecoration(
+                labelText: 'Seat (optional)', labelStyle: txt(15, c: pal.muted), hintText: '14A')),
+        const SizedBox(height: 8),
+        TextField(
             controller: who,
             style: txt(16),
             decoration: InputDecoration(
@@ -327,7 +346,7 @@ class _TripEditState extends State<TripEdit> {
             title: Text('Remind and alert me', style: txt(16, w: 700)),
             subtitle: Text(
                 Platform.isAndroid && store.background
-                    ? 'The evening before, when your plane is at the airport, at take-off and at landing. After restarting the phone, open the app once.'
+                    ? 'The evening before, when your plane is at the airport, at take-off and at landing.'
                     : 'Works while Safe Travels is open',
                 style: txt(14, c: pal.muted))),
         const SizedBox(height: 6),
@@ -442,7 +461,7 @@ class _RouteScreenState extends State<RouteScreen> {
                 ? 'No direct flight in the list'
                 : '${lines.length} ${lines.length == 1 ? 'airline' : 'airlines'}, ${distText(distanceKm(from!.at, to!.at))}'),
             Text(
-                'From the built-in public list, which may include seasonal or ended flights. Nothing is sent. Tap a number to see whether it is flying now.',
+                'From the built-in public list${world.routesFrom == null ? '' : ' of ${dayText(world.routesFrom!)}'}, which may include seasonal or ended flights. Nothing is sent. Tap a number to see whether it is flying now.',
                 style: txt(14, c: pal.muted)),
             for (final l in lines.take(all ? 100 : 12)) ...[
               const SizedBox(height: 14),
