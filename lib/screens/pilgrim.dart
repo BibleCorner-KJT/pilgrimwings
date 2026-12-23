@@ -6,6 +6,7 @@ import '../geo.dart';
 import '../map_view.dart';
 import '../pilgrim.dart';
 import '../widgets.dart';
+import '../world.dart';
 import 'map_screen.dart';
 
 class CrossIcon extends StatelessWidget {
@@ -88,7 +89,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
           ]),
           const SizedBox(height: 6),
           for (final h in l)
-            _Row(const CrossIcon(size: 26), h.name, h.country, () => go(HolyScreen(h)),
+            _Row(const CrossIcon(size: 26), h.name, world.countryNamed(h.country), () => go(HolyScreen(h)),
                 done: store.visited.contains(h.name)),
           const SizedBox(height: 14),
           Text(tr('Positions are for finding your way on a map. Check opening times and rules before you visit.'),
@@ -140,7 +141,7 @@ class HolyScreen extends StatelessWidget {
           Row(children: [
             const CrossIcon(size: 40),
             const SizedBox(width: 12),
-            Expanded(child: Text('${tr(h.country)}. ${tr(Holy.kinds[h.kind]!)}', style: txt(16, c: pal.muted))),
+            Expanded(child: Text('${world.countryNamed(h.country)}. ${tr(Holy.kinds[h.kind]!)}', style: txt(16, c: pal.muted))),
           ]),
           const SizedBox(height: 14),
           Text(h.text, style: txt(19, h: 1.5)),

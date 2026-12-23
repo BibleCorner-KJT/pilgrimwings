@@ -86,6 +86,14 @@ class World {
   Map prayers = const {};
   List<String>? verses(String ref) => switch (prayers[lang]?[ref]) { final List l => [for (final v in l) '$v'], _ => null };
   String country(String code) => (_names2[lang]?[code] ?? _country[code]) as String? ?? code;
+  /// The same for a country that is written out in English.
+  String countryNamed(String english) {
+    for (final e in _country.entries) {
+      if (e.value == english) return country(e.key);
+    }
+    return tr(english);
+  }
+
   String countryEnglish(String code) => (_country[code] as String?) ?? code;
   String? countryOfAirline(Airline? a) => a == null ? null : _airlineCountry[a.country] as String?;
   String? countryCode(String? code) => _flagAt.containsKey(code) ? code : null;
