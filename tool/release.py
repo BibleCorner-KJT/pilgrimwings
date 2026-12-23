@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Fills the public branch "releases" from the finished, signed installers.
+
+release.py <folder with the installers and version.json> <empty output folder>
+
+The names stay the same for every version, so links never break. The format of
+latest.json is that of KJT Finance. Stops without writing latest.json when a
+file is missing or is not the one the app's own update list names.
+"""
+import hashlib, json, pathlib, shutil, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+base = 'https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/releases/'
+info = json.loads((src / 'version.json').read_text())
+v = info['version']
+notes = (root / 'release-notes.txt').read_text().strip()
+out.mkdir(parents=True, exist_ok=True)
+
+
+def put(have, name):
+    shutil.copyfile(src / have, out / name)
+    return {'url': base + name, 'sha256': hashlib.sha256((out / name).read_bytes()).hexdigest()}
+
+
+apk = put(f'safe-travels-{v}.apk', 'safe-travels-android.apk')
+if apk['sha256'] != info['sha256']:
+    sys.exit('The APK is not the one in version.json')
+pc = put(f'safe-travels-{v}-linux.flatpak', 'safe-travels-linux.flatpak')
+arm = put(f'safe-travels-{v}-linux-arm.flatpak', 'safe-travels-linux-arm.flatpak')
+shutil.copyfile(root / 'flatpak/icon-512.png', out / 'icon.png')
+latest = {
+    'icon': base + 'icon.png',
+    'android': {'version': v, **apk, 'notes': notes},
+    'linux': {
+        'version': v,
+        'page': 'https://github.com/BibleCorner-KJT/safe-travels/tree/releases',
+        'notes': notes, 'x86_64': pc, 'aarch64': arm,
+    },
+}
+(out / 'latest.json').write_text(json.dumps(latest, indent=2, ensure_ascii=False) + '\n')
+print(json.dumps(latest, indent=2))

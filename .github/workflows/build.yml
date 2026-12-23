@@ -167,3 +167,19 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+  # The public list of downloads (latest.json) with files whose names never change.
+  releases:
+    needs: keep
+    if: needs.keep.outputs.signed == '1'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: bundle, path: done }
+      - run: |
+          set -e
+          V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); grep -q "\"version\":\"$V\"" done/version.json
+          python3 tool/release.py done "$RUNNER_TEMP/public"; cd "$RUNNER_TEMP/public"
+          git init -q -b releases && git add -A \
+            && git -c user.email=ci@local -c user.name=CI commit -qm "Safe Travels $V" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" releases
