@@ -11,6 +11,7 @@ import 'screens/menu.dart';
 import 'screens/passport.dart';
 import 'screens/pilgrim.dart';
 import 'screens/trips.dart';
+import 'widgets.dart';
 
 /// Every page that can stand in the bar below. Its number is the one in
 /// [tab]; the map has always been 0.
@@ -18,7 +19,7 @@ final tabPages = <String, (int, IconData, IconData, String, Widget Function())>{
   'map': (0, Icons.map_outlined, Icons.map_rounded, 'Map', () => const MapScreen()),
   'airports': (1, Icons.connecting_airports_rounded, Icons.connecting_airports_rounded, 'Airports', () => const AirportsScreen()),
   'favourites': (2, Icons.star_outline_rounded, Icons.star_rounded, 'Favourites', () => const FavouritesScreen()),
-  'trips': (tripsTab, Icons.luggage_outlined, Icons.luggage_rounded, 'Trips', () => const TripsScreen()),
+  'trips': (tripsTab, Icons.work_outline_rounded, Icons.work_rounded, 'Trips', () => const TripsScreen()),
   'home': (homeTab, Icons.home_outlined, Icons.home_rounded, 'Home', () => const HomeScreen()),
   'more': (5, Icons.grid_view_outlined, Icons.grid_view_rounded, 'More', () => const MoreScreen()),
   'passport': (6, Icons.import_contacts_rounded, Icons.import_contacts_rounded, 'Passport', () => const PassportScreen()),
@@ -82,7 +83,9 @@ class Shell extends StatelessWidget {
           child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 64),
               child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(on ? full : icon, color: on ? pal.accent : pal.muted),
+                i == tripsTab
+                    ? SuitcaseIcon(on ? pal.accent : pal.muted, full: on)
+                    : Icon(on ? full : icon, color: on ? pal.accent : pal.muted),
                 const SizedBox(height: 2),
                 Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),

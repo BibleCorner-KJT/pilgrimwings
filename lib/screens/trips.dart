@@ -18,6 +18,7 @@ import 'flight.dart';
 import 'gate.dart';
 import 'map_screen.dart';
 import 'history.dart';
+import 'facts.dart';
 import 'lists.dart';
 import 'onboard.dart';
 import 'people.dart';
@@ -727,6 +728,7 @@ class _RouteScreenState extends State<RouteScreen> {
                 nav.currentState!.popUntil((r) => r.isFirst);
                 mainCamera.fit(greatCircle(from!.at, to!.at), closest: 7, side: 50);
               }, quiet: true, icon: Icons.map_outlined),
+              FlightFacts(from: from, to: to),
               Heading(tr('All flights on this route')),
             ],
             for (final l in lines.take(all ? 100 : 12)) ...[
@@ -797,10 +799,12 @@ class RouteFlight extends StatelessWidget {
           BigButton(tr('Add to my trips'), () {
             final d = DateTime.now().add(const Duration(days: 1));
             go(TripEdit(draft: Trip(cs, d.toIso8601String().substring(0, 10), '', '', from.icao, to.icao)));
-          }, quiet: true, icon: Icons.luggage_outlined),
+          }, quiet: true, icon: Icons.work_outline_rounded),
           const SizedBox(height: 10),
           BigButton(tr('Where to sit'), () => go(SeatScreen(type: a?.type ?? '', callsign: cs)), quiet: true,
               icon: Icons.airline_seat_recline_normal_rounded),
+          const SizedBox(height: 14),
+          FlightFacts(callsign: cs, type: a?.type ?? '', from: from, to: to),
           const SizedBox(height: 14),
           Text(tr('A flight that you follow is kept under Favourites. You can be told when it takes off and lands.'),
               style: txt(14, c: pal.muted)),

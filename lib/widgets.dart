@@ -614,3 +614,54 @@ class ClassLegend extends StatelessWidget {
           ])
       ]);
 }
+
+/// A suitcase that nobody takes for a waste bin: wide, with a handle on top,
+/// two straps and corners.
+class SuitcaseIcon extends StatelessWidget {
+  final Color color;
+  final double size;
+  final bool full;
+  const SuitcaseIcon(this.color, {super.key, this.size = 24, this.full = false});
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _SuitcasePainter(color, full));
+}
+
+class _SuitcasePainter extends CustomPainter {
+  final Color c;
+  final bool full;
+  _SuitcasePainter(this.c, this.full);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final k = s.width / 24;
+    canvas.save();
+    canvas.scale(k);
+    final line = Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final box = RRect.fromLTRBR(1.6, 7.4, 22.4, 20.2, const Radius.circular(2.8));
+    canvas.drawPath(Path()..moveTo(8.4, 7.2)..lineTo(8.4, 5.4)..quadraticBezierTo(8.4, 3.9, 9.9, 3.9)..lineTo(14.1, 3.9)..quadraticBezierTo(15.6, 3.9, 15.6, 5.4)..lineTo(15.6, 7.2), line);
+    if (full) {
+      canvas.saveLayer(null, Paint());
+      canvas.drawRRect(box.inflate(.95), Paint()..color = c);
+      final cut = Paint()
+        ..blendMode = BlendMode.clear
+        ..strokeWidth = 1.7;
+      canvas.drawLine(const Offset(6.6, 6), const Offset(6.6, 22), cut);
+      canvas.drawLine(const Offset(17.4, 6), const Offset(17.4, 22), cut);
+      canvas.restore();
+    } else {
+      canvas.drawRRect(box, line);
+      canvas.drawLine(const Offset(6.6, 7.6), const Offset(6.6, 20), line);
+      canvas.drawLine(const Offset(17.4, 7.6), const Offset(17.4, 20), line);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SuitcasePainter o) => o.c != c || o.full != full;
+}

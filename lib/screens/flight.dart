@@ -17,8 +17,10 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
+import 'facts.dart';
 import 'family.dart';
 import 'map_screen.dart';
+import 'onboard.dart';
 import 'spot.dart';
 
 /// Airline flights are followed by flight number, everything else by the
@@ -301,6 +303,12 @@ class _FlightScreenState extends State<FlightScreen> {
                                       when p.isNotEmpty)
                                     PickupNote(p),
                                 ],
+                                if (!a.onGround)
+                                  Padding(
+                                      padding: const EdgeInsets.only(top: 16),
+                                      child: BigButton('On board: look out of the window', () => go(OnboardScreen(plane: a)),
+                                          icon: Icons.airline_seat_recline_normal_rounded)),
+                                FlightFacts.of(a, r),
                                 const Heading('Aircraft'),
                                 AircraftPhoto(a),
                                 const SizedBox(height: 12),

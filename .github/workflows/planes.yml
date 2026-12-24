@@ -1,0 +1,21 @@
+# Every two hours: about how many planes are in the air on the whole earth, counted from the open data of
+# adsb.lol (ODbL). One number goes to the branch "planes"; the app reads only that small file.
+name: Count the planes
+on:
+  schedule: [{ cron: '41 1-23/2 * * *' }]
+  workflow_dispatch:
+  push:
+    branches: [count-now]
+permissions: { contents: write }
+concurrency: { group: planes }
+jobs:
+  count:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch -q origin planes && git show FETCH_HEAD:planes.json > old.json || echo '{}' > old.json
+          mkdir out && python3 tool/planes.py old.json out/planes.json && cat out/planes.json && cd out && git init -q -b planes && git add -A \
+            && git -c user.email=ci@local -c user.name=CI commit -qm "About how many planes are flying" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" planes

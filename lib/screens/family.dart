@@ -7,6 +7,8 @@ import '../app.dart';
 import '../live.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../facts.dart';
+import 'way.dart';
 import '../world.dart';
 
 /// When to leave home so that you and the traveller arrive together.
@@ -200,6 +202,7 @@ class PrayerScreen extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(tr('For you, and for everyone who travels.'),
                   style: txt(16, c: pal.muted))),
+        _Longer(who.isEmpty ? const ['before'] : const ['for'], who),
         for (final (t, l) in _parts) ...[
           Padding(
               padding: const EdgeInsets.only(top: 26, bottom: 4),
@@ -217,10 +220,42 @@ class PrayerScreen extends StatelessWidget {
                   child: Text(v, style: txt(18, h: 1.5))),
           ],
         ],
+        if (who.isEmpty) ...[
+          const _Longer(['after'], ''),
+          const PrayFor(),
+        ],
         const SizedBox(height: 16),
         Text(
             world.verses('note')?.first ??
             'King James Version. In Bibles that follow the Greek numbering these are Psalms 138, 120 and 106.',
             style: txt(14, c: pal.muted)),
       ]);
+}
+
+/// The prayers of the Church for travellers, in plain words of today.
+class _Longer extends StatefulWidget {
+  final List<String> which;
+  final String who;
+  const _Longer(this.which, this.who);
+  @override
+  State<_Longer> createState() => _LongerState();
+}
+
+class _LongerState extends State<_Longer> {
+  @override
+  Widget build(BuildContext context) {
+    final f = Facts.now(() { if (mounted) setState(() {}); });
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final w in widget.which) ...[
+        Padding(
+            padding: const EdgeInsets.only(top: 26, bottom: 8),
+            child: Semantics(
+                header: true,
+                child: Text(
+                    tr(switch (w) { 'before' => 'Prayer before a journey', 'after' => 'Thanks after a journey', _ => 'A short prayer' }),
+                    style: txt(22, w: 700)))),
+        Text((f?.prayer(w) ?? '').replaceAll('{0}', widget.who), style: txt(18, h: 1.5)),
+      ],
+    ]);
+  }
 }

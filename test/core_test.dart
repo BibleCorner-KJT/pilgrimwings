@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/clash.dart';
+import 'package:safe_travels/facts.dart';
+import 'package:safe_travels/screens/spot.dart';
+import 'package:safe_travels/screens/way.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
@@ -283,9 +286,118 @@ void main() {
     expect(belowText(const LatLon(-40, -120)), 'Over the sea or empty land');
     // South of Paris and flying east, the Eiffel Tower is on the left.
     final l = outside(const Here(LatLon(48.5, 2.29), track: 90));
-    expect(l.firstWhere((e) => e.$1 == 'Eiffel Tower').$3, 'left window');
+    expect(l.firstWhere((e) => e.name == 'Eiffel Tower').side, Side.left);
     final r = outside(const Here(LatLon(48.5, 2.29), track: 270));
-    expect(r.firstWhere((e) => e.$1 == 'Eiffel Tower').$3, 'right window');
+    expect(r.firstWhere((e) => e.name == 'Eiffel Tower').side, Side.right);
+  });
+
+  test('the plane of somebody else: live, then carried on along the way', () {
+    final a = offline.airport('CDG')!, b = offline.airport('BEY')!, now = DateTime(2026, 12, 28, 12);
+    final p = Aircraft('x')..lat = 45..lon = 15..altFt = 36000..speedKt = 480..track = 120..seen = now.subtract(const Duration(seconds: 5));
+    final r = FlightRoute(a, b);
+    expect(hereOf(p, r, now).measured, isTrue);
+    p.seen = now.subtract(const Duration(minutes: 30));
+    final h = hereOf(p, r, now);
+    expect(h.measured, isFalse);
+    expect(distanceKm(h.at, const LatLon(45, 15)), closeTo(480 * 1.852 / 2, 8));
+    expect(distanceKm(h.at, b.at), lessThan(distanceKm(p.at, b.at)));
+    // It never flies on beyond its destination.
+    p.seen = now.subtract(const Duration(hours: 9));
+    expect(hereOf(p, r, now).at.lat, closeTo(b.lat, .01));
+    expect(seatSide('14A'), Side.left);
+    expect(seatSide('14K'), Side.right);
+    expect(seatSide('14C'), isNull);
+    expect(seatSide('14D', planFor('A21N', 'MEA202')), Side.right);
+  });
+
+  test('special planes say why', () {
+    Aircraft plane(String type, {String cs = '', String reg = '', bool mil = false, String sq = ''}) =>
+        Aircraft('x')..type = type..callsign = cs..reg = reg..military = mil..squawk = sq;
+    expect(specialOf(plane('A388', cs: 'UAE1'))!.$1, Special.giant);
+    expect(specialOf(plane('DC3'))!.$1, Special.old);
+    expect(specialOf(plane('A3ST', cs: 'BGA1'))!.$1, Special.rare);
+    expect(specialOf(plane('B789', reg: 'VH-ZND'))!.$1, Special.paint);
+    expect(specialOf(plane('C17', cs: 'RCH4', mil: true))!.$1, Special.military);
+    expect(specialOf(plane('B752', cs: 'AF2', mil: true))!.$1, Special.state);
+    expect(specialOf(plane('A320', sq: '7700'))!.$1, Special.emergency);
+    expect(specialOf(plane('A320', cs: 'SAMBA1')), isNull);
+    expect(specialOf(plane('A320', cs: 'AFR22')), isNull);
+  });
+
+  test('facts: every picture on the map and every step has its words, in every language', () async {
+    for (final l in languages.keys) {
+      final f = await Facts.of(l);
+      for (final s in world.landmarks) {
+        expect(f.landmark(s.land).$2, isNotEmpty);
+      }
+      for (final s in world.emblems) {
+        expect(f.emblem(s.emblem), isNotEmpty);
+        expect(spotName(s, f), isNotEmpty, reason: '$l ${s.name}');
+        expect(world.codeOf(s.name), isNotEmpty, reason: s.name);
+      }
+      for (final s in world.wildlife) {
+        expect(f.animal(world.iconName(s.icon)), isNotEmpty);
+        expect(spotName(s, f), isNotEmpty);
+      }
+      for (final w in ['pack', 'night', 'pass', 'home', 'port', 'desk', 'board', 'close', 'late', 'off', 'up', 'change', 'land', 'bags']) {
+        expect(f.way(w).length, 2, reason: '$l $w');
+        expect(f.wayPrayer(w), isNotEmpty);
+        for (final x in f.way(w)) {
+          expect([x.line, x.ref, x.verse, x.thought].every((s) => s.length > 5), isTrue, reason: '$l $w ${x.ref}');
+        }
+      }
+      expect(f.prayer('for'), contains('{0}'));
+      expect(f.plane('A21N'), isNotEmpty);
+      expect(f.plane('B38M'), isNotEmpty);
+      expect(f.airline('MEA202'), isNotEmpty);
+      expect(f.cool.length, 20);
+      expect(f.cool.every((c) => c.$1.isNotEmpty && c.$2.isNotEmpty), isTrue);
+    }
+    // The facts name what the picture shows.
+    final en = await Facts.of('en');
+    expect(en.emblem(world.emblems.firstWhere((s) => s.name == 'Syria').emblem), contains('Damask rose'));
+    expect(en.emblem(world.emblems.firstWhere((s) => s.name == 'Czech Republic').emblem), contains('Czech'));
+    expect(en.landmark(world.landmarks.firstWhere((s) => s.name == 'Prague Castle').land).$2, contains('castle'));
+  });
+
+  test('Pascha, and a church on the Sunday of a trip', () {
+    expect([for (final y in [2024, 2025, 2026, 2027]) pascha(y)],
+        [DateTime(2024, 5, 5), DateTime(2025, 4, 20), DateTime(2026, 4, 12), DateTime(2027, 5, 2)]);
+    final was = store.trips;
+    store.trips = const [Trip('MEA202', '2027-04-29', '13:45', '20:35', 'EGLL', 'OLBA')];
+    expect(churchText(store.trips), contains('Pascha'));
+    store.trips = const [
+      Trip('MEA202', '2027-02-08', '13:45', '20:35', 'EGLL', 'OLBA'), Trip('MEA201', '2027-02-10', '08:00', '', 'OLBA', 'EGLL')
+    ];
+    expect(churchText([store.trips.first]), isEmpty);
+    store.trips = was;
+  });
+
+  testWidgets('two fingers zoom a map, also inside a page that scrolls', (t) async {
+    store.theme = 'dark';
+    final cam = MapCamera(const LatLon(45, 10), 5), list = ScrollController();
+    var opened = 0;
+    await t.pumpWidget(MaterialApp(
+        home: ListView(controller: list, children: [
+      SizedBox(height: 300, child: MapView(cam, onlySelected: true, onEmpty: () => opened++)),
+      const SizedBox(height: 2000),
+    ])));
+    final a = await t.startGesture(const Offset(300, 150));
+    final b = await t.startGesture(const Offset(400, 150));
+    for (var i = 0; i < 5; i++) {
+      await a.moveBy(const Offset(-10, -6));
+      await b.moveBy(const Offset(10, 6));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(cam.zoom, closeTo(6, .06));
+    expect(list.offset, 0);
+    await a.up();
+    await b.up();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(opened, 0);
+    await t.tapAt(const Offset(500, 200));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(opened, 1);
   });
 
   test('history: finished flights move over, stay after a restart, and are not synced', () async {
@@ -569,7 +681,38 @@ void main() {
       expect(locked.favs.single.id, 'AEE602');
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('a damaged file is reported and kept', () async {
+      test('a PIN: tied to this device, slower after wrong tries, and locked again', () async {
+      final s = Store(testDir: d);
+      await s.start();
+      s.toggle(FavKind.flight, 'AEE602');
+      await s.setPassword('4711', pin: true);
+      final a = Store(testDir: d);
+      await a.start();
+      expect([a.state, a.lockKind], [StoreState.locked, 'pin']);
+      for (var i = 0; i < 5; i++) {
+        expect(await a.unlock('000$i'), isFalse);
+      }
+      // Now even the right one has to wait, also after a restart.
+      expect(await a.waitLeft(), greaterThan(const Duration(seconds: 20)));
+      expect(await a.unlock('4711'), isFalse);
+      File('${d.path}/tries.json').deleteSync();
+      expect(await a.unlock('4711'), isTrue);
+      expect(a.favs.single.id, 'AEE602');
+      a.toggle(FavKind.airport, 'CYUL');
+      await a.lock();
+      expect(a.state, StoreState.locked);
+      a.favs = [];
+      await a.save();
+      expect(await a.unlock('4711'), isTrue);
+      expect(a.favs.length, 2);
+      // The files alone, without the key of the device, stay closed.
+      File('${d.path}/device.key').writeAsBytesSync(List.filled(32, 7));
+      final b = Store(testDir: d);
+      await b.start();
+      expect(await b.unlock('4711'), isFalse);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('a damaged file is reported and kept' is reported and kept', () async {
       File('${d.path}/data.json').writeAsStringSync('{"broken');
       final s = Store(testDir: d);
       await s.start();

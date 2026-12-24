@@ -10,6 +10,8 @@ import '../offline.dart';
 import '../people.dart';
 import '../pilgrim.dart';
 import '../store.dart';
+import '../facts.dart';
+import '../planet.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'connect.dart';
@@ -199,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       if (next != null) ChangeRow(t, next),
       const SizedBox(height: 12),
-      BigButton(tr('Preparation and every step'), () => go(TimelineScreen(t.key)),
+      BigButton(tr('Prepare the Way'), () => go(TimelineScreen(t.key)),
           quiet: true, icon: Icons.timeline_rounded),
     ]);
   }
@@ -226,12 +228,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(12)),
                             child: ListenableBuilder(
-                                listenable: live,
-                                builder: (_, __) => Text(
+                                listenable: Listenable.merge([live, planet]),
+                                builder: (_, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(
                                     live.planes.isEmpty
                                         ? tr('Open the map')
                                         : tr('{0} planes in the air on your map', [thousands(live.planes.values.where((a) => !a.onGround).length)]),
-                                    style: txt(15, w: 700)))))),
+                                    style: txt(15, w: 700)),
+                                  const WorldCount(),
+                                ]))))),
               ]))));
 
 MapCamera? _small;
@@ -290,24 +295,23 @@ MapCamera? _small;
     });
   }
 
-  static const _rare = {
-    'A388': 'Airbus A380, the largest airliner', 'B748': 'Boeing 747, the Jumbo', 'B744': 'Boeing 747, the Jumbo',
-    'A124': 'Antonov An-124, a giant freighter', 'C5M': 'Lockheed Galaxy, a giant transport', 'BLCF': 'Dreamlifter',
-    'A3ST': 'Airbus Beluga', 'A337': 'Airbus Beluga XL', 'CONC': 'Concorde',
-  };
-
   List<Widget> _world(DateTime now) {
-    final rare = <(Aircraft, String)>[];
-    for (final a in live.planes.values) {
-      final s = a.emergency != null ? tr('Emergency signal') : _rare[a.type];
-      if (s != null && !a.onGround && !rare.any((x) => x.$2 == s)) rare.add((a, s));
-      if (rare.length == 3) break;
+    // The most unusual first, and not five of the same kind.
+    final rare = <(Aircraft, Special, String)>[
+      for (final a in live.planes.values)
+        if (!a.onGround)
+          if (specialOf(a) case (final k, final why)?) (a, k, why)
+    ]..sort((x, y) => x.$2.index - y.$2.index);
+    final some = <(Aircraft, Special, String)>[];
+    for (final x in rare) {
+      if (some.where((y) => y.$2 == x.$2).length < (x.$2 == Special.military ? 1 : 2)) some.add(x);
+      if (some.length == 5) break;
     }
     final own = flown(now, who: ''), f = Flown.of(own);
     final h = pilgrim.places.isEmpty ? null : pilgrim.ofDay(now);
     return [
-      if (rare.isNotEmpty) const Heading('Special planes near your map'),
-      for (final (a, s) in rare) PlaneRow(a, right: tr(s).split(',').first),
+      if (some.isNotEmpty) const Heading('Special planes near your map'),
+      for (final (a, k, why) in some) PlaneRow(a, right: specialName(k), note: why),
       if (h != null) ...[
         const Heading('Place of the day'),
         InkWell(

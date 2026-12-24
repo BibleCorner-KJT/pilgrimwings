@@ -9,6 +9,7 @@ import '../live.dart';
 import '../looks.dart';
 import '../map_view.dart';
 import '../offline.dart';
+import '../planet.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
@@ -17,6 +18,7 @@ import 'airport.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'gate.dart';
+import 'onboard.dart';
 import 'timeline.dart';
 import 'menu.dart';
 
@@ -163,7 +165,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       builder: (context, _) {
         final wide = MediaQuery.sizeOf(context).width > 760;
         final a = selected.value, port = a == null ? chosenAirport.value : null;
-        mainCamera.coveredBelow = a != null && !wide ? 260 : port != null && !wide ? 305 : 0;
+        mainCamera.coveredBelow = a != null && !wide ? 320 : port != null && !wide ? 305 : 0;
         return Stack(children: [
           Positioned.fill(
               child: MapView(mainCamera,
@@ -262,7 +264,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               bottom: wide || (a == null && port == null)
                   ? 24
                   // The card is taller when the person reads large letters.
-                  : (a == null ? 335 : 290) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
+                  : (a == null ? 335 : 350) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
               child: Column(children: [
                 if (a != null) ...[
                   SquareButton(Icons.my_location_rounded,
@@ -299,12 +301,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             : live.partial && mainCamera.zoom < 5
                 ? tr('Zoom in to see every plane')
                 : null);
-    if (s == null) return const SizedBox.shrink();
+    final n = live.planes.values.where((a) => !a.onGround).length;
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
             color: pal.surface, borderRadius: BorderRadius.circular(12)),
-        child: Text(s, style: txt(14, w: 600)));
+        child: ListenableBuilder(
+            listenable: planet,
+            builder: (_, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  if (s != null) Text(s, style: txt(14, w: 600)),
+                  if (fleet == null && n > 0)
+                    Text(tr('{0} planes in the air on your map', [thousands(n)]), style: txt(14, w: 700)),
+                  if (s == null || n == 0) const WorldCount(),
+                ])));
   }
 }
 
@@ -394,6 +403,11 @@ class FlightCard extends StatelessWidget {
                     if (left == null) (tr('Climb'), a.onGround ? '–' : climbText(a.climbFpm)),
                   ]),
                   const SizedBox(height: 14),
+                  if (!a.onGround) ...[
+                    BigButton('On board: look out of the window', () => go(OnboardScreen(plane: a)),
+                        quiet: true, icon: Icons.airline_seat_recline_normal_rounded),
+                    const SizedBox(height: 10),
+                  ],
                   Row(children: [
                     Expanded(
                         child: BigButton('Details', () => go(FlightScreen(a)))),

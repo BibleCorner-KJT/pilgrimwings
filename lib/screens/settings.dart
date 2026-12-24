@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../i18n.dart';
 import '../shell.dart';
+import '../speed.dart';
 import '../store.dart';
 import '../update.dart';
 import '../version.dart';
@@ -121,7 +122,7 @@ class SettingsScreen extends StatelessWidget {
                             DropdownMenuItem(
                                 value: n,
                                 child: Row(children: [
-                                  Icon(tabPages[n]!.$2, color: pal.accent, size: 22),
+                                  n == 'trips' ? SuitcaseIcon(pal.accent, size: 22) : Icon(tabPages[n]!.$2, color: pal.accent, size: 22),
                                   const SizedBox(width: 12),
                                   Text(tr(tabPages[n]!.$4), style: txt(16, w: 700)),
                                 ]))
@@ -205,6 +206,12 @@ class SettingsScreen extends StatelessWidget {
                         UpdateFound.unreachable =>
                           tr('Could not look for a new version. Check your internet and try again.')
                       })),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('How fast it is here'), style: txt(16, w: 700)),
+                subtitle: Text(tr('Measured on this device, never sent'), style: txt(14, c: pal.muted)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => go(const SpeedScreen())),
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(tr('Aircraft shapes'), style: txt(16, w: 700)),
@@ -341,4 +348,31 @@ class CreditsScreen extends StatelessWidget {
             () => showLicensePage(context: context, applicationName: 'Safe Travels', applicationVersion: appVersion),
             quiet: true),
       ]);
+}
+
+/// Start and loading times on this very device, to find what is slow.
+class SpeedScreen extends StatelessWidget {
+  const SpeedScreen({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: speed,
+      builder: (_, __) => Page2('How fast it is here', [
+            Text(tr('A picture of this page helps to find what is slow. It holds nothing private.'), style: txt(16)),
+            const Heading('From the start of the app'),
+            for (final (k, name) in const [
+              ('start', 'App opened'), ('data', 'Your data read'), ('airports', 'Airports and maps read'),
+              ('world', 'Pictures read'), ('screen', 'First page shown'), ('planes', 'First planes shown'),
+            ])
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(children: [
+                    Expanded(child: Text(tr(name), style: txt(16))),
+                    Text(speed.marks[k] == null ? '–' : '${(speed.marks[k]! / 1000).toStringAsFixed(1)} s', style: figure(16)),
+                  ])),
+            const Heading('The last answers of the plane networks'),
+            for (final (s, net, read, size, n) in speed.answers.reversed.take(12))
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text('$s   $net + $read ms   ${size ~/ 1024} kB   $n', style: figure(14, bold: false))),
+          ]));
 }

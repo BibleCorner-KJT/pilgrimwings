@@ -10,12 +10,15 @@ import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
 import 'connect.dart';
+import 'family.dart';
 import 'gate.dart';
 import 'lists.dart';
 import 'onboard.dart';
 import 'people.dart';
+import 'pilgrim.dart';
 import 'share.dart';
 import 'trips.dart';
+import 'way.dart';
 
 /// Where a traveller is in a journey, by the clock.
 enum Phase { before, soon, airport, air, arrived, over }
@@ -97,8 +100,11 @@ class Moment {
   /// The stretch of the journey it belongs to.
   final String part;
   final IconData partIcon;
+
+  /// The step whose line is shown under it.
+  final String way;
   const Moment(this.at, this.place, this.title, this.icon,
-      {this.note = '', this.certain = false, this.page, this.part = '', this.partIcon = Icons.flight_rounded});
+      {this.way = '', this.note = '', this.certain = false, this.page, this.part = '', this.partIcon = Icons.flight_rounded});
 }
 
 /// Every step of a journey from home to the last airport.
@@ -114,26 +120,26 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
     if (i == 0) {
       final lead = leadMinutes(t);
       if (t.home != null) {
-        out.add(Moment(before(lead + t.home!), a, tr('Leave home'), Icons.home_rounded,
+        out.add(Moment(before(lead + t.home!), a, tr('Leave home'), Icons.home_rounded, way: 'home',
             part: toPort, partIcon: Icons.local_taxi_rounded,
             note: tr('{0} to {1}', [leftText(Duration(minutes: t.home!)), a.shortName])));
       }
-      out.add(Moment(before(lead), a, tr('Be at {0}', [a.shortName]), Icons.local_airport_rounded,
+      out.add(Moment(before(lead), a, tr('Be at {0}', [a.shortName]), Icons.local_airport_rounded, way: 'port',
           part: toPort, partIcon: Icons.local_taxi_rounded,
           note: abroad ? tr('Luggage, security and passport') : tr('Luggage and security'), page: () => AirportScreen(a, startSide: 1)));
-      out.add(Moment(before(abroad ? 60 : 40), a, tr('Luggage desk usually closes'), Icons.luggage_rounded,
+      out.add(Moment(before(abroad ? 60 : 40), a, tr('Luggage desk usually closes'), Icons.luggage_rounded, way: 'desk',
           part: toPort, partIcon: Icons.local_taxi_rounded));
     }
-    out.add(Moment(before(abroad ? 45 : 30), a, tr('Boarding usually starts'), Icons.groups_rounded,
+    out.add(Moment(before(abroad ? 45 : 30), a, tr('Boarding usually starts'), Icons.groups_rounded, way: 'board',
         part: flight,
         note: t.gate.isEmpty ? tr('Look for your gate') : tr('Gate {0}', [t.gate]),
         page: !world.mapped.contains(a.icao)
             ? null
             : () => GateScreen(a, gate: t.gate,
                 keep: (s) => store.setTrip((store.trips.where((x) => x.key == t.key).firstOrNull ?? t).withGates(gate: s)))));
-    out.add(Moment(before(doorCloses), a, tr('Gate usually closes'), Icons.door_front_door_outlined, part: flight));
+    out.add(Moment(before(doorCloses), a, tr('Gate usually closes'), Icons.door_front_door_outlined, part: flight, way: 'close'));
     out.add(Moment(d, a, tr('{0} leaves {1}', [name, a.place]), Icons.flight_takeoff_rounded,
-        certain: true, part: flight,
+        certain: true, part: flight, way: watcher.news[t.key]?.lateText.isNotEmpty ?? false ? 'late' : 'off',
         note: [
           if (t.seat.isNotEmpty) tr('Seat {0}', [t.seat]),
           if (watcher.news[t.key]?.lateText case final s? when s.isNotEmpty) s
@@ -149,7 +155,7 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
       }
     }
     out.add(Moment(land, b, tr('Arrive in {0}', [b.place]), Icons.flight_land_rounded,
-        part: flight,
+        part: flight, way: i + 1 < l.length ? '' : 'land',
         certain: seen || t.arr.isNotEmpty,
         note: seen ? tr('By where the plane is now') : t.gateIn.isEmpty ? '' : tr('Gate {0}', [t.gateIn]),
         page: () => AirportScreen(b)));
@@ -157,11 +163,11 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
       final n = l[i + 1];
       final c = Change.of(t, n, now, plane: plane);
       out.add(Moment(land.add(const Duration(minutes: leavePlane)), b, tr('Change planes'),
-          Icons.transfer_within_a_station_rounded,
+          Icons.transfer_within_a_station_rounded, way: 'change',
           part: tr('Change in {0}', [b.place]), partIcon: Icons.transfer_within_a_station_rounded, note: c.text, page: () => ConnectionScreen(t.key, n.key)));
     } else {
       out.add(Moment(land.add(Duration(minutes: abroad ? 40 : 25)), b,
-          abroad ? tr('Passport and luggage, usually done') : tr('Luggage, usually there'), Icons.luggage_rounded,
+          abroad ? tr('Passport and luggage, usually done') : tr('Luggage, usually there'), Icons.luggage_rounded, way: 'bags',
           part: tr('In {0}', [b.place]), partIcon: Icons.place_rounded));
     }
   }
@@ -187,7 +193,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       listenable: Listenable.merge([store, watcher]),
       builder: (context, _) {
         final t = [...store.trips, ...store.past].where((x) => x.key == widget.tripKey).firstOrNull;
-        if (t == null) return Page2(tr('My journey'), const [SizedBox.shrink()]);
+        if (t == null) return Page2(tr('Prepare the Way'), const [SizedBox.shrink()]);
         final l = journeyOf(t), now = DateTime.now(), first = l.first;
         final from = offline.airport(first.from), to = offline.airport(l.last.to), d = departure(first);
         final at = half ?? (d != null && d.difference(now).inHours < 24 ? 1 : 0);
@@ -195,7 +201,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final everybody = [for (final x in [...store.trips, ...store.past]) if (l.any(x.together)) x];
         final who = whoText([for (final x in everybody) if (x.together(first)) x]);
         final refs = {for (final x in everybody) if (x.ref.isNotEmpty) x.ref};
-        return Page2(tr('My journey'), [
+        return Page2(tr('Prepare the Way'), [
+          Text(tr('What to do before and during your trip'), style: txt(16, c: pal.muted)),
+          const SizedBox(height: 10),
           Text(tr('{0} to {1}', [from?.place ?? first.from, to?.place ?? l.last.to]), style: txt(23, w: 700)),
           Text([tripWhen(first), if (l.length > 1) tr('{0} flights', [l.length]), if (who.isNotEmpty) who].join(', '),
               style: txt(16, c: pal.muted)),
@@ -204,7 +212,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child: SelectableText(tr('Booking reference {0}', [refs.join(', ')]), style: figure(17))),
           const SizedBox(height: 14),
-          Segments([tr('Get ready'), tr('On the way')], at, (i) => setState(() => half = i)),
+          Segments([tr('Get Ready'), tr('Step by Step')], at, (i) => setState(() => half = i)),
           const SizedBox(height: 16),
           if (at == 0) ..._ready(l, now, done, all) else ..._way(l, now),
         ], action: SquareButton(Icons.share_rounded, tr('Share'), () => go(ShareTrips(l))));
@@ -231,6 +239,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     : days > 1 ? tr('{0} days to go', [days]) : tr('Almost time to go'),
                 style: txt(19, w: 700))),
       ]),
+      WayLine(days < 2 ? 'night' : 'pack', seed: l.first.key),
+      if (churchText(l) case final c when c.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const CrossIcon(size: 24),
+              const SizedBox(width: 12),
+              Expanded(child: Text(c, style: txt(16))),
+            ])),
       Heading(tr('Checked for you')),
       for (final (ok, text, page) in checksOf(l, now))
         InkWell(
@@ -243,6 +260,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   Expanded(child: Text(text, style: txt(16, w: ok ? 500 : 700))),
                   if (page != null) Icon(Icons.chevron_right_rounded, color: pal.muted),
                 ]))),
+      if (l.any(isAbroad)) WayLine('pass', seed: l.first.key),
       PackingList(l.first.key),
       Heading(tr('How long does it take you to reach the airport?')),
       Row(children: [
@@ -312,6 +330,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ]));
         }(),
       ],
+      if (store.prayers) ...[
+        BigButton('Prayer before a journey', () => go(const PrayerScreen('')), quiet: true),
+        const PrayFor(),
+        const SizedBox(height: 16),
+      ],
       const SizedBox(height: 6),
       Text(
           tr('Times are on the clock of each place. Those in bold are on your ticket or seen live; the rest is what is usual, and your airline can ask for more time.'),
@@ -360,6 +383,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(x.title, style: txt(17, w: x.certain || now ? 700 : 600, c: done ? pal.muted : pal.ink)),
                     if (x.note.isNotEmpty) Text(x.note, style: txt(15, c: pal.muted)),
+                    if (!done && x.way.isNotEmpty) WayLine(x.way, seed: x.title),
                   ]))),
           if (x.page != null) Center(child: Icon(Icons.chevron_right_rounded, color: pal.muted)),
         ])));

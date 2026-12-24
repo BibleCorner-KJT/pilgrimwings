@@ -5,6 +5,12 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'i18n.dart';
 import 'live.dart';
 
+/// A line for a step of the journey, with the verse behind it and a thought.
+class Way {
+  final String line, ref, verse, thought;
+  const Way(this.line, this.ref, this.verse, this.thought);
+}
+
 /// Short facts about places, animals, aircraft and airlines, built into the
 /// app in every language. Read only when they are needed.
 class Facts {
@@ -46,6 +52,14 @@ class Facts {
 
   String airline(String callsign) =>
       callsign.length < 3 ? '' : '${(_j['line'] as Map)[callsign.substring(0, 3)] ?? ''}';
+
+  List<Way> way(String step) => [
+        for (final w in (_j['way'][step] ?? const []) as List) Way('${w[0]}', '${w[1]}', '${w[2]}', '${w[3]}')
+      ];
+  String wayPrayer(String step) => '${(_j['pray'] as Map)[step] ?? ''}';
+
+  /// Longer prayers: before a journey, after it, and for somebody.
+  String prayer(String which) => '${(_j['prayer'] as Map)[which] ?? ''}';
 
   List<(String, String)> get cool => [for (final s in _j['cool'] as List) _two('$s')];
 }

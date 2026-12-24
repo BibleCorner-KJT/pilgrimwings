@@ -19,6 +19,7 @@ import 'pilgrim.dart';
 import 'planes.dart';
 import 'privacy.dart';
 import 'seats.dart';
+import 'facts.dart';
 import 'settings.dart';
 import 'trips.dart';
 
@@ -71,13 +72,14 @@ class MoreScreen extends StatelessWidget {
       (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
       (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
       (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
-      (Icons.public_rounded, tr('On board'), tr('Where you are, without internet'), () => go(const OnboardScreen())),
+      (Icons.public_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen())),
     ]),
     (tr('Faith'), [
       (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('Holy places and journeys of the Bible'), () => go(const PilgrimScreen())),
       (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
     ]),
     (tr('Look around'), [
+      (Icons.lightbulb_outline_rounded, tr('Facts about planes'), tr('The first, the fastest, the largest'), () => go(const CoolFacts())),
       (Icons.alt_route_rounded, tr('Search by route'), tr('Every flight from one city to another'), () => go(const RouteScreen())),
       (Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),
       (Icons.format_list_bulleted_rounded, tr('Planes on the map'), tr('As a list you can sort'), () => go(const PlanesScreen())),

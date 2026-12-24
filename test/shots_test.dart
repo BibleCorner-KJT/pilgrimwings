@@ -37,7 +37,12 @@ import 'package:safe_travels/screens/seats.dart';
 import 'package:safe_travels/screens/share.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/world.dart';
+import 'package:safe_travels/screens/facts.dart';
+import 'package:safe_travels/screens/lock.dart';
+import 'package:safe_travels/screens/spot.dart';
+import 'package:safe_travels/screens/way.dart';
 import 'package:safe_travels/screens/settings.dart';
+import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/store.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
@@ -76,6 +81,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     await _fonts();
     await loadLanguages();
+    for (final l in languages.keys) {
+      await Facts.of(l);
+    }
     tzdata.initializeTimeZones();
     d = Directory.systemTemp.createTempSync('shots');
     offline = await Offline.load();
@@ -303,6 +311,15 @@ void main() {
   testWidgets('doubles', (t) => shoot(t, '78-doubles', page: const Scaffold(body: SingleChildScrollView(padding: EdgeInsets.all(20), child: ClashCard([
         Trip('MEA202', '2025-09-05', '13:45', '20:35', 'EGLL', 'OLBA'), Trip('', '2025-09-05', '', '', 'EGLL', 'OLBA'),
         Trip('BAW304', '2025-09-12', '08:00', '10:20', 'EGLL', 'LFPG'), Trip('MEA210', '2025-09-12', '09:05', '14:30', 'LFPG', 'OLBA')])))));
+  testWidgets('a picture explained', (t) => shoot(t, '80-spot', page: Builder(builder: (_) => Scaffold(body: ListView(padding: const EdgeInsets.only(top: 30), children: [
+        for (final n in ['Syria', 'China', 'Ghana']) SpotCard(world.emblems.firstWhere((s) => s.name == n)), SpotCard(world.landmarks[24])]))), size: const Size(390, 1300)));
+  testWidgets('facts', (t) => shoot(t, '81-facts', page: const CoolFacts(), size: const Size(390, 1500)));
+  testWidgets('pin', (t) => shoot(t, '82-pin', page: Scaffold(body: Center(child: PinPad('Type your PIN', (_) async {}, finger: () {})))));
+  testWidgets('on board, somebody else', (t) => shoot(t, '83-other', page: Builder(builder: (_) => OnboardScreen(plane: live.planes.values.firstWhere((a) => a.callsign == 'AFR1204'))), size: const Size(390, 1900)));
+  testWidgets('large map', (t) => shoot(t, '84-big', page: BigMap(MapCamera(const LatLon(41, 14), 5.2), 'My history')));
+  testWidgets('a step explained', (t) => shoot(t, '85-way', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [
+        WayLine('pack'), WayLine('port'), WayLine('board'), WayLine('off'), WayLine('up'), PrayFor()]))));
+  testWidgets('chooser', (t) => shoot(t, '86-lock', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [LockSettings()]))));
   testWidgets('seats, wide', (t) => shoot(t, '76-seats', page: const SeatScreen(type: 'B77W', callsign: 'ACA850'), size: const Size(390, 2700)));
   testWidgets('seats, usual', (t) => shoot(t, '77-seats', page: const SeatScreen(), size: const Size(390, 2300)));
   testWidgets('journey, on the way', (t) => shoot(t, '48-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {
