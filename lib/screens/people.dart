@@ -88,7 +88,7 @@ class _PersonEditState extends State<PersonEdit> {
       return say(tr('Somebody with that name is already here'));
     }
     store.change(() {
-      final v = Traveller(n, kind, number: number.text.trim().toUpperCase(), until: until);
+      final v = Traveller(n, kind, number: number.text.trim().toUpperCase(), until: until, tickets: old?.tickets ?? const []);
       final at = old == null ? -1 : store.people.indexWhere((x) => x.kind == old.kind && x.name == old.name);
       at < 0 ? (me ? store.people.insert(0, v) : store.people.add(v)) : store.people[at] = v;
       // Their flights keep belonging to them under the new name.

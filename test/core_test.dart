@@ -1118,6 +1118,10 @@ void main() {
     expect(readNames(const [], 'Dear Mr John Smith Adult 1\nBaggage 23 KG/50 LB, PDF/HTML'), ['John Smith']);
     expect(readNames(const [], 'New York to London Heathrow. British Airways. Price Summary Total'), isEmpty);
     expect(readNames([codes['one']], ''), hasLength(1));
+    expect([fits('Marcus John', 'MJ'), fits('Marcus John', 'M.J.'), fits('Marcus John', 'Marcus'), fits('Marcus John', 'Marc'), fits('Marcus John', 'Anna')], [2, 2, 3, 1, 0]);
+    expect(fits('Marcus John', 'Junior', const ['Marcus John']), 3);
+    final mj = Traveller.fromJson(jsonDecode(jsonEncode(const Traveller('MJ', 'friend', until: '2031-01-01').onTicket('Marcus John').toJson())))!;
+    expect([mj.name, mj.until, ...mj.tickets], ['MJ', '2031-01-01', 'Marcus John']);
     expect(shortName('Anna Khoury', const ['Mum']), 'Anna');
     expect(shortName('Anna Khoury', const ['anna']), 'Anna Khoury');
     final (l, n) = await readTicket(utf8.encode('Passenger: KHOURY/ANNA MRS\nFlight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'), now: buying);

@@ -137,15 +137,22 @@ class Traveller {
 
   /// Passport number and its last day, "2031-04-30"; both may be empty.
   final String number, until;
-  const Traveller(this.name, this.kind, {this.number = '', this.until = ''});
+
+  /// How tickets write the name: "Marcus John" for somebody called MJ here.
+  final List<String> tickets;
+  const Traveller(this.name, this.kind, {this.number = '', this.until = '', this.tickets = const []});
+
+  Traveller onTicket(String full, {String? name}) =>
+      Traveller(name ?? this.name, kind, number: number, until: until, tickets: {full, ...tickets}.take(6).toList());
 
   static const kinds = ['wife', 'husband', 'child', 'parent', 'sibling', 'grandparent', 'family', 'friend', 'colleague', 'church'];
 
   /// Who belongs to "Whole family".
   static const notFamily = {'me', 'friend', 'colleague', 'church'};
-  Map<String, dynamic> toJson() => {'n': name, 'k': kind, 'p': number, 'u': until};
+  Map<String, dynamic> toJson() => {'n': name, 'k': kind, 'p': number, 'u': until, if (tickets.isNotEmpty) 'a': tickets};
   static Traveller? fromJson(dynamic j) => j is Map && j['n'] is String && j['k'] is String
-      ? Traveller(j['n'] as String, j['k'] as String, number: '${j['p'] ?? ''}', until: '${j['u'] ?? ''}')
+      ? Traveller(j['n'] as String, j['k'] as String, number: '${j['p'] ?? ''}', until: '${j['u'] ?? ''}',
+          tickets: [for (final t in (j['a'] is List ? j['a'] as List : const [])) '$t'])
       : null;
 }
 

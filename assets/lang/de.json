@@ -985,7 +985,6 @@
 "Hold up the phone: which plane is that?": "Handy hochhalten: Welches Flugzeug ist das?",
 "Jerusalem": "Jerusalem",
 "Looking for satellites. It is quickest outside.": "Suche nach Satelliten. Draußen geht es am schnellsten.",
-"New on this ticket. Who is it?": "Neu auf diesem Ticket. Wer ist das?",
 "No permission for the location. You can choose an airport close to you.": "Keine Erlaubnis für den Standort. Sie können einen Flughafen in Ihrer Nähe wählen.",
 "No plane in your sky right now": "Gerade kein Flugzeug an Ihrem Himmel",
 "Not in your sky now": "Gerade nicht an Ihrem Himmel",
@@ -1006,5 +1005,9 @@
 "Find it in the sky": "Am Himmel finden",
 "Look through the camera": "Durch die Kamera sehen",
 "Painted sky": "Gemalter Himmel",
-"North Star": "Polarstern"
+"North Star": "Polarstern",
+"Names on the ticket": "Namen auf dem Ticket",
+"On the ticket: {0}": "Auf dem Ticket: {0}",
+"Already in the app, maybe under another name": "Schon in der App, vielleicht unter anderem Namen",
+"Or add as a new traveller": "Oder als neuen Reisenden hinzufügen"
 }

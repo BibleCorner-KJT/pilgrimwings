@@ -985,7 +985,6 @@
 "Hold up the phone: which plane is that?": "ارفع الهاتف: ما هذه الطائرة؟",
 "Jerusalem": "أورشليم",
 "Looking for satellites. It is quickest outside.": "جارٍ البحث عن الأقمار الصناعية. الأمر أسرع في الخارج.",
-"New on this ticket. Who is it?": "اسم جديد على هذه التذكرة. من هو؟",
 "No permission for the location. You can choose an airport close to you.": "لا إذن لاستخدام الموقع. يمكنك اختيار مطار قريب منك.",
 "No plane in your sky right now": "لا طائرة في سمائك الآن",
 "Not in your sky now": "ليست في سمائك الآن",
@@ -1006,5 +1005,9 @@
 "Find it in the sky": "اعثر عليها في السماء",
 "Look through the camera": "انظر عبر الكاميرا",
 "Painted sky": "السماء المرسومة",
-"North Star": "نجم الشمال"
+"North Star": "نجم الشمال",
+"Names on the ticket": "الأسماء على التذكرة",
+"On the ticket: {0}": "على التذكرة: {0}",
+"Already in the app, maybe under another name": "موجود في التطبيق، ربما باسم آخر",
+"Or add as a new traveller": "أو أضفه مسافرًا جديدًا"
 }

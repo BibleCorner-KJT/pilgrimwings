@@ -121,3 +121,17 @@ String shortName(String full, Iterable<String> taken) {
   final f = full.split(' ').first;
   return f.length < 2 || taken.any((t) => plain(t) == plain(f)) ? full : f;
 }
+
+/// How well a name in the app fits one on a ticket: 3 for the same person,
+/// 2 for initials such as MJ for Marcus John, 1 for the same beginning.
+int fits(String full, String name, [List<String> tickets = const []]) {
+  final f = plain(full), n = plain(name).replaceAll('.', '');
+  if (n.isEmpty && tickets.isEmpty) return 0;
+  if (tickets.any((t) => plain(t) == f)) return 3;
+  if (n.isEmpty) return 0;
+  final w = f.split(' '), x = n.split(' ');
+  if (n == f || n == w.first || x.length > 1 && x.every(w.contains)) return 3;
+  final first = [for (final p in w) p[0]].join(), short = n.replaceAll(' ', '');
+  if (short.length > 1 && (short == first || short == first.split('').reversed.join() || short == '${first[0]}${first[first.length - 1]}')) return 2;
+  return short.length > 2 && w.any((p) => p.startsWith(short) || short.startsWith(p) && p.length > 2) ? 1 : 0;
+}

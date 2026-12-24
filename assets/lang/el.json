@@ -985,7 +985,6 @@
 "Hold up the phone: which plane is that?": "Σήκωσε το τηλέφωνο: ποιο αεροπλάνο είναι;",
 "Jerusalem": "Ιερουσαλήμ",
 "Looking for satellites. It is quickest outside.": "Ψάχνω δορυφόρους. Έξω πάει πιο γρήγορα.",
-"New on this ticket. Who is it?": "Νέο όνομα στο εισιτήριο. Ποιος είναι;",
 "No permission for the location. You can choose an airport close to you.": "Δεν υπάρχει άδεια για την τοποθεσία. Μπορείς να διαλέξεις ένα κοντινό αεροδρόμιο.",
 "No plane in your sky right now": "Κανένα αεροπλάνο στον ουρανό σου τώρα",
 "Not in your sky now": "Δεν είναι στον ουρανό σου τώρα",
@@ -1006,5 +1005,9 @@
 "Find it in the sky": "Βρες το στον ουρανό",
 "Look through the camera": "Κοίτα με την κάμερα",
 "Painted sky": "Ζωγραφισμένος ουρανός",
-"North Star": "Πολικός Αστέρας"
+"North Star": "Πολικός Αστέρας",
+"Names on the ticket": "Ονόματα στο εισιτήριο",
+"On the ticket: {0}": "Στο εισιτήριο: {0}",
+"Already in the app, maybe under another name": "Υπάρχει ήδη στην εφαρμογή, ίσως με άλλο όνομα",
+"Or add as a new traveller": "Ή πρόσθεσέ τον ως νέο ταξιδιώτη"
 }

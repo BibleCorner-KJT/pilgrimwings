@@ -42,14 +42,10 @@ class _TicketScreenState extends State<TicketScreen> {
   Map<String, String?> named = {};
 
   static String? _known(String full) {
-    final w = plain(full).split(' ');
-    bool same(String n) {
-      final x = plain(n);
-      return x.isNotEmpty && (x == w.first || x == plain(full) || x.split(' ').length > 1 && x.split(' ').every(w.contains));
+    for (final p in store.people) {
+      if (fits(full, p.name, p.tickets) == 3) return p.kind == 'me' ? '' : p.name;
     }
-
-    if (same(personOf('')?.name ?? '')) return '';
-    return store.people.where((p) => p.kind != 'me' && same(p.name)).firstOrNull?.name;
+    return null;
   }
 
   /// Those who are known fly; without any name it is the person.
@@ -59,21 +55,40 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   void _add(String full, String kind) {
-    final me = kind == 'me', old = personOf('');
-    final n = shortName(full, [for (final p in store.people) if (p.kind != 'me') p.name]);
+    final n = shortName(full, [for (final p in store.people) p.name]);
+    store.change(() => store.people.add(Traveller(n, kind, tickets: [full])));
+    _set(full, n);
+  }
+
+  /// Somebody who is here already, perhaps under a name of their own.
+  void _is(String full, String who) {
     store.change(() {
-      if (me) {
-        store.people.removeWhere((p) => p.kind == 'me');
-        store.people.insert(0, Traveller(n, 'me', number: old?.number ?? '', until: old?.until ?? ''));
+      final at = store.people.indexWhere((p) => who.isEmpty ? p.kind == 'me' : p.kind != 'me' && p.name == who);
+      if (at < 0) {
+        if (who.isEmpty) store.people.insert(0, Traveller(shortName(full, const []), 'me', tickets: [full]));
       } else {
-        store.people.add(Traveller(n, kind));
+        final p = store.people[at];
+        store.people[at] = p.onTicket(full, name: p.name.isEmpty ? shortName(full, const []) : null);
       }
     });
-    setState(() {
-      named[full] = me ? '' : n;
-      _who();
-    });
+    _set(full, who);
   }
+
+  /// "Change" takes the ticket's name away from whoever had it.
+  void _undo(String full) {
+    store.change(() => store.people = [
+          for (final p in store.people)
+            p.tickets.contains(full)
+                ? Traveller(p.name, p.kind, number: p.number, until: p.until, tickets: [for (final t in p.tickets) if (t != full) t])
+                : p
+        ]);
+    _set(full, null);
+  }
+
+  void _set(String full, String? who) => setState(() {
+        named[full] = who;
+        _who();
+      });
 
   @override
   void initState() {
@@ -230,8 +245,12 @@ class _TicketScreenState extends State<TicketScreen> {
           const SizedBox(height: 14),
         ],
         if (ready) ...[
+          if (named.isNotEmpty) Heading(tr('Names on the ticket')),
           for (final e in named.entries)
-            if (e.value == null) _Newcomer(e.key, personOf('')?.name.isNotEmpty ?? false, (k) => _add(e.key, k), () => setState(() => named.remove(e.key))),
+            e.value == null
+                ? _Newcomer(e.key, {for (final v in named.values) if (v != null) v}, (w) => _is(e.key, w), (k) => _add(e.key, k),
+                    () => setState(() => named.remove(e.key)))
+                : _Same(e.key, nameOf(e.value!), () => _undo(e.key)),
           Heading(tr('Who is travelling?')),
           WhoPicker(people, (v) => setState(() => people = v)),
           const SizedBox(height: 14),
@@ -268,33 +287,75 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 }
 
-/// A name on the ticket that is not among the travellers yet.
-class _Newcomer extends StatelessWidget {
-  final String name;
-  final bool haveMe;
-  final ValueChanged<String> add;
-  final VoidCallback no;
-  const _Newcomer(this.name, this.haveMe, this.add, this.no);
+/// A name on the ticket and who that is in the app.
+class _Same extends StatelessWidget {
+  final String full, who;
+  final VoidCallback change;
+  const _Same(this.full, this.who, this.change);
 
   @override
-  Widget build(BuildContext context) => Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: pal.raised, borderRadius: BorderRadius.circular(18)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.person_add_alt_1_rounded, color: pal.accent, size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: txt(18, w: 700)),
-            Text(tr('New on this ticket. Who is it?'), style: txt(15, c: pal.muted)),
-          ])),
-          IconButton(tooltip: tr('Not now'), onPressed: no, icon: Icon(Icons.close_rounded, color: pal.muted)),
-        ]),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final k in [if (!haveMe) 'me', ...Traveller.kinds]) Chip2(kindName(k), false, () => add(k)),
-        ]),
-      ]));
+  Widget build(BuildContext context) => InkWell(
+      onTap: change,
+      child: Container(
+          constraints: const BoxConstraints(minHeight: 54),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+          child: Row(children: [
+            Icon(Icons.check_circle_rounded, color: pal.accent, size: 22),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(who, style: txt(17, w: 700)),
+              if (plain(who) != plain(full)) Text(tr('On the ticket: {0}', [full]), style: txt(14, c: pal.muted)),
+            ])),
+            const SizedBox(width: 10),
+            Text(tr('Change'), style: txt(15, w: 700, c: pal.accent)),
+          ])));
+}
+
+/// A name on the ticket that nobody in the app has: somebody who is here
+/// under another name, or a new traveller.
+class _Newcomer extends StatelessWidget {
+  final String name;
+  final Set<String> gone;
+  final ValueChanged<String> same, add;
+  final VoidCallback no;
+  const _Newcomer(this.name, this.gone, this.same, this.add, this.no);
+
+  @override
+  Widget build(BuildContext context) {
+    final me = personOf('');
+    final here = [
+      if (!gone.contains('')) ('', me?.name ?? '', fits(name, me?.name ?? '')),
+      for (final p in store.people)
+        if (p.kind != 'me' && !gone.contains(p.name)) (p.name, p.name, fits(name, p.name)),
+    ];
+    // The likely ones first; otherwise the order the person knows.
+    final sorted = [for (var f = 3; f >= 0; f--) ...here.where((h) => h.$3 == f)];
+    return Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: pal.raised, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.person_search_rounded, color: pal.accent, size: 24),
+            const SizedBox(width: 12),
+            Expanded(child: Text(name, style: txt(18, w: 700))),
+            IconButton(tooltip: tr('Not now'), onPressed: no, icon: Icon(Icons.close_rounded, color: pal.muted)),
+          ]),
+          if (sorted.isNotEmpty) ...[
+            Text(tr('Already in the app, maybe under another name'), style: txt(15, c: pal.muted)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (who, n, f) in sorted)
+                Chip2(who.isEmpty ? (n.isEmpty ? tr('Me') : '$n (${tr('Me')})') : f > 0 ? '$n?' : n, f > 0, () => same(who)),
+            ]),
+            const SizedBox(height: 14),
+          ],
+          Text(tr('Or add as a new traveller'), style: txt(15, c: pal.muted)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final k in Traveller.kinds) Chip2('+  ${kindName(k)}', false, () => add(k)),
+          ]),
+        ]));
+  }
 }
