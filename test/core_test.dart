@@ -873,6 +873,15 @@ void main() {
     String days(String s) => [for (final t in readTicketText(s, buying)) t.day].join(' ');
     String trip(String head, String day) => '$head London to Beirut 1:45 p.m. Departs $day London (LHR-Heathrow) '
         '8:35 p.m. Arrives $day Beirut, Lebanon (BEY-Rafic Hariri Intl.) Middle East Airlines 202 Economy';
+    // A change of planes with flight numbers that no list knows. Made up.
+    final change = readTicketText('Flight to Rome Oct 4, 2024 SunExpress Confirmation: QX7PLM Expedia itinerary: 72700000000000 '
+        'Larnaca to Rome 10:45 a.m. Departs Fri, Oct 4 Larnaca, Cyprus (LCA-Larnaca Intl.) 12:30 p.m. Arrives Fri, Oct 4 '
+        'Izmir, Türkiye (ADB-Adnan Menderes) 1h 45m duration SunExpress 8071 Economy / Coach (Y) Layover: 2h 50m '
+        '3:20 p.m. Departs Fri, Oct 4 Izmir, Türkiye (ADB-Adnan Menderes) 6:45 p.m. Arrives Fri, Oct 4 '
+        'Rome, Italy (FCO-Fiumicino - Leonardo da Vinci Intl., all terminals) 4h 25m duration SunExpress 9201 Economy / Coach (Y) '
+        'Total duration: 9h Payment details CA \$726.86 Stay in Rome Oct 4, 2024 - Oct 5, 2024 Check in Fri, Oct 4 3:00 PM', buying);
+    expect([for (final t in change) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.ref}'],
+        ['SXS8071 2024-10-04 LCLK-LTBJ 10:45-12:30 QX7PLM', 'SXS9201 2024-10-04 LTBJ-LIRF 15:20-18:45 QX7PLM']);
     // Printed today, the year only at the top, beside the payment, or nowhere.
     expect(days(trip('12/23/2026 Expedia Flight to Beirut Dec 28, 2023', 'Thu, Dec 28')), '2023-12-28');
     expect(days(trip('Expedia Booked on Oct 3, 2022', 'Wed, Dec 28')), '2022-12-28');

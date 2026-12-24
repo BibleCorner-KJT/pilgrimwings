@@ -86,6 +86,20 @@ class _TicketScreenState extends State<TicketScreen> {
     if (found.isEmpty && t != null && mounted) Navigator.of(context).pop();
   }
 
+  String _place(String icao) => offline.airport(icao)?.place ?? icao;
+
+  /// Where planes are changed, when all flights are one way to one place.
+  List<String> get _changes {
+    final out = <String>[];
+    for (var i = 1; i < found.length; i++) {
+      final a = found[i - 1], b = found[i];
+      final days = DateTime.parse(b.day).difference(DateTime.parse(a.day)).inDays;
+      if (a.to != b.from || b.to == found.first.from || days < 0 || days > 1) return const [];
+      out.add(b.from);
+    }
+    return out;
+  }
+
   /// Old tickets do not always say the year.
   void _year(int by) => setState(() => found = [
         for (final t in found)
@@ -119,6 +133,13 @@ class _TicketScreenState extends State<TicketScreen> {
               Expanded(child: Text(tr('Reading'), style: txt(18, w: 700))),
             ]))
       else ...[
+        if (_changes case final c when c.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('{0} to {1}', [_place(found.first.from), _place(found.last.to)]), style: txt(21, w: 700)),
+                Text(tr('Change in {0}', [c.map(_place).join(', ')]), style: txt(16, c: pal.muted)),
+              ])),
         for (final (i, t) in found.indexed)
           Container(
               margin: const EdgeInsets.only(bottom: 10),

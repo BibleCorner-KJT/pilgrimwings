@@ -254,6 +254,24 @@ List<(int, String)> _refs(String t) => [
         if (!const {'NUMBER', 'FLIGHT', 'STATUS', 'PLEASE', 'TICKET', 'EMAILS'}.contains(m[1])) (m.start, m[1]!)
     ];
 
+/// The two airports printed next to a flight number, before it or after it.
+/// With a change of planes the middle airport stands there twice.
+(Airport, Airport)? _pairBeside(List<(int, Airport)> ports, int at, {required bool numberFirst}) {
+  (Airport, Airport)? best;
+  var cost = 330.0;
+  for (var i = 0; i + 1 < ports.length; i++) {
+    final (p, a) = ports[i];
+    final (q, b) = ports[i + 1];
+    if (a.icao == b.icao || q - p > 330 || p < at && q > at) continue;
+    final c = q < at ? at - q + (numberFirst ? 60.0 : 0) : p - at + (numberFirst ? 0 : 60.0);
+    if (c < cost) {
+      cost = c;
+      best = (a, b);
+    }
+  }
+  return best;
+}
+
 /// Flights in the words of a ticket or a booking. Only a flight number whose
 /// route is known, or that stands between two airport codes, is believed.
 List<Trip> readTicketText(String raw, DateTime now) {
@@ -291,19 +309,16 @@ List<Trip> readTicketText(String raw, DateTime now) {
       }
       if (cs != null) break;
     }
+    final beside = _pairBeside(ports, m.start, numberFirst: m.start < (ports.firstOrNull?.$1 ?? 0));
     if (cs == null) {
       // A new number: believed only beside two airport codes.
-      final near = [
-        for (final p in ports) if (p.$1 > m.start - 120 && p.$1 < m.start + 260) p
-      ];
       final l = offline.callsignsFor(n).where((c) => offline.airlineOf(c) != null).toList();
-      if (near.length < 2 || l.isEmpty) continue;
-      final a = near.first.$2;
-      final b = near.map((p) => p.$2).where((x) => x.icao != a.icao).firstOrNull;
-      if (b == null) continue;
+      if (beside == null || l.isEmpty) continue;
       cs = l.first;
-      from = a.icao;
-      to = b.icao;
+      (from, to) = (beside.$1.icao, beside.$2.icao);
+    } else if (beside != null && beside.$1.icao == to && beside.$2.icao == from) {
+      // The list knows the other direction; the ticket is right.
+      (from, to) = (to, from);
     }
     hits.add((m.start, cs, from!, to!));
   }
