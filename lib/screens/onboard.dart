@@ -6,16 +6,23 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../app.dart';
+import '../facts.dart';
 import '../geo.dart';
+import '../live.dart';
 import '../map_view.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
+import '../seat_plans.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
 import 'family.dart';
 import 'find.dart';
+import 'lists.dart';
+import 'map_screen.dart';
+import 'way.dart';
+import 'spot.dart';
 import 'pilgrim.dart';
 import 'trips.dart';
 
@@ -41,36 +48,77 @@ Here alongRoute(Airport a, Airport b, Duration gone) {
   return Here(at, track: f >= 1 ? null : bearing(at, b.at), measured: false);
 }
 
-/// What can be seen outside: name, distance and side of the plane.
-List<(String, double, String)> outside(Here h) {
-  final t = h.track;
-  final l = <(String, double, String)>[];
-  void add(String name, LatLon p, double most) {
+enum Side { ahead, left, right, below, behind }
+
+/// Something to look for outside, and on which side of the plane.
+class Sight {
+  final String name;
+  final double km;
+  final Side side;
+  final Spot? spot;
+  final Holy? holy;
+  const Sight(this.name, this.km, this.side, {this.spot, this.holy});
+}
+
+String sideName(Side s) => tr(switch (s) {
+      Side.ahead => 'Ahead', Side.left => 'Left window', Side.right => 'Right window', Side.below => 'Below you', Side.behind => 'Behind you',
+    });
+
+Side sideOf(LatLon at, double? track, LatLon p) {
+  if (track == null || distanceKm(at, p) <= 6) return Side.below;
+  final r = ((bearing(at, p) - track) % 360 + 360) % 360;
+  return r < 25 || r > 335 ? Side.ahead : r < 155 ? Side.right : r > 205 ? Side.left : Side.behind;
+}
+
+/// What can be seen outside, the closest first.
+List<Sight> outside(Here h, [Facts? f]) {
+  final l = <Sight>[];
+  void add(String name, LatLon p, double most, {Spot? spot, Holy? holy}) {
     if ((p.lat - h.at.lat).abs() > most / 100) return;
     final km = distanceKm(h.at, p);
-    if (km > most || l.any((e) => e.$1 == name)) return;
-    var side = tr('near you');
-    if (t != null && km > 4) {
-      final r = ((bearing(h.at, p) - t) % 360 + 360) % 360;
-      side = r < 25 || r > 335 ? tr('ahead') : r < 155 ? tr('right window') : r > 205 ? tr('left window') : tr('behind you');
-    }
-    l.add((name, km, side));
+    if (km > most || l.any((e) => e.name == name)) return;
+    l.add(Sight(name, km, sideOf(h.at, h.track, p), spot: spot, holy: holy));
   }
 
   for (final s in world.landmarks) {
-    add(s.name, unproject(s.pos), 170);
+    add(spotName(s, f), unproject(s.pos), 200, spot: s);
+  }
+  for (final p in pilgrim.places) {
+    if (store.layers.contains('pilgrim')) add(p.name.split(',').first, p.at, 130, holy: p);
   }
   for (final q in offline.places) {
     if (q.rank > 7) break;
     add(q.name, unproject(q.pos), 110);
   }
-  if (store.layers.contains('pilgrim')) {
-    for (final h in pilgrim.places) {
-      add(h.name.split(',').first, h.at, 130);
-    }
+  l.sort((a, b) => a.km.compareTo(b.km));
+  return [for (final e in l) if (e.side != Side.behind) e];
+}
+
+/// The side of a seat such as 14A, or null when the letter says nothing.
+Side? seatSide(String seat, [SeatPlan? plan]) {
+  final c = seat.isEmpty ? '' : seat[seat.length - 1].toUpperCase();
+  final p = plan?.find(seat)?.$1;
+  if (p != null) return p.leftSide(c) ? Side.left : Side.right;
+  return 'AB'.contains(c) && c.isNotEmpty ? Side.left : 'HJK'.contains(c) && c.isNotEmpty ? Side.right : null;
+}
+
+/// Where another plane is: heard a moment ago, or carried on from the last
+/// place it was heard, along the way to its destination.
+Here hereOf(Aircraft a, FlightRoute? r, DateTime now) {
+  final quiet = now.difference(a.seen), alt = a.altFt == null ? null : a.altFt! * .3048, v = (a.speedKt ?? 0) * 1.852;
+  if (quiet.inSeconds < 75 || a.onGround || v < 100) {
+    return Here(a.atTime(now), altM: alt, kmh: v, track: a.track);
   }
-  l.sort((a, b) => a.$2.compareTo(b.$2));
-  return l.where((e) => e.$3 != tr('behind you')).take(8).toList();
+  final km = v * quiet.inSeconds / 3600;
+  if (r == null || !r.sure) {
+    return Here(destination(a.at, a.track ?? 0, km), altM: alt, kmh: v, track: a.track, measured: false);
+  }
+  final whole = distanceKm(a.at, r.to.at);
+  if (km >= whole) return Here(r.to.at, measured: false);
+  final g = greatCircle(a.at, r.to.at, steps: 200);
+  final x = km / whole * (g.length - 1), i = math.min(x.floor(), g.length - 2);
+  final at = unproject(Offset.lerp(g[i], g[i + 1], x - i)!);
+  return Here(at, altM: alt, kmh: v, track: bearing(at, r.to.at), measured: false);
 }
 
 /// The country below, from the closest airfield; empty far from any.
@@ -97,10 +145,12 @@ String belowText(LatLon p) {
   return [city == null ? a.place : tr('Near {0}', [city]), land].where((s) => s.isNotEmpty).join(', ');
 }
 
-/// Follows the flight from the seat, without any internet.
+/// The view from a plane: from the seat, without any internet, or from far
+/// away, of a flight that somebody else is on.
 class OnboardScreen extends StatefulWidget {
   final Trip? trip;
-  const OnboardScreen({super.key, this.trip});
+  final Aircraft? plane;
+  const OnboardScreen({super.key, this.trip, this.plane});
   @override
   State<OnboardScreen> createState() => _OnboardScreenState();
 }
@@ -111,9 +161,14 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   Timer? _t;
   Here? here;
   bool gps = false, asking = false, moved = false;
+  late bool other = widget.plane != null;
+  late Aircraft? plane = widget.plane;
   String note = '';
   Airport? from, to;
   DateTime? off;
+  Side? window;
+  Weather? sky;
+  DateTime _asked = DateTime(2000), _skyAt = DateTime(2000);
 
   @override
   void initState() {
@@ -122,7 +177,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     final now = DateTime.now();
     Trip? t = widget.trip;
     for (final x in store.trips) {
-      if (t == null && x.who.isEmpty && activeTrip(x, now)) t = x;
+      if (t == null && plane == null && x.who.isEmpty && activeTrip(x, now)) t = x;
     }
     if (t != null) {
       from = offline.airport(t.from);
@@ -130,6 +185,11 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       final d = departure(t);
       // A plane is usually off the ground a quarter of an hour after its gate time.
       if (d != null) off = d.add(const Duration(minutes: 15));
+      window = seatSide(t.seat, planFor(watcher.of(watcher.asFav(t))?.type ?? '', t.callsign));
+      if (t.who.isNotEmpty) {
+        plane = watcher.of(watcher.asFav(t));
+        other = plane != null;
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
     _t = Timer.periodic(const Duration(seconds: 3), (_) => _tick());
@@ -153,7 +213,20 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   Future<void> _tick() async {
     if (!mounted || asking) return;
     Here? h;
-    if (gps) {
+    final now = DateTime.now();
+    if (other) {
+      final a = plane;
+      if (a != null) {
+        if (now.difference(_asked).inSeconds >= 12) {
+          _asked = now;
+          live.byHex(a.hex);
+        }
+        final r = live.routeOf(a);
+        from = r?.from;
+        to = r != null && r.sure ? r.to : null;
+        h = hereOf(a, r, now);
+      }
+    } else if (gps) {
       asking = true;
       try {
         final l = await Native.locate();
@@ -176,12 +249,17 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       h ??= gps ? here : null;
     }
     final a = from, b = to;
-    if (h == null && !gps && a != null && b != null && off != null) {
-      final gone = DateTime.now().difference(off!);
+    if (h == null && !other && !gps && a != null && b != null && off != null) {
+      final gone = now.difference(off!);
       if (!gone.isNegative) h = alongRoute(a, b, gone);
     }
     setState(() => here = h);
     _draw();
+    if (h != null && now.difference(_skyAt).inMinutes >= 5) {
+      _skyAt = now;
+      // Without internet there is simply no answer.
+      live.weatherBelow(h.at).then((w) { if (mounted) setState(() => sky = w?.$2); });
+    }
   }
 
   void _draw() {
@@ -226,6 +304,20 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     _tick();
   }
 
+  void _switch(bool v) {
+    if (gps) Native.locateStop();
+    setState(() {
+      other = v;
+      gps = moved = false;
+      here = null;
+      note = '';
+      if (!v) from = to = null;
+      _skyAt = _asked = DateTime(2000);
+      sky = null;
+    });
+    _tick();
+  }
+
   Widget _row(String label, String value, VoidCallback on) => InkWell(
       onTap: on,
       child: Container(
@@ -240,96 +332,234 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                     style: txt(16, w: 700, c: value.isEmpty ? pal.muted : pal.ink))),
           ])));
 
+  /// Flights in the air that belong to somebody the person knows.
+  List<(String, Aircraft)> _known() {
+    final out = <String, (String, Aircraft)>{};
+    for (final t in store.trips) {
+      if (t.who.isEmpty) continue;
+      if (watcher.of(watcher.asFav(t)) case final a? when !a.onGround) out[a.hex] = (t.who, a);
+    }
+    for (final f in store.favs) {
+      if (f.kind == FavKind.airport) continue;
+      if (watcher.of(f) case final a? when !a.onGround) out[a.hex] ??= (f.who, a);
+    }
+    if (selected.value case final a? when !a.onGround) out[a.hex] ??= ('', a);
+    return out.values.toList();
+  }
+
+  List<Widget> _choose() => [
+        Text(tr('See the world from the plane of somebody you love.'), style: txt(18, w: 700)),
+        const SizedBox(height: 8),
+        for (final (who, a) in _known())
+          Row(children: [
+            Expanded(child: PlaneRow(a, right: who.isEmpty ? null : who, onTap: () {
+              setState(() => plane = a);
+              moved = false;
+              _tick();
+            })),
+          ]),
+        const SizedBox(height: 12),
+        BigButton('Choose on the map', () {
+          say(tr('Tap a plane, then On board'));
+          nav.currentState!.popUntil((r) => r.isFirst);
+          tab.value = 0;
+        }, icon: Icons.map_outlined),
+        const SizedBox(height: 10),
+        BigButton('Search a flight number', () => go(const FindScreen()), quiet: true, icon: Icons.search_rounded),
+      ];
+
+  /// Where the position comes from, always in words.
+  (IconData, String, String) _source(Here h) {
+    final a = plane;
+    if (other && a != null) {
+      final q = DateTime.now().difference(a.seen);
+      return h.measured
+          ? (Icons.sensors_rounded, tr('Live'), tr('Heard by volunteers on the ground {0} s ago.', [math.max(0, q.inSeconds)]))
+          : (Icons.timeline_rounded, tr('Estimate'),
+              tr('No signal for {0}. That is normal over the sea and empty land. The place is worked out from the last speed and the way to the destination; the real plane can be somewhere else.', [leftText(q)]));
+    }
+    return h.measured
+        ? (Icons.my_location_rounded, tr('Your position'), tr('From the satellites, read by this phone alone.'))
+        : (Icons.timeline_rounded, tr('Estimate'),
+            tr('Worked out without internet from the take-off time, the shortest way and the usual speed. The real plane may fly around weather or be earlier or later, so what you see can differ.'));
+  }
+
+  Widget _sight(Sight s) => InkWell(
+      onTap: s.spot != null
+          ? () => showSpot(context, s.spot!)
+          : s.holy != null ? () => go(HolyScreen(s.holy!)) : null,
+      child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Row(children: [
+            SizedBox(
+                width: 38,
+                child: s.spot != null
+                    ? SymbolIcon(world.iconName(s.spot!.icon), size: 30)
+                    : s.holy != null
+                        ? const CrossIcon(size: 26)
+                        : Icon(Icons.location_city_rounded, size: 21, color: pal.muted)),
+            Expanded(child: Text(s.name, style: txt(16, w: s.spot != null || s.holy != null ? 700 : 500))),
+            const SizedBox(width: 8),
+            Text(distText(s.km), style: txt(15, c: pal.muted)),
+            if (s.spot != null || s.holy != null) Icon(Icons.chevron_right_rounded, color: pal.muted),
+          ])));
+
+  List<Widget> _window(Here h) {
+    final f = Facts.now(() { if (mounted) setState(() {}); });
+    final all = outside(h, f), high = sunHeight(h.at, DateTime.now());
+    final field = closestAirfield(h.at);
+    final land = field != null && distanceKm(field.at, h.at) < 120 ? world.countryEnglish(field.country) : '';
+    final emblem = world.emblems.where((e) => e.name == land).firstOrNull;
+    final grey = const {'cloudy', 'overcast', 'fog', 'mist', 'rain', 'snow', 'storm'}.any((s) => (sky?.sky ?? '').contains(s));
+    return [
+      const Heading('Out of the window'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        Chip2('Both sides', window == null, () => setState(() => window = null)),
+        Chip2('Left window', window == Side.left, () => setState(() => window = Side.left)),
+        Chip2('Right window', window == Side.right, () => setState(() => window = Side.right)),
+      ]),
+      if (high < -6 || grey)
+        Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(children: [
+              Icon(high < -6 ? Icons.nightlight_round : Icons.cloud_rounded, color: pal.muted, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(
+                      high < -6
+                          ? tr('It is dark out there now. Look for the lights of towns.')
+                          : tr('It is cloudy below, so the ground may be hidden.'),
+                      style: txt(15, c: pal.muted))),
+            ])),
+      for (final side in [Side.ahead, Side.below, Side.left, Side.right])
+        if (window == null || side == window || side == Side.ahead || side == Side.below)
+          if ([for (final s in all) if (s.side == side) s].take(window == null ? 4 : 7).toList() case final l when l.isNotEmpty) ...[
+            Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 2),
+                child: Text(sideName(side), style: txt(16, w: 700, c: pal.accent))),
+            for (final s in l) _sight(s),
+          ],
+      if (all.isEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(tr('Nothing well known is close by. Enjoy the sky.'), style: txt(16, c: pal.muted))),
+      if (emblem != null) ...[
+        Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 2),
+            child: Text(tr('About {0}', [world.countryNamed(land)]), style: txt(16, w: 700, c: pal.accent))),
+        InkWell(
+            onTap: () => showSpot(context, emblem),
+            child: Row(children: [
+              SymbolIcon(world.iconName(emblem.icon), size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Text(f?.emblem(emblem.emblem) ?? '', maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(15))),
+            ])),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final h = here, a = from, b = to;
+    final h = here, a = from, b = to, p = plane;
     final togo = h == null || b == null ? null : distanceKm(h.at, b.at);
     final v = (h?.kmh ?? 0) > 400 ? h!.kmh! : 800.0;
     final left = togo == null
         ? null
-        : h!.measured
+        : h!.measured || other
             ? Duration(minutes: (math.max(0, togo - 200) / v * 60 + math.min(togo, 200) / 8 + 3).round())
             : off!.add(airTime(distanceKm(a!.at, b!.at))).difference(DateTime.now());
-    final view = h == null ? const <(String, double, String)>[] : outside(h);
     final there = b == null ? null : zoneTime(b, DateTime.now());
+    final src = h == null ? null : _source(h);
     return Page2('On board', [
-      Text(tr('Works without internet, also in flight mode.'), style: txt(16, c: pal.muted)),
-      const SizedBox(height: 12),
-      ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-              height: 300,
-              child: Listener(
-                  onPointerDown: (_) => moved = true,
-                  child: MapView(cam, extra: extra)))),
-      if (moved && h != null)
-        Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-                onPressed: () => setState(() { moved = false; _draw(); }),
-                child: Text(tr('Back to the plane'), style: txt(15, w: 700, c: pal.accent)))),
-      if (h != null) ...[
-        const SizedBox(height: 14),
-        Text(belowText(h.at), style: txt(24, w: 700, h: 1.2)),
-        if (!h.measured)
-          Text(tr('Worked out from the take-off time. The real way can differ.'), style: txt(14, c: pal.muted)),
-        const SizedBox(height: 12),
-        Stats([
-          if (h.altM != null) (tr('Altitude'), altText((h.altM! / .3048).round())),
-          if (h.kmh != null) (tr('Speed'), speedText(h.kmh! / 1.852)),
-          if (togo != null) (tr('To go'), distText(togo)),
-          if (left != null && !left.isNegative) (tr('Lands in about'), leftText(left)),
-        ]),
-        if (there != null) ...[
-          const SizedBox(height: 10),
-          Text(tr('It is {0} in {1}', [clock(there), b!.place]), style: txt(16, w: 600)),
+      Segments([tr('I am on board'), tr('Another flight')], other ? 1 : 0, (i) => _switch(i == 1)),
+      const SizedBox(height: 14),
+      if (other && p == null) ..._choose() else ...[
+        if (other && p != null) ...[
+          Row(children: [
+            Expanded(
+                child: Text(
+                    [
+                      p.callsign.isEmpty ? p.reg : offline.flightLabel(p.callsign),
+                      if (a != null && b != null) tr('{0} to {1}', [a.place, b.place])
+                    ].join(', '),
+                    style: txt(20, w: 700))),
+            TextButton(
+                onPressed: () => setState(() { plane = null; here = null; from = to = null; }),
+                child: Text(tr('Change'), style: txt(15, w: 700, c: pal.accent))),
+          ]),
+          const SizedBox(height: 8),
+        ] else ...[
+          Text(tr('Works without internet, also in flight mode.'), style: txt(16, c: pal.muted)),
+          const SizedBox(height: 12),
         ],
-        if (view.isNotEmpty) const Heading('Out of the window'),
-        if (store.layers.contains('pilgrim'))
-          for (final (holy, km) in pilgrim.near(h.at, 130).take(2))
-            Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                    onTap: () => go(HolyScreen(holy)),
-                    child: Row(children: [
-                      const CrossIcon(size: 26),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text(tr('You are near {0}, {1}', [holy.name, distText(km)]),
-                              style: txt(16, w: 700, c: pal.accent))),
-                      Icon(Icons.chevron_right_rounded, color: pal.muted),
-                    ]))),
-        for (final (name, km, side) in view)
-          Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(children: [
-                Expanded(child: Text(name, style: txt(16, w: 700))),
-                Text('${distText(km)}, $side', style: txt(15, c: pal.muted)),
-              ])),
+        ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+                height: 300,
+                child: Listener(
+                    onPointerDown: (_) => moved = true,
+                    child: SmallMap(cam, tr('On board'), extra: extra)))),
+        if (moved && h != null)
+          Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                  onPressed: () => setState(() { moved = false; _draw(); }),
+                  child: Text(tr('Back to the plane'), style: txt(15, w: 700, c: pal.accent)))),
+        if (h != null) ...[
+          const SizedBox(height: 14),
+          Text(belowText(h.at), style: txt(24, w: 700, h: 1.2)),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(src!.$1, size: 20, color: h.measured ? pal.accent : pal.muted),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text.rich(TextSpan(children: [
+              TextSpan(text: '${src.$2}. ', style: txt(14, w: 700)),
+              TextSpan(text: src.$3, style: txt(14, c: pal.muted)),
+            ]))),
+          ]),
+          const SizedBox(height: 14),
+          Stats([
+            if (h.altM != null) (tr('Altitude'), altText((h.altM! / .3048).round())),
+            if (h.kmh != null) (tr('Speed'), speedText(h.kmh! / 1.852)),
+            if (togo != null) (tr('To go'), distText(togo)),
+            if (left != null && !left.isNegative) (tr('Lands in about'), leftText(left)),
+          ]),
+          if (there != null) ...[
+            const SizedBox(height: 10),
+            Text(tr('It is {0} in {1}', [clock(there), b!.place]), style: txt(16, w: 600)),
+          ],
+          const WayLine('up'),
+          ..._window(h),
+        ],
+        if (note.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 14), child: Text(note, style: txt(16, w: 600))),
+        const SizedBox(height: 14),
+        if (!other) ...[
+          if (Platform.isAndroid)
+            BigButton(gps ? tr('Stop using my location') : tr('Use my location'), () {
+              if (gps) Native.locateStop();
+              setState(() { gps = !gps; note = ''; here = null; moved = false; });
+              _tick();
+            }, quiet: gps, icon: gps ? Icons.location_off_rounded : Icons.my_location_rounded),
+          Heading(Platform.isAndroid ? tr('Or follow by the clock') : tr('Your flight')),
+          _row(tr('From'), a == null ? '' : '${a.place} (${a.code})', () => _pick(true)),
+          _row(tr('To'), b == null ? '' : '${b.place} (${b.code})', () => _pick(false)),
+          _row(tr('Took off at'), off == null ? '' : clock(off!.toLocal()), _time),
+        ],
+        const SizedBox(height: 16),
+        BigButton('Prayers for the way', () => go(const PrayerScreen('')), quiet: true),
+        const SizedBox(height: 14),
+        if (!other)
+          Text(
+              Platform.isAndroid
+                  ? tr('Your location is used only on this page, stays on this phone, is not saved and is never sent.')
+                  : tr('Computers have no satellite receiver, so the position is worked out from the take-off time.'),
+              style: txt(14, c: pal.muted)),
+        if (a != null && b != null)
+          Text(tr('Usual flight time {0}.', [flightTime(distanceKm(a.at, b.at))]), style: txt(14, c: pal.muted)),
       ],
-      if (note.isNotEmpty)
-        Padding(padding: const EdgeInsets.only(top: 14), child: Text(note, style: txt(16, w: 600))),
-      const SizedBox(height: 14),
-      if (Platform.isAndroid)
-        BigButton(gps ? tr('Stop using my location') : tr('Use my location'), () {
-          if (gps) Native.locateStop();
-          setState(() { gps = !gps; note = ''; here = null; moved = false; });
-          _tick();
-        }, quiet: gps, icon: gps ? Icons.location_off_rounded : Icons.my_location_rounded),
-      Heading(Platform.isAndroid ? tr('Or follow by the clock') : tr('Your flight')),
-      _row(tr('From'), a == null ? '' : '${a.place} (${a.code})', () => _pick(true)),
-      _row(tr('To'), b == null ? '' : '${b.place} (${b.code})', () => _pick(false)),
-      _row(tr('Took off at'), off == null ? '' : clock(off!.toLocal()), _time),
-      const SizedBox(height: 16),
-      BigButton('Prayers for the way', () => go(const PrayerScreen('')), quiet: true),
-      const SizedBox(height: 14),
-      Text(
-          Platform.isAndroid
-              ? tr('Your location is used only on this page, stays on this phone, is not saved and is never sent.')
-              : tr('Computers have no satellite receiver, so the position is worked out from the take-off time.'),
-          style: txt(14, c: pal.muted)),
-      if (a != null && b != null)
-        Text(tr('Usual flight time {0}.', [flightTime(distanceKm(a.at, b.at))]), style: txt(14, c: pal.muted)),
     ]);
   }
 }

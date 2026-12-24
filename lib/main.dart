@@ -12,6 +12,7 @@ import 'screens/lists.dart';
 import 'shell.dart';
 import 'screens/map_screen.dart';
 import 'screens/ticket.dart';
+import 'speed.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'update.dart';
@@ -20,6 +21,7 @@ import 'world.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  speed.mark('start');
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(
         ['Safe Travels', 'tar1090'], await rootBundle.loadString('LICENSE'));
@@ -42,16 +44,20 @@ Future<void> main() async {
   await loadLanguages();
   final data = Offline.load(), extra = World.load();
   await store.start();
+  speed.mark('data');
   // An unlocked store knows where the map was; with a password it does not yet.
   final soon = store.state == StoreState.ready && store.viewLat != null && store.viewLon != null
       ? Live.early(store.viewLat!, store.viewLon!, store.viewZoom ?? 6)
       : null;
   offline = await data;
+  speed.mark('airports');
   world = await extra;
   await world.loadIndex();
   live = Live(offline);
   if (soon != null) live.ahead(soon);
+  speed.mark('world');
   runApp(const SafeTravels());
+  WidgetsBinding.instance.addPostFrameCallback((_) => speed.mark('screen'));
 }
 
 class SafeTravels extends StatefulWidget {

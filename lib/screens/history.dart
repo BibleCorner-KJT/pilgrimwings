@@ -9,6 +9,7 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'passport.dart';
+import 'spot.dart';
 import 'trips.dart';
 
 /// Sums over a list of flights.
@@ -91,7 +92,7 @@ class _HistoryViewState extends State<HistoryView> {
           if (mine.isNotEmpty) ...[
             ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: SizedBox(height: 260, child: MapView(cam, extra: extra, onlySelected: true))),
+                child: SizedBox(height: 260, child: SmallMap(cam, tr('My history'), extra: extra, only: true))),
             const SizedBox(height: 16),
             Stats([
               (tr('Flights'), '${s.flights}'),

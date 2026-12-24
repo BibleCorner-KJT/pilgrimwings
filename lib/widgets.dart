@@ -451,13 +451,17 @@ class AirportRow extends StatelessWidget {
 class PlaneRow extends StatelessWidget {
   final Aircraft a;
   final String? right;
-  const PlaneRow(this.a, {super.key, this.right});
+
+  /// A second line under the name, for a reason.
+  final String? note;
+  final VoidCallback? onTap;
+  const PlaneRow(this.a, {super.key, this.right, this.note, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final line = offline.airlineOf(a.callsign);
     return InkWell(
-        onTap: () => go(FlightScreen(a)),
+        onTap: onTap ?? () => go(FlightScreen(a)),
         child: Container(
             constraints: const BoxConstraints(minHeight: 66),
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -487,6 +491,7 @@ class PlaneRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: txt(14, c: pal.muted)),
+                    if (note != null) Text(note!, style: txt(14, w: 600)),
                   ])),
               if (hasBadge(a.callsign)) ...[
                 AirlineFin(a.callsign, size: 28),

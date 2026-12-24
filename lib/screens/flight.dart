@@ -19,6 +19,7 @@ import '../world.dart';
 import 'airport.dart';
 import 'family.dart';
 import 'map_screen.dart';
+import 'spot.dart';
 
 /// Airline flights are followed by flight number, everything else by the
 /// aircraft's registration.
@@ -174,7 +175,7 @@ class _FlightScreenState extends State<FlightScreen> {
               SizedBox(
                   height: 280 + top,
                   child: Stack(children: [
-                    Positioned.fill(child: MapView(cam, selected: a, onlySelected: true)),
+                    Positioned.fill(child: SmallMap(cam, a.callsign.isEmpty ? a.reg : offline.flightLabel(a.callsign), selected: a, only: true)),
                     Positioned(
                         left: 16, right: 16, top: top + 12,
                         child: Row(

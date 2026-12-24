@@ -20,7 +20,10 @@ class Spot {
   final int icon, rank;
   final String name;
   final Offset pos;
-  const Spot(this.icon, this.name, this.pos, this.rank);
+
+  /// Its place in the list of landmarks or of country symbols, for the facts.
+  final int land, emblem;
+  const Spot(this.icon, this.name, this.pos, this.rank, {this.land = -1, this.emblem = -1});
 }
 
 /// Flags, symbols and names that make the map friendlier. All built in.
@@ -45,11 +48,11 @@ class World {
           for (final (i, c) in (j['flags']['codes'] as List).indexed) '$c': i
         },
         landmarks = [
-          for (final l in j['landmarks'] as List)
-            Spot(l[0], l[1], _at(l[2], l[3]), l[4])
+          for (final (i, l) in (j['landmarks'] as List).indexed)
+            Spot(l[0], l[1], _at(l[2], l[3]), l[4], land: i)
         ],
         emblems = [
-          for (final l in j['symbols'] as List) Spot(l[0], l[1], _at(l[2], l[3]), l[4])
+          for (final (i, l) in (j['symbols'] as List).indexed) Spot(l[0], l[1], _at(l[2], l[3]), l[4], emblem: i)
         ],
         wildlife = [
           for (final l in j['wild'] as List) Spot(l[0], '', _at(l[1], l[2]), 0)
@@ -98,6 +101,8 @@ class World {
   String? countryOfAirline(Airline? a) => a == null ? null : _airlineCountry[a.country] as String?;
   String? countryCode(String? code) => _flagAt.containsKey(code) ? code : null;
   int icon(String name) => math.max(0, _names.indexOf(name));
+  String iconName(int i) => _names[i];
+  String codeOf(String english) => _country.entries.where((e) => e.value == english).firstOrNull?.key ?? '';
 
   Rect symbolRect(int i) =>
       Rect.fromLTWH((i % _cols) * _cell, (i ~/ _cols) * _cell, _cell, _cell);

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'i18n.dart';
 import 'geo.dart';
 import 'offline.dart';
+import 'speed.dart';
 import 'version.dart';
 
 class Aircraft {
@@ -161,6 +162,11 @@ class _Source {
   DateTime restUntil = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime last = DateTime.fromMillisecondsSinceEpoch(0);
   int open = 0, misses = 0;
+
+  /// The pause between two questions. adsb.fi asks for one a second; adsb.lol
+  /// has no limit today, and gets a few quickly only while the map is empty.
+  Duration pause(bool filling) =>
+      Duration(milliseconds: name == 'adsb.lol' && filling ? 350 : 1100);
   _Source(this.name, this.area, this.find);
 }
 
@@ -171,6 +177,9 @@ class MapCell {
   final int nm;
   DateTime done = DateTime.fromMillisecondsSinceEpoch(0);
   bool busy = false;
+
+  /// How many planes came with the last answer.
+  int found = 9;
 
   /// Who is being asked for it, and since when. A slow answer is not waited
   /// for: after a moment another network is asked as well.
@@ -306,6 +315,7 @@ class Live extends ChangeNotifier {
   Future<List<Aircraft>?> _ask(String Function(_Source) url, {bool must = false}) async {
     if (paused) return null;
     List<Aircraft>? none;
+    await _afterMap();
     for (final s in _on) {
       if (DateTime.now().isBefore(s.restUntil)) continue;
       final slot = s.last.add(const Duration(milliseconds: 1100));
@@ -333,6 +343,15 @@ class Live extends ChangeNotifier {
       problem = tr('No live data right now. Trying again.');
     }
     return null;
+  }
+
+  /// Followed flights, trips and alerts wait until the map on the screen has
+  /// its planes, but never for long.
+  Future<void> _afterMap() async {
+    final end = DateTime.now().add(const Duration(seconds: 6));
+    while (_beat != null && filling && DateTime.now().isBefore(end)) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
   }
 
   @visibleForTesting
@@ -398,8 +417,14 @@ class Live extends ChangeNotifier {
   void watch(LatLon mid, double halfWkm, double halfHkm) {
     final all = cover(mid, halfWkm, halfHkm);
     partial = all.length > maxCells;
+    final some = all.take(maxCells).toList();
+    // Pieces with large airports come before empty sea and desert.
+    if (some.length > 2) {
+      final busy = [for (final c in some) if (_ports(c) > 0) c];
+      some..removeWhere(busy.contains)..insertAll(0, busy);
+    }
     _want = [
-      for (final c in all.take(maxCells))
+      for (final c in some)
         if (c.key == 'near') _near(c) else _known[c.key] ??= c
     ];
     if (paused) return;
@@ -407,6 +432,11 @@ class Live extends ChangeNotifier {
     _beat ??= Timer.periodic(const Duration(milliseconds: 150), (_) => _step());
     _step();
   }
+
+  static final Map<String, int> _portsOf = {};
+  int _ports(MapCell c) => _portsOf[c.key] ??= offline.airports
+      .where((a) => a.size == 3 && (a.lat - c.mid.lat).abs() < 5 && distanceKm(a.at, c.mid) < _rKm)
+      .length;
 
   /// A small move inside a piece that was just loaded needs no new question.
   MapCell _near(MapCell c) {
@@ -527,7 +557,7 @@ class Live extends ChangeNotifier {
       if (c.busy) continue;
       // Never seen or long gone: nearest the middle first.
       if (now.difference(c.done).inSeconds > 90) return c;
-      if (now.difference(c.done) > every &&
+      if (now.difference(c.done) > (c.found < 3 ? every * 3 : every) &&
           (oldest == null || c.done.isBefore(oldest.done))) {
         oldest = c;
       }
@@ -538,8 +568,8 @@ class Live extends ChangeNotifier {
   void _step() {
     final now = DateTime.now();
     for (final s in _on) {
-      if (now.isBefore(s.restUntil) || s.open > 3) continue;
-      if (now.difference(s.last).inMilliseconds < 1100) continue;
+      if (now.isBefore(s.restUntil) || s.open > 5) continue;
+      if (now.difference(s.last) < s.pause(filling)) continue;
       // Pieces of the map not seen yet come first, then the airline.
       final empty = _want.any((c) => !c.busy && now.difference(c.done).inSeconds > 90);
       final far = empty && _lines.isEmpty ? null : _fleetAsk(s, now);
@@ -575,9 +605,12 @@ class Live extends ChangeNotifier {
     c.askedAt = DateTime.now();
     s.open++;
     try {
+      final w = Stopwatch()..start();
       final body = await _get(
           s.area(c.mid.lat.toStringAsFixed(3), c.mid.lon.toStringAsFixed(3), c.nm));
-      _take(await compute(_decode, body));
+      final net = w.elapsedMilliseconds;
+      c.found = _take(await compute(_decode, body)).length;
+      speed.answer(s.name, net, w.elapsedMilliseconds - net, body.length, c.found);
       c.done = lastUpdate = DateTime.now();
       s.misses = 0;
       sourceName = s.name;
@@ -602,7 +635,8 @@ class Live extends ChangeNotifier {
         final b = await body;
         if (b == null || paused) return;
         try {
-          _take(await compute(_decode, b));
+          final n = _take(await compute(_decode, b)).length;
+          if (n > 0) speed.mark('planes');
           lastUpdate = DateTime.now();
           notifyListeners();
         } catch (_) {

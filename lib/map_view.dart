@@ -14,6 +14,7 @@ import 'looks.dart';
 import 'offline.dart';
 import 'pilgrim.dart';
 import 'screens/pilgrim.dart';
+import 'screens/spot.dart';
 import 'sprites.dart';
 import 'world.dart';
 
@@ -56,6 +57,9 @@ class MapCamera extends ChangeNotifier {
   /// True while a finger moves the map: a simpler outline of the world is
   /// drawn then, and the detailed one as soon as it stops.
   bool moving = false;
+
+  /// The pictures that are drawn now and where, so that they can be touched.
+  List<(Spot, Offset)> spots = [];
   static const minZoom = 1.2, maxZoom = 18.5;
 
   MapCamera(LatLon at, double zoom)
@@ -168,7 +172,11 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   /// One-handed zoom: tap, then touch again and slide up or down.
   Offset? _quick;
   bool _slid = false, _wasQuick = false;
-  int _fingers = 0;
+  final Map<int, Offset> _down2 = {};
+  int get _fingers => _down2.length;
+
+  /// Two fingers: the place between them and how far apart they were.
+  (Offset, double)? _pinch;
   Offset _downAt = Offset.zero, _lastTap = Offset.zero;
   DateTime _down = DateTime(2000), _tapped = DateTime(2000);
   int _nightMin = 0;
@@ -269,14 +277,17 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
         }
       }
     }
-    if (store.layers.contains('landmarks') && !widget.onlySelected) {
-      for (final s in world.landmarks) {
-        if (BasePainter.showsLandmark(s, cam.zoom) &&
-            (cam.toScreen(s.pos) - p).distance < 24) {
-          say(s.name);
-          return;
+    if (!widget.onlySelected) {
+      Spot? spot;
+      near = 26;
+      for (final (q, at) in cam.spots) {
+        final d = (at - p).distance;
+        if (d < near) {
+          near = d;
+          spot = q;
         }
       }
+      if (spot != null) return showSpot(context, spot);
     }
     widget.onEmpty?.call();
   }
@@ -319,8 +330,20 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     return false;
   }
 
+  (Offset, double) get _two {
+    final l = _down2.values.take(2).toList();
+    return ((l[0] + l[1]) / 2, math.max(20, (l[0] - l[1]).distance));
+  }
+
+  void _pinchStart() {
+    final (mid, span) = _two;
+    _pinch = (widget.camera.fromScreen(mid), span);
+    _zoom0 = widget.camera.zoom;
+  }
+
   void _pointerDown(PointerDownEvent e) {
-    _fingers++;
+    _down2[e.pointer] = e.localPosition;
+    if (_fingers == 2) _pinchStart();
     final now = DateTime.now();
     _wasQuick = false;
     if (_fingers == 1 &&
@@ -339,6 +362,17 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   }
 
   void _pointerMove(PointerMoveEvent e) {
+    if (!_down2.containsKey(e.pointer)) return;
+    _down2[e.pointer] = e.localPosition;
+    // Read from the fingers themselves, so it also works on a map inside a
+    // page that can be scrolled.
+    if (_fingers >= 2 && _pinch != null) {
+      final cam = widget.camera..moving = true;
+      final (mid, span) = _two;
+      cam.look(cam.mid, _zoom0 + math.log(span / _pinch!.$2) / math.ln2);
+      if (!widget.follow) cam.look(cam.mid + (_pinch!.$1 - cam.fromScreen(mid)), cam.zoom);
+      return;
+    }
     final q = _quick;
     if (q == null || _fingers != 1) return;
     final dy = e.localPosition.dy - q.dy;
@@ -351,7 +385,21 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   }
 
   void _pointerUp(PointerEvent e) {
-    _fingers = math.max(0, _fingers - 1);
+    _down2.remove(e.pointer);
+    if (_pinch != null) {
+      _wasPinch = _fingers > 0;
+      if (_fingers >= 2) {
+        _pinchStart();
+      } else {
+        _pinch = null;
+        if (_fingers == 0) _moveEnd();
+      }
+      return;
+    }
+    if (_wasPinch && _fingers == 0) {
+      _wasPinch = false;
+      return _moveEnd();
+    }
     final now = DateTime.now();
     if (_quick != null && _fingers == 0) {
       if (!_slid && e is PointerUpEvent) widget.camera.zoomAt(_quick!, 1);
@@ -365,6 +413,12 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       _tapped = now;
       _lastTap = e.localPosition;
     }
+  }
+
+  bool _wasPinch = false;
+  void _moveEnd() {
+    widget.camera.settle();
+    widget.onMoved?.call();
   }
 
   @override
@@ -384,28 +438,33 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
             onPointerMove: _pointerMove,
             onPointerUp: _pointerUp,
             onPointerCancel: _pointerUp,
-            child: GestureDetector(
+            child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: (d) {
-                  if (!_wasQuick) _tap(d.localPosition);
-                },
-                onScaleStart: (d) {
-                  if (_wasQuick) return;
-                  if (d.pointerCount == 1) widget.onDragged?.call();
-                  cam.moving = true;
-                  _anchor = cam.fromScreen(d.localFocalPoint);
-                  _zoom0 = cam.zoom;
-                },
-                onScaleUpdate: (d) {
-                  if (_wasQuick) return;
-                  cam.look(cam.mid, _zoom0 + math.log(d.scale) / math.ln2);
-                  final now = cam.fromScreen(d.localFocalPoint);
-                  cam.look(cam.mid + (_anchor - now), cam.zoom);
-                },
-                onScaleEnd: (_) {
-                  if (_wasQuick) return;
-                  cam.settle();
-                  widget.onMoved?.call();
+                gestures: {
+                  TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                      TapGestureRecognizer.new, (r) => r.onTapUp = (d) {
+                            if (!_wasQuick) _tap(d.localPosition);
+                          }),
+                  _MapDrag: GestureRecognizerFactoryWithHandlers<_MapDrag>(
+                      _MapDrag.new,
+                      (r) => r
+                        ..onStart = (d) {
+                          if (_wasQuick || _pinch != null) return;
+                          widget.onDragged?.call();
+                          cam.moving = true;
+                          _zoom0 = cam.zoom;
+                          _anchor = cam.fromScreen(d.localFocalPoint);
+                        }
+                        ..onUpdate = (d) {
+                          if (_wasQuick || _pinch != null) return;
+                          // The touchpad of a computer has no fingers to look at.
+                          if (_down2.isEmpty) cam.look(cam.mid, _zoom0 + math.log(d.scale) / math.ln2);
+                          if (_fingers > 1) return;
+                          cam.look(cam.mid + (_anchor - cam.fromScreen(d.localFocalPoint)), cam.zoom);
+                        }
+                        ..onEnd = (_) {
+                          if (!_wasQuick && _pinch == null) _moveEnd();
+                        }),
                 },
                 child: ClipRect(
                     child: Stack(fit: StackFit.expand, children: [
@@ -417,6 +476,23 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                               widget.onlySelected, ratio, _big, _small, Listenable.merge([cam, _frame, filter])))),
                 ]))));
       });
+}
+
+/// Takes the fingers at once when there are two, before a page around the map
+/// starts to scroll.
+class _MapDrag extends ScaleGestureRecognizer {
+  int _n = 0;
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    if (++_n >= 2) resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _n = 0;
+    super.didStopTrackingLastPointer(pointer);
+  }
 }
 
 final Map<String, TextPainter> _texts = {};
@@ -740,6 +816,7 @@ class BasePainter extends CustomPainter {
 
     final dot = Paint()..color = p.accent;
     final icons = <(int, Offset, double)>[];
+    cam.spots = [];
     if (!plain) _landmarks(canvas, area, z, free, icons);
     final code = TextStyle(fontFamily: 'B612', fontSize: z >= 9 ? 13 : 11, color: p.muted);
     var osm = false;
@@ -807,6 +884,7 @@ class BasePainter extends CustomPainter {
         final c = cam.toScreen(s.pos);
         if (area.contains(c) && free(Rect.fromCenter(center: c, width: 30, height: 30))) {
           icons.add((s.icon, c, 27));
+          cam.spots.add((s, c));
         }
       }
     }
@@ -845,6 +923,7 @@ class BasePainter extends CustomPainter {
         final c = cam.toScreen(q.pos) + Offset(0, -s * .8);
         if (!area.contains(c) || !free(Rect.fromCenter(center: c, width: s, height: s))) continue;
         icons.add((q.icon, c, s));
+        cam.spots.add((q, c));
       }
     }
     if (z < 2.4 || z > 7) return;
@@ -866,7 +945,10 @@ class BasePainter extends CustomPainter {
       for (final q in world.emblems) {
         final c = where[q.name] ?? (z >= 5 ? cam.toScreen(q.pos) + const Offset(0, 22) : null);
         if (c == null || !area.contains(c)) continue;
-        if (free(Rect.fromCenter(center: c, width: 28, height: 28))) icons.add((q.icon, c, 26));
+        if (free(Rect.fromCenter(center: c, width: 28, height: 28))) {
+          icons.add((q.icon, c, 26));
+          cam.spots.add((q, c));
+        }
       }
     }
     if (p.fills == null || z < 3.6) return;
