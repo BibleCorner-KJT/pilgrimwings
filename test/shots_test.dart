@@ -323,7 +323,7 @@ void main() {
   testWidgets('seats, wide', (t) => shoot(t, '76-seats', page: const SeatScreen(type: 'B77W', callsign: 'ACA850'), size: const Size(390, 2700)));
   testWidgets('seats, usual', (t) => shoot(t, '77-seats', page: const SeatScreen(), size: const Size(390, 2300)));
   testWidgets('journey, on the way', (t) => shoot(t, '48-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {
-    await t.tap(find.text('On the way'));
+    await t.tap(find.text('Step by Step'));
     await t.pump(); await t.pump(const Duration(seconds: 1));
   }));
   testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));

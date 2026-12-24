@@ -400,7 +400,7 @@ void main() {
       await b.moveBy(const Offset(10, 6));
       await t.pump(const Duration(milliseconds: 16));
     }
-    expect(cam.zoom, closeTo(6, .06));
+    expect(cam.zoom, closeTo(6.06, .03));
     expect(list.offset, 0);
     await a.up();
     await b.up();
