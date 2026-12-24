@@ -38,7 +38,7 @@ void _toMap() {
 
 void showHoly(Holy h) {
   _toMap();
-  mapExtra.value = MapExtra(const [], named: [(h.pos, h.name)]);
+  mapExtra.value = MapExtra(const [], named: [(h.pos, h.title)]);
   mainCamera.look(h.pos, 8);
 }
 
@@ -48,7 +48,7 @@ void showWay(HolyWay w) {
   final seen = <String>{};
   mapExtra.value = MapExtra(const [], lines: [pts], named: [
     for (final (i, (n, _)) in w.stops.indexed)
-      if (seen.add(n)) (pts[i], '${i + 1}  $n')
+      if (seen.add(n)) (pts[i], '${i + 1}  ${HolyWay.stop(n)}')
   ]);
   mainCamera.fit(pts, closest: 9, side: 50);
 }
@@ -68,7 +68,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
       listenable: store,
       builder: (context, _) {
         final l = [for (final h in pilgrim.places) if (h.kind == kind) h]
-          ..sort((a, b) => a.country == b.country ? a.name.compareTo(b.name) : a.country.compareTo(b.country));
+          ..sort((a, b) => a.country == b.country ? a.title.compareTo(b.title) : a.country.compareTo(b.country));
         return Page2('Pilgrim Mode', [
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -81,7 +81,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
               subtitle: Text(tr('Also under On board, when you fly past one'), style: txt(14, c: pal.muted))),
           const Heading('Journeys of the Bible'),
           for (final w in pilgrim.ways)
-            _Row(const Icon(Icons.route_rounded), w.name, w.scripture, () => showWay(w)),
+            _Row(const Icon(Icons.route_rounded), w.title, '${w.passage}\n${w.words}', () => showWay(w)),
           const Heading('Holy places'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final k in Holy.kinds.entries)
@@ -89,7 +89,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
           ]),
           const SizedBox(height: 6),
           for (final h in l)
-            _Row(const CrossIcon(size: 26), h.name, world.countryNamed(h.country), () => go(HolyScreen(h)),
+            _Row(const CrossIcon(size: 26), h.title, world.countryNamed(h.country), () => go(HolyScreen(h)),
                 done: store.visited.contains(h.name)),
           const SizedBox(height: 14),
           Text(tr('Positions are for finding your way on a map. Check opening times and rules before you visit.'),
@@ -137,17 +137,17 @@ class HolyScreen extends StatelessWidget {
         final been = store.visited.contains(h.name);
         final port = [for (final a in offline.airports) if (a.size == 3) a]
           ..sort((a, b) => distanceKm(a.at, h.at).compareTo(distanceKm(b.at, h.at)));
-        return Page2(h.name, [
+        return Page2(h.title, [
           Row(children: [
             const CrossIcon(size: 40),
             const SizedBox(width: 12),
             Expanded(child: Text('${world.countryNamed(h.country)}. ${tr(Holy.kinds[h.kind]!)}', style: txt(16, c: pal.muted))),
           ]),
           const SizedBox(height: 14),
-          Text(h.text, style: txt(19, h: 1.5)),
+          Text(h.words, style: txt(19, h: 1.5)),
           if (h.scripture.isNotEmpty) ...[
             const Heading('In the Bible'),
-            Text(h.scripture, style: txt(18, w: 700, c: pal.accent)),
+            Text(h.passage, style: txt(18, w: 700, c: pal.accent)),
           ],
           const SizedBox(height: 20),
           BigButton('Show on the map', () => showHoly(h), icon: Icons.map_outlined),

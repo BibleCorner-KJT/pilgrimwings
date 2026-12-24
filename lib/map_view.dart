@@ -909,7 +909,7 @@ class BasePainter extends CustomPainter {
         canvas.drawCircle(c, 11, Paint()..color = const Color(0xFF7A1F2B));
         paintCross(canvas, c, 16, const Color(0xFFF6D98A));
         if (z < 6.6 + h.rank * .5) continue;
-        final t = _label(h.name.split(',').first, TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.ink,
+        final t = _label(h.title.split(RegExp('[,،]')).first, TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.ink,
             fontVariations: const [FontVariation('wght', 700)]), ratio);
         final o = c + Offset(-t.width / 2, 14);
         if (free(o & t.size)) t.paint(canvas, o);

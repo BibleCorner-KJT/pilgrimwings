@@ -22,6 +22,7 @@ import 'family.dart';
 import 'map_screen.dart';
 import 'onboard.dart';
 import 'spot.dart';
+import 'sky.dart';
 
 /// Airline flights are followed by flight number, everything else by the
 /// aircraft's registration.
@@ -308,6 +309,11 @@ class _FlightScreenState extends State<FlightScreen> {
                                       padding: const EdgeInsets.only(top: 16),
                                       child: BigButton('On board: look out of the window', () => go(OnboardScreen(plane: a)),
                                           icon: Icons.airline_seat_recline_normal_rounded)),
+                                if (!a.onGround)
+                                  Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: BigButton('Find it in the sky', () => go(SkyScreen(plane: a)),
+                                          quiet: true, icon: Icons.view_in_ar_rounded)),
                                 FlightFacts.of(a, r),
                                 const Heading('Aircraft'),
                                 AircraftPhoto(a),

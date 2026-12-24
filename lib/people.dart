@@ -5,7 +5,8 @@ import 'store.dart';
 
 String kindName(String k) => tr(switch (k) {
       'me' => tr('Me'), 'wife' => tr('Wife'), 'husband' => tr('Husband'), 'child' => tr('Child'), 'parent' => tr('Parent'),
-      'friend' => tr('Friend'), _ => tr('Family'),
+      'sibling' => tr('Brother or sister'), 'grandparent' => tr('Grandparent'), 'friend' => tr('Friend'),
+      'colleague' => tr('Colleague'), 'church' => tr('From church'), _ => tr('Relative'),
     });
 
 /// '' is the person who uses the app.

@@ -26,6 +26,7 @@ import 'onboard.dart';
 import 'passport.dart';
 import 'pilgrim.dart';
 import 'people.dart';
+import 'sky.dart';
 import 'timeline.dart';
 import 'trips.dart';
 
@@ -271,6 +272,8 @@ MapCamera? _small;
       (Icons.door_front_door_outlined, tr('Find my gate'), () => go(const PickAirport('Which airport?', gates: true))),
       (Icons.airline_seat_recline_normal_rounded, tr('On board'), () => go(const OnboardScreen())),
       (Icons.import_contacts_rounded, tr('My passport'), () => go(const PassportScreen())),
+      (Icons.view_in_ar_rounded, tr('Sky view'), () => go(const SkyScreen())),
+      (Icons.church_outlined, tr('Pilgrim Mode'), () => go(const PilgrimScreen())),
     ];
     return LayoutBuilder(builder: (_, b) {
       final w = (b.maxWidth - 10) / 2;
@@ -321,8 +324,8 @@ MapCamera? _small;
               const SizedBox(width: 14),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(h.name, style: txt(17, w: 700)),
-                Text(h.text, maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(15, c: pal.muted)),
+                Text(h.title, style: txt(17, w: 700)),
+                Text(h.words, maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(15, c: pal.muted)),
               ])),
             ])),
       ],

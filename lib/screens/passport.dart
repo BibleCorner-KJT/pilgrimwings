@@ -353,7 +353,7 @@ class HolyStampPainter extends CustomPainter {
     canvas.drawCircle(Offset.zero, r, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 3);
     canvas.drawCircle(Offset.zero, r * .92, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1);
     paintCross(canvas, Offset(0, -r * .3), r * .74, ink);
-    final p = h.name.split(', ');
+    final p = h.title.split(RegExp('[,،] '));
     _text(canvas, p.first, Offset(0, r * .32), r * 1.6, r * .22, ink);
     _text(canvas, p.length > 1 ? p[1] : h.country, Offset(0, r * .58), r * 1.2, r * .16, ink);
     canvas.restore();

@@ -37,6 +37,8 @@ import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/world.dart';
 import 'package:flutter/material.dart' hide Step;
+import 'package:safe_travels/names.dart';
+import 'package:safe_travels/sky.dart';
 import 'package:safe_travels/sync.dart';
 import 'package:safe_travels/update.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -1104,6 +1106,64 @@ void main() {
   test('words that were read from a photo', () {
     final t = readTicketText('Your booking is confirmed\nBooking reference: K7XQ2M\n\nMonday, 28 December 2026\nME 202\n\n13:45 London Heathrow (LHR)\n20:35 Beirut (BEY)\n\nMiddle East Airlines, Airbus A321neo\nSeat 14A, Economy\nBags: 1 x 23 kg included', buying).single;
     expect([t.callsign, t.day, t.dep, t.arr, t.seat, t.ref], ['MEA202', '2026-12-28', '13:45', '20:35', '14A', 'K7XQ2M']);
+  });
+
+  test('names on a ticket, however it is written', () async {
+    expect(airlineName('KHOURY/ANNA MARIA MRS'), 'Anna Maria Khoury');
+    expect(airlineName('HADDAD/GEORGEMR'), 'George Haddad');
+    expect(airlineName('SAAB/AMR'), 'Amr Saab');
+    expect(readNames(const [], 'Passenger name: KHOURY/ANNA MRS\nTicket 076 1234567890\nHADDAD/GEORGE MR'), ['Anna Khoury', 'George Haddad']);
+    expect(readNames(const [], 'Traveler(s)\nGeorge Haddad\nAdult\nMaya Haddad\nChild\nMiddle East Airlines\nBeirut'), ['George Haddad', 'Maya Haddad']);
+    expect(readNames(const [], 'Reisende: Karl Müller, Eva Müller'), ['Karl Müller', 'Eva Müller']);
+    expect(readNames(const [], 'Dear Mr John Smith Adult 1\nBaggage 23 KG/50 LB, PDF/HTML'), ['John Smith']);
+    expect(readNames(const [], 'New York to London Heathrow. British Airways. Price Summary Total'), isEmpty);
+    expect(readNames([codes['one']], ''), hasLength(1));
+    expect(shortName('Anna Khoury', const ['Mum']), 'Anna');
+    expect(shortName('Anna Khoury', const ['anna']), 'Anna Khoury');
+    final (l, n) = await readTicket(utf8.encode('Passenger: KHOURY/ANNA MRS\nFlight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'), now: buying);
+    expect([l.length, ...n], [1, 'Anna Khoury']);
+    expect(jsonEncode(l.first.toJson()), isNot(contains('KHOURY')));
+  });
+
+  test('directions in the sky', () {
+    const beirut = LatLon(33.89, 35.5);
+    final over = towards(beirut, 0, beirut, 10000), east = towards(beirut, 0, destination(beirut, 90, 100), 10000);
+    expect(over.height, closeTo(90, .1));
+    expect(east.azimuth, closeTo(90, .5));
+    // Ten kilometres high and a hundred away, a little less for the round earth.
+    expect(east.height, closeTo(5.2, .15));
+    final g = Gaze.to(90, 5);
+    expect((g.spot(east, Offset.zero, 800)!).distance, lessThan(8));
+    expect(g.spot(Vec.at(100, 5), Offset.zero, 800)!.dx, greaterThan(100));
+    expect(g.spot(Vec.at(90, 15), Offset.zero, 800)!.dy, lessThan(-100));
+    expect(g.spot(Vec.at(270, 0), Offset.zero, 800), isNull);
+    // A phone held upright, its back to the north: right is east, top is up.
+    final p = Gaze.phone(const [1, 0, 0, 0, 0, -1, 0, 1, 0], 0);
+    expect(p.ahead.azimuth, closeTo(0, .01));
+    expect(p.right.azimuth, closeTo(90, .01));
+    expect(p.up.height, closeTo(90, .01));
+    expect(Gaze.phone(const [1, 0, 0, 0, 0, -1, 0, 1, 0], 5).ahead.azimuth, closeTo(5, .01));
+    // The North Star stands as high as the place lies north; new and full moon of January 2000.
+    final t = DateTime.utc(2026, 12, 24, 20);
+    expect(lightOver(beirut, starOver(2.53, 89.26, t)).height, closeTo(33.9, 1));
+    expect(moonLit(DateTime.utc(2000, 1, 6, 18)), lessThan(.02));
+    expect(moonLit(DateTime.utc(2000, 1, 21, 5)), greaterThan(.98));
+  });
+
+  test('the holy places in every language', () {
+    for (final l in languages.keys) {
+      useLanguage(l);
+      for (final h in pilgrim.places) {
+        expect(h.title.isNotEmpty && h.words.length > 15, isTrue, reason: '$l ${h.name}');
+        if (l != 'en') expect(h.words, isNot(h.text), reason: '$l ${h.name}');
+      }
+    }
+    useLanguage('de');
+    expect(passageText('Acts 27:39-28:10'), 'Apostelgeschichte 27,39-28,10');
+    expect(passageText('Exodus 12-19, Joshua 3-4'), '2. Mose 12-19; Josua 3-4');
+    expect(HolyWay.stop('Malta'), 'Malta');
+    useLanguage('en');
+    expect(passageText('Acts 27:39-28:10'), 'Acts 27:39-28:10');
   });
 
   test('a shared trip can be read again, without private things', () {

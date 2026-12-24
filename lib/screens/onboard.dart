@@ -84,7 +84,7 @@ List<Sight> outside(Here h, [Facts? f]) {
     add(spotName(s, f), unproject(s.pos), 200, spot: s);
   }
   for (final p in pilgrim.places) {
-    if (store.layers.contains('pilgrim')) add(p.name.split(',').first, p.at, 130, holy: p);
+    if (store.layers.contains('pilgrim')) add(p.title.split(RegExp('[,،]')).first, p.at, 130, holy: p);
   }
   for (final q in offline.places) {
     if (q.rank > 7) break;

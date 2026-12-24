@@ -22,6 +22,7 @@ import 'seats.dart';
 import 'facts.dart';
 import 'settings.dart';
 import 'trips.dart';
+import 'sky.dart';
 
 /// An Orthodox prayer rope: knots in a ring, a cross and a tassel.
 class RopeIcon extends StatelessWidget {
@@ -79,6 +80,7 @@ class MoreScreen extends StatelessWidget {
       (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
     ]),
     (tr('Look around'), [
+      (Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),
       (Icons.lightbulb_outline_rounded, tr('Facts about planes'), tr('The first, the fastest, the largest'), () => go(const CoolFacts())),
       (Icons.alt_route_rounded, tr('Search by route'), tr('Every flight from one city to another'), () => go(const RouteScreen())),
       (Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),

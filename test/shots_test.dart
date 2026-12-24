@@ -43,6 +43,7 @@ import 'package:safe_travels/screens/spot.dart';
 import 'package:safe_travels/screens/way.dart';
 import 'package:safe_travels/screens/settings.dart';
 import 'package:safe_travels/facts.dart';
+import 'package:safe_travels/screens/sky.dart';
 import 'package:safe_travels/store.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
@@ -254,6 +255,21 @@ void main() {
   testWidgets('home, tomorrow', (t) => shoot(t, '51-home-soon', at: 4, theme: 'royal', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: 20))]));
   testWidgets('home, at the airport', (t) => shoot(t, '52-home-airport', at: 4, theme: 'light', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(minutes: 95), gate: 'B36')]));
   testWidgets('home, in the air', (t) => shoot(t, '53-home-air', at: 4, theme: 'midnight', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: -2))]));
+  void busySky() => live.ingest(jsonEncode({'ac': [
+        for (final (i, x) in const [('MEA202', 'A21N', 40.0, 14.0, 210.0, 9000), ('SIA317', 'A388', 62.0, 32.0, 300.0, 36000), ('BAW304', 'A320', 25.0, 22.0, 90.0, 16000),
+              ('UAE1', 'B77W', 48.0, 55.0, 130.0, 38000), ('N123AB', 'C172', 33.0, 9.0, 20.0, 4000), ('DLH4', 'B748', 71.0, 48.0, 250.0, 34000)].indexed)
+          if (destination(const LatLon(33.89, 35.5), x.$3, x.$4) case final p)
+            {'hex': 'ab000$i', 'flight': x.$1, 't': x.$2, 'lat': p.lat, 'lon': p.lon, 'track': x.$5, 'gs': 420, 'alt_baro': x.$6, 'category': 'A3', 'seen_pos': 0}
+      ]}));
+  for (final (n, h) in const [('day', 10), ('dusk', 15), ('night', 20)]) {
+    testWidgets('sky by $n', (t) => shoot(t, '90-sky-$n', before: busySky,
+        page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, h, 5))));
+  }
+  testWidgets('sky wide', (t) => shoot(t, '91-sky-wide', before: busySky, size: const Size(1100, 700),
+      page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 14, 50))));
+  testWidgets('names on a ticket', (t) => shoot(t, '92-names', size: const Size(390, 1500),
+      page: TicketScreen(file: Uint8List.fromList(utf8.encode('Passengers\nGeorge Haddad\nMaya Haddad\nSamir Khoury\nFlight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'))),
+      after: () async { await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 2))); await t.pump(); }));
   testWidgets('timeline', (t) => shoot(t, '44-timeline', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1750)));
   testWidgets('ticket', (t) => shoot(t, '54-ticket', page: const TicketScreen()));
   testWidgets('passport', (t) => shoot(t, '55-passport', page: const PassportScreen()));
@@ -329,6 +345,7 @@ void main() {
   }));
   testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));
   for (final l in ['es', 'fr', 'it', 'de', 'ar', 'el']) {
+    testWidgets('holy in $l', (t) => shoot(t, '89-holy-$l', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Malta'))), before: () => store.language = l));
     testWidgets('spots in $l', (t) => shoot(t, '87-facts-$l', page: const CoolFacts(), size: const Size(390, 1500), before: () => store.language = l));
     testWidgets('way in $l', (t) => shoot(t, '88-way-$l', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), before: () { store.language = l; store.trips = [Trip('BAW304', '2026-12-28', '08:00', '10:20', 'EGLL', 'LFPG'), Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA')]; }));
     testWidgets('home in $l', (t) => shoot(t, '80-home-$l', at: 4, size: const Size(390, 1000), before: () { store.language = l; store.trips = [soon(const Duration(hours: 20)), ...store.trips.where((t) => t.day == '2026-12-28')]; }));

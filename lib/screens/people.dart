@@ -176,7 +176,7 @@ class WhoPicker extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final family = {'', for (final p in store.people) if (p.kind != 'me' && p.kind != 'friend') p.name};
+        final family = {'', for (final p in store.people) if (!Traveller.notFamily.contains(p.kind)) p.name};
         final all = {'', ...store.names, ...on};
         return Wrap(spacing: 8, runSpacing: 8, children: [
           if (family.length > 2)

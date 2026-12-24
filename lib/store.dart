@@ -132,14 +132,17 @@ class Trip {
 class Traveller {
   final String name;
 
-  /// 'me', 'wife', 'husband', 'child', 'parent', 'family' or 'friend'.
+  /// 'me' or one of [kinds]. An older version shows the new ones as family.
   final String kind;
 
   /// Passport number and its last day, "2031-04-30"; both may be empty.
   final String number, until;
   const Traveller(this.name, this.kind, {this.number = '', this.until = ''});
 
-  static const kinds = ['wife', 'husband', 'child', 'parent', 'family', 'friend'];
+  static const kinds = ['wife', 'husband', 'child', 'parent', 'sibling', 'grandparent', 'family', 'friend', 'colleague', 'church'];
+
+  /// Who belongs to "Whole family".
+  static const notFamily = {'me', 'friend', 'colleague', 'church'};
   Map<String, dynamic> toJson() => {'n': name, 'k': kind, 'p': number, 'u': until};
   static Traveller? fromJson(dynamic j) => j is Map && j['n'] is String && j['k'] is String
       ? Traveller(j['n'] as String, j['k'] as String, number: '${j['p'] ?? ''}', until: '${j['u'] ?? ''}')
@@ -246,8 +249,33 @@ class Native {
     }
   }
 
-  /// Opens the phone's own camera app and gives the picture back. Safe Travels
-  /// itself never uses the camera.
+  /// How the phone is held: nine numbers of a rotation matrix, and how sure
+  /// the compass is. Ends at once on a device without such sensors.
+  static Stream<List<double>> held() => !Platform.isAndroid
+      ? const Stream.empty()
+      : const EventChannel('safe_travels/sky')
+          .receiveBroadcastStream()
+          .map((l) => [for (final v in l as List) (v as num).toDouble()]);
+
+  /// Shows what the camera sees on the page "Sky view", and nowhere else.
+  /// Throws "denied", "none" or "failed".
+  static Future<Map<String, dynamic>> skyOpen() async {
+    try {
+      return Map<String, dynamic>.from((await _ch.invokeMethod<Map<dynamic, dynamic>>('skyOpen'))!);
+    } on PlatformException catch (e) {
+      throw e.code;
+    }
+  }
+
+  static Future<void> skyClose() async {
+    if (Platform.isAndroid) await _ch.invokeMethod<void>('skyClose');
+  }
+
+  /// Degrees from the compass needle to true north.
+  static Future<double> skyNorth(double lat, double lon) async =>
+      Platform.isAndroid ? await _ch.invokeMethod<double>('skyNorth', {'lat': lat, 'lon': lon}) ?? 0 : 0;
+
+  /// Opens the phone's own camera app and gives the picture back.
   static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
 
   /// Whether this phone has a fingerprint (or face) that Android trusts.
@@ -319,7 +347,7 @@ class Native {
   }
 
   /// The phone's own position from its satellite receiver, asked for only in
-  /// "On board". Null while it is still searching; throws "denied" or "off".
+  /// "On board" and "Sky view". Null while it is still searching; throws "denied" or "off".
   static Future<List<double>?> locate() async {
     try {
       final l = await _ch.invokeMethod<List<dynamic>>('locate');

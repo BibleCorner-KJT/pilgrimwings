@@ -61,7 +61,7 @@ class PrivacyScreen extends StatelessWidget {
                 tr('a locked copy that it cannot open, and when it was changed. No email and no name.')),
             const Heading('What stays yours'),
             Text(
-                tr('Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.'),
+                tr('Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Under Sky view, the plane networks are asked about the planes around a place rounded to about 10 km, never your exact place. Without it, everything else works the same.'),
                 style: txt(15)),
             const SizedBox(height: 10),
             Text(tr('Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.'), style: txt(15)),
@@ -69,7 +69,7 @@ class PrivacyScreen extends StatelessWidget {
             Text(tr('When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.'), style: txt(15)),
             const SizedBox(height: 10),
             Text(
-                tr('Your tickets. They are read on this device. Only the flight, day, times, seat and booking reference are kept; your name and the file are not. Printed words in a photo are read by the app itself. A photo is taken with your phone\'s own camera app and deleted right after reading.'),
+                tr('Your tickets. They are read on this device. Only the flight, day, times, seat and booking reference are kept; the file is not. A name on it is kept only when you add that person as a traveller. Printed words in a photo are read by the app itself. A photo is taken with your phone\'s own camera app and deleted right after reading.'),
                 style: txt(15)),
             const SizedBox(height: 10),
             Text(

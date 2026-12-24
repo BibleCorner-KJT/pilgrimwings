@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../i18n.dart';
+import '../names.dart';
+import '../offline.dart';
+import '../people.dart';
 import '../store.dart';
 import '../ticket.dart';
 import '../widgets.dart';
@@ -34,6 +37,44 @@ class _TicketScreenState extends State<TicketScreen> {
   String note = '';
   Set<String> people = {''};
 
+  /// The names on the ticket, and under which name each is known here; null
+  /// until the person has said who it is.
+  Map<String, String?> named = {};
+
+  static String? _known(String full) {
+    final w = plain(full).split(' ');
+    bool same(String n) {
+      final x = plain(n);
+      return x.isNotEmpty && (x == w.first || x == plain(full) || x.split(' ').length > 1 && x.split(' ').every(w.contains));
+    }
+
+    if (same(personOf('')?.name ?? '')) return '';
+    return store.people.where((p) => p.kind != 'me' && same(p.name)).firstOrNull?.name;
+  }
+
+  /// Those who are known fly; without any name it is the person.
+  void _who() {
+    final l = {for (final v in named.values) if (v != null) v};
+    people = l.isEmpty ? {''} : l;
+  }
+
+  void _add(String full, String kind) {
+    final me = kind == 'me', old = personOf('');
+    final n = shortName(full, [for (final p in store.people) if (p.kind != 'me') p.name]);
+    store.change(() {
+      if (me) {
+        store.people.removeWhere((p) => p.kind == 'me');
+        store.people.insert(0, Traveller(n, 'me', number: old?.number ?? '', until: old?.until ?? ''));
+      } else {
+        store.people.add(Traveller(n, kind));
+      }
+    });
+    setState(() {
+      named[full] = me ? '' : n;
+      _who();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -50,7 +91,10 @@ class _TicketScreenState extends State<TicketScreen> {
     var l = <Trip>[];
     var n = '';
     try {
-      l = await readTicketFile(b);
+      final (trips, names) = await readTicket(b);
+      l = trips;
+      named = {for (final x in names) x: _known(x)};
+      _who();
       if (l.isEmpty) {
         n = tr('No flight found in it. Try another page or the boarding pass, or type the flight in.');
       }
@@ -186,6 +230,8 @@ class _TicketScreenState extends State<TicketScreen> {
           const SizedBox(height: 14),
         ],
         if (ready) ...[
+          for (final e in named.entries)
+            if (e.value == null) _Newcomer(e.key, personOf('')?.name.isNotEmpty ?? false, (k) => _add(e.key, k), () => setState(() => named.remove(e.key))),
           Heading(tr('Who is travelling?')),
           WhoPicker(people, (v) => setState(() => people = v)),
           const SizedBox(height: 14),
@@ -216,8 +262,39 @@ class _TicketScreenState extends State<TicketScreen> {
             child: Text(tr('You can also open the ticket in your email or files, tap Share, and choose Safe Travels.'),
                 style: txt(14, c: pal.muted))),
       Text(
-          tr('Read on this device and never sent, printed words in photos too. Only the flight, day, times, seat and booking reference are kept, not your name or the file. A barcode does not hold the departure time, so you may have to add it.'),
+          tr('Read on this device and never sent, printed words in photos too. Only the flight, day, times, seat and booking reference are kept, not the file. A name is kept only when you add that person. A barcode does not hold the departure time, so you may have to add it.'),
           style: txt(14, c: pal.muted)),
     ]);
   }
+}
+
+/// A name on the ticket that is not among the travellers yet.
+class _Newcomer extends StatelessWidget {
+  final String name;
+  final bool haveMe;
+  final ValueChanged<String> add;
+  final VoidCallback no;
+  const _Newcomer(this.name, this.haveMe, this.add, this.no);
+
+  @override
+  Widget build(BuildContext context) => Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: pal.raised, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.person_add_alt_1_rounded, color: pal.accent, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: txt(18, w: 700)),
+            Text(tr('New on this ticket. Who is it?'), style: txt(15, c: pal.muted)),
+          ])),
+          IconButton(tooltip: tr('Not now'), onPressed: no, icon: Icon(Icons.close_rounded, color: pal.muted)),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final k in [if (!haveMe) 'me', ...Traveller.kinds]) Chip2(kindName(k), false, () => add(k)),
+        ]),
+      ]));
 }

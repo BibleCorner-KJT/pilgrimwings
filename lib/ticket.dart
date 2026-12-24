@@ -16,6 +16,7 @@ import 'app.dart';
 import 'offline.dart';
 import 'share_trip.dart';
 import 'store.dart';
+import 'names.dart';
 
 /// Reading tickets and boarding passes. Everything happens on the device, and
 /// only the flight and its booking reference are kept: never the name or the file.
@@ -668,8 +669,11 @@ Uint8List? unzipOne(Uint8List b, String name) {
 
 class NotATicket implements Exception {}
 
-/// Finds the flights in a PDF, a picture, a wallet pass or plain text.
-Future<List<Trip>> readTicketFile(Uint8List b, {DateTime? now}) async {
+Future<List<Trip>> readTicketFile(Uint8List b, {DateTime? now}) async => (await readTicket(b, now: now)).$1;
+
+/// Finds the flights in a PDF, a picture, a wallet pass or plain text, and
+/// the names of those who fly.
+Future<(List<Trip>, List<String>)> readTicket(Uint8List b, {DateTime? now}) async {
   final at = now ?? DateTime.now();
   bool starts(List<int> s) => b.length > s.length && [for (var i = 0; i < s.length; i++) b[i] == s[i]].every((x) => x);
   var codes = <String>[], words = '';
@@ -689,8 +693,8 @@ Future<List<Trip>> readTicketFile(Uint8List b, {DateTime? now}) async {
   // A trip shared from another Safe Travels, as a message or as a code.
   for (final c in [words, ...codes]) {
     final l = readTripCode(c);
-    if (l.isNotEmpty) return l;
+    if (l.isNotEmpty) return (l, const <String>[]);
   }
-  return joinTickets(
-      [for (final c in codes) ...readPass(c, at)], readTicketText(words, at));
+  final l = joinTickets([for (final c in codes) ...readPass(c, at)], readTicketText(words, at));
+  return (l, l.isEmpty ? const <String>[] : readNames(codes, words));
 }

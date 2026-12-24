@@ -20,12 +20,14 @@ import android.provider.MediaStore
 import com.googlecode.tesseract.android.TessBaseAPI
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var photo: MethodChannel.Result? = null
+    private var askingPhoto: Pair<MethodCall, MethodChannel.Result>? = null
 
     /** What another app shared, handed over once. */
     private fun shared(): ByteArray? {
@@ -65,8 +67,23 @@ class MainActivity : FlutterActivity() {
 
     private var saving: Pair<MethodChannel.Result, String>? = null
 
+    private var sky: Sky? = null
+    private var askingSky: MethodChannel.Result? = null
+
+    private fun openSky(result: MethodChannel.Result) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            sky!!.open(result)
+            return
+        }
+        askingSky?.error("denied", null, null)
+        askingSky = result
+        requestPermissions(arrayOf(Manifest.permission.CAMERA), SKY)
+    }
+
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        sky = Sky(this, engine.renderer)
+        EventChannel(engine.dartExecutor.binaryMessenger, "safe_travels/sky").setStreamHandler(sky)
         MethodChannel(engine.dartExecutor.binaryMessenger, "safe_travels/native")
             .setMethodCallHandler { call, result ->
                 try {
@@ -89,6 +106,13 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "photo" -> {
+                // Android asks this of every app that names the camera, even for opening the camera app.
+                if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    askingPhoto?.second?.success(null)
+                    askingPhoto = Pair(call, result)
+                    requestPermissions(arrayOf(Manifest.permission.CAMERA), PHOTO)
+                    return
+                }
                 photo?.success(null)
                 photo = result
                 Shelf.file(this, Shelf.PHOTO).delete()
@@ -182,6 +206,12 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "locate" -> locate(result)
+            "skyOpen" -> openSky(result)
+            "skyClose" -> {
+                sky?.close()
+                result.success(null)
+            }
+            "skyNorth" -> result.success(sky!!.north(call.argument<Double>("lat")!!, call.argument<Double>("lon")!!))
             "locateStop" -> {
                 locateStop()
                 result.success(null)
@@ -257,11 +287,32 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         locateStop()
+        sky?.close()
         super.onStop()
     }
 
     override fun onRequestPermissionsResult(code: Int, names: Array<out String>, given: IntArray) {
         super.onRequestPermissionsResult(code, names, given)
+        if (code == PHOTO) {
+            val (call, r) = askingPhoto ?: return
+            askingPhoto = null
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) handle(call, r)
+            else r.success(null)
+            return
+        }
+        if (code == SKY) {
+            val s = askingSky ?: return
+            askingSky = null
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                return s.error("denied", null, null)
+            }
+            try {
+                sky!!.open(s)
+            } catch (e: Exception) {
+                s.error("failed", null, null)
+            }
+            return
+        }
         if (code != LOCATE) return
         val r = asking ?: return
         asking = null
@@ -338,6 +389,7 @@ class MainActivity : FlutterActivity() {
         const val SAVE = 41
         const val LOCATE = 42
         const val PHOTO = 43
+        const val SKY = 44
         const val TAKEN = "safe_travels.taken"
         const val INSTALL = "today.knowingjesus.safe_travels.INSTALL"
     }
