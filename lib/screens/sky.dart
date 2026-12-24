@@ -539,8 +539,11 @@ class _SkyPainter extends CustomPainter {
         // Everything below the hills, whichever way the phone is held.
         var down = Offset(-g.right.u, g.up.u);
         down = down.distance < .01 ? const Offset(0, 1) : down / down.distance;
-        final path = Path()..addPolygon([...top, top.last + down * z.longestSide * 1.6, top.first + down * z.longestSide * 1.6], true);
-        canvas.drawPath(path, Paint()..color = _mix(near, far, day));
+        // A strip of triangles: filling the outline as one shape left thin lines in the sky on some phones.
+        final deep = down * z.longestSide * 1.6, ink = Paint()..color = _mix(near, far, day);
+        canvas.drawVertices(
+            ui.Vertices(ui.VertexMode.triangleStrip, [for (final p in top) ...[p, p + deep]]), BlendMode.srcOver, ink);
+        canvas.drawPoints(ui.PointMode.polygon, top, ink..strokeWidth = 2);
       }
     }
     final ink = painted ? const Color(0xFFDCE9F2) : Colors.white;
