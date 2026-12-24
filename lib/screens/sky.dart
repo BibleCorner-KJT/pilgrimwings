@@ -19,6 +19,7 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'find.dart';
+import 'map_screen.dart';
 import 'flight.dart';
 
 /// A plane in the sky around the person.
@@ -177,7 +178,10 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     wantCamera = true;
     try {
       final c = await Native.skyOpen();
-      if (!mounted || !wantCamera) return Native.skyClose();
+      if (!mounted || !wantCamera) {
+        await Native.skyClose();
+        return;
+      }
       setState(() { camera = c; note = ''; });
     } catch (e) {
       wantCamera = false;

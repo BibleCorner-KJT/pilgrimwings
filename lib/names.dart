@@ -1,3 +1,4 @@
+import 'app.dart';
 import 'offline.dart';
 import 'ticket.dart';
 
