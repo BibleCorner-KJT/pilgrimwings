@@ -554,7 +554,7 @@ class Page2 extends StatelessWidget {
 /// Asks before anything opens outside the app.
 Future<void> leaveApp(BuildContext context, String link, String site) async {
   final u = Uri.tryParse(link);
-  if (u == null || !u.isScheme('https')) return;
+  if (u == null || !u.isScheme('https') && !u.isScheme('http')) return;
   final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(

@@ -7,6 +7,7 @@ import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/clash.dart';
 import 'package:safe_travels/facts.dart';
+import 'package:safe_travels/screens/board.dart';
 import 'package:safe_travels/screens/spot.dart';
 import 'package:safe_travels/screens/way.dart';
 import 'package:safe_travels/geo.dart';
@@ -308,6 +309,16 @@ void main() {
     expect(seatSide('14K'), Side.right);
     expect(seatSide('14C'), isNull);
     expect(seatSide('14D', planFor('A21N', 'MEA202')), Side.right);
+  });
+
+  test('every airport leads to its own page and to a board', () async {
+    final m = await Boards.sites();
+    for (final e in m.entries) {
+      expect(offline.airport('${e.key}'), isNotNull);
+      expect(Uri.parse('${e.value}').host, isNotEmpty);
+    }
+    expect('${m['OLBA']}', contains('beirutairport'));
+    expect(Boards.board(offline.airport('BEY')!, true), endsWith('/departures/BEY'));
   });
 
   test('special planes say why', () {

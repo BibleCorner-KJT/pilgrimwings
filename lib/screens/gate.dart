@@ -7,6 +7,7 @@ import '../map_view.dart';
 import '../offline.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'board.dart';
 import 'map_screen.dart';
 import 'timeline.dart';
 
@@ -176,6 +177,7 @@ class _GateScreenState extends State<GateScreen> {
             tr('Walking times are estimates. Gates can change until the last minute: always follow the airport screens.{0}', [world.mapsFrom == null ? '' : tr(' Map from {0}, © OpenStreetMap contributors.', [dayText(world.mapsFrom!)])]),
             style: txt(14, c: pal.muted)),
       ],
+      Boards(a),
     ]);
   }
 }

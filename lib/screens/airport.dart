@@ -13,6 +13,7 @@ import '../offline.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'board.dart';
 import 'trips.dart';
 import 'flight.dart';
 import 'gate.dart';
@@ -198,7 +199,8 @@ class _AirportScreenState extends State<AirportScreen> {
                                   BigButton('Find my gate', () => go(GateScreen(a)),
                                       quiet: true, icon: Icons.door_front_door_outlined),
                                 ],
-                                const SizedBox(height: 16),
+                                Boards(a),
+                                Heading(tr('Seen live')),
                                 Segments(const ['Arriving', 'Leaving', 'Ground'], side,
                                     (i) => setState(() => side = i)),
                                 const SizedBox(height: 4),

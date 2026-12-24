@@ -32,7 +32,7 @@ class _WayLineState extends State<WayLine> {
     final w = l[n % l.length], deep = store.prayers;
     return InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: !deep ? null : () => showWay(context, w, f!.wayPrayer(widget.step)),
+        onTap: !deep ? null : () => showStep(context, w, f!.wayPrayer(widget.step)),
         child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -46,7 +46,7 @@ class _WayLineState extends State<WayLine> {
   }
 }
 
-void showWay(BuildContext context, Way w, String prayer) => showModalBottomSheet<void>(
+void showStep(BuildContext context, Way w, String prayer) => showModalBottomSheet<void>(
     context: context,
     backgroundColor: pal.surface,
     showDragHandle: true,
