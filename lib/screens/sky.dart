@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -145,9 +146,11 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
       if (widget.when == null && t.difference(a.seen).inSeconds > 75) continue;
       final p = widget.when == null ? a.atTime(t) : a.at, m = (a.altFt ?? 0) * .3048;
       final d = towards(me, 0, p, m);
-      if (d.height < 1.5 && a != chosen) continue;
+      // Lower or farther than this nobody can see it with the naked eye.
+      final km = slant(me, p, m);
+      if ((d.height < 2.5 || km > 110) && a != chosen) continue;
       final track = a.track ?? 0;
-      l.add(_Seen(a, d, towards(me, 0, destination(p, track, 1), m), towards(me, 0, destination(p, track + 90, 1), m), slant(me, p, m)));
+      l.add(_Seen(a, d, towards(me, 0, destination(p, track, 1), m), towards(me, 0, destination(p, track + 90, 1), m), km));
     }
     l.sort((a, b) => a.km.compareTo(b.km));
     final aim = l.where((s) => s.a == chosen).firstOrNull ?? l.where((s) => s.dir.height > 6).firstOrNull;
@@ -464,11 +467,7 @@ class _SkyPainter extends CustomPainter {
     _planes(canvas, z, mid, spot, on, painted);
   }
 
-  static Shader _line(Offset a, Offset b, List<Color> c, List<double> st) {
-    final r = Rect.fromPoints(a, b);
-    Alignment at(Offset p) => Alignment(r.width == 0 ? 0 : (p.dx - r.center.dx) / (r.width / 2), r.height == 0 ? 0 : (p.dy - r.center.dy) / (r.height / 2));
-    return LinearGradient(begin: at(a), end: at(b), colors: c, stops: st).createShader(r);
-  }
+  static Shader _line(Offset a, Offset b, List<Color> c, List<double> st) => ui.Gradient.linear(a, b, c, st);
 
   /// Faint stars without a name, only for the painting, turning with the rest.
   static final _dust = () {
@@ -531,7 +530,8 @@ class _SkyPainter extends CustomPainter {
     if (g.ahead.height.abs() < 70) {
       for (final (lift, near, far) in [if (painted) ...const [(1.5, Color(0xFF14303A), Color(0xFF6F98A0)), (0.0, Color(0xFF08161B), Color(0xFF2E5A4C))]]) {
         final top = <Offset>[];
-        for (var a = -62.0; a <= 62; a += 1) {
+        final reach = math.min(62.0, math.atan(z.longestSide * .75 / f) * 57.3 + 6);
+        for (var a = -reach; a <= reach; a += 1) {
           final p = spot(Vec.at(c + a, _hill(c + a + lift * 40) * (1 + lift) + lift));
           if (p != null) top.add(p);
         }
@@ -539,7 +539,7 @@ class _SkyPainter extends CustomPainter {
         // Everything below the hills, whichever way the phone is held.
         var down = Offset(-g.right.u, g.up.u);
         down = down.distance < .01 ? const Offset(0, 1) : down / down.distance;
-        final path = Path()..addPolygon([...top, top.last + down * z.longestSide * 3, top.first + down * z.longestSide * 3], true);
+        final path = Path()..addPolygon([...top, top.last + down * z.longestSide * 1.6, top.first + down * z.longestSide * 1.6], true);
         canvas.drawPath(path, Paint()..color = _mix(near, far, day));
       }
     }
