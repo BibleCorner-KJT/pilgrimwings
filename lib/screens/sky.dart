@@ -154,7 +154,8 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     if (!aimed && !phone && aim != null) {
       aimed = true;
       az = aim.dir.azimuth;
-      up = (aim.dir.height + 9).clamp(21.0, 70.0);
+      final z = MediaQuery.sizeOf(context);
+      up = z.width > z.height ? (aim.dir.height + 2).clamp(12.0, 70.0) : (aim.dir.height + 9).clamp(21.0, 70.0);
     }
     final n = seen.length;
     seen = l.take(60).toList();
@@ -555,6 +556,7 @@ class _SkyPainter extends CustomPainter {
         canvas.drawCircle(p, 1.8, Paint()..color = ink.withValues(alpha: .6));
       }
     }
+    final taken = <Rect>[];
     for (final (name, d, km, holy) in s.far) {
       final p = spot(Vec.at(d.azimuth, painted ? 4.6 : 1.5));
       if (p == null || !on(p, 80)) continue;
@@ -562,6 +564,9 @@ class _SkyPainter extends CustomPainter {
       final l = _text(name, holy ? 15 : 13, 700, gold), m = _text(distText(km), 12, 500, ink);
       final w = math.max(l.width, m.width) + 18, h = l.height + m.height + 8;
       final top = p - Offset(0, h + (holy ? 44 : 26));
+      final box = Rect.fromLTRB(p.dx - w / 2, top.dy, p.dx + w / 2, p.dy);
+      if (taken.any((o) => o.overlaps(box))) continue;
+      taken.add(box.inflate(4));
       canvas.drawLine(p, Offset(p.dx, top.dy + h), Paint()..color = gold.withValues(alpha: .7)..strokeWidth = 1.5);
       if (holy) paintCross(canvas, Offset(p.dx, top.dy + h + 20), 28, gold);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(p.dx - w / 2, top.dy, w, h), const Radius.circular(10)), Paint()..color = const Color(0xB3061018));

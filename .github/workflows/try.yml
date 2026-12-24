@@ -56,8 +56,11 @@ jobs:
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
           # The sky through the camera of the virtual phone.
-          press More; press "Sky view"; sleep 5; adb exec-out screencap -p > out/android-40-sky.png; press "Look through the camera"; sleep 3; press "While using the app"; sleep 6; adb exec-out screencap -p > out/android-41-camera.png
-          adb emu sensor set acceleration 0:9.0:3.0; sleep 3; adb exec-out screencap -p > out/android-42-tilted.png; adb emu sensor set acceleration 0:9.8:0; adb shell input keyevent 3; sleep 3; adb shell dumpsys media.camera | grep -iE "active camera clients|Client Package" -A2 | head > out/camera-off.txt; adb shell am start -W -n $APP/.MainActivity; sleep 3; press Back; sleep 1
+          adb shell pm grant $APP android.permission.CAMERA; press More; adb shell input swipe 500 1500 500 700 400; sleep 1; press "Sky view"; sleep 5; adb exec-out screencap -p > out/android-40-sky.png
+          # This page is always moving, so its buttons cannot be found by name.
+          adb shell input tap $((W - 105)) 240; sleep 7; adb exec-out screencap -p > out/android-41-camera.png
+          adb emu sensor set acceleration 0:9.0:-3.0; sleep 3; adb exec-out screencap -p > out/android-42-tilted.png; adb emu sensor set acceleration 0:9.8:0; adb shell dumpsys media.camera | grep -iE "Active Camera Clients" -A3 | head -5 > out/camera.txt
+          adb shell input keyevent 3; sleep 3; adb shell dumpsys media.camera | grep -iE "Active Camera Clients" -A3 | head -5 >> out/camera.txt; adb shell am start -W -n $APP/.MainActivity; sleep 3; adb shell input keyevent 4; sleep 2
           press Map; press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
           press "Show"; sleep 6; adb exec-out screencap -p > out/android-9-world.png
           # A ticket shared from another app.
