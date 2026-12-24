@@ -326,10 +326,10 @@ class Live extends ChangeNotifier {
         s.restUntil = DateTime.now().add(const Duration(seconds: 20));
       }
     }
+    if (none != null) return none;
     // One missed answer is not worth a message while what is shown is fresh.
     final last = lastUpdate;
     if (last == null || DateTime.now().difference(last).inSeconds > 60) {
-    if (none != null) return none;
       problem = tr('No live data right now. Trying again.');
     }
     return null;
