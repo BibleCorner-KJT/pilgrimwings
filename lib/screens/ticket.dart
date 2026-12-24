@@ -81,7 +81,7 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   Future<void> _open(int i) async {
-    final t = await Navigator.of(context).push(MaterialPageRoute<Trip>(builder: (_) => TripEdit(draft: found[i])));
+    final t = await Navigator.of(context).push(MaterialPageRoute<Trip>(builder: (_) => TripEdit(draft: found[i], past: longAgo(found[i]))));
     if (t != null && mounted) setState(() => found.removeAt(i));
     if (found.isEmpty && t != null && mounted) Navigator.of(context).pop();
   }
