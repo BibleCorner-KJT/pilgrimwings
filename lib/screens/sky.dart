@@ -437,16 +437,16 @@ class _SkyPainter extends CustomPainter {
       // The way up on the screen, and the colours of the air along it.
       var u = Offset(g.right.u, -g.up.u);
       u = u.distance < .01 ? const Offset(0, -1) : u / u.distance;
-      final half = z.longestSide * .62, look = g.ahead.height;
+      final half = z.longestSide * .8, look = g.ahead.height;
       const n = 14;
-      final cols = <Color>[], stops = <double>[];
+      final pts = <Offset>[], cols = <Color>[], wide = Offset(-u.dy, u.dx) * z.longestSide;
       for (var i = 0; i <= n; i++) {
-        final x = -half + 2 * half * i / n;
-        cols.add(_air(look + math.atan(x / f) * 57.3, sun));
-        stops.add(i / n);
+        final x = -half + 2 * half * i / n, c = _air(look + math.atan(x / f) * 57.3, sun);
+        pts.addAll([mid + u * x - wide, mid + u * x + wide]);
+        cols.addAll([c, c]);
       }
-      canvas.drawRect(Offset.zero & z,
-          Paint()..shader = _line(mid - u * half, mid + u * half, cols, stops));
+      // Bands of colour that run into each other. A gradient with many steps draws black lines on some phones.
+      canvas.drawVertices(ui.Vertices(ui.VertexMode.triangleStrip, pts, colors: cols), BlendMode.dst, Paint());
     } else {
       // The camera picture is kept a little darker, so that writing is easy to read.
       canvas.drawRect(Offset.zero & z, Paint()..color = const Color(0x22000000));
