@@ -863,5 +863,15 @@
 "What stays yours": "ما يبقى لك وحدك",
 "Year: {0}": "السنة: {0}",
 "One year earlier": "سنة أبكر",
-"One year later": "سنة لاحقة"
+"One year later": "سنة لاحقة",
+"Already there, so not added twice": "موجودة أصلًا، فلم تُضف مرتين",
+"These flights are at the same time": "هذه الرحلات في الوقت نفسه",
+"Nobody can take both. Check the day, the time and the traveller.": "لا أحد يستطيع أخذ الاثنتين. تحقق من اليوم والوقت والمسافر.",
+"Save anyway": "احفظ على أي حال",
+"Go back and check": "ارجع وتحقق",
+"Check these flights": "تحقق من هذه الرحلات",
+"The same flight twice": "الرحلة نفسها مرتين",
+"Both at the same time, for one traveller": "كلتاهما في الوقت نفسه لمسافر واحد",
+"Make it one": "اجعلهما واحدة",
+"Delete {0}": "احذف {0}"
 }

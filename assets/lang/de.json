@@ -863,5 +863,15 @@
 "What stays yours": "Was Ihnen allein gehört",
 "Year: {0}": "Jahr: {0}",
 "One year earlier": "Ein Jahr früher",
-"One year later": "Ein Jahr später"
+"One year later": "Ein Jahr später",
+"Already there, so not added twice": "Schon vorhanden, daher nicht doppelt hinzugefügt",
+"These flights are at the same time": "Diese Flüge sind zur selben Zeit",
+"Nobody can take both. Check the day, the time and the traveller.": "Niemand kann beide nehmen. Prüfen Sie Tag, Uhrzeit und Reisenden.",
+"Save anyway": "Trotzdem speichern",
+"Go back and check": "Zurück und prüfen",
+"Check these flights": "Prüfen Sie diese Flüge",
+"The same flight twice": "Derselbe Flug zweimal",
+"Both at the same time, for one traveller": "Beide zur selben Zeit, für einen Reisenden",
+"Make it one": "Zu einem machen",
+"Delete {0}": "{0} löschen"
 }

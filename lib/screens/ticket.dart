@@ -106,14 +106,17 @@ class _TicketScreenState extends State<TicketScreen> {
           if (DateTime.parse(t.day) case final d) t.copy(day: dayKey(DateTime(d.year + by, d.month, d.day)))
       ]);
 
-  void _all() {
-    store.saveTrips([
+  Future<void> _all() async {
+    final n = await saveChecked(context, [
       for (final t in found)
         // A seat belongs to one person only.
         for (final (i, n) in people.indexed) t.copy(who: n, seat: i == 0 ? t.seat : ''),
     ]);
-    Native.askNotify();
-    say(found.length == 1 ? tr('Flight saved') : tr('{0} flights saved', [found.length]));
+    if (n == null || !mounted) return;
+    if (!found.every(longAgo)) Native.askNotify();
+    say(n > 0
+        ? tr('Already there, so not added twice')
+        : found.length == 1 ? tr('Flight saved') : tr('{0} flights saved', [found.length]));
     Navigator.of(context).pop();
   }
 

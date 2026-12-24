@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../clash.dart';
 import '../geo.dart';
 import '../i18n.dart';
 import '../live.dart';
@@ -171,6 +172,7 @@ class TripsScreen extends StatelessWidget {
         return Page2(past ? tr('My history') : tr('Trips'), [
           Segments([tr('Upcoming'), tr('Past flights')], past ? 1 : 0, (i) => pastTrips.value = i == 1),
           const SizedBox(height: 14),
+          ClashCard(past ? flown(now) : next),
           if (past)
             const HistoryView()
           else ...[
@@ -226,6 +228,83 @@ void removeTrips(BuildContext context, List<Trip> l, {bool past = false}) {
                 store.trips = [...store.trips, for (final t in was) if (keys.contains(t.key)) t];
                 store.past = [...store.past, for (final t in before) if (keys.contains(t.key)) t];
               }))));
+}
+
+String _line(Trip t) => [
+      if (t.callsign.isNotEmpty) offline.flightLabel(t.callsign),
+      if (t.who.isNotEmpty) t.who,
+      tripWhen(t),
+      tr('{0} to {1}', [offline.airport(t.from)?.place ?? t.from, offline.airport(t.to)?.place ?? t.to]),
+    ].join(', ');
+
+/// Saves flights after a look at those already there. A flight that is there
+/// is filled up instead of added again, and the answer says how many were.
+/// Nothing is saved, and the answer is null, when somebody goes back.
+Future<int?> saveChecked(BuildContext context, List<Trip> l, {Set<String> instead = const {}, bool over = false}) async {
+  final r = fitIn(l, [for (final t in [...store.trips, ...store.past]) if (!instead.contains(t.key)) t]);
+  if (r.against.isNotEmpty) {
+    final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+                backgroundColor: pal.raised,
+                scrollable: true,
+                title: Text(tr('These flights are at the same time'), style: txt(20, w: 700)),
+                content: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(tr('Nobody can take both. Check the day, the time and the traveller.'), style: txt(16)),
+                  for (final (a, b) in r.against.take(4)) ...[
+                    const SizedBox(height: 14),
+                    Text(_line(a), style: txt(16, w: 700)),
+                    const SizedBox(height: 4),
+                    Text(_line(b), style: txt(16, w: 700)),
+                  ],
+                ]),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Save anyway'), style: txt(16, w: 700))),
+                  TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Go back and check'), style: txt(16, w: 700, c: pal.accent))),
+                ]));
+    if (yes != true) return null;
+  }
+  store.saveTrips(r.add, instead: {...instead, for (final t in r.drop) t.key}, over: over);
+  return r.doubles;
+}
+
+/// Doubles and impossible pairs that are already in the list.
+class ClashCard extends StatelessWidget {
+  final List<Trip> l;
+  const ClashCard(this.l, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final all = clashes(l);
+    if (all.isEmpty) return const SizedBox.shrink();
+    return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(
+            color: pal.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: pal.accent, width: 2)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Check these flights'), style: txt(19, w: 700)),
+          for (final (a, b, c) in all.take(3)) ...[
+            const SizedBox(height: 12),
+            Text(c == Clash.same ? tr('The same flight twice') : tr('Both at the same time, for one traveller'),
+                style: txt(15, w: 700, c: pal.accent)),
+            for (final t in [a, b]) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_line(t), style: txt(16))),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (c == Clash.same)
+                Chip2(tr('Make it one'), true, () {
+                  final over = store.past.any((x) => x.key == a.key || x.key == b.key);
+                  store.saveTrips([joinTrips(a, b)], instead: {a.key, b.key}, over: over);
+                })
+              else
+                for (final t in [a, b])
+                  Chip2(
+                      tr('Delete {0}', [t.callsign.isEmpty ? '${offline.airport(t.from)?.iata}–${offline.airport(t.to)?.iata}' : offline.flightLabel(t.callsign)]),
+                      false, () => removeTrips(context, [t])),
+            ]),
+          ],
+        ]));
+  }
 }
 
 /// Change, share or delete, behind the three dots of a flight.
@@ -410,7 +489,7 @@ class _TripEditState extends State<TripEdit> {
     if (a != null) setState(() => leaving ? from = a : to = a);
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (callsign.isEmpty && !widget.past) return say(tr('Type the flight number first'));
     if (from == null || to == null) return say(tr('Choose both airports'));
     if (dep.isEmpty && !widget.past) return say(tr('Choose the departure time on your ticket'));
@@ -426,11 +505,9 @@ class _TripEditState extends State<TripEdit> {
         }()
     ];
     final out = {for (final x in group) x.key, if (widget.trip != null) widget.trip!.key, for (final x in l) x.key};
-    store.change(() {
-      (widget.past ? store.past : store.trips)
-        ..removeWhere((x) => out.contains(x.key))
-        ..addAll(l);
-    });
+    final n = await saveChecked(context, l, instead: out, over: widget.past);
+    if (n == null || !mounted) return;
+    if (n > 0) say(tr('Already there, so not added twice'));
     if (alert && !widget.past) Native.askNotify();
     Navigator.of(context).pop(l.first);
   }

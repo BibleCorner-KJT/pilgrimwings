@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
+import 'package:safe_travels/clash.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
@@ -867,6 +868,31 @@ void main() {
     expect([for (final p in tabPages.values) p.$4], contains('Trips'));
     useLanguage('en');
     expect(tr('Trips'), 'Trips');
+  });
+
+  test('doubles and flights that cannot both be true', () {
+    const a = Trip('MEA202', '2025-09-05', '13:45', '20:35', 'EGLL', 'OLBA', seat: '14A');
+    // The same flight: once more, without a number, or under another airline.
+    expect(clashOf(a, a), Clash.same);
+    expect(clashOf(a, const Trip('', '2025-09-05', '', '', 'EGLL', 'OLBA')), Clash.same);
+    expect(clashOf(a, const Trip('AFR9', '2025-09-05', '13:45', '', 'EGLL', 'OLBA')), Clash.same);
+    // Somebody else may sit in it, and it goes every week.
+    expect(clashOf(a, a.copy(who: 'Anna')), isNull);
+    expect(clashOf(a, a.copy(day: '2025-09-12')), isNull);
+    // In the air at the same time, also from another airport.
+    expect(clashOf(a, const Trip('BAW304', '2025-09-05', '14:00', '16:20', 'EGLL', 'LFPG')), Clash.both);
+    expect(clashOf(a, const Trip('AFR1', '2025-09-05', '15:00', '18:00', 'LFPG', 'LGAV')), Clash.both);
+    expect(clashOf(a, const Trip('', '2025-09-05', '', '', 'EGLL', 'LFPG')), Clash.both);
+    // A change of planes, and there and back on one day, are fine.
+    const one = Trip('SXS807', '2025-09-05', '10:45', '12:30', 'OLBA', 'LTBJ'), two = Trip('SXS920', '2025-09-05', '15:20', '18:45', 'LTBJ', 'LEMD');
+    expect(clashOf(one, two), isNull);
+    expect(clashOf(const Trip('', '2025-09-05', '', '', 'OLBA', 'LTBJ'), const Trip('', '2025-09-05', '', '', 'LTBJ', 'LEMD')), isNull);
+    expect(clashOf(const Trip('A', '2025-09-05', '08:00', '09:00', 'OLBA', 'LCLK'), const Trip('B', '2025-09-05', '18:00', '19:00', 'LCLK', 'OLBA')), isNull);
+    // Reading a ticket again adds nothing and keeps what was typed.
+    final again = fitIn([a.copy(seat: '', ref: 'K7XQ2M')], [a]);
+    expect([again.doubles, again.add.length, again.add.single.seat, again.add.single.ref, again.drop.length, again.against.length], [1, 1, '14A', 'K7XQ2M', 1, 0]);
+    expect(fitIn([one, two], [a]).against.length, 1);
+    expect(clashes([one, two, a, a.copy(who: 'Anna')]).length, 1);
   });
 
   test('the year of an old trip', () {

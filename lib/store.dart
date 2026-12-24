@@ -398,13 +398,17 @@ class Store extends ChangeNotifier {
   }
 
   /// Saves one flight for each of [names]; '' is the person themselves.
-  void saveTrips(Iterable<Trip> l) => change(() {
+  /// [instead] are entries that the new ones replace; [over] says that they
+  /// belong to the history whatever their day.
+  void saveTrips(Iterable<Trip> l, {Set<String> instead = const {}, bool over = false}) => change(() {
+        trips.removeWhere((x) => instead.contains(x.key));
+        past.removeWhere((x) => instead.contains(x.key));
         // A flight of long ago goes straight to the history, without a time too.
         final old = DateTime.now().subtract(const Duration(days: 3)).toIso8601String().substring(0, 10);
         for (final t in l) {
           trips.removeWhere((x) => x.key == t.key);
           past.removeWhere((x) => x.key == t.key);
-          (t.day.compareTo(old) < 0 ? past : trips).add(t);
+          (over || t.day.compareTo(old) < 0 ? past : trips).add(t);
         }
       });
 
