@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../facts.dart';
-import '../i18n.dart';
 import '../map_view.dart';
 import '../live.dart';
 import '../widgets.dart';

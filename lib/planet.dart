@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'i18n.dart';
-import 'store.dart';
 
 /// About how many planes are in the air on the whole earth. The project
 /// counts them itself every two hours, from the open data of adsb.lol, and

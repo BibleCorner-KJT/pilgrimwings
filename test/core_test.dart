@@ -712,7 +712,7 @@ void main() {
       expect(await b.unlock('4711'), isFalse);
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('a damaged file is reported and kept' is reported and kept', () async {
+    test('a damaged file is reported and kept', () async {
       File('${d.path}/data.json').writeAsStringSync('{"broken');
       final s = Store(testDir: d);
       await s.start();

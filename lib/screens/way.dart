@@ -10,7 +10,6 @@ import '../store.dart';
 import '../widgets.dart';
 import 'family.dart';
 import 'pilgrim.dart';
-import 'trips.dart';
 
 /// One short line for a step of the journey. With the prayers switched on, a
 /// tap opens the verse behind it, a thought and a short prayer. It invites
