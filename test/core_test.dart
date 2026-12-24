@@ -869,6 +869,24 @@ void main() {
     expect(tr('Trips'), 'Trips');
   });
 
+  test('the year of an old trip', () {
+    String days(String s) => [for (final t in readTicketText(s, buying)) t.day].join(' ');
+    String trip(String head, String day) => '$head London to Beirut 1:45 p.m. Departs $day London (LHR-Heathrow) '
+        '8:35 p.m. Arrives $day Beirut, Lebanon (BEY-Rafic Hariri Intl.) Middle East Airlines 202 Economy';
+    // Printed today, the year only at the top, beside the payment, or nowhere.
+    expect(days(trip('12/23/2026 Expedia Flight to Beirut Dec 28, 2023', 'Thu, Dec 28')), '2023-12-28');
+    expect(days(trip('Expedia Booked on Oct 3, 2022', 'Wed, Dec 28')), '2022-12-28');
+    expect(days(trip('Booked on Nov 20, 2021', 'Jan 3')), '2022-01-03');
+    expect(days(trip('Expedia itinerary: 72700000000000', 'Tue, Mar 5')), '2024-03-05');
+    expect(days(trip('Expedia', 'jeudi 28 déc.')), '2023-12-28');
+    expect(days(trip('Expedia', 'Mon, Dec 28')), '2026-12-28');
+    expect(days(trip('Expedia', 'Sun, Jan 3')), '2027-01-03');
+    expect(days(trip('Date of birth: May 4, 1961 Expedia', 'Dec 28, 2019')), '2019-12-28');
+    // A boarding pass that says when it was made.
+    const p = 'M1DOE/JOHN            EK7XQ2M LHRBEYME 0202 362Y014A0012 147>5180  3362BME ';
+    expect(readPass(p, buying).single.day, '2023-12-28');
+  });
+
   test('words that were read from a photo', () {
     final t = readTicketText('Your booking is confirmed\nBooking reference: K7XQ2M\n\nMonday, 28 December 2026\nME 202\n\n13:45 London Heathrow (LHR)\n20:35 Beirut (BEY)\n\nMiddle East Airlines, Airbus A321neo\nSeat 14A, Economy\nBags: 1 x 23 kg included', buying).single;
     expect([t.callsign, t.day, t.dep, t.arr, t.seat, t.ref], ['MEA202', '2026-12-28', '13:45', '20:35', '14A', 'K7XQ2M']);

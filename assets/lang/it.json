@@ -539,7 +539,6 @@
 "that somebody checked for a new version.": "che qualcuno ha cercato una nuova versione.",
 "Keeps your devices the same. Off unless you turn it on under My devices.": "Mantiene uguali i tuoi dispositivi. Spento finché non lo attivi in I miei dispositivi.",
 "a locked copy that it cannot open, and when it was changed. No email and no name.": "una copia chiusa che non può aprire, e quando è cambiata. Né e-mail né nome.",
-"Never leaves this device": "Non lascia mai questo dispositivo",
 "Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.": "La tua posizione. Viene chiesta solo quando tocchi Usa la mia posizione in A bordo, è usata solo in quella pagina, non viene salvata e non viene mai inviata. Senza, tutto il resto funziona lo stesso.",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.": "I tuoi voli passati, i viaggiatori aggiunti con i loro passaporti, i timbri e i luoghi santi visitati.",
 "When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.": "Quando condividi un viaggio escono solo i suoi voli, con l'app che scegli. Posto e codice di prenotazione vanno insieme solo se lo attivi.",
@@ -860,5 +859,9 @@
 "Toilet": "Bagno",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.": "I tuoi voli passati, i viaggiatori che hai aggiunto con i loro passaporti, i timbri e i luoghi santi che hai visitato. Solo I miei dispositivi, se lo attivi, li porta sugli altri tuoi dispositivi, bloccati in modo che nessun altro possa aprirli.",
 "Your seat": "Il tuo posto",
-"rows {0} to {1}": "file da {0} a {1}"
+"rows {0} to {1}": "file da {0} a {1}",
+"What stays yours": "Ciò che resta tuo",
+"Year: {0}": "Anno: {0}",
+"One year earlier": "Un anno prima",
+"One year later": "Un anno dopo"
 }

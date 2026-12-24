@@ -539,7 +539,6 @@
 "that somebody checked for a new version.": "dass jemand nach einer neuen Version gesucht hat.",
 "Keeps your devices the same. Off unless you turn it on under My devices.": "Hält deine Geräte gleich. Aus, außer du schaltest es unter Meine Geräte ein.",
 "a locked copy that it cannot open, and when it was changed. No email and no name.": "eine verschlossene Kopie, die sie nicht öffnen kann, und wann sie geändert wurde. Keine E-Mail und kein Name.",
-"Never leaves this device": "Verlässt nie dieses Gerät",
 "Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.": "Dein Standort. Danach wird nur gefragt, wenn du unter An Bord auf Meinen Standort nutzen tippst. Er wird nur auf dieser Seite genutzt, nicht gespeichert und nie gesendet. Ohne ihn funktioniert alles andere genauso.",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.": "Deine früheren Flüge, die hinzugefügten Reisenden mit ihren Pässen, die Stempel und die besuchten heiligen Orte.",
 "When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.": "Wenn du eine Reise teilst, gehen nur ihre Flüge hinaus, über die App deiner Wahl. Sitz und Buchungscode gehen nur mit, wenn du es einschaltest.",
@@ -860,5 +859,9 @@
 "Toilet": "Toilette",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.": "Ihre vergangenen Flüge, die Reisenden mit ihren Pässen, die Stempel und die heiligen Orte, die Sie besucht haben. Nur Meine Geräte bringt sie, wenn Sie es einschalten, auf Ihre anderen Geräte, verschlossen, sodass niemand sonst sie öffnen kann.",
 "Your seat": "Ihr Sitz",
-"rows {0} to {1}": "Reihen {0} bis {1}"
+"rows {0} to {1}": "Reihen {0} bis {1}",
+"What stays yours": "Was Ihnen allein gehört",
+"Year: {0}": "Jahr: {0}",
+"One year earlier": "Ein Jahr früher",
+"One year later": "Ein Jahr später"
 }

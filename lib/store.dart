@@ -98,9 +98,9 @@ class Trip {
       {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
       this.seat = '', this.home, this.ref = ''});
 
-  Trip copy({String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
+  Trip copy({String? day, String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
           String? who, String? seat}) =>
-      Trip(callsign, day, dep ?? this.dep, arr ?? this.arr, from, to,
+      Trip(callsign, day ?? this.day, dep ?? this.dep, arr ?? this.arr, from, to,
           who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
           seat: seat ?? this.seat, home: home ?? this.home, ref: ref ?? this.ref);
   /// The same flight on the same day, whoever sits in it.

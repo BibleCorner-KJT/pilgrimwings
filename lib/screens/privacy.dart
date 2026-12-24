@@ -62,7 +62,7 @@ class PrivacyScreen extends StatelessWidget {
                 (v) => store.change(() => store.updates = v)),
             _service('knowingjesus.today', tr('Keeps your devices the same. Off unless you turn it on under My devices.'),
                 tr('a locked copy that it cannot open, and when it was changed. No email and no name.')),
-            const Heading('Never leaves this device'),
+            const Heading('What stays yours'),
             Text(
                 tr('Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.'),
                 style: txt(15)),

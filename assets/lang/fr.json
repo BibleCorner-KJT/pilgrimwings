@@ -539,7 +539,6 @@
 "that somebody checked for a new version.": "que quelqu'un a cherché une nouvelle version.",
 "Keeps your devices the same. Off unless you turn it on under My devices.": "Garde vos appareils identiques. Désactivé sauf si vous l'activez sous Mes appareils.",
 "a locked copy that it cannot open, and when it was changed. No email and no name.": "une copie verrouillée qu'il ne peut pas ouvrir, et la date de ses changements. Ni e-mail ni nom.",
-"Never leaves this device": "Ne quitte jamais cet appareil",
 "Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.": "Votre position. Elle n'est demandée que si vous touchez Utiliser ma position sous À bord, n'est utilisée que sur cette page, n'est pas enregistrée et n'est jamais envoyée. Sans elle, tout le reste fonctionne de même.",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.": "Vos vols passés, les voyageurs ajoutés avec leurs passeports, les tampons et les lieux saints visités.",
 "When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.": "Quand vous partagez un voyage, seuls ses vols sortent, par l'application de votre choix. Le siège et la référence de réservation ne partent que si vous l'activez.",
@@ -860,5 +859,9 @@
 "Toilet": "Toilettes",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.": "Vos vols passés, les voyageurs que vous avez ajoutés avec leurs passeports, les tampons et les lieux saints que vous avez visités. Seul Mes appareils, si vous l'activez, les apporte à vos autres appareils, verrouillés pour que personne d'autre ne puisse les ouvrir.",
 "Your seat": "Votre siège",
-"rows {0} to {1}": "rangées {0} à {1}"
+"rows {0} to {1}": "rangées {0} à {1}",
+"What stays yours": "Ce qui reste à vous",
+"Year: {0}": "Année : {0}",
+"One year earlier": "Un an plus tôt",
+"One year later": "Un an plus tard"
 }

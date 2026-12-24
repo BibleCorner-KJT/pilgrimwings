@@ -50,7 +50,8 @@ bool activeTrip(Trip t, DateTime now) {
 
 String tripWhen(Trip t) {
   final d = DateTime.parse(t.day);
-  return '${shortDay(d)}${t.dep.isEmpty ? '' : ', ${t.dep}'}';
+  final other = d.difference(DateTime.now()).inDays.abs() > 300;
+  return '${shortDay(d)}${other ? ' ${d.year}' : ''}${t.dep.isEmpty ? '' : ', ${t.dep}'}';
 }
 
 /// What is known today about a flight that has not left yet.
@@ -454,7 +455,7 @@ class _TripEditState extends State<TripEdit> {
           final d = await showDatePicker(
               context: context,
               initialDate: widget.past ? (day.isAfter(now) ? now : day) : day,
-              firstDate: widget.past ? DateTime(1950) : now.subtract(const Duration(days: 400)),
+              firstDate: DateTime(1950),
               lastDate: widget.past ? now : now.add(const Duration(days: 400)));
           if (d != null) setState(() => day = d);
         }),

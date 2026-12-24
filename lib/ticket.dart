@@ -40,6 +40,28 @@ DateTime? passDay(int n, DateTime now) {
   return best;
 }
 
+/// The day a boarding pass was made: the last digit of the year and the day.
+/// Not every airline prints it.
+DateTime? _issued(String s, DateTime now) {
+  if (s.length < 71 || s[60] != '>') return null;
+  final m = RegExp(r'^(\d)(\d{3})$').firstMatch(s.substring(67, 71));
+  if (m == null) return null;
+  for (var y = now.year; y > now.year - 10; y--) {
+    final d = DateTime(y, 1, int.parse(m[2]!));
+    if (y % 10 == int.parse(m[1]!) && d.year == y && d.difference(now).inHours < 36) return d;
+  }
+  return null;
+}
+
+DateTime? _dayAfter(int n, DateTime from) {
+  if (n < 1 || n > 366) return null;
+  for (var y = from.year; y < from.year + 3; y++) {
+    final d = DateTime(y, 1, n);
+    if (d.year == y && d.difference(from).inDays >= -1) return d;
+  }
+  return null;
+}
+
 /// The callsign that belongs to "ME 202", preferring one known to fly there.
 String _callsign(String number, String from, String to) {
   final l = offline.callsignsFor(number);
@@ -59,12 +81,14 @@ List<Trip> readPass(String s, DateTime now) {
   if (!RegExp(r'^[MS][1-4]').hasMatch(s) || s.length < 58) return const [];
   final out = <Trip>[];
   var p = 23;
+  final issued = _issued(s, now);
   for (var leg = 0; leg < int.parse(s[1]); leg++) {
     if (s.length < p + 35) break;
     String at(int a, int b) => s.substring(p + a, p + b).trim();
     final from = offline.airport(at(7, 10)), to = offline.airport(at(10, 13));
     final n = RegExp(r'^0*(\d+)').firstMatch(at(16, 21));
-    final d = passDay(int.tryParse(at(21, 24)) ?? 0, now);
+    final n0 = int.tryParse(at(21, 24)) ?? 0;
+    final d = issued == null ? passDay(n0, now) : _dayAfter(n0, issued);
     final code = at(0, 7);
     final seat = at(25, 29).replaceFirst(RegExp('^0+'), '');
     if (from != null && to != null && n != null && d != null) {
@@ -94,20 +118,20 @@ final _monthText = [for (final m in _months) ...m].join('|');
 
 List<(int, DateTime)> _dates(String t, DateTime now) {
   final out = <(int, DateTime)>[];
+  // Old trips can be read too, so a date without a year waits until all the
+  // others are known: place, day, month and weekday if it is printed.
+  final open = <(int, int, int, int?)>[];
   void add(int at, int d, int m, String? y) {
     if (d < 1 || d > 31 || m < 1 || m > 12) return;
-    DateTime? x;
+    // Somebody's birthday is not a day of travel.
+    if (RegExp(r'(BIRTH|\bDOB|NACIMIENTO|NAISSANCE|NASCITA|GEBURT)[^0-9]{0,24}$').hasMatch(t.substring(math.max(0, at - 40), at))) return;
     if (y == null || y.isEmpty) {
-      for (final yy in [now.year - 1, now.year, now.year + 1]) {
-        final c = DateTime(yy, m, d);
-        if (x == null || (c.difference(now).inDays + 30).abs() < (x.difference(now).inDays + 30).abs() && c.isAfter(now.subtract(const Duration(days: 40)))) x = c;
-      }
-    } else {
-      x = DateTime(int.parse(y) + (y.length == 2 ? 2000 : 0), m, d);
+      open.add((at, d, m, _weekdayBefore(t, at)));
+      return;
     }
-    if (x == null || x.day != d) return;
+    final x = DateTime(int.parse(y) + (y.length == 2 ? 2000 : 0), m, d);
     final far = x.difference(now).inDays;
-    if (far > -400 && far < 400) out.add((at, x));
+    if (x.day == d && far > -40 * 366 && far < 400) out.add((at, x));
   }
 
   int month(String s) => _months.indexWhere((l) => l.contains(s)) + 1;
@@ -126,7 +150,56 @@ List<(int, DateTime)> _dates(String t, DateTime now) {
     final a = int.parse(m[1]!), b = int.parse(m[2]!);
     b > 12 ? add(m.start, b, a, m[3]) : add(m.start, a, b, m[3]);
   }
+  // The day of printing says nothing about the year of the trip.
+  final sure = [for (final e in out) if (e.$2.difference(now).inHours.abs() > 48) e.$2];
+  for (final (at, d, m, w) in open) {
+    final x = _bestYear(d, m, w, sure, now);
+    if (x != null) out.add((at, x));
+  }
   return out..sort((a, b) => a.$1.compareTo(b.$1));
+}
+
+/// "Thu, Dec 28" was a Thursday only in some years, and a ticket often names
+/// the year at another place, such as at the top or beside the payment.
+DateTime? _bestYear(int d, int m, int? weekday, List<DateTime> sure, DateTime now) {
+  List<DateTime> years(bool all) => [
+        for (var y = now.year + 1; y > now.year - 30; y--)
+          if (DateTime(y, m, d) case final x when x.day == d && x.difference(now).inDays < 400 && (all || x.weekday == weekday)) x
+      ];
+  var l = years(weekday == null);
+  if (l.isEmpty) l = years(true);
+  double cost(DateTime x) {
+    if (sure.isEmpty) {
+      final days = x.difference(now).inDays;
+      return days < -40 ? 400.0 - days : (days + 30).abs().toDouble();
+    }
+    return sure.map((s) {
+      final days = x.difference(s).inDays;
+      // Paid first, flown later.
+      return days < -2 ? -days * 1.5 : days.abs().toDouble();
+    }).reduce(math.min);
+  }
+
+  DateTime? best;
+  for (final x in l) {
+    if (best == null || cost(x) < cost(best)) best = x;
+  }
+  return best;
+}
+
+const _weekdays = [
+  ['MON', 'LUN', 'MO'], ['TUE', 'MAR', 'DI'], ['WED', 'MIE', 'MIÉ', 'MER', 'MI'], ['THU', 'JUE', 'JEU', 'GIO', 'DO'],
+  ['FRI', 'VIE', 'VEN', 'FR'], ['SAT', 'SAB', 'SÁB', 'SAM', 'SA'], ['SUN', 'DOM', 'DIM', 'SO'],
+];
+
+int? _weekdayBefore(String t, int at) {
+  final w = RegExp(r'(?<![A-ZÀ-Ý])([A-ZÀ-Ý]{2,10})[.,]{0,2} ?(?:DEN |THE )?$').firstMatch(t.substring(math.max(0, at - 18), at))?[1];
+  if (w == null) return null;
+  for (final (i, l) in _weekdays.indexed) {
+    // Two letters count only when they stand alone: "MO" but not "MOVED".
+    if (l.any((s) => s.length == 2 ? w == s : w == s || w.startsWith(s) && RegExp(r'(DAY|DI|ES|TAG|DOMINGO|DOMENICA|DIMANCHE|SÁBADO|SABADO|SABATO|MITTWOCH|TUES|THURS|THUR|Ì)$').hasMatch(w))) return i + 1;
+  }
+  return const {'MITTWOCH': 3, 'MONTAG': 1, 'DIENSTAG': 2, 'DONNERSTAG': 4, 'FREITAG': 5, 'SAMSTAG': 6, 'SONNTAG': 7}[w];
 }
 
 List<(int, String)> _times(String t) => [

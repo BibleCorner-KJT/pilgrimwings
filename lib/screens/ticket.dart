@@ -83,6 +83,12 @@ class _TicketScreenState extends State<TicketScreen> {
     if (found.isEmpty && t != null && mounted) Navigator.of(context).pop();
   }
 
+  /// Old tickets do not always say the year.
+  void _year(int by) => setState(() => found = [
+        for (final t in found)
+          if (DateTime.parse(t.day) case final d) t.copy(day: dayKey(DateTime(d.year + by, d.month, d.day)))
+      ]);
+
   void _all() {
     store.saveTrips([
       for (final t in found)
@@ -141,6 +147,15 @@ class _TicketScreenState extends State<TicketScreen> {
                             if (t.dep.isEmpty)
                               Text(tr('Tap to add the departure time'), style: txt(16, w: 700, c: pal.accent)),
                           ]))))),
+        if (found.isNotEmpty) ...[
+          Row(children: [
+            Expanded(child: Text(tr('Year: {0}', [found.first.day.substring(0, 4)]), style: txt(18, w: 700))),
+            SquareButton(Icons.remove_rounded, tr('One year earlier'), () => _year(-1)),
+            const SizedBox(width: 10),
+            SquareButton(Icons.add_rounded, tr('One year later'), () => _year(1)),
+          ]),
+          const SizedBox(height: 14),
+        ],
         if (ready) ...[
           Heading(tr('Who is travelling?')),
           WhoPicker(people, (v) => setState(() => people = v)),

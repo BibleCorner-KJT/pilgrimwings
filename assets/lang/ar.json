@@ -539,7 +539,6 @@
 "that somebody checked for a new version.": "أن أحدًا بحث عن إصدار جديد.",
 "Keeps your devices the same. Off unless you turn it on under My devices.": "يُبقي أجهزتك متطابقة. متوقف ما لم تشغّله تحت أجهزتي.",
 "a locked copy that it cannot open, and when it was changed. No email and no name.": "نسخة مقفلة لا يستطيع فتحها، ومتى تغيّرت. لا بريد ولا اسم.",
-"Never leaves this device": "لا يغادر هذا الجهاز أبدًا",
 "Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.": "موقعك. لا يُطلب إلا عندما تلمس استخدم موقعي في صفحة على متن الطائرة، ويُستخدم في تلك الصفحة فقط، ولا يُحفظ ولا يُرسل إلى أحد أبدًا. من دونه يعمل كل شيء آخر كما هو.",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.": "رحلاتك الماضية، والمسافرون الذين أضفتهم مع جوازاتهم، والأختام، والأماكن المقدسة التي زرتها.",
 "When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.": "عندما تشارك سفرة تخرج رحلاتها فقط، عبر التطبيق الذي تختاره. المقعد ورقم الحجز يذهبان معها فقط إن شغّلت ذلك.",
@@ -860,5 +859,9 @@
 "Toilet": "حمّام",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.": "رحلاتك السابقة، والمسافرون الذين أضفتهم مع جوازاتهم، والأختام، والأماكن المقدسة التي زرتها. وحدها «أجهزتي»، إن شغّلتها، تنقلها إلى أجهزتك الأخرى، مقفلة فلا يفتحها أحد غيرك.",
 "Your seat": "مقعدك",
-"rows {0} to {1}": "الصفوف من {0} إلى {1}"
+"rows {0} to {1}": "الصفوف من {0} إلى {1}",
+"What stays yours": "ما يبقى لك وحدك",
+"Year: {0}": "السنة: {0}",
+"One year earlier": "سنة أبكر",
+"One year later": "سنة لاحقة"
 }

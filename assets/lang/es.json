@@ -539,7 +539,6 @@
 "that somebody checked for a new version.": "que alguien buscó una versión nueva.",
 "Keeps your devices the same. Off unless you turn it on under My devices.": "Mantiene iguales tus dispositivos. Apagado salvo que lo actives en Mis dispositivos.",
 "a locked copy that it cannot open, and when it was changed. No email and no name.": "una copia cerrada que no puede abrir, y cuándo cambió. Ni correo ni nombre.",
-"Never leaves this device": "Nunca sale de este dispositivo",
 "Your location. It is asked for only when you tap Use my location under On board, is used only on that page, is not saved, and is never sent to anyone. Without it, everything else works the same.": "Tu ubicación. Solo se pide cuando tocas Usar mi ubicación en A bordo, se usa solo en esa página, no se guarda y nunca se envía a nadie. Sin ella, todo lo demás funciona igual.",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited.": "Tus vuelos pasados, los viajeros que añadiste con sus pasaportes, los sellos y los lugares santos que visitaste.",
 "When you share a trip, only its flights go out, by the app you choose. Seat and booking reference go along only if you turn that on.": "Cuando compartes un viaje, solo salen sus vuelos, por la app que elijas. El asiento y el código de reserva van solo si lo activas.",
@@ -860,5 +859,9 @@
 "Toilet": "Baño",
 "Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.": "Tus vuelos pasados, los viajeros que añadiste con sus pasaportes, los sellos y los lugares santos que visitaste. Solo Mis dispositivos, si lo activas, los lleva a tus otros dispositivos, bloqueados para que nadie más pueda abrirlos.",
 "Your seat": "Tu asiento",
-"rows {0} to {1}": "filas {0} a {1}"
+"rows {0} to {1}": "filas {0} a {1}",
+"What stays yours": "Lo que sigue siendo tuyo",
+"Year: {0}": "Año: {0}",
+"One year earlier": "Un año antes",
+"One year later": "Un año después"
 }
