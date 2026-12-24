@@ -265,6 +265,10 @@ void main() {
     testWidgets('sky by $n', (t) => shoot(t, '90-sky-$n', before: busySky,
         page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, h, 5))));
   }
+  testWidgets('sky to Jerusalem', (t) => shoot(t, '90-sky-south', before: busySky,
+      page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 19, 5), toward: 176)));
+  testWidgets('sky to the moon', (t) => shoot(t, '90-sky-moon', before: busySky,
+      page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 17, 0), toward: 80)));
   testWidgets('sky wide', (t) => shoot(t, '91-sky-wide', before: busySky, size: const Size(1100, 700),
       page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 14, 50))));
   testWidgets('names on a ticket', (t) => shoot(t, '92-names', size: const Size(390, 1500),

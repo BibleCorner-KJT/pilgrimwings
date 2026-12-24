@@ -11,7 +11,6 @@ import '../geo.dart';
 import '../i18n.dart';
 import '../live.dart';
 import '../looks.dart';
-import '../map_view.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
 import '../sky.dart';
@@ -43,7 +42,10 @@ class SkyScreen extends StatefulWidget {
   /// Another moment than now, to draw the sky of a given hour.
   final DateTime? when;
   final LatLon? from;
-  const SkyScreen({super.key, this.plane, this.when, this.from});
+
+  /// The compass direction to look at first.
+  final double? toward;
+  const SkyScreen({super.key, this.plane, this.when, this.from, this.toward});
   @override
   State<SkyScreen> createState() => _SkyScreenState();
 }
@@ -57,8 +59,10 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
   bool mine = false, searching = false;
   double needle = 0, byHand = 0, sure = 3;
   Gaze gaze = Gaze.to(0, 24);
-  double az = 0, up = 24;
-  bool phone = false, aimed = false, wantCamera = false;
+  late double az = widget.toward ?? 0;
+  double up = 24;
+  late bool aimed = widget.toward != null;
+  bool phone = false, wantCamera = false;
   Map<String, dynamic>? camera;
   String note = '';
   Aircraft? chosen;
@@ -150,7 +154,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     if (!aimed && !phone && aim != null) {
       aimed = true;
       az = aim.dir.azimuth;
-      up = math.min(aim.dir.height, 70);
+      up = (aim.dir.height + 9).clamp(21.0, 70.0);
     }
     final n = seen.length;
     seen = l.take(60).toList();
@@ -444,7 +448,7 @@ class _SkyPainter extends CustomPainter {
       canvas.drawRect(Offset.zero & z, Paint()..color = const Color(0x22000000));
     }
 
-    if (dark > 0) _night(canvas, spot, on, t, dark * (painted ? 1 : .7));
+    if (dark > 0) _night(canvas, spot, on, t, dark * (painted ? 1 : .7), painted);
     if (spot(sunDir) case final p? when on(p, 200) && sun > -4 && painted) {
       canvas.drawCircle(p, 190, Paint()..shader = RadialGradient(colors: [
         _mix(const Color(0xCCFFB45E), const Color(0xCCFFF6D8), sun / 15), const Color(0x00FFE9B0)
@@ -465,7 +469,20 @@ class _SkyPainter extends CustomPainter {
     return LinearGradient(begin: at(a), end: at(b), colors: c, stops: st).createShader(r);
   }
 
-  void _night(Canvas canvas, Offset? Function(Vec) spot, bool Function(Offset, [double]) on, DateTime t, double k) {
+  /// Faint stars without a name, only for the painting, turning with the rest.
+  static final _dust = () {
+    final r = math.Random(7);
+    return [for (var i = 0; i < 420; i++) (r.nextDouble() * 24, math.asin(r.nextDouble() * 2 - 1) * 57.3, r.nextDouble())];
+  }();
+
+  void _night(Canvas canvas, Offset? Function(Vec) spot, bool Function(Offset, [double]) on, DateTime t, double k, bool painted) {
+    if (painted) {
+      for (final (h, d, b) in _dust) {
+        final v = lightOver(s.me, starOver(h, d, t));
+        final p = v.height < 0 ? null : spot(v);
+        if (p != null && on(p)) canvas.drawCircle(p, .5 + b * .8, Paint()..color = const Color(0xFFDCE8FF).withValues(alpha: (.18 + b * .4) * k));
+      }
+    }
     final at = <Offset?>[];
     for (final (i, x) in stars.indexed) {
       final d = lightOver(s.me, starOver(x.$2, x.$3, t));
@@ -579,7 +596,7 @@ class _SkyPainter extends CustomPainter {
         final q = Offset(-fwd.dy, fwd.dx) / fwd.distance * .3;
         side += (q.dx * side.dx + q.dy * side.dy) < 0 ? -q : q;
       }
-      final big = (74 - 26 * math.log(x.km / 8 + 1)).clamp(24.0, 72.0) * (sel ? 1.2 : 1);
+      final big = (92 - 28 * math.log(x.km / 8 + 1)).clamp(32.0, 88.0) * (sel ? 1.2 : 1);
       final c = colorOf(a), tail = fwd / math.max(fwd.distance, .01);
       // Its white line in the sky.
       final end = p - tail * big * 2.6;

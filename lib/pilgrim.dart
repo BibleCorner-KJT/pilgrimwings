@@ -43,7 +43,7 @@ String passageText(String s) {
   return s.split(', ').map((p) {
     final m = RegExp(r'^(.*?)(?: (\d[\d:\-]*))?$').firstMatch(p)!;
     final n = m[2] ?? '';
-    return '${names[m[1]] ?? m[1]} ${lang == 'de' ? n.replaceAll(':', ',') : n}'.trim();
+    return '${names[m[1]] ?? m[1]} ${lang == 'de' ? n.replaceAll(':', ',') : lang == 'ar' && n.isNotEmpty ? '\u2066$n\u2069' : n}'.trim();
   }).join(lang == 'ar' ? '، ' : '; ');
 }
 

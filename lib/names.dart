@@ -1,6 +1,5 @@
 import 'app.dart';
 import 'offline.dart';
-import 'ticket.dart';
 
 /// The people named on a ticket. Read on this device like the rest of it, and
 /// forgotten again unless the person adds somebody.
@@ -41,7 +40,7 @@ bool _isName(String s) {
   if (w.last.replaceAll('.', '').length < 2) return false;
   final whole = plain(s);
   // Cities, airports and airlines are written with capitals too.
-  if (offline.airlines.values.any((a) => plain(a.name) == whole)) return false;
+  if (offline.airlines.values.any((a) => plain(a.name).startsWith(whole))) return false;
   return !offline.airports.any((a) => plain(a.city) == whole || plain(a.name).startsWith(whole));
 }
 
