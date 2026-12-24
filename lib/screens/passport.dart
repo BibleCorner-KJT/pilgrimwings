@@ -124,7 +124,7 @@ class _PassportScreenState extends State<PassportScreen> {
                 icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           const SizedBox(height: 10),
-          BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
+          BigButton('Add a flight you took', () => addTrip(context, past: true), icon: Icons.add_rounded),
           if (years.isNotEmpty) ...[
             const Heading('My travel story'),
             Wrap(spacing: 8, runSpacing: 8, children: [

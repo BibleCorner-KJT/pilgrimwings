@@ -128,7 +128,9 @@ void openTrips({bool past = false}) {
 }
 
 /// Every way to put a trip in, in one place.
-void addTrip(BuildContext context) => showModalBottomSheet<void>(
+/// Every way to add a flight. In the history, [past], typing one in means a
+/// flight that is over; a ticket says itself when it was.
+void addTrip(BuildContext context, {bool past = false}) => showModalBottomSheet<void>(
     context: context,
     backgroundColor: pal.surface,
     showDragHandle: true,
@@ -141,7 +143,7 @@ void addTrip(BuildContext context) => showModalBottomSheet<void>(
               for (final (icon, name, note, page) in <(IconData, String, String, Widget Function())>[
                 (Icons.confirmation_number_outlined, tr('Read my ticket'), tr('From a PDF, a picture or a barcode'), () => const TicketScreen()),
                 (Icons.mail_outline_rounded, tr('From a message'), tr('A trip that somebody shared with you, or a booking email'), () => const TicketScreen(paste: true)),
-                (Icons.edit_outlined, tr('Type a flight in'), tr('With the flight number'), () => const TripEdit()),
+                if (!past) (Icons.edit_outlined, tr('Type a flight in'), tr('With the flight number'), () => const TripEdit()),
                 (Icons.history_rounded, tr('A flight I took before'), tr('For your passport and your history'), () => const TripEdit(past: true)),
               ])
                 ListTile(
@@ -186,7 +188,7 @@ class TripsScreen extends StatelessWidget {
               BigButton(tr('Share all of these'), () => go(ShareTrips(next)), quiet: true, icon: Icons.share_rounded),
             ],
           ],
-        ], action: SquareButton(Icons.add_rounded, tr('Add a trip'), () => addTrip(context), on: true));
+        ], action: SquareButton(Icons.add_rounded, past ? tr('Add a flight you took') : tr('Add a trip'), () => addTrip(context, past: past), on: true));
       });
 }
 

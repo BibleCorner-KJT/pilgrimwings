@@ -140,7 +140,7 @@ class _HistoryViewState extends State<HistoryView> {
                       TripMenu(t, people, past: store.past.any((x) => x.key == t.key)),
                     ]))),
           const SizedBox(height: 16),
-          BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
+          BigButton('Add a flight you took', () => addTrip(context, past: true), icon: Icons.add_rounded),
           const SizedBox(height: 16),
           Text(
               tr('Kept encrypted on this device and in your own backups, and on your other devices if you use My devices. Times in the air are worked out from the distance.'),

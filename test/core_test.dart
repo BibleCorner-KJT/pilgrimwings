@@ -882,6 +882,13 @@ void main() {
     expect(days(trip('Expedia', 'Mon, Dec 28')), '2026-12-28');
     expect(days(trip('Expedia', 'Sun, Jan 3')), '2027-01-03');
     expect(days(trip('Date of birth: May 4, 1961 Expedia', 'Dec 28, 2019')), '2019-12-28');
+    final before = store.past, coming = store.trips;
+    store.past = [];
+    store.trips = [];
+    store.saveTrips(const [Trip('MEA202', '2020-12-28', '', '', 'EGLL', 'OLBA')]);
+    expect([store.past.length, store.trips.length], [1, 0]);
+    store.past = before;
+    store.trips = coming;
     // A boarding pass that says when it was made.
     const p = 'M1DOE/JOHN            EK7XQ2M LHRBEYME 0202 362Y014A0012 147>5180  3362BME ';
     expect(readPass(p, buying).single.day, '2023-12-28');

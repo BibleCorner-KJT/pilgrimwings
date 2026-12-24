@@ -13,6 +13,9 @@ import '../widgets.dart';
 import 'people.dart';
 import 'trips.dart';
 
+/// Nobody needs the departure time of an old flight.
+bool longAgo(Trip t) => DateTime.parse(t.day).isBefore(DateTime.now().subtract(const Duration(days: 4)));
+
 /// Fills in coming flights from a boarding pass or a ticket.
 class TicketScreen extends StatefulWidget {
   /// A file that another app shared.
@@ -102,7 +105,7 @@ class _TicketScreenState extends State<TicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = found.isNotEmpty && found.every((t) => t.dep.isNotEmpty);
+    final ready = found.isNotEmpty && found.every((t) => t.dep.isNotEmpty || longAgo(t));
     return Page2('Read my ticket', [
       Text(tr('Boarding pass, ticket or booking email. The app finds the flight, and you check it.'),
           style: txt(17)),
@@ -144,7 +147,7 @@ class _TicketScreenState extends State<TicketScreen> {
                                 style: txt(16)),
                             if (t.ref.isNotEmpty)
                               Text(tr('Booking reference {0}', [t.ref]), style: figure(15)),
-                            if (t.dep.isEmpty)
+                            if (t.dep.isEmpty && !longAgo(t))
                               Text(tr('Tap to add the departure time'), style: txt(16, w: 700, c: pal.accent)),
                           ]))))),
         if (found.isNotEmpty) ...[
