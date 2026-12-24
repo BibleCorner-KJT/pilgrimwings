@@ -12,6 +12,7 @@ import '../store.dart';
 import '../update.dart';
 import '../version.dart';
 import '../widgets.dart';
+import 'lock.dart';
 import 'menu.dart';
 import 'privacy.dart';
 
@@ -36,6 +37,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _backup(BuildContext context) async {
+    waitForReturn();
     final p = await _newPassword(context, tr('Password for the backup'),
         tr('You need this password to open the backup. It cannot be recovered.'));
     if (p == null) return;
@@ -59,6 +61,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _restore(BuildContext context) async {
+    waitForReturn();
     try {
       final f = await openFile();
       if (f == null || !context.mounted) return;
@@ -182,22 +185,7 @@ class SettingsScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       BigButton('What the app connects to', () => go(const PrivacyScreen()),
                           quiet: true),
-                      SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: store.hasPassword,
-                          title: Text(tr('Lock with a password'), style: txt(16, w: 700)),
-                          onChanged: (v) async {
-                            if (!v) {
-                              await store.setPassword(null);
-                              return;
-                            }
-                            final p = await _newPassword(context, tr('Choose a password'),
-                                tr('You type it each time the app starts. It cannot be recovered, so make a backup too.'));
-                            if (p == null) return;
-                            say(tr('Locking your data'));
-                            await store.setPassword(p);
-                            say(tr('The lock is on'));
-                          }),
+                      const LockSettings(),
                       const SizedBox(height: 8),
                       Row(children: [
                         Expanded(child: BigButton('Save a backup', () => _backup(context))),

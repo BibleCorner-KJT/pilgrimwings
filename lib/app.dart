@@ -284,6 +284,9 @@ String shortDay(DateTime d) => '${tr(_days[d.weekday - 1])} ${d.day} ${tr(_short
 String clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+/// The lock stays open for a few minutes while a file or the camera is used.
+void waitForReturn() => store.awayUntil = DateTime.now().add(const Duration(minutes: 5));
+
 void go(Widget page) => nav.currentState!
     .push(MaterialPageRoute<void>(builder: (_) => page));
 

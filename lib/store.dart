@@ -250,6 +250,41 @@ class Native {
   /// itself never uses the camera.
   static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
 
+  /// Whether this phone has a fingerprint (or face) that Android trusts.
+  static Future<bool> fingerThere() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _ch.invokeMethod<bool>('fingerThere') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Locks [key] so that only the fingerprint opens it again. Android's own
+  /// chip does this; the app never sees the finger.
+  static Future<Uint8List?> fingerLock(List<int> key, String title, String no) => _ch.invokeMethod<Uint8List>(
+      'fingerLock', {'data': Uint8List.fromList(key), 'title': title, 'no': no});
+
+  /// Throws 'changed' when the fingerprints of the phone were changed.
+  static Future<Uint8List?> fingerOpen(List<int> blob, String title, String no) async {
+    try {
+      return await _ch.invokeMethod<Uint8List>(
+          'fingerOpen', {'data': Uint8List.fromList(blob), 'title': title, 'no': no});
+    } on PlatformException catch (e) {
+      throw e.code;
+    }
+  }
+
+  /// Keeps the app's picture out of the list of recent apps while it is locked.
+  static Future<void> hideRecent(bool on) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<void>('hideRecent', on);
+    } catch (_) {
+      // Older versions of Android cannot.
+    }
+  }
+
   /// The sentences of Android's own notifications.
   static Future<void> language(Map<String, String> words) async {
     if (!Platform.isAndroid) return;
@@ -555,6 +590,21 @@ class Store extends ChangeNotifier {
 
   File get _file => File('${_dir.path}/data.json');
   File get _keyFile => File('${_dir.path}/device.key');
+  File get _fingerFile => File('${_dir.path}/finger.key');
+  File get _triesFile => File('${_dir.path}/tries.json');
+
+  /// 'pin' or 'password'; empty without a lock.
+  String lockKind = '';
+
+  /// Whether a fingerprint opens it too.
+  bool finger = false;
+
+  /// Minutes in the background after which it locks again.
+  int lockAfter = 1;
+
+  /// Until when the app knowingly waits for the camera or a file.
+  DateTime awayUntil = DateTime(2000);
+  bool _mixed = false;
   bool get hasPassword => _salt != null;
 
   Future<void> start() async {
@@ -571,6 +621,9 @@ class Store extends ChangeNotifier {
       final j = jsonDecode(await _file.readAsString()) as Map<String, dynamic>;
       if (j['s'] is String) {
         _salt = j['s'] as String;
+        lockKind = j['k'] == 'pin' ? 'pin' : 'password';
+        _mixed = j['d'] == 1;
+        finger = Platform.isAndroid && await _fingerFile.exists();
         state = StoreState.locked;
       } else {
         _key = await _deviceKey(create: false);
@@ -597,13 +650,57 @@ class Store extends ChangeNotifier {
     return k;
   }
 
-  Future<bool> unlock(String password) async {
+  /// The PIN or password, stretched, and mixed with the key of this device.
+  /// A copy of the files is then useless without the phone itself.
+  Future<List<int>> _lockKey(String secret, String salt, bool mixed) async {
+    final k = await compute(_stretch, (secret, salt));
+    if (!mixed) return k;
+    return (await Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
+            secretKey: SecretKey([...k, ...await _deviceKey(create: false)]),
+            nonce: base64Decode(salt), info: utf8.encode('safe-travels lock')))
+        .extractBytes();
+  }
+
+  static Future<List<int>> _stretch((String, String) x) => Vault.stretch(x.$1, base64Decode(x.$2));
+
+  /// After five wrong tries each further one has to wait, longer every time.
+  /// Kept in a file, so that closing the app does not help.
+  Future<Duration> waitLeft() async {
     try {
-      final j = jsonDecode(await _file.readAsString()) as Map<String, dynamic>;
-      final k = await Vault.stretch(password, base64Decode(_salt!));
-      _read(await Vault.open(j, k));
+      final j = jsonDecode(await _triesFile.readAsString()) as Map;
+      final d = DateTime.fromMillisecondsSinceEpoch(j['until'] as int).difference(DateTime.now());
+      // A clock that was set back does not lock the person out for years.
+      return d.isNegative ? Duration.zero : d > const Duration(hours: 1) ? const Duration(hours: 1) : d;
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  Future<void> _wrong() async {
+    var n = 1;
+    try {
+      n = ((jsonDecode(await _triesFile.readAsString()) as Map)['n'] as int) + 1;
+    } catch (_) {
+      // The first wrong try.
+    }
+    final wait = n < 5 ? 0 : math.min(3600, 30 * math.pow(2, n - 5).toInt());
+    await _triesFile.writeAsString(
+        jsonEncode({'n': n, 'until': DateTime.now().add(Duration(seconds: wait)).millisecondsSinceEpoch}), flush: true);
+  }
+
+  Future<bool> unlock(String secret) async {
+    if (await waitLeft() > Duration.zero) return false;
+    if (await _openWith(await _lockKey(secret, _salt!, _mixed))) return true;
+    await _wrong();
+    return false;
+  }
+
+  Future<bool> _openWith(List<int> k) async {
+    try {
+      _read(await Vault.open(jsonDecode(await _file.readAsString()) as Map<String, dynamic>, k));
       _key = k;
       state = StoreState.ready;
+      if (await _triesFile.exists()) await _triesFile.delete();
       notifyListeners();
       return true;
     } on SecretBoxAuthenticationError {
@@ -611,14 +708,79 @@ class Store extends ChangeNotifier {
     }
   }
 
-  Future<void> setPassword(String? password) async {
+  /// Opens with the fingerprint. False when the person turned it away.
+  Future<bool> unlockFinger(String title, String no) async {
+    if (!finger || state != StoreState.locked) return false;
+    try {
+      final k = await Native.fingerOpen(await _fingerFile.readAsBytes(), title, no);
+      return k != null && await _openWith(k);
+    } catch (e) {
+      // New fingerprints on the phone: the old key is worthless on purpose.
+      if (e == 'changed') await _dropFinger();
+      return false;
+    }
+  }
+
+  Future<void> _dropFinger() async {
+    finger = false;
+    if (await _fingerFile.exists()) await _fingerFile.delete();
+    notifyListeners();
+  }
+
+  Future<bool> setFinger(bool on, String title, String no) async {
+    if (!on) {
+      await _dropFinger();
+      return true;
+    }
+    if (_key == null || !hasPassword) return false;
+    try {
+      final b = await Native.fingerLock(_key!, title, no);
+      if (b == null) return false;
+      await _fingerFile.writeAsBytes(b, flush: true);
+      finger = true;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Checks a PIN or password without changing anything.
+  Future<bool> isRight(String secret) async {
+    if (_salt == null) return true;
+    if (await waitLeft() > Duration.zero) return false;
+    try {
+      await Vault.open(jsonDecode(await _file.readAsString()) as Map<String, dynamic>, await _lockKey(secret, _salt!, _mixed));
+      return true;
+    } on SecretBoxAuthenticationError {
+      await _wrong();
+      return false;
+    }
+  }
+
+  /// Locks again. What was changed is written first.
+  Future<void> lock() async {
+    if (!hasPassword || state != StoreState.ready) return;
+    await save();
+    _key = null;
+    state = StoreState.locked;
+    notifyListeners();
+  }
+
+  Future<void> setPassword(String? password, {bool pin = false}) async {
+    await _dropFinger();
     if (password == null) {
       _key = await _deviceKey(create: true);
       _salt = null;
+      _mixed = false;
+      lockKind = '';
     } else {
-      final s = Vault.random(16);
-      _key = await Vault.stretch(password, s);
-      _salt = base64Encode(s);
+      final s = base64Encode(Vault.random(16));
+      await _deviceKey(create: true);
+      _key = await _lockKey(password, s, true);
+      _salt = s;
+      _mixed = true;
+      lockKind = pin ? 'pin' : 'password';
     }
     await save();
     notifyListeners();
@@ -632,6 +794,9 @@ class Store extends ChangeNotifier {
       await _keyFile.rename('${_dir.path}/device-old-$stamp.key');
     }
     _salt = null;
+    _mixed = false;
+    lockKind = '';
+    await _dropFinger();
     _key = await _deviceKey(create: true);
     state = StoreState.ready;
     await save();
@@ -653,6 +818,7 @@ class Store extends ChangeNotifier {
         'background': background,
         'prayers': prayers,
         'backup': backup,
+        'lockAfter': lockAfter,
         'weather': weather,
         'updates': updates,
         'labels': labels.toList(),
@@ -693,6 +859,7 @@ class Store extends ChangeNotifier {
     background = j['background'] != false;
     prayers = j['prayers'] != false;
     backup = j['backup'] != false;
+    lockAfter = j['lockAfter'] is int ? j['lockAfter'] as int : 1;
     weather = j['weather'] != false;
     updates = j['updates'] != false;
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};
@@ -744,9 +911,10 @@ class Store extends ChangeNotifier {
   Future<void> save() {
     if (state != StoreState.ready) return Future.value();
     return _queue = _queue.catchError((_) {}).then((_) async {
+      if (_key == null) return;
       final j = {
         'v': 1,
-        if (_salt != null) 's': _salt,
+        if (_salt != null) ...{'s': _salt, 'k': lockKind, if (_mixed) 'd': 1},
         ...await Vault.seal(_write(), _key!)
       };
       final tmp = File('${_file.path}.new');

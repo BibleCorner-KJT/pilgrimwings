@@ -9,6 +9,7 @@ import 'live.dart';
 import 'offline.dart';
 import 'i18n.dart';
 import 'screens/lists.dart';
+import 'screens/lock.dart';
 import 'shell.dart';
 import 'screens/map_screen.dart';
 import 'screens/ticket.dart';
@@ -81,7 +82,19 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _shared();
+    if (s == AppLifecycleState.paused) _left = DateTime.now();
+    if (s == AppLifecycleState.resumed) {
+      final l = _left, now = DateTime.now();
+      _left = null;
+      if (l != null && store.hasPassword && now.isAfter(store.awayUntil) &&
+          now.difference(l) >= Duration(minutes: store.lockAfter)) {
+        final c = nav.currentContext;
+        if (c != null) Navigator.of(c, rootNavigator: true).popUntil((r) => r.isFirst);
+        store.lock();
+        return;
+      }
+      _shared();
+    }
   }
 
   /// A ticket that was shared from an email or a file app.
@@ -95,7 +108,9 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
     }
   }
 
+  DateTime? _left;
   bool _open = false;
+  bool? _hidden;
   String _look = '', _spoken = '';
 
   /// Parts of the screen that never change are kept by Flutter as they are,
@@ -123,6 +138,10 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
           Native.language({for (final w in [...androidWords, 'Stop']) w: tr(w)});
         }
         _look = look;
+        if (_hidden != store.hasPassword) {
+          _hidden = store.hasPassword;
+          Native.hideRecent(store.hasPassword);
+        }
         if (store.state == StoreState.ready && !_open) {
           _open = true;
           mainCamera = firstCamera();
@@ -145,73 +164,6 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
               StoreState.loading => const SizedBox.shrink(),
             });
       });
-}
-
-class LockScreen extends StatefulWidget {
-  const LockScreen({super.key});
-  @override
-  State<LockScreen> createState() => _LockScreenState();
-}
-
-class _LockScreenState extends State<LockScreen> {
-  final c = TextEditingController();
-  String? note;
-  bool busy = false;
-
-  @override
-  void dispose() {
-    c.dispose();
-    super.dispose();
-  }
-
-  Future<void> _go() async {
-    if (busy || c.text.isEmpty) return;
-    setState(() => busy = true);
-    final ok = await store.unlock(c.text);
-    if (!mounted || ok) return;
-    setState(() {
-      busy = false;
-      note = tr('That is not the password');
-      c.clear();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: pal.sea,
-      body: Center(
-          child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Center(
-                            child: ClipRRect(
-                                borderRadius: BorderRadius.circular(26),
-                                child: Image.asset('assets/icon.png', width: 112))),
-                        const SizedBox(height: 20),
-                        Text('Safe Travels',
-                            textAlign: TextAlign.center, style: txt(32, w: 700)),
-                        const SizedBox(height: 24),
-                        TextField(
-                            controller: c,
-                            obscureText: true,
-                            autofocus: true,
-                            enableSuggestions: false,
-                            autocorrect: false,
-                            style: txt(18),
-                            onSubmitted: (_) => _go(),
-                            decoration: InputDecoration(
-                                labelText: tr('Password'),
-                                errorText: note,
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16)))),
-                        const SizedBox(height: 14),
-                        BigButton(busy ? tr('Opening') : tr('Open'), busy ? null : _go),
-                      ])))));
 }
 
 class DamagedScreen extends StatelessWidget {

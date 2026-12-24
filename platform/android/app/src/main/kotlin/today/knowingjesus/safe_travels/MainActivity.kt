@@ -81,6 +81,13 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
             "wrap" -> result.success(DeviceKey.lock(call.arguments as ByteArray))
             "unwrap" -> result.success(DeviceKey.open(call.arguments as ByteArray))
+            "fingerThere" -> result.success(Finger.there(this))
+            "fingerLock" -> Finger.lock(this, call.argument<ByteArray>("data")!!, call.argument<String>("title")!!, call.argument<String>("no")!!, result)
+            "fingerOpen" -> Finger.open(this, call.argument<ByteArray>("data")!!, call.argument<String>("title")!!, call.argument<String>("no")!!, result)
+            "hideRecent" -> {
+                if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!(call.arguments as Boolean))
+                result.success(null)
+            }
             "photo" -> {
                 photo?.success(null)
                 photo = result

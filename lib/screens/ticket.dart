@@ -61,11 +61,13 @@ class _TicketScreenState extends State<TicketScreen> {
   }
 
   Future<void> _file() async {
+    waitForReturn();
     final f = await openFile();
     if (f != null) await _read(await f.readAsBytes());
   }
 
   Future<void> _photo() async {
+    waitForReturn();
     try {
       final b = await Native.photo();
       if (b != null && b.isNotEmpty) await _read(b);
