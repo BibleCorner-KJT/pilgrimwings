@@ -719,7 +719,7 @@ class RouteFlight extends StatelessWidget {
             go(TripEdit(draft: Trip(cs, d.toIso8601String().substring(0, 10), '', '', from.icao, to.icao)));
           }, quiet: true, icon: Icons.luggage_outlined),
           const SizedBox(height: 10),
-          BigButton(tr('Where to sit'), () => go(SeatScreen(type: a?.type ?? '')), quiet: true,
+          BigButton(tr('Where to sit'), () => go(SeatScreen(type: a?.type ?? '', callsign: cs)), quiet: true,
               icon: Icons.airline_seat_recline_normal_rounded),
           const SizedBox(height: 14),
           Text(tr('A flight that you follow is kept under Favourites. You can be told when it takes off and lands.'),

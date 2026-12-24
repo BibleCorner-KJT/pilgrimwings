@@ -368,6 +368,7 @@ class Store extends ChangeNotifier {
   /// outside services from the Privacy page.
   bool background = true, prayers = true;
   bool backup = true, weather = true, updates = true;
+  bool third = true;
   Set<String> labels = {'Flight'};
 
   /// What is drawn on the map besides planes.
@@ -449,48 +450,101 @@ class Store extends ChangeNotifier {
   Map<String, dynamic> syncOther = {};
 
   /// Favourites, coming flights and tags as one flat list of named entries.
+  static String _person(Traveller p) => p.kind == 'me' ? 'p:me' : 'p:${p.name}';
+
+  /// Everything that belongs to the person. How the app looks, its language
+  /// and its password stay with each device.
   Map<String, dynamic> syncDoc() => {
         for (final f in favs) 'f:${f.kind.name}:${f.id}': f.toJson(),
         for (final t in trips) 't:${t.key}': t.toJson(),
         for (final t in tagNames) 'g:$t': 1,
+        for (final t in past) 'h:${t.key}': t.toJson(),
+        for (final p in people) _person(p): p.toJson(),
+        for (final v in visited) 'v:$v': 1,
+        for (final k in packing) 'k:$k': 1,
+        for (final k in packed) 'c:$k': 1,
+        's:cover': passport,
+        's:all': 1,
         ...syncOther,
       };
+  static final _known = RegExp('^[ftghpvkcs]:');
+
+  /// The same words for the same contents, in whatever order they were added.
+  static String docText(Map<String, dynamic> d) =>
+      jsonEncode({for (final k in d.keys.toList()..sort()) k: d[k]});
 
   void takeSync(Map<String, dynamic> shared, Map<String, dynamic> d) => change(() {
         final now = syncDoc();
         syncBase = jsonDecode(jsonEncode(shared)) as Map<String, dynamic>;
-        if (jsonEncode(now) == jsonEncode(d)) return;
+        if (docText(now) == docText(d)) return;
         syncOther = {
           for (final e in d.entries)
-            if (!RegExp('^[ftg]:').hasMatch(e.key)) e.key: e.value
+            if (!_known.hasMatch(e.key)) e.key: e.value
         };
-        // Another device may have moved a finished flight to its history first.
+        // Before 0.7.0 a finished flight just vanished from the shared copy.
         final today = DateTime.now().toIso8601String().substring(0, 10);
-        for (final t in trips) {
-          if (t.day.compareTo(today) < 0 && !d.containsKey('t:${t.key}')) _toPast(t);
-        }
-        favs = [
-          // Things that did not change stay in the order they had.
-          for (final f in favs)
-            if (d['f:${f.kind.name}:${f.id}'] case final j?)
-              jsonEncode(j) == jsonEncode(f.toJson()) ? f : Favourite.fromJson(j) ?? f,
-          for (final e in d.entries)
-            if (e.key.startsWith('f:') && !now.containsKey(e.key))
-              if (Favourite.fromJson(e.value) case final v?) v
+        final gone = [
+          if (!d.containsKey('s:all'))
+            for (final t in trips)
+              if (t.day.compareTo(today) < 0 && !d.containsKey('t:${t.key}')) t
         ];
-        trips = [
-          for (final e in d.entries)
-            if (e.key.startsWith('t:'))
-              if (Trip.fromJson(e.value) case final v?) v
-        ];
-        tagNames = [
-          for (final t in tagNames) if (d.containsKey('g:$t')) t,
-          for (final k in d.keys)
-            if (k.startsWith('g:') && !now.containsKey(k)) k.substring(2)
-        ];
+        _takeDoc(d, now);
+        gone.forEach(_toPast);
       });
 
+  /// Things that did not change stay in the order they had.
+  static List<T> _merged<T>(Map<String, dynamic> d, String p, List<T> mine, String Function(T) key,
+          dynamic Function(T) json, T? Function(dynamic) read) =>
+      [
+        for (final x in mine)
+          if (d[key(x)] case final j?) jsonEncode(j) == jsonEncode(json(x)) ? x : read(j) ?? x,
+        for (final e in d.entries)
+          if (e.key.startsWith(p) && !mine.any((x) => key(x) == e.key))
+            if (read(e.value) case final v?) v
+      ];
+  static List<String> _words(Map<String, dynamic> d, String p, Iterable<String> mine) => [
+        for (final t in mine) if (d.containsKey('$p$t')) t,
+        for (final k in d.keys) if (k.startsWith(p) && !mine.contains(k.substring(p.length))) k.substring(p.length)
+      ];
+
+  void _takeDoc(Map<String, dynamic> d, Map<String, dynamic> now) {
+    favs = _merged(d, 'f:', favs, (f) => 'f:${f.kind.name}:${f.id}', (f) => f.toJson(), Favourite.fromJson);
+    trips = _merged(d, 't:', trips, (t) => 't:${t.key}', (t) => t.toJson(), Trip.fromJson);
+    past = _merged(d, 'h:', past, (t) => 'h:${t.key}', (t) => t.toJson(), Trip.fromJson);
+    people = _merged(d, 'p:', people, _person, (p) => p.toJson(), Traveller.fromJson);
+    tagNames = _words(d, 'g:', tagNames);
+    packing = _words(d, 'k:', packing);
+    visited = _words(d, 'v:', visited).toSet();
+    packed = _words(d, 'c:', packed).toSet();
+    if (d['s:cover'] is int) passport = d['s:cover'] as int;
+  }
+
+  // --- Small things beside the main file, locked with the same key ---
+
+  Future<String?> aside(String name) async {
+    try {
+      if (_key == null) return null;
+      final f = File('${_dir.path}/$name.box');
+      return await f.exists()
+          ? await Vault.open(jsonDecode(await f.readAsString()) as Map<String, dynamic>, _key!)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setAside(String name, String text) async {
+    try {
+      if (_key == null || state != StoreState.ready) return;
+      await File('${_dir.path}/$name.box').writeAsString(jsonEncode(await Vault.seal(text, _key!)));
+    } catch (_) {
+      // Only a convenience.
+    }
+  }
+
   Store({Directory? testDir}) : _testDir = testDir;
+  @visibleForTesting
+  Directory? get testFolder => _testDir;
 
   File get _file => File('${_dir.path}/data.json');
   File get _keyFile => File('${_dir.path}/device.key');
@@ -592,6 +646,7 @@ class Store extends ChangeNotifier {
         'background': background,
         'prayers': prayers,
         'backup': backup,
+        'third': third,
         'weather': weather,
         'updates': updates,
         'labels': labels.toList(),
@@ -632,6 +687,7 @@ class Store extends ChangeNotifier {
     background = j['background'] != false;
     prayers = j['prayers'] != false;
     backup = j['backup'] != false;
+    third = j['third'] != false;
     weather = j['weather'] != false;
     updates = j['updates'] != false;
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};
@@ -660,6 +716,14 @@ class Store extends ChangeNotifier {
     syncOther = j['other'] is Map ? (j['other'] as Map).cast<String, dynamic>() : {};
     syncKey = j['sync'] is String ? j['sync'] as String : '';
     syncBase = j['base'] is Map ? (j['base'] as Map).cast<String, dynamic>() : {};
+    // What a newer version on another device had already shared, and this one
+    // only carried along until now, is taken in instead of looking removed.
+    final carried = {for (final e in syncOther.entries) if (_known.hasMatch(e.key)) e.key: e.value};
+    if (carried.isNotEmpty) {
+      syncOther.removeWhere((k, _) => carried.containsKey(k));
+      final mine = syncDoc();
+      _takeDoc({...mine, ...carried}, mine);
+    }
     final v = j['view'];
     if (v is List && v.length == 3 && v.every((e) => e is num)) {
       viewLat = (v[0] as num).toDouble();

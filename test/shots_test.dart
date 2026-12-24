@@ -299,7 +299,9 @@ void main() {
   testWidgets('which airport', (t) => shoot(t, '75-which', page: const PickAirport('Which airport?', gates: true)));
   testWidgets('people', (t) => shoot(t, '70-people', page: const PeopleScreen()));
   testWidgets('share', (t) => shoot(t, '71-share', page: const ShareTrips([Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA', seat: '14A', ref: 'K7XQ2M')]), size: const Size(390, 1000)));
-  testWidgets('seats', (t) => shoot(t, '72-seats', page: const SeatScreen(type: 'B789'), size: const Size(390, 1500)));
+  testWidgets('seats', (t) => shoot(t, '72-seats', page: const SeatScreen(type: 'A21N', callsign: 'MEA202'), size: const Size(390, 2050)));
+  testWidgets('seats, wide', (t) => shoot(t, '76-seats', page: const SeatScreen(type: 'B77W', callsign: 'ACA850'), size: const Size(390, 2700)));
+  testWidgets('seats, usual', (t) => shoot(t, '77-seats', page: const SeatScreen(), size: const Size(390, 2300)));
   testWidgets('journey, on the way', (t) => shoot(t, '48-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {
     await t.tap(find.text('On the way'));
     await t.pump(); await t.pump(const Duration(seconds: 1));

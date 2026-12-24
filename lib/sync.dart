@@ -50,7 +50,7 @@ class SyncKey {
   Future<List<int>> get lock => _part('lock');
 }
 
-/// What two devices keep the same: favourites, coming flights and tags.
+/// What the devices keep the same: favourites, trips, travellers, passports.
 typedef Doc = Map<String, dynamic>;
 
 /// Brings two changed copies together. [base] is what both had last time, so
@@ -124,7 +124,7 @@ class Syncer extends ChangeNotifier {
     if (!on || _quiet) return;
     _soon?.cancel();
     _soon = Timer(const Duration(seconds: 6), () {
-      if (jsonEncode(store.syncDoc()) != jsonEncode(store.syncBase)) run();
+      if (Store.docText(store.syncDoc()) != Store.docText(store.syncBase)) run();
     });
   }
 
@@ -237,14 +237,15 @@ class Syncer extends ChangeNotifier {
   static Doc _sorted(Doc d) => {for (final k in d.keys.toList()..sort()) k: d[k]};
 
   static Future<String> _close(Doc d, SyncKey k) async {
-    final s = await Vault.seal(jsonEncode(d), await k.lock);
-    return '${s['n']}.${s['c']}.${s['m']}';
+    final text = jsonEncode(d), big = text.length > 150000;
+    final s = await Vault.seal(big ? base64Encode(gzip.encode(utf8.encode(text))) : text, await k.lock);
+    return '${s['n']}.${s['c']}.${s['m']}${big ? '.gz' : ''}';
   }
 
   static Future<Doc> _open(String s, SyncKey k) async {
     final p = s.split('.');
-    return jsonDecode(await Vault.open({'n': p[0], 'c': p[1], 'm': p[2]}, await k.lock))
-        as Map<String, dynamic>;
+    final text = await Vault.open({'n': p[0], 'c': p[1], 'm': p[2]}, await k.lock);
+    return jsonDecode(p.length > 3 ? utf8.decode(gzip.decode(base64Decode(text))) : text) as Map<String, dynamic>;
   }
 }
 

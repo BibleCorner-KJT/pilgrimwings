@@ -143,7 +143,7 @@ class _HistoryViewState extends State<HistoryView> {
           BigButton('Add a flight you took', () => go(const TripEdit(past: true)), icon: Icons.add_rounded),
           const SizedBox(height: 16),
           Text(
-              tr('Kept only on this device, encrypted, and in your own backups. My devices does not copy it. Times in the air are worked out from the distance.'),
+              tr('Kept encrypted on this device and in your own backups, and on your other devices if you use My devices. Times in the air are worked out from the distance.'),
               style: txt(14, c: pal.muted)),
         ]);
       });

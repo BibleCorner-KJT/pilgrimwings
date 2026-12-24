@@ -68,7 +68,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                 const SizedBox(height: 14),
               ],
               Text(
-                  tr('Keep your followed flights, coming flights, names and tags the same on your phone and computer.'),
+                  tr('Keep your favourites, trips, past flights, travellers with their passports, tags and packing list the same on your phone and computer.'),
                   style: txt(17)),
               const SizedBox(height: 10),
               Text(

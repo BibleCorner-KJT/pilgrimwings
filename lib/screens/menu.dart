@@ -70,7 +70,7 @@ class MoreScreen extends StatelessWidget {
       (Icons.history_rounded, tr('My history'), tr('Travel map and flights'), () => openTrips(past: true)),
       (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
       (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
-      (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Window, aisle and wing in each aircraft'), () => go(const SeatScreen())),
+      (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
       (Icons.public_rounded, tr('On board'), tr('Where you are, without internet'), () => go(const OnboardScreen())),
     ]),
     (tr('Faith'), [
@@ -86,7 +86,7 @@ class MoreScreen extends StatelessWidget {
     ]),
     (tr('The app'), [
       (Icons.settings_outlined, tr('Settings'), tr('Language, units, bar below, alerts, backup, lock'), () => go(const SettingsScreen())),
-      (Icons.devices_rounded, tr('My devices'), tr('The same flights on phone and computer'), () => go(const DevicesScreen())),
+      (Icons.devices_rounded, tr('My devices'), tr('The same trips and travellers on phone and computer'), () => go(const DevicesScreen())),
       (Icons.shield_outlined, tr('Privacy'), tr('What the app connects to'), () => go(const PrivacyScreen())),
     ]),
   ];

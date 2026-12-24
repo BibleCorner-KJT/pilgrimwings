@@ -171,6 +171,11 @@ class MapCell {
   final int nm;
   DateTime done = DateTime.fromMillisecondsSinceEpoch(0);
   bool busy = false;
+
+  /// Who is being asked for it, and since when. A slow answer is not waited
+  /// for: after a moment another network is asked as well.
+  final Set<String> asked = {};
+  DateTime askedAt = DateTime.fromMillisecondsSinceEpoch(0);
   MapCell(this.key, this.mid, this.nm);
 }
 
@@ -229,7 +234,7 @@ class Weather {
                         : covers.contains('BKN')
                             ? 'cloudy'
                             : covers.contains('SCT') || covers.contains('FEW')
-                                ? tr('some cloud')
+                                ? 'some cloud'
                                 : 'clear';
     final v = m['visib'];
     final miles = v is num ? v.toDouble() : double.tryParse('$v'.replaceAll('+', ''));
@@ -254,7 +259,8 @@ class Live extends ChangeNotifier {
   final Map<String, (DateTime, FlightRoute?)> _routes = {};
   final Map<String, (DateTime, Weather?)> _weather = {};
   final HttpClient _http = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 10)
+    ..connectionTimeout = const Duration(seconds: 5)
+    ..idleTimeout = const Duration(seconds: 60)
     ..userAgent = appAgent;
   String? problem;
   String sourceName = '';
@@ -266,7 +272,7 @@ class Live extends ChangeNotifier {
   Live(this.offline, {this.paused = false});
 
   /// Switches from the Privacy page.
-  bool useBackup = true, useWeather = true;
+  bool useBackup = true, useThird = true, useWeather = true;
 
   static const _maxNm = 250;
   final List<_Source> _sources = [
@@ -278,23 +284,31 @@ class Live extends ChangeNotifier {
         'adsb.fi',
         (la, lo, r) => 'https://opendata.adsb.fi/api/v3/lat/$la/lon/$lo/dist/$r',
         (w, v) => 'https://opendata.adsb.fi/api/v2/${w == 'reg' ? 'registration' : w}/$v'),
+    _Source(
+        'airplanes.live',
+        (la, lo, r) => 'https://api.airplanes.live/v2/point/$la/$lo/$r',
+        (w, v) => 'https://api.airplanes.live/v2/$w/$v'),
   ];
 
   Future<String> _get(String url) async {
     final req = await _http.getUrl(Uri.parse(url));
     req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final res = await req.close().timeout(const Duration(seconds: 15));
+    final res = await req.close().timeout(const Duration(seconds: 9));
     final body = await res
         .transform(const Utf8Decoder(allowMalformed: true))
         .join()
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
     return body;
   }
 
   /// Asks the first source that is not resting. Every source is asked at
   /// most once a second, as they request.
-  Iterable<_Source> get _on => useBackup ? _sources : _sources.take(1);
+  Iterable<_Source> get _on => _sources.where((s) => switch (s.name) {
+        'adsb.fi' => useBackup,
+        'airplanes.live' => useThird,
+        _ => true
+      });
 
   Future<List<Aircraft>?> _ask(String Function(_Source) url) async {
     if (paused) return null;
@@ -349,7 +363,7 @@ class Live extends ChangeNotifier {
   static List<MapCell> cover(LatLon mid, double halfWkm, double halfHkm) {
     final whole = math.sqrt(halfWkm * halfWkm + halfHkm * halfHkm) / 1.852;
     if (whole <= _maxNm * .95) {
-      final nm = math.min(_maxNm, math.max(20, (whole * 1.3).ceil()));
+      final nm = math.min(_maxNm, math.max(60, (whole * 1.3).ceil()));
       return [MapCell('near', mid, nm)];
     }
     final out = <(double, MapCell)>[];
@@ -451,7 +465,9 @@ class Live extends ChangeNotifier {
       _milAt = now;
       return s.name == 'adsb.fi'
           ? 'https://opendata.adsb.fi/api/v2/mil'
-          : 'https://api.adsb.lol/v2/mil';
+          : s.name == 'airplanes.live'
+              ? 'https://api.airplanes.live/v2/mil'
+              : 'https://api.adsb.lol/v2/mil';
     }
     if (_askAt >= _ask1.length) {
       if (now.difference(_fullAt).inMinutes >= 8) {
@@ -494,6 +510,19 @@ class Live extends ChangeNotifier {
     }
   }
 
+  /// A piece that somebody else was asked for and that takes too long. The
+  /// very first planes are asked for everywhere at once: the fastest wins.
+  MapCell? _late(_Source s, DateTime now) {
+    final patience = planes.isEmpty ? 0 : 1500;
+    for (final c in _want) {
+      if (c.busy && !c.asked.contains(s.name) && now.difference(c.done).inSeconds > 90 &&
+          now.difference(c.askedAt).inMilliseconds >= patience) {
+        return c;
+      }
+    }
+    return null;
+  }
+
   MapCell? _next(DateTime now) {
     final every = Duration(seconds: 7 + _want.length * 2);
     MapCell? oldest;
@@ -512,7 +541,7 @@ class Live extends ChangeNotifier {
   void _step() {
     final now = DateTime.now();
     for (final s in _on) {
-      if (now.isBefore(s.restUntil) || s.open > 2) continue;
+      if (now.isBefore(s.restUntil) || s.open > 3) continue;
       if (now.difference(s.last).inMilliseconds < 1100) continue;
       // Pieces of the map not seen yet come first, then the airline.
       final empty = _want.any((c) => !c.busy && now.difference(c.done).inSeconds > 90);
@@ -522,8 +551,8 @@ class Live extends ChangeNotifier {
         _fetchFleet(s, far);
         continue;
       }
-      final c = _next(now);
-      if (c == null) break;
+      final c = _next(now) ?? _late(s, now);
+      if (c == null) continue;
       s.last = now;
       _fetch(s, c);
     }
@@ -532,7 +561,7 @@ class Live extends ChangeNotifier {
       final old = now.subtract(const Duration(seconds: 120));
       final long = now.subtract(const Duration(minutes: 11));
       planes.removeWhere(
-          (_, a) => a.seen.isBefore(_lines.isNotEmpty && _inFleet(a) ? long : old));
+          (_, a) => a.seen.isBefore(_lines.isNotEmpty && _inFleet(a) || filling ? long : old));
       final last = lastUpdate ?? _since;
       final silent = last != null && now.difference(last).inSeconds > 45;
       problem = silent && _want.isNotEmpty
@@ -543,7 +572,10 @@ class Live extends ChangeNotifier {
   }
 
   Future<void> _fetch(_Source s, MapCell c) async {
+    if (!c.busy) c.asked.clear();
     c.busy = true;
+    c.asked.add(s.name);
+    c.askedAt = DateTime.now();
     s.open++;
     try {
       final body = await _get(
@@ -559,8 +591,39 @@ class Live extends ChangeNotifier {
       s.misses = math.min(s.misses + 1, 4);
       s.restUntil = DateTime.now().add(Duration(seconds: 3 << s.misses));
     } finally {
-      c.busy = false;
+      c.asked.remove(s.name);
+      // Done, or nobody is left who could still answer.
+      if (c.asked.isEmpty || DateTime.now().difference(c.done).inSeconds < 5) c.busy = false;
       s.open--;
+    }
+  }
+
+  /// The planes of a moment ago, to be drawn at once when the app opens again.
+  String remember() => jsonEncode({
+        'at': DateTime.now().millisecondsSinceEpoch,
+        'ac': [
+          for (final a in planes.values.take(1500))
+            {
+              'hex': a.hex, 'flight': a.callsign, 'r': a.reg, 't': a.type, 'category': a.category,
+              'squawk': a.squawk, 'lat': a.lat, 'lon': a.lon, 'dbFlags': a.military ? 1 : 0,
+              'alt_baro': a.onGround ? 'ground' : a.altFt, 'gs': a.speedKt, 'track': a.track,
+              'baro_rate': a.climbFpm, 'seen_pos': DateTime.now().difference(a.seen).inMilliseconds / 1000,
+            }
+        ]
+      });
+
+  void recall(String s) {
+    try {
+      final j = jsonDecode(s) as Map<String, dynamic>;
+      final ago = (DateTime.now().millisecondsSinceEpoch - (j['at'] as int)) / 1000;
+      if (ago < 0 || ago > 600) return;
+      _take([
+        for (final r in j['ac'] as List)
+          {...r as Map<String, dynamic>, 'seen_pos': (r['seen_pos'] as num) + ago}
+      ]);
+      notifyListeners();
+    } catch (_) {
+      // Then the map simply starts empty.
     }
   }
 

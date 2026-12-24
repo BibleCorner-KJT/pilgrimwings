@@ -66,7 +66,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
-  Timer? _soon;
+  Timer? _soon, _keep;
 
   @override
   void initState() {
@@ -75,6 +75,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     mainCamera.addListener(_looking);
     filter.addListener(_looking);
     store.addListener(_weather);
+    if (!live.paused) {
+      store.aside('planes').then((s) { if (s != null) live.recall(s); });
+      _keep = Timer.periodic(const Duration(seconds: 60), (_) => _remember());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _load();
       _weather();
@@ -88,6 +92,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     filter.removeListener(_looking);
     store.removeListener(_weather);
     _soon?.cancel();
+    _keep?.cancel();
     live.rest();
     super.dispose();
   }
@@ -98,7 +103,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _load();
     } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
       live.rest();
+      _remember();
     }
+  }
+
+  void _remember() {
+    if (!live.paused && live.planes.isNotEmpty) store.setAside('planes', live.remember());
   }
 
   void _load() {

@@ -54,7 +54,7 @@ class PeopleScreen extends StatelessWidget {
           const SizedBox(height: 16),
           BigButton(tr('Add somebody'), () => go(const PersonEdit(null)), icon: Icons.person_add_alt_1_rounded),
           const SizedBox(height: 14),
-          Text(tr('Kept only on this device, encrypted, and in your own backups. Never synced and never shared.'),
+          Text(tr('Kept encrypted on this device and in your own backups. If you use My devices, your other devices get it too, locked on the way. Never part of a shared trip.'),
               style: txt(14, c: pal.muted)),
         ]);
       });

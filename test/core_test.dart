@@ -18,6 +18,7 @@ import 'package:safe_travels/people.dart';
 import 'package:safe_travels/share_trip.dart';
 import 'package:safe_travels/shell.dart';
 import 'package:safe_travels/screens/seats.dart';
+import 'package:safe_travels/seat_plans.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/looks.dart';
 import 'package:safe_travels/map_view.dart';
@@ -671,6 +672,70 @@ void main() {
       expect(back, isNot(contains(a.key!.raw)));
     }, timeout: const Timeout(Duration(minutes: 3)));
 
+    test('past flights, travellers and passports come along too', () async {
+      final a = await device(), b = await device();
+      a.store.past = [const Trip('MEA202', '2026-01-02', '08:00', '', 'EGLL', 'OLBA', who: 'Anna')];
+      a.store.people = [const Traveller('Me', 'me'), const Traveller('Anna', 'wife', number: 'LR1234567', until: '2031-04-30')];
+      a.store.visited = {'x1'};
+      a.store.packing = ['Icon'];
+      a.store.packed = {'Icon'};
+      b.store.past = [const Trip('ACA1', '2025-01-02', '08:00', '', 'CYYZ', 'RJTT')];
+      await a.turnOn(SyncKey.make(), fresh: true);
+      expect(jsonEncode(sent), isNot(contains('LR1234567')));
+      await b.turnOn(a.key!, fresh: false);
+      await a.run();
+      for (final s in [a.store, b.store]) {
+        expect({for (final t in s.past) t.callsign}, {'MEA202', 'ACA1'});
+        expect(s.people.firstWhere((p) => p.name == 'Anna').number, 'LR1234567');
+        expect(s.visited, {'x1'});
+        expect(s.packed, {'Icon'});
+      }
+      // A finished flight moves on both, once; a traveller removed is gone.
+      b.store.people.removeWhere((p) => p.name == 'Anna');
+      const t = Trip('MEA210', '2026-02-03', '12:05', '17:30', 'LFPG', 'OLBA');
+      a.store.trips = [t];
+      await a.run();
+      await b.run();
+      a.store.trips = [];
+      a.store.past = [...a.store.past, t];
+      await a.run();
+      await b.run();
+      expect(b.store.trips, isEmpty);
+      expect(b.store.past.where((x) => x.callsign == 'MEA210').length, 1);
+      expect(a.store.people.any((p) => p.name == 'Anna'), isFalse);
+      // An empty new device never empties the others.
+      final c = await device();
+      await c.turnOn(a.key!, fresh: false);
+      await a.run();
+      expect(a.store.past.length, 3);
+      expect(c.store.past.length, 3);
+    });
+
+    test('many years of flights still fit', () async {
+      final a = await device(), b = await device();
+      a.store.past = [
+        for (var i = 0; i < 2000; i++)
+          Trip('MEA${100 + i % 800}', '20${10 + i ~/ 365}-0${1 + i % 9}-${10 + i % 19}', '12:05', '17:30', 'LFPG', 'OLBA', who: 'P${i % 5}')
+      ];
+      await a.turnOn(SyncKey.make(), fresh: true);
+      expect(site.values.single.$3.length, lessThan(300000));
+      await b.turnOn(a.key!, fresh: false);
+      expect(b.store.past.length, {for (final t in a.store.past) t.key}.length);
+    });
+
+    test('what an older version only carried along is taken in', () async {
+      final a = await device();
+      const t = Trip('MEA202', '2026-01-02', '08:00', '', 'EGLL', 'OLBA');
+      a.store.syncOther = {'h:${t.key}': t.toJson(), 'z:new': 1};
+      a.store.syncKey = SyncKey.make().raw;
+      a.store.syncBase = {...a.store.syncOther};
+      await a.store.save();
+      final s = Store(testDir: a.store.testFolder);
+      await s.start();
+      expect(s.past.single.callsign, 'MEA202');
+      expect(s.syncOther.keys, ['z:new']);
+    });
+
     test('wrong keys, a spoiled copy and a quiet website change nothing', () async {
       final a = await device();
       a.store.favs = [Favourite(FavKind.airport, 'CYUL')];
@@ -853,13 +918,56 @@ void main() {
   });
 
   test('seats', () {
-    expect(seatKind(cabins['a320']!, 'A'), SeatKind.window);
-    expect(seatKind(cabins['a320']!, 'C'), SeatKind.aisle);
-    expect(seatKind(cabins['a320']!, 'E'), SeatKind.middle);
-    expect(seatKind(cabins['a330']!, 'K'), SeatKind.window);
-    expect(seatKind(cabins['a330']!, 'D'), SeatKind.aisle);
-    expect(cabinOf('B38M'), 'b737');
-    expect(cabinOf('B350'), isNull);
+    final mea = planFor('A21N', 'MEA202')!, usual = planFor('A21N', 'DLH1')!;
+    expect(mea.own, isTrue);
+    expect(usual.own, isFalse);
+    expect(planFor('B38M', 'ACA1')!.airline, 'ACA');
+    expect(planFor('B38M', 'ROU1')!.own, isFalse);
+    expect(planFor('B350'), isNull);
+    expect(mea.find('14A')!.$1.kind('A'), SeatKind.window);
+    expect(mea.find('14C')!.$1.kind('C'), SeatKind.aisle);
+    expect(mea.find('14E')!.$1.kind('E'), SeatKind.middle);
+    expect(mea.find('3E')!.$1.kind('E'), SeatKind.window);
+    expect(mea.find('3C'), isNull);
+    expect(mea.find('40A'), isNull);
+    // Every class adds up to what the airline says it has.
+    Map<String, int> n(String line, String type) {
+      final out = <String, int>{};
+      for (final s in planFor(type, line)!.sections) {
+        out[s.cls] = (out[s.cls] ?? 0) + s.seats;
+      }
+      return out;
+    }
+    expect(n('MEA', 'A320'), {'J': 24, 'Y': 102});
+    expect(n('MEA', 'A21N'), {'J': 28, 'Y': 132});
+    expect(n('MEA', 'A332'), {'J': 44, 'Y': 200});
+    expect(n('ACA', 'BCS3'), {'J': 12, 'Y': 125});
+    expect(n('ACA', 'A320'), {'J': 12, 'Y': 156});
+    expect(n('ACA', 'A321'), {'J': 16, 'Y': 180});
+    expect(n('ACA', 'A21N'), {'J': 14, 'Y': 168});
+    expect(n('ACA', 'B38M'), {'J': 16, 'Y': 153});
+    expect(n('ACA', 'A333'), {'J': 32, 'P': 24, 'Y': 241});
+    expect(n('ACA', 'B789'), {'J': 30, 'P': 21, 'Y': 247});
+    expect(n('ACA', 'B77W'), {'J': 40, 'P': 24, 'Y': 336});
+    for (final p in seatPlans) {
+      final l = CabinLayout(p, 350);
+      for (final s in p.sections) {
+        expect(s.seats, lessThanOrEqualTo(s.drawn), reason: p.id);
+        for (final x in s.exits) {
+          expect(x >= s.from && x <= s.to, isTrue, reason: '${p.id} $x');
+        }
+      }
+      // No seat stands on another one, and each can be touched.
+      final r = l.seats.values.toList();
+      for (var i = 1; i < r.length; i++) {
+        expect(r[i].overlaps(r[i - 1]), isFalse, reason: p.id);
+      }
+      for (final e in l.seats.entries) {
+        expect(l.seatAt(e.value.center), e.key);
+        expect(e.value.left > l.left && e.value.right < l.left + l.inner, isTrue, reason: '${p.id} ${e.key}');
+      }
+      expect(p.parts.any((x) => x.door) && p.parts.any((x) => x.toilets > 0), isTrue, reason: p.id);
+    }
   });
 
   test('every measurement has its own unit', () {

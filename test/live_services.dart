@@ -35,6 +35,18 @@ void main() {
     }
     print('wide view: first planes after $first ms, full after '
         '${clock.elapsedMilliseconds} ms, ${wide.planes.length} planes');
+    for (final (name, w, h) in [('phone, country', 60.0, 120.0), ('phone, city', 8.0, 16.0)]) {
+      final x = Live(o), c = Stopwatch()..start();
+      x.watch(const LatLon(49, 2.5), w, h);
+      var f = 0;
+      while (x.filling && c.elapsed.inSeconds < 30) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        if (f == 0 && x.planes.isNotEmpty) f = c.elapsedMilliseconds;
+      }
+      print('$name: first $f ms, full ${c.elapsedMilliseconds} ms, ${x.planes.length} planes');
+      x.rest();
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
     await Future<void>.delayed(const Duration(seconds: 45));
     print('after 45 s more: ${wide.planes.length} planes, problem: ${wide.problem}');
     wide.rest();
@@ -48,6 +60,7 @@ void main() {
       'https://api.adsb.lol/v2/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v3/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v2/registration/${some.reg}',
+      'https://api.airplanes.live/v2/point/51.470/-0.460/50',
     ]) {
       await Future<void>.delayed(const Duration(seconds: 2));
       final c = HttpClient()..userAgent = 'SafeTravels/0.1 (+https://knowingjesus.today)';
