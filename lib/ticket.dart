@@ -263,7 +263,7 @@ List<(int, String)> _refs(String t) => [
     final (p, a) = ports[i];
     final (q, b) = ports[i + 1];
     if (a.icao == b.icao || q - p > 330 || p < at && q > at) continue;
-    final c = q < at ? at - q + (numberFirst ? 60.0 : 0) : p - at + (numberFirst ? 0 : 60.0);
+    final c = q < at ? at - q + (numberFirst ? 60.0 : 0.0) : p - at + (numberFirst ? 0.0 : 60.0);
     if (c < cost) {
       cost = c;
       best = (a, b);

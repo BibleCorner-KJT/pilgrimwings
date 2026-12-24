@@ -152,7 +152,7 @@ class _SeatScreenState extends State<SeatScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(t.who.isEmpty ? s : '${nameOf(t.who)}, $s', style: txt(18, w: 700, c: pal.accent))),
       Wrap(spacing: 18, runSpacing: 8, children: [
-        for (final k in counts.keys) _legend(_box(classColor(k)), className(k)),
+        for (final k in counts.keys) _legend(_box(cabinColor(k)), className(k)),
         if (mine.isNotEmpty) _legend(_box(pal.ink), tr('Your seat')),
         _legend(const Icon(Icons.exit_to_app_rounded, size: 22, color: exitGreen), tr('Exit')),
         _legend(Icon(Icons.wc_rounded, size: 22, color: pal.ink), tr('Toilet')),
@@ -199,7 +199,7 @@ class _SeatScreenState extends State<SeatScreen> {
 }
 
 const exitGreen = Color(0xFF2FA866);
-Color classColor(String cls) => switch (cls) {
+Color cabinColor(String cls) => switch (cls) {
       'J' => pal.accent,
       'P' => Color.lerp(pal.accent, pal.edge, .55)!,
       _ => pal.edge,
@@ -373,7 +373,7 @@ class _CabinPainter extends CustomPainter {
     }
     for (final (p, r, y, deep) in l.rows) {
       if (p.exits.contains(r)) _exit(canvas, y - l.seat * .1);
-      final color = classColor(p.cls);
+      final color = cabinColor(p.cls);
       for (final c in p.letters.replaceAll(' ', '').split('')) {
         final q = l.seats['$r$c'];
         if (q == null) continue;
