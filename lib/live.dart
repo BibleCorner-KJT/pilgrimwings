@@ -155,7 +155,13 @@ FlightRoute? pickLeg(List<Airport> stops, LatLon p, [double? track]) {
   return FlightRoute(best.from, best.to, sure: !(far && off > 100));
 }
 
-class _Source {
+/// The network asks for a pause of [wait] seconds.
+class TooMany implements Exception {
+  final int wait;
+  TooMany(this.wait);
+}
+
+class PlaneNetwork {
   final String name;
   final String Function(String lat, String lon, int nm) area;
   final String Function(String what, String v) find;
@@ -163,11 +169,47 @@ class _Source {
   DateTime last = DateTime.fromMillisecondsSinceEpoch(0);
   int open = 0, misses = 0;
 
-  /// The pause between two questions. adsb.fi asks for one a second; adsb.lol
-  /// has no limit today, and gets a few quickly only while the map is empty.
-  Duration pause(bool filling) =>
-      Duration(milliseconds: name == 'adsb.lol' && filling ? 350 : 1100);
-  _Source(this.name, this.area, this.find);
+  /// adsb.lol answers about a dozen questions a minute and then refuses for
+  /// up to 40 seconds (measured in December 2026), so its answers are a
+  /// purse: spent quickly on an empty map, and otherwise saved for the next
+  /// one. adsb.fi asks for one question a second, all day long.
+  bool get counted => name == 'adsb.lol';
+  static const purse = 11.0;
+  double _coins = purse;
+  DateTime _filled = DateTime.now();
+
+  double coins(DateTime now) {
+    _coins = math.min(purse, _coins + now.difference(_filled).inMilliseconds / 5000);
+    _filled = now;
+    return _coins;
+  }
+
+  /// Whether a question may go out now. What is not [urgent] leaves enough
+  /// in the purse for a new part of the map.
+  bool may(DateTime now, {required bool urgent}) {
+    if (now.isBefore(restUntil)) return false;
+    if (!counted) return now.difference(last).inMilliseconds >= 1100;
+    return now.difference(last).inMilliseconds >= (urgent ? 250 : 1100) && coins(now) >= (urgent ? 1 : 9);
+  }
+
+  void spend(DateTime now) {
+    last = now;
+    if (counted) _coins = math.max(0, coins(now) - 1);
+  }
+
+  /// "Too many questions" says itself how long to wait; that is no fault of
+  /// the network. After a real fault the pause grows.
+  void failed(Object e) {
+    final now = DateTime.now();
+    if (e is TooMany) {
+      if (counted) _coins = 0;
+      restUntil = now.add(Duration(seconds: counted ? e.wait.clamp(5, 45) : 2));
+    } else {
+      misses = math.min(misses + 1, 4);
+      restUntil = now.add(Duration(seconds: 3 << misses));
+    }
+  }
+  PlaneNetwork(this.name, this.area, this.find);
 }
 
 /// A round piece of the world that is asked for in one go.
@@ -284,12 +326,12 @@ class Live extends ChangeNotifier {
   bool useBackup = true, useWeather = true;
 
   static const _maxNm = 250;
-  final List<_Source> _sources = [
-    _Source(
+  final List<PlaneNetwork> _sources = [
+    PlaneNetwork(
         'adsb.lol',
         (la, lo, r) => 'https://api.adsb.lol/v2/lat/$la/lon/$lo/dist/$r',
         (w, v) => 'https://api.adsb.lol/v2/$w/$v'),
-    _Source(
+    PlaneNetwork(
         'adsb.fi',
         (la, lo, r) => 'https://opendata.adsb.fi/api/v3/lat/$la/lon/$lo/dist/$r',
         (w, v) => 'https://opendata.adsb.fi/api/v2/${w == 'reg' ? 'registration' : w}/$v'),
@@ -303,16 +345,19 @@ class Live extends ChangeNotifier {
         .transform(const Utf8Decoder(allowMalformed: true))
         .join()
         .timeout(const Duration(seconds: 15));
+    if (res.statusCode == 429) {
+      throw TooMany(int.tryParse(res.headers.value('retry-after') ?? '') ?? 20);
+    }
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
     return body;
   }
 
   /// Asks the first source that is not resting. Every source is asked at
   /// most once a second, as they request.
-  Iterable<_Source> get _on => useBackup ? _sources : _sources.take(1);
+  Iterable<PlaneNetwork> get _on => useBackup ? _sources : _sources.take(1);
 
   /// With [must], a network that knows nothing passes the question on.
-  Future<List<Aircraft>?> _ask(String Function(_Source) url, {bool must = false}) async {
+  Future<List<Aircraft>?> _ask(String Function(PlaneNetwork) url, {bool must = false}) async {
     if (paused) return null;
     List<Aircraft>? none;
     await _afterMap();
@@ -320,6 +365,7 @@ class Live extends ChangeNotifier {
       if (DateTime.now().isBefore(s.restUntil)) continue;
       final slot = s.last.add(const Duration(milliseconds: 1100));
       final now = DateTime.now();
+      s.spend(now);
       s.last = slot.isAfter(now) ? slot : now;
       if (slot.isAfter(now)) await Future<void>.delayed(slot.difference(now));
       try {
@@ -332,8 +378,8 @@ class Live extends ChangeNotifier {
           continue;
         }
         return list;
-      } catch (_) {
-        s.restUntil = DateTime.now().add(const Duration(seconds: 20));
+      } catch (e) {
+        s.failed(e);
       }
     }
     if (none != null) return none;
@@ -488,7 +534,7 @@ class Live extends ChangeNotifier {
   }
 
   /// The next question for the worldwide view, or nothing for now.
-  String? _fleetAsk(_Source s, DateTime now) {
+  String? _fleetAsk(PlaneNetwork s, DateTime now) {
     if (_lines.isEmpty) return null;
     if (_lines.contains('military') && now.difference(_milAt).inSeconds > 40) {
       _milAt = now;
@@ -518,7 +564,7 @@ class Live extends ChangeNotifier {
     return s.find('callsign', part);
   }
 
-  Future<void> _fetchFleet(_Source s, String url) async {
+  Future<void> _fetchFleet(PlaneNetwork s, String url) async {
     final lines = _lines, at = _askAt;
     s.open++;
     try {
@@ -527,9 +573,8 @@ class Live extends ChangeNotifier {
       lastUpdate = DateTime.now();
       s.misses = 0;
       notifyListeners();
-    } catch (_) {
-      s.misses = math.min(s.misses + 1, 4);
-      s.restUntil = DateTime.now().add(Duration(seconds: 3 << s.misses));
+    } catch (e) {
+      s.failed(e);
       // The same numbers are asked again by the next free network.
       if (identical(lines, _lines) && _askAt >= perAsk) _askAt -= perAsk;
     } finally {
@@ -539,7 +584,7 @@ class Live extends ChangeNotifier {
 
   /// A piece that somebody else was asked for and that takes too long. The
   /// very first planes are asked for everywhere at once: the fastest wins.
-  MapCell? _late(_Source s, DateTime now) {
+  MapCell? _late(PlaneNetwork s, DateTime now) {
     final patience = planes.isEmpty ? 0 : 1500;
     for (final c in _want) {
       if (c.busy && !c.asked.contains(s.name) && now.difference(c.done).inSeconds > 90 &&
@@ -568,19 +613,18 @@ class Live extends ChangeNotifier {
   void _step() {
     final now = DateTime.now();
     for (final s in _on) {
-      if (now.isBefore(s.restUntil) || s.open > 5) continue;
-      if (now.difference(s.last) < s.pause(filling)) continue;
       // Pieces of the map not seen yet come first, then the airline.
       final empty = _want.any((c) => !c.busy && now.difference(c.done).inSeconds > 90);
+      if (s.open > 5 || !s.may(now, urgent: empty)) continue;
       final far = empty && _lines.isEmpty ? null : _fleetAsk(s, now);
       if (far != null) {
-        s.last = now;
+        s.spend(now);
         _fetchFleet(s, far);
         continue;
       }
       final c = _next(now) ?? _late(s, now);
       if (c == null) continue;
-      s.last = now;
+      s.spend(now);
       _fetch(s, c);
     }
     if (now.difference(_tidied).inSeconds > 10) {
@@ -598,7 +642,7 @@ class Live extends ChangeNotifier {
     }
   }
 
-  Future<void> _fetch(_Source s, MapCell c) async {
+  Future<void> _fetch(PlaneNetwork s, MapCell c) async {
     if (!c.busy) c.asked.clear();
     c.busy = true;
     c.asked.add(s.name);
@@ -616,10 +660,9 @@ class Live extends ChangeNotifier {
       sourceName = s.name;
       problem = null;
       notifyListeners();
-    } catch (_) {
+    } catch (e) {
       // The other network takes this piece over straight away.
-      s.misses = math.min(s.misses + 1, 4);
-      s.restUntil = DateTime.now().add(Duration(seconds: 3 << s.misses));
+      s.failed(e);
     } finally {
       c.asked.remove(s.name);
       // Done, or nobody is left who could still answer.

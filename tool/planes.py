@@ -1,5 +1,5 @@
-"""Counts the planes in the air: asks adsb.lol and adsb.fi for one round piece of the world after the other, about one
-question a second each, and counts every plane once. Pieces without any airport nearby are left out."""
+"""Counts the planes in the air: asks adsb.lol and adsb.fi for one round piece of the world after the other, slowly,
+as each allows, and counts every plane once. Pieces without any airport nearby are left out."""
 import json, math, sys, threading, time, urllib.request
 
 R = 463.0  # km, the largest circle the network answers for
@@ -41,7 +41,7 @@ todo = list(cells)
 
 
 def work(net):
-    gap = 1.3
+    gap = 5.0 if net == 'lol' else 1.2
     while time.time() - start < 1500:
         with lock:
             c = next((x for x in todo if tries.get(x, (0, ''))[1] != net), todo[0] if todo else None)
@@ -66,8 +66,7 @@ def work(net):
                 if n < 6:
                     todo.append(c)
             if code.endswith('429'):
-                gap = min(gap * 1.3, 6)
-                time.sleep(5)
+                time.sleep(20 if net == 'lol' else 2)
         time.sleep(max(0, gap - (time.time() - t)))
     print(net, 'pace', round(gap, 1))
 

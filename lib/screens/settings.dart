@@ -186,6 +186,7 @@ class SettingsScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       BigButton('What the app connects to', () => go(const PrivacyScreen()),
                           quiet: true),
+                      const SizedBox(height: 14),
                       const LockSettings(),
                       const SizedBox(height: 8),
                       Row(children: [

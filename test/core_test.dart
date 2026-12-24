@@ -440,6 +440,24 @@ void main() {
     expect([for (final t in s.past) t.callsign], contains('AFR1'));
   });
 
+  test('the plane networks are never asked more than they allow', () {
+    final lol = PlaneNetwork('adsb.lol', (a, b, c) => '', (a, b) => ''), fi = PlaneNetwork('adsb.fi', (a, b, c) => '', (a, b) => '');
+    var now = DateTime.now();
+    var quick = 0, slow = 0;
+    for (var i = 0; i < 40; i++) {
+      now = now.add(const Duration(milliseconds: 250));
+      if (lol.may(now, urgent: true)) { lol.spend(now); quick++; }
+      if (fi.may(now, urgent: true)) { fi.spend(now); slow++; }
+    }
+    expect(quick, inInclusiveRange(11, 13));
+    expect(slow, inInclusiveRange(8, 10));
+    expect(lol.may(now.add(const Duration(seconds: 20)), urgent: false), isFalse);
+    expect(lol.may(now.add(const Duration(seconds: 20)), urgent: true), isTrue);
+    lol.failed(TooMany(30));
+    expect(lol.may(DateTime.now().add(const Duration(seconds: 28)), urgent: true), isFalse);
+    expect(lol.may(DateTime.now().add(const Duration(seconds: 36)), urgent: true), isTrue);
+  });
+
   test('one version number everywhere', () {
     expect(File('pubspec.yaml').readAsStringSync(), contains('version: $appVersion+'));
     expect(File('flatpak/today.knowingjesus.SafeTravels.metainfo.xml').readAsStringSync(),
