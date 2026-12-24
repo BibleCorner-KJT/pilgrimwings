@@ -302,7 +302,7 @@ void main() {
   testWidgets('seats', (t) => shoot(t, '72-seats', page: const SeatScreen(type: 'A21N', callsign: 'MEA202'), size: const Size(390, 2050)));
   testWidgets('doubles', (t) => shoot(t, '78-doubles', page: const Scaffold(body: SingleChildScrollView(padding: EdgeInsets.all(20), child: ClashCard([
         Trip('MEA202', '2025-09-05', '13:45', '20:35', 'EGLL', 'OLBA'), Trip('', '2025-09-05', '', '', 'EGLL', 'OLBA'),
-        Trip('BAW304', '2025-09-12', '08:00', '10:20', 'EGLL', 'LFPG'), Trip('MEA210', '2025-09-12', '09:05', '14:30', 'LFPG', 'OLBA')]))))));
+        Trip('BAW304', '2025-09-12', '08:00', '10:20', 'EGLL', 'LFPG'), Trip('MEA210', '2025-09-12', '09:05', '14:30', 'LFPG', 'OLBA')])))));
   testWidgets('seats, wide', (t) => shoot(t, '76-seats', page: const SeatScreen(type: 'B77W', callsign: 'ACA850'), size: const Size(390, 2700)));
   testWidgets('seats, usual', (t) => shoot(t, '77-seats', page: const SeatScreen(), size: const Size(390, 2300)));
   testWidgets('journey, on the way', (t) => shoot(t, '48-way', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), after: () async {

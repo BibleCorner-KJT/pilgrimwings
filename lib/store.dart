@@ -368,7 +368,6 @@ class Store extends ChangeNotifier {
   /// outside services from the Privacy page.
   bool background = true, prayers = true;
   bool backup = true, weather = true, updates = true;
-  bool third = true;
   Set<String> labels = {'Flight'};
 
   /// What is drawn on the map besides planes.
@@ -654,7 +653,6 @@ class Store extends ChangeNotifier {
         'background': background,
         'prayers': prayers,
         'backup': backup,
-        'third': third,
         'weather': weather,
         'updates': updates,
         'labels': labels.toList(),
@@ -695,7 +693,6 @@ class Store extends ChangeNotifier {
     background = j['background'] != false;
     prayers = j['prayers'] != false;
     backup = j['backup'] != false;
-    third = j['third'] != false;
     weather = j['weather'] != false;
     updates = j['updates'] != false;
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};

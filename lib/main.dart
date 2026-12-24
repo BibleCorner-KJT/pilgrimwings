@@ -42,10 +42,15 @@ Future<void> main() async {
   await loadLanguages();
   final data = Offline.load(), extra = World.load();
   await store.start();
+  // An unlocked store knows where the map was; with a password it does not yet.
+  final soon = store.state == StoreState.ready && store.viewLat != null && store.viewLon != null
+      ? Live.early(store.viewLat!, store.viewLon!, store.viewZoom ?? 6)
+      : null;
   offline = await data;
   world = await extra;
   await world.loadIndex();
   live = Live(offline);
+  if (soon != null) live.ahead(soon);
   runApp(const SafeTravels());
 }
 

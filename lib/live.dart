@@ -272,7 +272,7 @@ class Live extends ChangeNotifier {
   Live(this.offline, {this.paused = false});
 
   /// Switches from the Privacy page.
-  bool useBackup = true, useThird = true, useWeather = true;
+  bool useBackup = true, useWeather = true;
 
   static const _maxNm = 250;
   final List<_Source> _sources = [
@@ -284,10 +284,6 @@ class Live extends ChangeNotifier {
         'adsb.fi',
         (la, lo, r) => 'https://opendata.adsb.fi/api/v3/lat/$la/lon/$lo/dist/$r',
         (w, v) => 'https://opendata.adsb.fi/api/v2/${w == 'reg' ? 'registration' : w}/$v'),
-    _Source(
-        'airplanes.live',
-        (la, lo, r) => 'https://api.airplanes.live/v2/point/$la/$lo/$r',
-        (w, v) => 'https://api.airplanes.live/v2/$w/$v'),
   ];
 
   Future<String> _get(String url) async {
@@ -304,14 +300,12 @@ class Live extends ChangeNotifier {
 
   /// Asks the first source that is not resting. Every source is asked at
   /// most once a second, as they request.
-  Iterable<_Source> get _on => _sources.where((s) => switch (s.name) {
-        'adsb.fi' => useBackup,
-        'airplanes.live' => useThird,
-        _ => true
-      });
+  Iterable<_Source> get _on => useBackup ? _sources : _sources.take(1);
 
-  Future<List<Aircraft>?> _ask(String Function(_Source) url) async {
+  /// With [must], a network that knows nothing passes the question on.
+  Future<List<Aircraft>?> _ask(String Function(_Source) url, {bool must = false}) async {
     if (paused) return null;
+    List<Aircraft>? none;
     for (final s in _on) {
       if (DateTime.now().isBefore(s.restUntil)) continue;
       final slot = s.last.add(const Duration(milliseconds: 1100));
@@ -323,6 +317,10 @@ class Live extends ChangeNotifier {
         sourceName = s.name;
         problem = null;
         lastUpdate = DateTime.now();
+        if (must && list.isEmpty) {
+          none = list;
+          continue;
+        }
         return list;
       } catch (_) {
         s.restUntil = DateTime.now().add(const Duration(seconds: 20));
@@ -331,6 +329,7 @@ class Live extends ChangeNotifier {
     // One missed answer is not worth a message while what is shown is fresh.
     final last = lastUpdate;
     if (last == null || DateTime.now().difference(last).inSeconds > 60) {
+    if (none != null) return none;
       problem = tr('No live data right now. Trying again.');
     }
     return null;
@@ -465,9 +464,7 @@ class Live extends ChangeNotifier {
       _milAt = now;
       return s.name == 'adsb.fi'
           ? 'https://opendata.adsb.fi/api/v2/mil'
-          : s.name == 'airplanes.live'
-              ? 'https://api.airplanes.live/v2/mil'
-              : 'https://api.adsb.lol/v2/mil';
+          : 'https://api.adsb.lol/v2/mil';
     }
     if (_askAt >= _ask1.length) {
       if (now.difference(_fullAt).inMinutes >= 8) {
@@ -598,6 +595,37 @@ class Live extends ChangeNotifier {
     }
   }
 
+  /// Asks for the planes around the place the map showed last, while the app
+  /// is still opening its own files. By the time the map is drawn, they are
+  /// here or nearly here.
+  void ahead(Future<String?> body) => unawaited(() async {
+        final b = await body;
+        if (b == null || paused) return;
+        try {
+          _take(await compute(_decode, b));
+          lastUpdate = DateTime.now();
+          notifyListeners();
+        } catch (_) {
+          // The map asks again by itself.
+        }
+      }());
+
+  static Future<String?> early(double lat, double lon, double zoom) async {
+    final c = HttpClient()
+      ..userAgent = appAgent
+      ..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final req = await c.getUrl(Uri.parse('https://api.adsb.lol/v2/lat/${lat.toStringAsFixed(3)}/lon/${lon.toStringAsFixed(3)}/dist/${zoom > 7 ? 100 : 250}'));
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      return await res.transform(const Utf8Decoder(allowMalformed: true)).join().timeout(const Duration(seconds: 12));
+    } catch (_) {
+      return null;
+    } finally {
+      c.close();
+    }
+  }
+
   /// The planes of a moment ago, to be drawn at once when the app opens again.
   String remember() => jsonEncode({
         'at': DateTime.now().millisecondsSinceEpoch,
@@ -647,7 +675,7 @@ class Live extends ChangeNotifier {
   Future<Aircraft?> _first(String what, String v) async {
     final clean = v.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9-]'), '');
     if (clean.isEmpty) return null;
-    final l = await _ask((s) => s.find(what, clean));
+    final l = await _ask((s) => s.find(what, clean), must: true);
     notifyListeners();
     return l == null || l.isEmpty ? null : l.first;
   }

@@ -229,7 +229,6 @@ class Watcher extends ChangeNotifier {
 
   void start() {
     live.useBackup = store.backup;
-    live.useThird = store.third;
     live.useWeather = store.weather;
     _t ??= Timer.periodic(const Duration(seconds: 10), (_) => step());
     store.addListener(hand);
@@ -243,7 +242,6 @@ class Watcher extends ChangeNotifier {
   }
 
   Future<void> step() async {
-    live.useThird = store.third;
     live.useBackup = store.backup;
     live.useWeather = store.weather;
     hand();

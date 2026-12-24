@@ -60,7 +60,6 @@ void main() {
       'https://api.adsb.lol/v2/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v3/lat/51.470/lon/-0.460/dist/50',
       'https://opendata.adsb.fi/api/v2/registration/${some.reg}',
-      'https://api.airplanes.live/v2/point/51.470/-0.460/50',
     ]) {
       await Future<void>.delayed(const Duration(seconds: 2));
       final c = HttpClient()..userAgent = 'SafeTravels/0.1 (+https://knowingjesus.today)';
