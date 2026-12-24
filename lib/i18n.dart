@@ -5,7 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 /// The languages of the app, each under its own name.
 const languages = {
-  'en': 'English', 'es': 'Español', 'fr': 'Français', 'it': 'Italiano', 'de': 'Deutsch', 'ar': 'العربية',
+  'en': 'English', 'es': 'Español', 'fr': 'Français', 'it': 'Italiano', 'de': 'Deutsch', 'ar': 'العربية', 'el': 'Ελληνικά',
 };
 
 final Map<String, Map<String, String>> _tables = {};

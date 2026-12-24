@@ -321,7 +321,7 @@ class CreditsScreen extends StatelessWidget {
     ('Landmarks and symbols', 'Landmarks and scenery drawn for Safe Travels. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
-    ('Typefaces', 'B612, Hanken Grotesk and Noto Sans Arabic, under the SIL Open Font License.'),
+    ('Typefaces', 'B612, Hanken Grotesk, Noto Sans and Noto Sans Arabic, under the SIL Open Font License.'),
     ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Printed words: Tesseract with Leptonica (Apache 2.0 and BSD). Holy places and their texts: the KJT team'),
     ('This app', 'Made by the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
   ];

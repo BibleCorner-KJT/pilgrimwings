@@ -69,6 +69,7 @@ Future<void> _fonts() async {
 
   await add('B612', ['fonts/B612-Regular.ttf', 'fonts/B612-Bold.ttf']);
   await add('NotoArabic', ['fonts/NotoSansArabic-Regular.ttf', 'fonts/NotoSansArabic-Bold.ttf']);
+  await add('NotoSans', ['fonts/NotoSans-Regular.ttf', 'fonts/NotoSans-Bold.ttf']);
   await add('Hanken', ['fonts/HankenGrotesk.ttf']);
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
@@ -327,7 +328,9 @@ void main() {
     await t.pump(); await t.pump(const Duration(seconds: 1));
   }));
   testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));
-  for (final l in ['es', 'fr', 'it', 'de', 'ar']) {
+  for (final l in ['es', 'fr', 'it', 'de', 'ar', 'el']) {
+    testWidgets('spots in $l', (t) => shoot(t, '87-facts-$l', page: const CoolFacts(), size: const Size(390, 1500), before: () => store.language = l));
+    testWidgets('way in $l', (t) => shoot(t, '88-way-$l', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), before: () => store.language = l));
     testWidgets('home in $l', (t) => shoot(t, '80-home-$l', at: 4, size: const Size(390, 1000), before: () { store.language = l; store.trips = [soon(const Duration(hours: 20))]; }));
     testWidgets('more in $l', (t) => shoot(t, '81-more-$l', at: 5, size: const Size(390, 1500), before: () => store.language = l));
     testWidgets('settings in $l', (t) => shoot(t, '82-settings-$l', page: const SettingsScreen(), size: const Size(390, 1700), before: () => store.language = l));

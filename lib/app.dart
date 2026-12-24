@@ -130,11 +130,14 @@ class Pal {
 
 Pal get pal => Pal.byName(store.theme);
 
+/// Hanken Grotesk has only a few Greek letters, so Greek gets one whole typeface.
+String get wordFont => lang == 'el' ? 'NotoSans' : 'Hanken';
+
 ThemeData themeOf(Pal p) => ThemeData(
       useMaterial3: true,
       brightness: p.brightness,
-      fontFamily: 'Hanken',
-      fontFamilyFallback: const ['NotoArabic'],
+      fontFamily: wordFont,
+      fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'],
       scaffoldBackgroundColor: p.surface,
       canvasColor: p.surface,
       splashFactory: InkSparkle.splashFactory,
@@ -149,8 +152,8 @@ ThemeData themeOf(Pal p) => ThemeData(
     );
 
 TextStyle txt(double size, {int w = 500, Color? c, double h = 1.35}) => TextStyle(
-    fontFamily: 'Hanken',
-    fontFamilyFallback: const ['NotoArabic'],
+    fontFamily: wordFont,
+    fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'],
     fontSize: size,
     height: h,
     color: c ?? pal.ink,
@@ -160,8 +163,8 @@ TextStyle txt(double size, {int w = 500, Color? c, double h = 1.35}) => TextStyl
 /// Codes, times and measurements.
 TextStyle figure(double size, {Color? c, double h = 1.3, bool bold = true}) =>
     TextStyle(
-        fontFamily: 'B612',
-        fontFamilyFallback: const ['Hanken', 'NotoArabic'],
+        fontFamily: lang == 'el' ? 'NotoSans' : 'B612',
+        fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'],
         fontSize: size,
         height: h,
         color: c ?? pal.ink,

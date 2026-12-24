@@ -70,7 +70,7 @@ object Finger {
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) = once {
                         try {
-                            result.success(then(r.cryptoObject.cipher))
+                            result.success(then(r.cryptoObject!!.cipher!!))
                         } catch (e: Exception) {
                             result.error("failed", e.javaClass.simpleName, null)
                         }

@@ -38,6 +38,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(
         ['Noto Sans Arabic'], await rootBundle.loadString('fonts/OFL-NotoSansArabic.txt'));
     yield LicenseEntryWithLineBreaks(
+        ['Noto Sans'], await rootBundle.loadString('fonts/OFL-NotoSans.txt'));
+    yield LicenseEntryWithLineBreaks(
         ['Tesseract', 'Leptonica'], await rootBundle.loadString('assets/ocr/LICENSE'));
   });
   tzdata.initializeTimeZones();

@@ -630,7 +630,7 @@ class BasePainter extends CustomPainter {
       if (!area.contains(c)) continue;
       canvas.drawCircle(c, 7, Paint()..color = p.surface);
       canvas.drawCircle(c, 5, Paint()..color = p.accent);
-      final t = _label(s, TextStyle(fontFamily: 'Hanken', fontSize: 14, color: p.ink,
+      final t = _label(s, TextStyle(fontFamily: wordFont, fontSize: 14, color: p.ink,
           fontVariations: const [FontVariation('wght', 700)]), ratio);
       // Below the dot, or above or beside it when that place is taken.
       for (final o in [
@@ -658,7 +658,7 @@ class BasePainter extends CustomPainter {
       g.paint(canvas, Offset(-g.width / 2, -g.height / 2));
       canvas.restore();
       if (q.label.isEmpty) continue;
-      final t = _label(q.label, TextStyle(fontFamily: 'Hanken', fontSize: 15, color: p.ink,
+      final t = _label(q.label, TextStyle(fontFamily: wordFont, fontSize: 15, color: p.ink,
           fontVariations: const [FontVariation('wght', 700)]), ratio);
       final r = Rect.fromCenter(center: c + Offset(0, 36 + t.height / 2 - 8), width: t.width + 18, height: t.height + 8);
       canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(9)), Paint()..color = p.surface);
@@ -757,7 +757,7 @@ class BasePainter extends CustomPainter {
     final m = world.airMap(a.icao, () {});
     if (m == null || z < 12.6) return;
     final area = Offset.zero & cam.size;
-    final big = TextStyle(fontFamily: 'Hanken', fontSize: 13, color: p.ink,
+    final big = TextStyle(fontFamily: wordFont, fontSize: 13, color: p.ink,
         fontVariations: const [FontVariation('wght', 700)]);
     final small = TextStyle(fontFamily: 'B612', fontSize: 11, color: p.ink);
     void put(String s, Offset at, TextStyle st, {bool dot = false}) {
@@ -790,7 +790,7 @@ class BasePainter extends CustomPainter {
           final g = _glyph(e.value.$2, d * .68, p.surface);
           g.paint(canvas, c - Offset(g.width / 2, g.height / 2));
           if (z < 17 || q.name.isEmpty) continue;
-          final t = _label(q.name, small.copyWith(fontFamily: 'Hanken', fontSize: 12), ratio);
+          final t = _label(q.name, small.copyWith(fontFamily: wordFont, fontSize: 12), ratio);
           final o = c + Offset(-t.width / 2, d / 2 + 2);
           if (free(o & t.size)) t.paint(canvas, o);
         }
@@ -867,7 +867,7 @@ class BasePainter extends CustomPainter {
     }
     final most = z < 3 ? 0 : z < 4 ? 1 : z < 5 ? 2 : z < 6 ? 4 : z < 7 ? 6 : 10;
     final city = TextStyle(
-        fontFamily: 'Hanken',
+        fontFamily: wordFont,
         fontSize: 12.5,
         color: p.muted.withValues(alpha: .8),
         fontVariations: const [FontVariation('wght', 500)]);
@@ -891,7 +891,7 @@ class BasePainter extends CustomPainter {
     world.draw(canvas, icons);
     if (osm) {
       final t = _label(tr('Airport map © OpenStreetMap contributors'),
-          TextStyle(fontFamily: 'Hanken', fontSize: 11, color: p.muted), 1);
+          TextStyle(fontFamily: wordFont, fontSize: 11, color: p.muted), 1);
       t.paint(canvas, Offset(10, size.height - cam.coveredBelow - t.height - 6));
     }
   }
@@ -909,7 +909,7 @@ class BasePainter extends CustomPainter {
         canvas.drawCircle(c, 11, Paint()..color = const Color(0xFF7A1F2B));
         paintCross(canvas, c, 16, const Color(0xFFF6D98A));
         if (z < 6.6 + h.rank * .5) continue;
-        final t = _label(h.name.split(',').first, TextStyle(fontFamily: 'Hanken', fontSize: 12.5, color: p.ink,
+        final t = _label(h.name.split(',').first, TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.ink,
             fontVariations: const [FontVariation('wght', 700)]), ratio);
         final o = c + Offset(-t.width / 2, 14);
         if (free(o & t.size)) t.paint(canvas, o);
@@ -927,7 +927,7 @@ class BasePainter extends CustomPainter {
       }
     }
     if (z < 2.4 || z > 7) return;
-    final land = TextStyle(fontFamily: 'Hanken', fontSize: z < 4 ? 12 : 14,
+    final land = TextStyle(fontFamily: wordFont, fontSize: z < 4 ? 12 : 14,
         letterSpacing: .6, color: p.muted,
         fontVariations: const [FontVariation('wght', 700)]);
     final most = z < 3 ? 2 : z < 4 ? 3 : z < 5 ? 4 : z < 6.6 ? 5 : 7;
@@ -952,7 +952,7 @@ class BasePainter extends CustomPainter {
       }
     }
     if (p.fills == null || z < 3.6) return;
-    final far = TextStyle(fontFamily: 'Hanken', fontSize: 12, fontStyle: FontStyle.italic,
+    final far = TextStyle(fontFamily: wordFont, fontSize: 12, fontStyle: FontStyle.italic,
         color: p.muted, fontVariations: const [FontVariation('wght', 600)]);
     for (final q in world.regions) {
       final c = cam.toScreen(q.pos);
