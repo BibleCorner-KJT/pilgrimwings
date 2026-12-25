@@ -9,7 +9,7 @@ The names stay the same for every version, so links never break. The format of
 latest.json is that of KJT Finance. Stops without writing latest.json when a
 file is missing or is not the one the app's own update list names.
 """
-import hashlib, json, pathlib, shutil, sys
+import hashlib, json, os, pathlib, shutil, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
