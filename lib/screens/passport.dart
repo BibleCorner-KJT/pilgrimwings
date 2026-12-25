@@ -200,7 +200,7 @@ class _Cover extends StatelessWidget {
           border: Border.all(color: _gold.withValues(alpha: .35), width: 1.5)),
       padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
       child: Column(children: [
-        FittedBox(child: Text('KJT Safe Travels™', style: txt(30, w: 700, c: _gold))),
+        FittedBox(child: Text('KJT Safe Travels™\u200E', style: txt(30, w: 700, c: _gold))),
         const Spacer(),
         const CustomPaint(size: Size(190, 190), painter: _GlobePainter()),
         const Spacer(),

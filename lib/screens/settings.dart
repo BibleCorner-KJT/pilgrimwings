@@ -347,7 +347,7 @@ class CreditsScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('KJT Safe Travels™ $appVersion', style: txt(20, w: 700)),
+            Text('KJT Safe Travels™\u200E $appVersion', style: txt(20, w: 700)),
             Text(tr('Made by the KJT team'), style: txt(16, c: pal.muted)),
           ])),
         ]),
