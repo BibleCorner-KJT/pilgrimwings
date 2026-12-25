@@ -15,6 +15,7 @@ import 'package:safe_travels/main.dart';
 import 'package:safe_travels/map_view.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
+import 'package:safe_travels/screens/city.dart';
 import 'package:safe_travels/screens/connect.dart';
 import 'package:safe_travels/screens/devices.dart';
 import 'package:safe_travels/screens/games.dart';
@@ -187,6 +188,11 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     }
     if (after != null) await after();
+    await t.runAsync(() async {
+      for (final e in find.byType(Image).evaluate().toList()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
     await t.pump(const Duration(milliseconds: 200));
     expect(t.takeException(), isNull);
     if (page == null && at == 0) {
@@ -421,6 +427,9 @@ void main() {
       officials.known['MEA202 2026-12-28 EGLL'] = Official(DateTime.utc(2026, 12, 28, 14, 20), DateTime.utc(2026, 12, 28, 13, 45), DateTime.utc(2026, 12, 28, 19, 5), DateTime.utc(2026, 12, 28, 18, 35), 'B32', '3', '', '', '1', '4', 'Delayed', DateTime(2026, 12, 28, 11, 5));
     });
   });
+  testWidgets('city credits', (t) => shoot(t, '99-photos', page: const CityCredits()));
+  testWidgets('home royal', (t) => shoot(t, '99-home-royal', at: 4, theme: 'royal', before: () => store.trips = [Trip('QTR763', DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10), '08:35', '14:05', 'OTHH', 'CYUL', ref: 'ABC123')]));
+  testWidgets('home one photo', (t) => shoot(t, '99-home-one', at: 4, before: () => store.trips = [Trip('BAW1', DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10), '08:35', '14:05', 'EGLL', 'EGPD')]));
   testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));
   for (final l in ['es', 'fr', 'it', 'de', 'ar', 'el']) {
     testWidgets('holy in $l', (t) => shoot(t, '89-holy-$l', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Malta'))), before: () => store.language = l));

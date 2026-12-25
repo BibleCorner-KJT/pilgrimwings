@@ -9,6 +9,7 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
+import 'city.dart';
 import 'connect.dart';
 import 'family.dart';
 import 'gate.dart';
@@ -209,7 +210,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
         return Page2(tr('Prepare the Way'), [
           Text(tr('What to do before and during your trip'), style: txt(16, c: pal.muted)),
           const SizedBox(height: 10),
-          Text(tr('{0} to {1}', [from?.place ?? first.from, to?.place ?? l.last.to]), style: txt(23, w: 700)),
+          if (from != null && to != null && CityBand.has(from, to))
+            Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: CityBand(from, to, first.dep, l.last.arr, const Icon(Icons.east_rounded, color: Colors.white, size: 30), height: 178)))
+          else
+            Text(tr('{0} to {1}', [from?.place ?? first.from, to?.place ?? l.last.to]), style: txt(23, w: 700)),
           Text([tripWhen(first), if (l.length > 1) tr('{0} flights', [l.length]), if (who.isNotEmpty) who].join(', '),
               style: txt(16, c: pal.muted)),
           if (refs.isNotEmpty)

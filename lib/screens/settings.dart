@@ -13,6 +13,7 @@ import '../store.dart';
 import '../update.dart';
 import '../version.dart';
 import '../widgets.dart';
+import 'city.dart';
 import 'lock.dart';
 import 'menu.dart';
 import 'note.dart';
@@ -350,6 +351,8 @@ class CreditsScreen extends StatelessWidget {
           Text(b, style: txt(15, c: pal.muted)),
         ],
         const SizedBox(height: 20),
+        BigButton('City photographs', () => go(const CityCredits()), quiet: true, icon: Icons.photo_library_outlined),
+        const SizedBox(height: 10),
         BigButton('Full licence texts',
             () => showLicensePage(context: context, applicationName: 'Safe Travels', applicationVersion: appVersion),
             quiet: true),

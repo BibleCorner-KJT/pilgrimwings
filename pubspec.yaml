@@ -24,6 +24,7 @@ flutter:
   assets:
     - assets/
     - assets/air/
+    - assets/city/
     - assets/facts/
     - assets/lang/
     - assets/ocr/

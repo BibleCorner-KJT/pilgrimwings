@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'app.dart';
+import 'cities.dart';
 import 'geo.dart';
 import 'ground.dart';
 import 'i18n.dart';
@@ -79,8 +80,11 @@ class World {
     return (await c.getNextFrame()).image;
   }
 
-  static Future<World> load() async => World._(await _picture('symbols'),
+  static Future<World> load() async {
+    await Cities.load();
+    return World._(await _picture('symbols'),
       await _picture('flags'), jsonDecode(await rootBundle.loadString('assets/world.json')));
+  }
 
   /// Country names in the languages of the app, from the Unicode CLDR.
   Map _names2 = const {};

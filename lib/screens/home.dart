@@ -14,6 +14,7 @@ import '../facts.dart';
 import '../planet.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'city.dart';
 import 'connect.dart';
 import 'family.dart';
 import 'find.dart';
@@ -101,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ], back: false);
       });
 
-  Widget _card(List<Widget> l, {VoidCallback? on, Color? color}) => Padding(
+  Widget _card(List<Widget> l, {VoidCallback? on, Color? color, Widget? top}) => Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Material(
           color: color ?? pal.raised,
@@ -109,9 +110,12 @@ class _HomeScreenState extends State<HomeScreen> {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
               onTap: on,
-              child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l)))));
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (top != null) top,
+                Padding(
+                    padding: EdgeInsets.fromLTRB(20, top == null ? 20 : 16, 20, 20),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: l)),
+              ]))));
 
   Widget _port(Airport a, String time, bool right) => Expanded(
       child: Column(crossAxisAlignment: right == (Directionality.of(context) == TextDirection.ltr) ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
@@ -141,20 +145,23 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 10),
           Expanded(child: Text('${x.place}: ${w == null ? tr('no weather report') : weatherText(w)}', style: txt(15))),
         ]));
-    return _card([
+    final shape = offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'), seen = CityBand.has(a, b);
+    return _card(top: seen ? CityBand(a, b, t.dep, t.arr, PlaneIcon(shape, size: 38, turn: 90, color: Colors.white)) : null, [
       Text(head, style: txt(26, w: 700, h: 1.15, c: pal.accent)),
       if (p == Phase.before || p == Phase.soon) Text(tripWhen(t), style: txt(16, c: pal.muted)),
       if (everybody.isNotEmpty) Text(everybody, style: txt(16, w: 600)),
-      const SizedBox(height: 14),
+      if (!seen) ...[
+        const SizedBox(height: 14),
       // Flights are written from left to right in every language.
       Row(textDirection: TextDirection.ltr, crossAxisAlignment: CrossAxisAlignment.start, children: [
         _port(a, t.dep, false),
         Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: PlaneIcon(offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'),
+            child: PlaneIcon(shape,
                 size: 38, turn: 90, color: pal.accent)),
         _port(b, t.arr, true),
       ]),
+      ],
       if (t.ref.isNotEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 10),

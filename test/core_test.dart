@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/chess.dart';
+import 'package:safe_travels/cities.dart';
 import 'package:safe_travels/clash.dart';
 import 'package:safe_travels/play.dart';
 import 'package:safe_travels/road.dart';
@@ -1412,5 +1413,15 @@ void main() {
         'https://prod.api.market/api/v1/aedbx/aerodatabox/flights/number/ME202/2026-12-28?dateLocalRole=Departure&withAircraftImage=false&withLocation=false');
     expect(Officials.question('ABC12', 'ABC12', '2026-12-28', 'rapid').path, '/flights/callsign/ABC12/2026-12-28');
     expect(Store().dataKey, '');
+  });
+
+  test('photographs of cities', () {
+    expect(Cities.all.length, greaterThan(200));
+    for (final MapEntry(key: k, value: v) in Cities.all.entries) {
+      expect(offline.airport(k)?.iata, k, reason: k);
+      expect(File('assets/city/${v.$1}.webp').existsSync(), true, reason: k);
+      expect(v.$2.isNotEmpty && v.$3.isNotEmpty && v.$4.startsWith('File:'), true, reason: k);
+    }
+    expect(Cities.photo(offline.airport('EGKK')), 'assets/city/LHR.webp');
   });
 }
