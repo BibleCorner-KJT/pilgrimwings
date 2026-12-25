@@ -390,11 +390,23 @@ void main() {
   }
   const wide = Size(1280, 800);
   testWidgets('store map', (t) => shoot(t, '00-store-1-map', size: wide, zoom: 5.35, at0: const LatLon(42, 17), before: crowd));
-  testWidgets('store home', (t) => shoot(t, '00-store-2-home', size: wide, at: 4, before: () { crowd(); store.people = const [Traveller('George', 'me', until: '2031-05-01')]; store.trips = [soon(const Duration(hours: 20)).copy(gate: 'B32', seat: '14A')]; }));
+  testWidgets('store home', (t) => shoot(t, '00-store-2-home', size: wide, at: 4, before: () { crowd(); store.people = const [Traveller('George', 'me', until: '2031-05-01')]; store.trips = const [Trip('MEA202', '2030-05-14', '13:45', '20:35', 'EGLL', 'OLBA', gate: 'B32', seat: '14A', home: 45)]; }));
   testWidgets('store sail', (t) async { await seaArt(t); await shoot(t, '00-store-4-sail', size: wide, page: Builder(builder: (_) => SailScreen(Sea.now!.legs[8], at: .62))); });
-  testWidgets('store gate', (t) => shoot(t, '00-store-3-gate', size: wide, page: GateScreen(offline.airport('FRA')!, gate: 'A20')));
-  testWidgets('store sky', (t) => shoot(t, '00-store-5-sky', size: wide, page: SkyScreen(from: offline.airport('ATH')!.at, when: DateTime.utc(2026, 8, 12, 17, 20)), before: crowd));
-  testWidgets('store holy', (t) => shoot(t, '00-store-6-holy', size: wide, page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
+  testWidgets('store gate', (t) => shoot(t, '00-store-3-gate', size: wide, zoom: 15.6, theme: 'light', at0: LatLon(offline.airport('CDG')!.lat - .004, offline.airport('CDG')!.lon + .028), after: () async {
+    final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;
+    final g = findGates(m, 'K41').first, h = findGates(m, 'M28').first;
+    showGround(a, [MapPin(g.$2, 'Gate ${g.$1}', Icons.flight_land_rounded), MapPin(h.$2, 'Gate ${h.$1}', Icons.flight_takeoff_rounded)]);
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('store sky', (t) => shoot(t, '00-store-5-sky', before: busySky, size: wide,
+      page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 14, 50))));
+  testWidgets('store way', (t) => shoot(t, '00-store-6-holy', size: wide, theme: 'colour', after: () async {
+    showWay(pilgrim.ways[2]);
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await t.pump(const Duration(milliseconds: 300));
+  }));
   testWidgets('store mosaic', (t) async { await art(t); await shoot(t, '00-store-7-mosaic', size: wide, page: const MosaicList(), before: () => store.games['mosaic'] = {for (final m in Art.now!.mosaics.take(4)) m.name: Mosaic.pack(List.filled(m.n, true))}); });
   testWidgets('paul', (t) async { await seaArt(t); await shoot(t, '98-paul', page: const PaulScreen(), size: const Size(390, 1500), before: () => store.games['paul'] = {'0': 3, '1': 2, '3': 3, '4': 1}); });
   testWidgets('sail', (t) async { await seaArt(t); await shoot(t, '98-sail', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[4], at: .45))); });

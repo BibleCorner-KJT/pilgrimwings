@@ -188,7 +188,7 @@ class Voyage {
       at = to;
     }
     for (final (i, f) in leg.food.indexed) {
-      if ((f - at).distance < 9) eaten.add(i);
+      if ((f - at).distance < math.max(9, leg.view * .032)) eaten.add(i);
     }
     for (final d in dolphins) {
       if ((d - at).distance < 11 && boost < 2) boost = 4;

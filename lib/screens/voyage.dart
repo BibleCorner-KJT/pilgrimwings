@@ -253,6 +253,11 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     }
     c.drawPath(land, Paint()..shader = ui.Gradient.linear(const Offset(0, 150), const Offset(0, 1150), const [Color(0xFFC6D09A), Color(0xFFE0D7A4), Color(0xFFEBD3A0)], const [0, .55, 1]));
     c.drawPath(land, Paint()..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round..strokeWidth = 1.3..color = const Color(0xFFA98A55));
+    // Between Sicily and Italy the sea is so narrow that the coasts would touch.
+    final strait = [for (final (lon, lat) in const [(15.58, 38.02), (15.61, 38.1), (15.62, 38.2), (15.67, 38.27), (15.76, 38.36)]) Offset((lon - sea.x0) * 100 * Sea.squeeze, (sea.y1 - lat) * 100)];
+    for (final (w, col) in const [(6.5, 0xFFA98A55), (4.6, 0xFF7CC4CC)]) {
+      c.drawPath(Path()..addPolygon(strait, false), Paint()..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..strokeWidth = w..color = Color(col));
+    }
     for (final (p, i) in sea.deco.where((d) => r.inflate(20).contains(d.$1)).toList()..sort((x, y) => x.$1.dy.compareTo(y.$1.dy))) {
       _piece(c, art, i, p, i == 0 ? 25 : 18);
     }
@@ -425,13 +430,14 @@ class _SeaPainter extends CustomPainter {
         c.drawPath(Path()..moveTo(p.dx, p.dy)..quadraticBezierTo(p.dx + u.dx * .5 + n.dx, p.dy + u.dy * .5 + n.dy, p.dx + u.dx, p.dy + u.dy), w);
       }
     }
+    final big = v.leg.view * .125;
     // Harbours: where it began, and where it goes.
     for (final (p, name, goal) in [(v.leg.a, v.leg.from, false), (v.leg.b, v.leg.to, true)]) {
       if (goal) {
         final r = (t * .6) % 1;
         c.drawCircle(p, 8 + 12 * r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = _gold.withValues(alpha: 1 - r));
       }
-      _piece(c, s.art, 10, p - const Offset(0, 9), 26);
+      _piece(c, s.art, 10, p - Offset(0, big * .3), big * .9);
       final tp = TextPainter(
           text: TextSpan(text: HolyWay.stop(name), style: txt(15 / k, w: 700, c: Colors.white).copyWith(shadows: [Shadow(color: Colors.black87, blurRadius: 5 / k)])),
           textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr)
@@ -440,12 +446,12 @@ class _SeaPainter extends CustomPainter {
     }
     for (final (i, f) in v.leg.food.indexed) {
       if (v.eaten.contains(i)) continue;
-      c.drawCircle(f, 9, Paint()..shader = ui.Gradient.radial(f, 11, const [Color(0x99FFE9A8), Color(0x00FFE9A8)]));
-      _piece(c, s.art, 7, f + Offset(0, math.sin(t * 2 + i) * 1.2), 13);
+      c.drawCircle(f, big * .42, Paint()..shader = ui.Gradient.radial(f, big * .45, const [Color(0x99FFE9A8), Color(0x00FFE9A8)]));
+      _piece(c, s.art, 7, f + Offset(0, math.sin(t * 2 + i) * 1.2), big * .52);
     }
     for (final (i, d) in v.dolphins.indexed) {
       final a = t * 1.1 + i * 2, up = math.sin(a);
-      if (up > -.15) _piece(c, s.art, 8, d + Offset(math.cos(a) * -11, -up * 6), 17, turn: math.cos(a) * -.5, alpha: (up * 4 + .6).clamp(0, 1));
+      if (up > -.15) _piece(c, s.art, 8, d + Offset(math.cos(a) * -11, -up * 6), big * .6, turn: math.cos(a) * -.5, alpha: (up * 4 + .6).clamp(0, 1));
     }
     // The wake, then the ship on its waves.
     final back = v.speed.distance / v.leg.speed;
@@ -461,7 +467,7 @@ class _SeaPainter extends CustomPainter {
       }
     }
     final rough = v.leg.storm || v.inCloud ? 2.4 : 1;
-    _piece(c, s.art, 6, v.at + Offset(0, math.sin(t * 2.3) * .7 * rough - 3), 30, turn: s.turn + math.sin(t * 1.7) * .035 * rough, flip: s.left);
+    _piece(c, s.art, 6, v.at + Offset(0, math.sin(t * 2.3) * .7 * rough - big * .1), big, turn: s.turn + math.sin(t * 1.7) * .035 * rough, flip: s.left);
     for (final cl in v.clouds) {
       final p = cl.at(t);
       c.drawOval(Rect.fromCenter(center: p + const Offset(0, 8), width: cl.size * 2, height: cl.size * 1.1), Paint()..color = const Color(0x33101A2C));
@@ -488,7 +494,7 @@ class _SeaPainter extends CustomPainter {
 
   /// The wind, and an arrow to the harbour while it cannot be seen.
   void _guide(Canvas c, Size z, double k) {
-    final v = s.v, m = Offset(z.width - 46, z.height - 110);
+    final v = s.v, m = Offset(z.width - 46, z.height - (z.width < 700 ? 190 : 60));
     c.drawCircle(m, 30, Paint()..color = pal.surface.withValues(alpha: .85));
     c.save();
     c.translate(m.dx, m.dy);
