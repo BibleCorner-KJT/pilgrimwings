@@ -24,6 +24,8 @@ import 'package:safe_travels/pilgrim.dart';
 import 'package:safe_travels/screens/passport.dart';
 import 'package:safe_travels/screens/timeline.dart';
 import 'package:safe_travels/ticket.dart';
+import 'package:safe_travels/mixer.dart';
+import 'package:safe_travels/sound.dart';
 import 'package:safe_travels/version.dart';
 import 'package:safe_travels/i18n.dart';
 import 'package:safe_travels/journey.dart';
@@ -52,6 +54,8 @@ import 'package:safe_travels/sync.dart';
 import 'package:safe_travels/update.dart';
 import 'package:safe_travels/voyage.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:safe_travels/mixer.dart';
+import 'package:safe_travels/sound.dart';
 import 'package:safe_travels/store.dart';
 
 void main() {
@@ -1458,5 +1462,45 @@ void main() {
         expect((l.value as Map)[r], isA<List>(), reason: '${l.key} $r');
       }
     }
+  });
+
+  test('every sound is there, and the mixer plays it to its end', () {
+    for (final n in Sound.names) {
+      final wav = File('assets/sound/$n.wav').readAsBytesSync();
+      final b = Blend()..load(n, wav);
+      b.play(n, 1, 1);
+      expect(b.busy, isTrue, reason: n);
+      final out = Int16List(Blend.block);
+      var loud = 0, blocks = 0;
+      while (b.busy && blocks < 900) {
+        b.fill(out);
+        blocks++;
+        for (final v in out) {
+          if (v.abs() > loud) loud = v.abs();
+        }
+      }
+      expect(loud, greaterThan(3000), reason: n);
+      expect(loud, lessThan(32767), reason: n);
+      expect(blocks, lessThan(900), reason: n);
+    }
+  });
+
+  test('a loop has no seam, and ends when it is asked to', () {
+    final b = Blend()..load('sea', File('assets/sound/sea.wav').readAsBytesSync());
+    b.loop('sea', 1);
+    final out = Int16List(Blend.block);
+    var before = 0, jump = 0;
+    for (var k = 0; k < 1300; k++) {
+      b.fill(out);
+      for (final v in out) {
+        if ((v - before).abs() > jump) jump = (v - before).abs();
+        before = v;
+      }
+    }
+    expect(b.busy, isTrue);
+    expect(jump, lessThan(4000));
+    b.loop('sea', 0);
+    b.fill(out);
+    expect(b.busy, isFalse);
   });
 }

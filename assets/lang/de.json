@@ -1045,7 +1045,6 @@
 "Tap what you see. Tap again to take it back.": "Tippen Sie auf das, was Sie sehen. Noch einmal tippen nimmt es zurück.",
 "The game you are playing will be gone.": "Das laufende Spiel geht verloren.",
 "The route service did not answer. Try again, or set the time yourself.": "Der Routendienst hat nicht geantwortet. Versuchen Sie es noch einmal oder stellen Sie die Zeit selbst ein.",
-"They need no internet and no sound. Stop whenever you like; your game waits for you.": "Sie brauchen kein Internet und keinen Ton. Hören Sie auf, wann Sie wollen; Ihr Spiel wartet auf Sie.",
 "Turn the board after each move": "Das Brett nach jedem Zug drehen",
 "Version {0} is ready": "Version {0} ist bereit",
 "Way and time: © OpenStreetMap contributors, by FOSSGIS. Towns: GeoNames.": "Weg und Zeit: © OpenStreetMap-Mitwirkende, über FOSSGIS. Orte: GeoNames.",
@@ -1206,5 +1205,11 @@
 "This copy was not signed by the KJT team. It may have been changed. Get the real one from knowingjesus.today.": "Diese Kopie wurde nicht vom KJT-Team signiert. Sie kann verändert sein. Holen Sie sich die echte von knowingjesus.today.",
 "The real KJT PilgrimWings™ comes only from knowingjesus.today and from github.com/BibleCorner-KJT.": "Das echte KJT PilgrimWings™ kommt nur von knowingjesus.today und von github.com/BibleCorner-KJT.",
 "The code is free for everybody under the GPL. The name KJT PilgrimWings™, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.": "Der Code ist unter der GPL für alle frei. Der Name KJT PilgrimWings™, der Name KJT und das App-Symbol sind es nicht: Eine veränderte Kopie braucht einen eigenen Namen und ein eigenes Symbol.",
-"For the journey of life": "Für die Reise des Lebens"
+"For the journey of life": "Für die Reise des Lebens",
+"They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.": "Sie brauchen kein Internet und sind still, bis Sie den Ton einschalten. Hören Sie auf, wann Sie wollen; Ihr Spiel wartet auf Sie.",
+"Turn the sound on": "Ton einschalten",
+"Turn the sound off": "Ton ausschalten",
+"Something else is playing, so the games stay quiet for now.": "Es läuft gerade etwas anderes, darum bleiben die Spiele vorerst still.",
+"Sound needs your permission": "Ton braucht Ihre Erlaubnis",
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Unter Linux umfasst die Erlaubnis für Ton auch das Mikrofon, darum nimmt sich diese App sie nicht von selbst. Sie hört nie zu. Wenn Sie die Spiele hören möchten, führen Sie dies einmal in einem Terminal aus und öffnen Sie die App wieder:"
 }

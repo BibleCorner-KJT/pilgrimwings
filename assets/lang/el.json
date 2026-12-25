@@ -1045,7 +1045,6 @@
 "Tap what you see. Tap again to take it back.": "Πάτησε ό,τι βλέπεις. Πάτησε ξανά για να το πάρεις πίσω.",
 "The game you are playing will be gone.": "Η παρτίδα που παίζεις θα χαθεί.",
 "The route service did not answer. Try again, or set the time yourself.": "Η υπηρεσία διαδρομών δεν απάντησε. Δοκίμασε ξανά ή όρισε εσύ τον χρόνο.",
-"They need no internet and no sound. Stop whenever you like; your game waits for you.": "Δεν χρειάζονται ίντερνετ ούτε ήχο. Σταμάτα όποτε θέλεις· το παιχνίδι σου σε περιμένει.",
 "Turn the board after each move": "Γύρισε τη σκακιέρα μετά από κάθε κίνηση",
 "Version {0} is ready": "Η έκδοση {0} είναι έτοιμη",
 "Way and time: © OpenStreetMap contributors, by FOSSGIS. Towns: GeoNames.": "Δρόμος και χρόνος: © συνεισφέροντες του OpenStreetMap, από το FOSSGIS. Πόλεις: GeoNames.",
@@ -1206,5 +1205,11 @@
 "This copy was not signed by the KJT team. It may have been changed. Get the real one from knowingjesus.today.": "Αυτό το αντίγραφο δεν υπογράφηκε από την ομάδα KJT. Ίσως έχει αλλαχτεί. Πάρε το αυθεντικό από το knowingjesus.today.",
 "The real KJT PilgrimWings™ comes only from knowingjesus.today and from github.com/BibleCorner-KJT.": "Το αυθεντικό KJT PilgrimWings™ έρχεται μόνο από το knowingjesus.today και το github.com/BibleCorner-KJT.",
 "The code is free for everybody under the GPL. The name KJT PilgrimWings™, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.": "Ο κώδικας είναι ελεύθερος για όλους με την GPL. Το όνομα KJT PilgrimWings™, το όνομα KJT και το εικονίδιο δεν είναι: ένα αλλαγμένο αντίγραφο χρειάζεται δικό του όνομα και εικονίδιο.",
-"For the journey of life": "Για το ταξίδι της ζωής"
+"For the journey of life": "Για το ταξίδι της ζωής",
+"They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.": "Δεν χρειάζονται ίντερνετ και μένουν αθόρυβα μέχρι να ανοίξεις τον ήχο. Σταμάτα όποτε θέλεις· το παιχνίδι σου σε περιμένει.",
+"Turn the sound on": "Άνοιξε τον ήχο",
+"Turn the sound off": "Κλείσε τον ήχο",
+"Something else is playing, so the games stay quiet for now.": "Παίζει ήδη κάτι άλλο, γι’ αυτό τα παιχνίδια μένουν αθόρυβα προς το παρόν.",
+"Sound needs your permission": "Ο ήχος χρειάζεται την άδειά σου",
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Στο Linux η άδεια για ήχο καλύπτει και το μικρόφωνο, γι’ αυτό η εφαρμογή δεν την παίρνει μόνη της. Δεν ακούει ποτέ. Αν θέλεις να ακούς τα παιχνίδια, τρέξε αυτό μία φορά σε τερματικό και άνοιξε ξανά την εφαρμογή:"
 }

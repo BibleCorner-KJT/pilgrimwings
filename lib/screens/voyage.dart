@@ -12,6 +12,7 @@ import '../app.dart';
 import '../i18n.dart';
 import '../pilgrim.dart';
 import '../play.dart';
+import '../sound.dart';
 import '../voyage.dart';
 import '../widgets.dart';
 
@@ -90,7 +91,7 @@ class _PaulScreenState extends State<PaulScreen> {
                   for (final l in sea.legs.where((l) => l.voyage == v)) _row(a, sea, l),
                 ])),
           ],
-        ]);
+        ], action: const SoundButton());
       });
 
   Widget _row(Art a, Sea sea, Leg l) {
@@ -158,6 +159,11 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
   Rect region = Rect.zero;
   double _drawnAt = 0;
 
+  // What was heard last.
+  int _hull = 3, _bread = 0;
+  double _boost = 0, _loud = -1, _creak = 3;
+  bool _light = false;
+
   Leg get leg => widget.leg;
 
   @override
@@ -186,6 +192,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Sound.endLoops();
     ticker.dispose();
     frame.dispose();
     map?.dispose();
@@ -208,6 +215,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     }
     if (v.speed.dx.abs() > 1.5) left = v.speed.dx < 0;
     turn += (((v.speed.dy / leg.speed).clamp(-1, 1) * .22 * (left ? -1 : 1)) - turn) * .08;
+    _hear();
     if (v.state != Sail.going) {
       ticker.stop();
       if (v.state == Sail.arrived) {
@@ -221,9 +229,44 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     frame.value++;
   }
 
+  /// The sea, the wind, the rain and the wood, as it is just now.
+  void _hear() {
+    if (v.hull < _hull) Sound.play('hit', gap: 300);
+    if (v.eaten.length > _bread) Sound.play('bread', volume: .8);
+    if (v.boost > _boost + 1) Sound.play('splash', volume: .8, vary: .1, gap: 900);
+    if (v.flash && !_light) Sound.play('thunder', vary: .12, gap: 2000);
+    _hull = v.hull;
+    _bread = v.eaten.length;
+    _boost = v.boost;
+    _light = v.flash;
+    final run = (v.speed.distance / leg.speed).clamp(0.0, 1.3) / 1.3, wild = v.leg.storm || v.inCloud;
+    if (v.time > _creak) {
+      _creak = v.time + (wild ? 2 : 5) + math.Random().nextDouble() * 5;
+      if (run > .2) Sound.play('creak', volume: wild ? .8 : .5, vary: .2);
+    }
+    if (v.state == Sail.arrived) {
+      Sound.play('bell');
+      Sound.loop('sea', .25);
+      Sound.loop('wind', 0);
+      Sound.loop('rain', 0);
+    } else if (v.state == Sail.broken) {
+      Sound.endLoops();
+    } else if (v.time - _loud > .12 || v.time < _loud) {
+      _loud = v.time;
+      Sound.loop('sea', (.3 + .4 * run) * (leg.storm ? 1.3 : 1));
+      Sound.loop('wind', wild ? .75 : .12 + .22 * run);
+      Sound.loop('rain', leg.storm ? .6 : v.inCloud ? .35 : 0);
+    }
+  }
+
   void _again() {
     setState(() {
       v = Voyage(sea, leg);
+      _hull = 3;
+      _bread = 0;
+      _boost = 0;
+      _creak = 3;
+      _loud = -1;
       finger = null;
       _before = Duration.zero;
     });
@@ -316,6 +359,8 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                               for (var i = 0; i < 3; i++)
                                 Icon(Icons.shopping_basket_rounded, size: 19, color: i < v.eaten.length ? _gold : pal.edge),
                             ]))),
+                        const SizedBox(width: 10),
+                        const SoundButton(),
                       ]))),
           Positioned(
               left: 16,
@@ -337,7 +382,10 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                           if (leg.storm && v.cargo)
                             Padding(
                                 padding: const EdgeInsets.only(top: 10),
-                                child: BigButton('Throw the cargo overboard', v.throwCargo, icon: Icons.inventory_2_outlined)),
+                                child: BigButton('Throw the cargo overboard', () {
+                                  Sound.play('splash', pitch: .75);
+                                  v.throwCargo();
+                                }, icon: Icons.inventory_2_outlined)),
                         ]))),
           if (v.state != Sail.going) _end(),
         ]);

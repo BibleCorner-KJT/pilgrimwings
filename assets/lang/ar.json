@@ -1045,7 +1045,6 @@
 "Tap what you see. Tap again to take it back.": "المس ما تراه. المسه مرة أخرى للتراجع.",
 "The game you are playing will be gone.": "ستضيع اللعبة الجارية.",
 "The route service did not answer. Try again, or set the time yourself.": "لم تُجب خدمة الطرق. حاول مرة أخرى أو حدد الوقت بنفسك.",
-"They need no internet and no sound. Stop whenever you like; your game waits for you.": "لا تحتاج إلى إنترنت ولا إلى صوت. توقف متى شئت، فلعبتك تنتظرك.",
 "Turn the board after each move": "أدِر الرقعة بعد كل نقلة",
 "Version {0} is ready": "الإصدار {0} جاهز",
 "Way and time: © OpenStreetMap contributors, by FOSSGIS. Towns: GeoNames.": "الطريق والوقت: © مساهمو OpenStreetMap، عبر FOSSGIS. المدن: GeoNames.",
@@ -1206,5 +1205,11 @@
 "This copy was not signed by the KJT team. It may have been changed. Get the real one from knowingjesus.today.": "هذه النسخة لم يوقّعها فريق KJT، وربما جرى تغييرها. احصل على الأصلية من knowingjesus.today.",
 "The real KJT PilgrimWings™ comes only from knowingjesus.today and from github.com/BibleCorner-KJT.": "يأتي KJT PilgrimWings™‎ الأصلي فقط من knowingjesus.today ومن github.com/BibleCorner-KJT.",
 "The code is free for everybody under the GPL. The name KJT PilgrimWings™, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.": "الشيفرة حرة للجميع بموجب رخصة GPL. أما اسم KJT PilgrimWings™‎ واسم KJT وأيقونة التطبيق فليست كذلك: كل نسخة معدّلة تحتاج إلى اسم وأيقونة خاصين بها.",
-"For the journey of life": "لرحلة الحياة"
+"For the journey of life": "لرحلة الحياة",
+"They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.": "لا تحتاج إلى إنترنت، وتبقى صامتة حتى تشغّل الصوت. توقف متى شئت، فلعبتك تنتظرك.",
+"Turn the sound on": "شغّل الصوت",
+"Turn the sound off": "أوقف الصوت",
+"Something else is playing, so the games stay quiet for now.": "هناك صوت آخر يعمل الآن، لذلك تبقى الألعاب صامتة مؤقتًا.",
+"Sound needs your permission": "الصوت يحتاج إلى إذنك",
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "في لينكس يشمل إذن الصوت الميكروفون أيضًا، لذلك لا يأخذه هذا التطبيق من تلقاء نفسه. وهو لا يستمع أبدًا. إن أردت سماع الألعاب، فشغّل هذا الأمر مرة واحدة في الطرفية ثم افتح التطبيق من جديد:"
 }

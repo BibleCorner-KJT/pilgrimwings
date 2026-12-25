@@ -30,6 +30,7 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var photo: MethodChannel.Result? = null
+    private var sounds: Sounds? = null
     private var askingPhoto: Pair<MethodCall, MethodChannel.Result>? = null
 
     /** What another app shared, handed over once. */
@@ -96,6 +97,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         sky = Sky(this, engine.renderer)
+        sounds = Sounds(applicationContext, engine.dartExecutor.binaryMessenger)
         EventChannel(engine.dartExecutor.binaryMessenger, "safe_travels/sky").setStreamHandler(sky)
         MethodChannel(engine.dartExecutor.binaryMessenger, "safe_travels/native")
             .setMethodCallHandler { call, result ->
@@ -301,6 +303,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onStop() {
         locateStop()
+        sounds?.stop()
         sky?.close()
         super.onStop()
     }

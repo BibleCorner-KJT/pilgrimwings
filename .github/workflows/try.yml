@@ -17,11 +17,22 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build and start on Linux
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick x11-apps xdotool appstream desktop-file-utils
+          sudo apt-get update -q && sudo apt-get install -qy clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick x11-apps xdotool appstream desktop-file-utils pulseaudio pulseaudio-utils libpulse0 python3-numpy
           mkdir out; (appstreamcli validate --pedantic --explain flatpak/*.metainfo.xml; desktop-file-validate flatpak/*.desktop) > out/store.txt 2>&1 || true
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           tool/prepare.sh && flutter build linux --release
+          # The mixer of the games through a real sound server, recorded and measured.
+          (pulseaudio --start --exit-idle-time=-1; sleep 2; pactl load-module module-null-sink sink_name=ear; pactl set-default-sink ear; sleep 1
+          timeout 22 parec -d ear.monitor --format=s16le --rate=44100 --channels=1 > /tmp/heard.raw & sleep 1; timeout 60 dart run test/live_mixer.dart; sleep 2; pkill parec
+          python3 - <<'P'
+          import numpy as np
+          x=np.fromfile('/tmp/heard.raw','<i2')/32768; n=4410; k=len(x)//n
+          l=[round(20*np.log10(x[i*n:i*n+n].std()+1e-6)) for i in range(k)]
+          print('seconds',len(x)/44100,'loudness each 0.1 s',l); a=x[np.flatnonzero(np.abs(x)>.003)[0]:]; y=a[8820:44100*6]
+          print('holes in the loop:',sum(1 for i in range(0,len(y)-220,220) if np.abs(y[i:i+220]).max()<1e-4),'largest step',round(float(np.abs(np.diff(y)).max()),3))
+          P
+          ) > out/mixer.txt 2>&1 || true
           export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1280x800x24 & sleep 3
           build/linux/x64/release/bundle/safe_travels > out/linux.txt 2>&1 & P=$!
           sleep 75; import -window root out/linux.png; xdotool mousemove 511 37 click 1; sleep 3; import -window root out/linux-2-menu.png; kill -0 $P && echo "still running" >> out/linux.txt
@@ -77,13 +88,15 @@ jobs:
           adb shell input tap 540 1749; sleep 3; adb exec-out screencap -p > out/android-51-allow.png; press Allow; sleep 2; adb shell input tap 500 740; sleep 2; adb shell input text Bicest; sleep 6; adb exec-out screencap -p > out/android-52-town.png
           press Bicester; sleep 7; adb exec-out screencap -p > out/android-53-road.png; press "Use this time"; sleep 2; adb exec-out screencap -p > out/android-54-leave.png
           adb shell input keyevent 4; sleep 1; press More; sleep 1; press Games; sleep 4; adb exec-out screencap -p > out/android-55-games.png
+          press "Turn the sound on"; sleep 3; adb exec-out screencap -p > out/android-80-sound.png; heard() { echo "== $1"; adb shell dumpsys audio | grep -A8 -iE "Audio Focus stack" | head -12; adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration.*GAME" | tail -12; }; (adb logcat -d | grep -iE "safe_travels.*(sound|voice)"; heard games) > out/sound.txt 2>&1
           press "In the Footsteps"; sleep 3; adb exec-out screencap -p > out/android-70-paul.png; press Salamis; sleep 3; adb shell input swipe 150 1500 150 1501 3000; adb exec-out screencap -p > out/android-71-sail.png; adb shell dumpsys gfxinfo $APP | grep -E "Total frames|Janky|50th|90th" > out/sail.txt
-          for n in 1 2 3 4 5 6; do adb shell input swipe 200 1450 200 1451 4000; done; adb exec-out screencap -p > out/android-72-sail.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; press Games; sleep 2
+          for n in 1 2 3 4 5 6; do adb shell input swipe 200 1450 200 1451 4000; done; heard sailing >> out/sound.txt; adb exec-out screencap -p > out/android-72-sail.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; press Games; sleep 2
           press Mosaic; sleep 2; adb exec-out screencap -p > out/android-56-mosaics.png; press Loaves; sleep 3; for y in 560 700 850 1000 1150 1300 1450; do adb shell input swipe 60 $y 1020 $((y+60)) 500; done; adb exec-out screencap -p > out/android-57-mosaic.png
           adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > out/android-58-kept.png; adb shell input keyevent 4; sleep 1; press "Window Bingo"; sleep 2; press "Deal the cards"; sleep 2; adb shell input tap 170 620; sleep 1; adb exec-out screencap -p > out/android-59-bingo.png
           adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; press Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=518; Q=121
           adb shell input tap $((45+Q*9/2)) $((Y+Q*13/2)); sleep 1; adb exec-out screencap -p > out/android-61-chess.png; adb shell input tap $((45+Q*9/2)) $((Y+Q*9/2)); sleep 1; adb exec-out screencap -p > out/android-62-chess.png
-          adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+          heard chess >> out/sound.txt; adb shell input keyevent 3; sleep 3; heard "app left" >> out/sound.txt; adb shell am start -W -n $APP/.MainActivity; sleep 3; heard "app back" >> out/sound.txt
+          adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; heard "games closed" >> out/sound.txt; adb logcat -d | grep -iE "safe_travels.*(sound|voice)|SoundPool" | tail -20 >> out/sound.txt
           # Printed words without a barcode: a picture, read by Tesseract on the phone.
           adb push test/tickets/words.png /sdcard/Pictures/words.png; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
           ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep words | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID

@@ -13,6 +13,7 @@ import '../app.dart';
 import '../chess.dart';
 import '../i18n.dart';
 import '../play.dart';
+import '../sound.dart';
 import '../widgets.dart';
 import 'voyage.dart';
 
@@ -47,13 +48,13 @@ class GamesScreen extends StatelessWidget {
       builder: (context, s) {
         final a = s.data;
         return Page2('Games', [
-          Text(tr('They need no internet and no sound. Stop whenever you like; your game waits for you.'),
+          Text(tr('They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.'),
               style: txt(16, c: pal.muted)),
           _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
           _card('Mosaic', 'Lay gold and coloured stones until the picture appears', a == null ? null : _Strip(a, 0), const MosaicList()),
           _card('Window Bingo', 'Who sees it first? For 1 to 4 players, in a plane, car or train', a == null ? null : _Strip(a, 1), const BingoScreen()),
           _card('Chess for two', 'One phone, passed from seat to seat', a == null ? null : _Strip(a, 2), const ChessScreen()),
-        ]);
+        ], action: const SoundButton());
       });
 }
 
@@ -166,7 +167,7 @@ class _MosaicListState extends State<MosaicList> {
                   }()
               ]);
             }),
-          ]));
+          ], action: const SoundButton()));
 }
 
 class _MosaicPainter extends CustomPainter {
@@ -341,8 +342,10 @@ class _MosaicScreenState extends State<MosaicScreen> with TickerProviderStateMix
       changed = true;
       stamp++;
       if (!glow.isAnimating) glow.repeat();
+      Sound.play('stone', volume: .7, vary: .16);
       if (left[hand] == 0) {
         _save();
+        Sound.play(finished ? 'finish' : 'colour');
         if (finished) {
           shine.forward(from: 0);
         } else {
@@ -390,6 +393,8 @@ class _MosaicScreenState extends State<MosaicScreen> with TickerProviderStateMix
                 const SizedBox(width: 12),
                 Expanded(child: Text(tr(m.name), maxLines: 2, style: txt(20, w: 700, h: 1.15))),
                 Text('${k * 100 ~/ m.n}%', style: figure(18, c: pal.accent)),
+                const SizedBox(width: 12),
+                const SoundButton(),
               ])),
           Expanded(
               child: Padding(
@@ -572,6 +577,13 @@ class _BingoScreenState extends State<BingoScreen> {
               ? tr('Bingo! Player {0} has a line.', [at + 1])
               : n == before ? cheer : '';
     });
+    if (hits[at] == 0xFFFF) {
+      Sound.play('finish');
+    } else if (linesOf(hits[at]) > before) {
+      Sound.play('line');
+    } else {
+      Sound.play('tick', pitch: hits[at] >> i & 1 == 1 ? 1 : .7);
+    }
     _save();
   }
 
@@ -605,7 +617,7 @@ class _BingoScreenState extends State<BingoScreen> {
               });
               _save();
             }),
-          ]);
+          ], action: const SoundButton());
         }
         final win = {for (final l in bingoLines) if (l.every((i) => hits[at] >> i & 1 == 1)) ...l};
         return Page2('Window Bingo', [
@@ -698,7 +710,7 @@ class _BingoScreenState extends State<BingoScreen> {
             setState(() => cards = []);
             _save();
           }, quiet: true),
-        ]);
+        ], action: const SoundButton());
       });
 }
 
@@ -775,12 +787,17 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
         if (p == null || !mounted) return;
         m += p;
       }
+      final had = g.taken.length;
       setState(() {
         g.play(m);
         held = null;
       });
       _save();
-      slide.forward(from: 0);
+      // The piece is heard when it stands.
+      unawaited(slide.forward(from: 0).orCancel.then((_) {
+        Sound.play(g.taken.length > had ? 'take' : 'move', vary: .05);
+        if (g.end == 'mate') Sound.play('finish', volume: .8);
+      }, onError: (_) {}));
       return;
     }
     setState(() => held = held != s && g.b[s] * (g.white ? 1 : -1) > 0 ? s : null);
@@ -843,6 +860,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
                           held = null;
                           slide.value = 1;
                         });
+                        Sound.play('move', volume: .5, pitch: .9);
                         _save();
                       }, quiet: true, icon: Icons.undo_rounded)),
             const SizedBox(width: 10),
@@ -879,7 +897,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
               },
               title: Text(tr('Turn the board after each move'), style: txt(16, w: 700)),
               subtitle: Text(tr('So that each player sees it from their own side'), style: txt(14, c: pal.muted))),
-        ]);
+        ], action: const SoundButton());
       });
 }
 

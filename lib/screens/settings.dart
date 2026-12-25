@@ -327,7 +327,7 @@ class CreditsScreen extends StatelessWidget {
     ('World map', 'Natural Earth, public domain.'),
     ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
     ('Way to the airport', '© OpenStreetMap contributors, under the Open Database License. Routes by routing.openstreetmap.de, a free service of FOSSGIS. Towns: GeoNames (geonames.org), under CC BY 4.0, shortened.'),
-    ('Games', 'Mosaics, chess pieces, harbours and Window Bingo pictures drawn for PilgrimWings. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas.'),
+    ('Games', 'Mosaics, chess pieces, harbours and Window Bingo pictures drawn for PilgrimWings, and every sound made for it. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas.'),
     ('Official flight data', 'AeroDataBox (aerodatabox.com), only with your own key.'),
     ('Landmarks and symbols', 'Landmarks and scenery drawn for PilgrimWings. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),

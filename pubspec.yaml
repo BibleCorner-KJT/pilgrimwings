@@ -1,7 +1,7 @@
 name: safe_travels
 description: PilgrimWings, live planes, trips, gates and holy places, private and open source.
 publish_to: none
-version: 0.12.1+16
+version: 0.13.0+17
 environment:
   sdk: ^3.5.0
 dependencies:
@@ -10,6 +10,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cryptography: ^2.7.0
+  ffi: ^2.1.0
   file_selector: ^1.0.3
   path_provider: ^2.1.4
   pdfrx: ^2.10.0
@@ -30,6 +31,7 @@ flutter:
     - assets/ocr/
     - assets/pilgrim/
     - assets/play/
+    - assets/sound/
     - LICENSE
     - NOTICE
     - TRADEMARK.md

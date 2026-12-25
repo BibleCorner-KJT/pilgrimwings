@@ -461,6 +461,9 @@ class Store extends ChangeNotifier {
   /// The person's own key for official flight data, and where it is from.
   String dataKey = '', dataFrom = 'market';
 
+  /// The games are silent until somebody wants to hear them.
+  bool sounds = false;
+
   /// Games that wait to be continued. They stay on this device.
   Map<String, dynamic> games = {};
   Set<String> labels = {'Flight'};
@@ -886,6 +889,7 @@ class Store extends ChangeNotifier {
         'roads': roads,
         'by': travelBy,
         'margin': margin,
+        'sounds': sounds,
         'games': games,
         'labels': labels.toList(),
         'tags': tagNames,
@@ -933,6 +937,7 @@ class Store extends ChangeNotifier {
     dataFrom = j['dataFrom'] == 'rapid' ? 'rapid' : 'market';
     travelBy = const ['car', 'bike', 'foot'].contains(j['by']) ? j['by'] as String : 'car';
     margin = j['margin'] is int ? (j['margin'] as int).clamp(0, 120) : 20;
+    sounds = j['sounds'] == true;
     games = j['games'] is Map ? Map<String, dynamic>.from(j['games'] as Map) : {};
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};
     tagNames = [for (final t in (j['tags'] ?? const []) as List) '$t'];

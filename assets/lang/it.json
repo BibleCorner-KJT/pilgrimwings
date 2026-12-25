@@ -1045,7 +1045,6 @@
 "Tap what you see. Tap again to take it back.": "Tocca ciò che vedi. Tocca ancora per annullare.",
 "The game you are playing will be gone.": "La partita in corso andrà persa.",
 "The route service did not answer. Try again, or set the time yourself.": "Il servizio di percorsi non ha risposto. Riprova o imposta tu il tempo.",
-"They need no internet and no sound. Stop whenever you like; your game waits for you.": "Non servono né internet né audio. Fermati quando vuoi: la tua partita ti aspetta.",
 "Turn the board after each move": "Gira la scacchiera dopo ogni mossa",
 "Version {0} is ready": "La versione {0} è pronta",
 "Way and time: © OpenStreetMap contributors, by FOSSGIS. Towns: GeoNames.": "Strada e tempo: © contributori di OpenStreetMap, da FOSSGIS. Città: GeoNames.",
@@ -1206,5 +1205,11 @@
 "This copy was not signed by the KJT team. It may have been changed. Get the real one from knowingjesus.today.": "Questa copia non è stata firmata dal team KJT. Potrebbe essere stata modificata. Prendi quella vera da knowingjesus.today.",
 "The real KJT PilgrimWings™ comes only from knowingjesus.today and from github.com/BibleCorner-KJT.": "Il vero KJT PilgrimWings™ viene solo da knowingjesus.today e da github.com/BibleCorner-KJT.",
 "The code is free for everybody under the GPL. The name KJT PilgrimWings™, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.": "Il codice è libero per tutti sotto la GPL. Il nome KJT PilgrimWings™, il nome KJT e l’icona non lo sono: una copia modificata deve avere un nome e un’icona propri.",
-"For the journey of life": "Per il viaggio della vita"
+"For the journey of life": "Per il viaggio della vita",
+"They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.": "Non serve internet, e sono silenziosi finché non attivi il suono. Fermati quando vuoi: la tua partita ti aspetta.",
+"Turn the sound on": "Attiva il suono",
+"Turn the sound off": "Disattiva il suono",
+"Something else is playing, so the games stay quiet for now.": "C’è già un altro audio in corso, quindi per ora i giochi restano in silenzio.",
+"Sound needs your permission": "Il suono ha bisogno del tuo permesso",
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Su Linux il permesso per il suono comprende anche il microfono, quindi questa app non lo prende da sola. Non ascolta mai. Se vuoi sentire i giochi, esegui questo una volta in un terminale e riapri l’app:"
 }
