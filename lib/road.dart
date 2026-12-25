@@ -51,6 +51,9 @@ class Roads {
     return out;
   }
 
+  /// The place as it may leave the device, and as it is kept.
+  static LatLon blur(LatLon l) => LatLon((l.lat * 100).round() / 100, (l.lon * 100).round() / 100);
+
   /// The question that leaves the device. Two decimals are about a kilometre:
   /// the area, never the street or the house.
   static Uri question(LatLon from, LatLon to, String by) {

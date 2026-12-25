@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,8 +10,10 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
+import '../offline.dart';
 import '../road.dart';
 import '../store.dart';
+import '../streets.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'timeline.dart';
@@ -79,8 +82,11 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
   List<Town> found = const [];
   late Town? town = widget.town;
 
-  /// Kept only while this page is open.
+  /// A place from the map or the satellites, blurred.
   LatLon? here;
+
+  /// Whether [here] was chosen on the map or used before.
+  String chosen = '';
   bool looking = false, busy = false;
   (int, double)? answer;
   String note = '';
@@ -96,6 +102,8 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
     if (town != null) {
       field.text = town!.name;
       answer = (27, 31.3);
+    } else {
+      unawaited(_before());
     }
   }
 
@@ -117,8 +125,55 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// The area that was used last time, kept locked on this device.
+  Future<void> _before() async {
+    try {
+      final j = jsonDecode(await store.aside('start') ?? '') as Map;
+      if (!mounted || from != null || field.text.isNotEmpty) return;
+      setState(() {
+        here = LatLon((j['a'] as num).toDouble(), (j['o'] as num).toDouble());
+        chosen = 'before';
+        field.text = '${j['n']}';
+      });
+      unawaited(_ask());
+    } catch (_) {
+      // The first time.
+    }
+  }
+
+  void _forget() {
+    unawaited(store.setAside('start', ''));
+    setState(() {
+      here = null;
+      town = null;
+      chosen = '';
+      answer = null;
+      note = '';
+      field.clear();
+    });
+  }
+
+  Future<void> _map() async {
+    final p = from;
+    if (p == null) return;
+    if (!store.streets) store.change(() => store.streets = true);
+    final r = await Navigator.of(context).push(MaterialPageRoute<(LatLon, (int, double)?)>(
+        builder: (_) => StreetScreen(p, offline.airport(trip!.from)!, close: here != null)));
+    if (r == null || !mounted) return;
+    setState(() {
+      here = r.$1;
+      chosen = 'map';
+      note = '';
+      answer = r.$2;
+      _asked++;
+      busy = false;
+    });
+    if (r.$2 == null) unawaited(_ask());
+  }
+
   Future<void> _find(String s) async {
     town = null;
+    chosen = '';
     here = null;
     answer = null;
     final l = await Roads.towns(s);
@@ -139,7 +194,8 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
         final l = await Native.locate();
         if (l != null) {
           // Blurred at once: the exact place is not kept, not even here.
-          here = LatLon((l[0] * 100).round() / 100, (l[1] * 100).round() / 100);
+          here = Roads.blur(LatLon(l[0], l[1]));
+          chosen = 'gps';
           break;
         }
         await Future<void>.delayed(const Duration(seconds: 1));
@@ -261,6 +317,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
                   setState(() {
                     town = x;
                     here = null;
+                    chosen = '';
                     found = const [];
                     field.text = x.name;
                   });
@@ -271,21 +328,45 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
             BigButton(looking ? tr('Looking for your position') : tr('Use my location'), looking ? null : _locate,
                 quiet: true, icon: Icons.my_location_rounded),
           ],
+          if (from != null && !looking) ...[
+            const SizedBox(height: 10),
+            BigButton(chosen == 'map' ? 'Move the pin' : 'Choose your place on the map', _map, quiet: chosen.isNotEmpty, icon: Icons.location_on_rounded),
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                    switch (chosen) {
+                      'map' => tr('From the place you chose on the map.'),
+                      'before' => tr('From the place you used last time.'),
+                      'gps' => tr('From where you are now.'),
+                      _ => tr('From the middle of {0}. A town is large, so choose your own place for a better time.', [town?.name ?? '']),
+                    },
+                    style: txt(15, w: 600))),
+            if (!store.streets)
+              Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                      tr('The street map comes from OpenStreetMap. It sees which part of town you look at and your internet address, but not where your pin stands.'),
+                      style: txt(14, c: pal.muted))),
+          ],
           if (busy) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
           if (note.isNotEmpty && !looking)
             Padding(padding: const EdgeInsets.only(top: 14), child: Text(note, style: txt(16, w: 600))),
           if (answer case (final m, final km)?) ...[
             const SizedBox(height: 22),
-            Text(tr('About {0} on the way', [leftText(Duration(minutes: _five(m)))]), style: txt(32, w: 700, h: 1.15, c: pal.accent)),
+            _Estimate(a, m),
             Text('\u2066${distText(km)}\u2069', style: txt(17, c: pal.muted)),
             const SizedBox(height: 4),
             Text(tr('Without traffic. With your safety margin: {0}', [leftText(Duration(minutes: _five(m) + store.margin))]), style: txt(16)),
             const SizedBox(height: 14),
             BigButton('Use this time', () {
               store.setTrip(t.copy(home: _five(m)));
+              final p = Roads.blur(from!);
+              unawaited(store.setAside('start', jsonEncode({'a': p.lat, 'o': p.lon, 'n': field.text.trim()})));
               Navigator.of(context).pop();
             }),
           ],
+          if (chosen == 'before')
+            Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _forget, child: Text(tr('Forget this place'), style: txt(15, w: 700, c: pal.accent)))),
           _why,
           const SizedBox(height: 14),
           Text(tr('Way and time: © OpenStreetMap contributors, by FOSSGIS. Towns: GeoNames.'), style: txt(13, c: pal.muted)),
@@ -296,6 +377,168 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
                   child: Text(tr('Something wrong on the map? Help to fix it'), style: txt(14, c: pal.accent)))),
         ]);
       });
+}
+
+class _Estimate extends StatelessWidget {
+  final Airport a;
+  final int m;
+  const _Estimate(this.a, this.m);
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('Estimated time to {0}', [a.iata.isEmpty ? a.shortName : a.iata]), style: txt(17, w: 700)),
+        Text(tr('about {0}', [leftText(Duration(minutes: _five(m)))]), style: txt(32, w: 700, h: 1.15, c: pal.accent)),
+      ]);
+}
+
+/// The streets of a town under a pin. Only the blurred area is ever sent.
+class StreetScreen extends StatefulWidget {
+  final LatLon start;
+  final Airport to;
+
+  /// Begin near the streets: the person was here already.
+  final bool close;
+
+  /// For the test pictures.
+  final (int, double)? known;
+  const StreetScreen(this.start, this.to, {super.key, this.close = false, this.known});
+  @override
+  State<StreetScreen> createState() => _StreetScreenState();
+}
+
+class _StreetScreenState extends State<StreetScreen> {
+  final map = GlobalKey<StreetMapState>();
+  late LatLon at = widget.start;
+  late (int, double)? answer = widget.known;
+  LatLon? _for;
+  Timer? _rest;
+  bool busy = false, ready = false;
+  String note = '';
+  int _asked = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Streets.open().whenComplete(() {
+      if (!mounted) return;
+      setState(() => ready = true);
+      if (widget.known == null) _ask();
+    });
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    Streets.close();
+    super.dispose();
+  }
+
+  void _moved(LatLon p, bool resting) {
+    at = p;
+    _rest?.cancel();
+    if (resting) _rest = Timer(const Duration(milliseconds: 700), _ask);
+  }
+
+  Future<void> _ask() async {
+    final p = Roads.blur(at);
+    if (_for != null && _for!.lat == p.lat && _for!.lon == p.lon || live.paused) return;
+    _for = p;
+    final mine = ++_asked;
+    setState(() {
+      busy = true;
+      note = '';
+    });
+    (int, double)? r;
+    var n = '';
+    try {
+      if (distanceKm(p, widget.to.at) > 1500) {
+        n = tr('{0} is very far from there. Is it the right town?', [widget.to.shortName]);
+      } else {
+        r = await Roads.ask(p, widget.to.at, store.travelBy);
+        if (r == null) n = tr('No way was found. Try another way of travelling, or set the time yourself.');
+      }
+    } catch (_) {
+      n = tr('The route service did not answer. Try again, or set the time yourself.');
+      _for = null;
+    }
+    if (!mounted || mine != _asked) return;
+    setState(() {
+      busy = false;
+      answer = r;
+      note = n;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      backgroundColor: pal.surface,
+      body: SafeArea(
+          child: Column(children: [
+        Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: Row(children: [
+              SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
+              const SizedBox(width: 14),
+              Expanded(child: Text(tr('Move the map until the pin stands where you start'), style: txt(18, w: 700, h: 1.2))),
+            ])),
+        Expanded(
+            child: !ready
+                ? const Center(child: CircularProgressIndicator())
+                : Stack(fit: StackFit.expand, children: [
+                    Semantics(
+                        label: tr('Street map'),
+                        child: StreetMap(key: map, start: widget.start, zoom: widget.close ? 14 : 12, onMove: _moved, blur: Roads.blur)),
+                    PositionedDirectional(
+                        end: 12,
+                        bottom: 40,
+                        child: Column(children: [
+                          SquareButton(Icons.add_rounded, tr('Closer'), () => map.currentState?.step(1)),
+                          const SizedBox(height: 10),
+                          SquareButton(Icons.remove_rounded, tr('Farther away'), () => map.currentState?.step(-1)),
+                        ])),
+                    Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                            color: const Color(0xD9FFFFFF),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            child: Text('© OpenStreetMap contributors', textAlign: TextAlign.end, style: txt(12, c: const Color(0xFF333333))))),
+                    Positioned(
+                        top: 10,
+                        left: 12,
+                        right: 12,
+                        child: ValueListenableBuilder(
+                            valueListenable: Streets.changed,
+                            builder: (_, __, ___) => Streets.failed < 3
+                                ? const SizedBox.shrink()
+                                : Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(14)),
+                                    child: Text(tr('The street map could not be loaded. Check your internet.'), style: txt(15, w: 600))))),
+                  ])),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                  height: 66,
+                  child: Row(children: [
+                    Expanded(
+                        child: note.isNotEmpty
+                            ? Text(note, maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(15, w: 600))
+                            : answer == null
+                                ? Text(tr('Estimated time to {0}', [widget.to.iata.isEmpty ? widget.to.shortName : widget.to.iata]), style: txt(17, w: 700))
+                                : Opacity(opacity: busy ? .45 : 1, child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: _Estimate(widget.to, answer!.$1)))),
+                    if (busy) SizedBox.square(dimension: 24, child: CircularProgressIndicator(color: pal.accent, strokeWidth: 3)),
+                  ])),
+              Text(tr('Only the blue circle is used, never the exact place.'), style: txt(14, c: pal.muted)),
+              const SizedBox(height: 10),
+              BigButton('Start from here', () {
+                final p = Roads.blur(at);
+                final same = _for != null && _for!.lat == p.lat && _for!.lon == p.lon && !busy;
+                Navigator.of(context).pop((p, same ? answer : null));
+              }, icon: Icons.check_rounded),
+            ])),
+      ])));
 }
 
 /// Rounded up to five minutes: more would only look exact.

@@ -456,6 +456,9 @@ class Store extends ChangeNotifier {
   /// May the route service be asked for the way to the airport? Off until the
   /// person says yes. How they travel, and the minutes added to be safe.
   bool roads = false;
+
+  /// May the street map be shown, to choose the place where one starts?
+  bool streets = false;
   String travelBy = 'car';
   int margin = 20;
 
@@ -888,6 +891,7 @@ class Store extends ChangeNotifier {
         'weather': weather,
         'updates': updates,
         'roads': roads,
+        'streets': streets,
         'by': travelBy,
         'margin': margin,
         'sounds': sounds,
@@ -934,6 +938,7 @@ class Store extends ChangeNotifier {
     weather = j['weather'] != false;
     updates = j['updates'] != false;
     roads = j['roads'] == true;
+    streets = j['streets'] == true;
     dataKey = j['dataKey'] is String ? j['dataKey'] as String : '';
     dataFrom = j['dataFrom'] == 'rapid' ? 'rapid' : 'market';
     travelBy = const ['car', 'bike', 'foot'].contains(j['by']) ? j['by'] as String : 'car';

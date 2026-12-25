@@ -15,6 +15,7 @@ import 'package:safe_travels/cities.dart';
 import 'package:safe_travels/clash.dart';
 import 'package:safe_travels/play.dart';
 import 'package:safe_travels/road.dart';
+import 'package:safe_travels/streets.dart';
 import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/screens/board.dart';
 import 'package:safe_travels/screens/spot.dart';
@@ -1528,5 +1529,14 @@ void main() {
     expect(v, isEmpty);
     readPass('M1DOE/JOHN            EK7XQ2M LHRBEYME 0202 200Y014A0012 100', buying, vague: v);
     expect(v.values.single, contains(2025));
+  });
+
+  test('the street map never comes closer than promised', () {
+    expect(Streets.closest, 15);
+    expect('${Streets.address(14, 4842, 5861)}', 'https://tile.openstreetmap.org/14/4842/5861.png');
+    final b = Roads.blur(const LatLon(45.53254, -73.61127));
+    expect([b.lat, b.lon], [45.53, -73.61]);
+    expect(Roads.question(b, const LatLon(45.47, -73.74), 'car').path, Roads.question(const LatLon(45.53254, -73.61127), const LatLon(45.47, -73.74), 'car').path);
+    expect(Store().streets, isFalse);
   });
 }

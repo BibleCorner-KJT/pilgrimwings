@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +32,7 @@ import 'package:safe_travels/screens/gate.dart';
 import 'package:safe_travels/screens/road.dart';
 import 'package:safe_travels/play.dart';
 import 'package:safe_travels/road.dart';
+import 'package:safe_travels/streets.dart';
 import 'package:safe_travels/update.dart';
 import 'package:safe_travels/screens/onboard.dart';
 import 'package:safe_travels/ground.dart';
@@ -92,6 +94,18 @@ Future<void> _fonts() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   final icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
   if (icons.existsSync()) await add('MaterialIcons', [icons.path]);
+}
+
+/// A made-up piece of a town, because the tests have no internet.
+ui.Image _block(int z, int x, int y) {
+  final r = ui.PictureRecorder(), c = Canvas(r);
+  c.drawRect(const Rect.fromLTWH(0, 0, 256, 256), Paint()..color = const Color(0xFFF2EFE9));
+  if ((x * 7 + y * 3) % 5 == 0) c.drawRect(const Rect.fromLTWH(70, 60, 120, 130), Paint()..color = const Color(0xFFC8E6B8));
+  for (var i = 0; i < 4; i++) {
+    c.drawLine(Offset(i * 64.0, 0), Offset(i * 64.0, 256), Paint()..color = Colors.white..strokeWidth = i == 0 ? 14 : 7);
+    c.drawLine(Offset(0, i * 64.0), Offset(256, i * 64.0), Paint()..color = i == 2 && y.isEven ? const Color(0xFFF7D58B) : Colors.white..strokeWidth = i == 2 ? 14 : 7);
+  }
+  return r.endRecording().toImageSync(256, 256);
 }
 
 void main() {
@@ -386,6 +400,9 @@ void main() {
   testWidgets('bingo start', (t) async { await art(t); await shoot(t, '92-bingo-start', page: const BingoScreen()); });
   testWidgets('chess', (t) async { await art(t); await shoot(t, '93-chess', page: ChessScreen(moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7e6'.split(' '))); });
   testWidgets('road, allowed?', (t) => shoot(t, '94-road-ask', page: const RoadScreen('MEA202 2026-12-29 Mum'), size: const Size(390, 900)));
+  testWidgets('street map', (t) => shoot(t, '94-street', size: const Size(390, 844), before: () { store.roads = true; Streets.pretend = _block; },
+      page: Builder(builder: (_) => StreetScreen(const LatLon(45.5325, -73.6112), offline.airport('YUL')!, close: true, known: (31, 18.4)))));
+  testWidgets('road before', (t) => shoot(t, '94-road-map', page: const RoadScreen('MEA202 2026-12-29 Mum', town: town), size: const Size(390, 1250), before: () { store.roads = true; store.streets = true; }));
   testWidgets('road', (t) => shoot(t, '94-road', page: const RoadScreen('MEA202 2026-12-29 Mum', town: town), size: const Size(390, 1150), before: () => store.roads = true));
   testWidgets('new version', (t) async {
     addTearDown(() => updater.version = null);
