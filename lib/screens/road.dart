@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
-import '../journey.dart';
-import '../offline.dart';
 import '../road.dart';
 import '../store.dart';
 import '../widgets.dart';

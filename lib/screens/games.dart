@@ -150,7 +150,7 @@ class _MosaicListState extends State<MosaicList> {
                                   borderRadius: BorderRadius.circular(14),
                                   child: AspectRatio(
                                       aspectRatio: Mosaic.wide / Mosaic.high,
-                                      child: CustomPaint(painter: _MosaicPainter(m, l, -1)))),
+                                      child: CustomPaint(painter: _MosaicPainter(m, l, -2)))),
                               const SizedBox(height: 8),
                               Text(tr(m.name), style: txt(16, w: 700)),
                               Text(k == 0 ? tr('{0} stones', [m.n]) : k == m.n ? tr('Finished') : '${k * 100 ~/ m.n}%',
@@ -166,7 +166,8 @@ class _MosaicPainter extends CustomPainter {
   final Mosaic m;
   final List<bool> laid;
 
-  /// The colour in the hand, whose places are shown; -1 for none.
+  /// The colour in the hand, whose places are shown; -1 for none, -2 for a
+  /// pale look at the whole picture.
   final int hand;
   final double zoom, shine;
   final Offset move;
@@ -190,6 +191,12 @@ class _MosaicPainter extends CustomPainter {
       if (laid[i]) continue;
       p.setRange(n * 12, n * 12 + 12, m.corners, i * 12);
       final it = m.colour[i] == hand;
+      if (hand == -2) {
+        final v = Color.lerp(m.colours[m.colour[i]], _grout, .42)!.toARGB32();
+        s.fillRange(n * 6, n * 6 + 6, v);
+        n++;
+        continue;
+      }
       final q = it ? Color.lerp(m.colours[hand], Colors.white, .45)!.toARGB32() : 0xFFB9AA90;
       final u = it ? Color.lerp(m.colours[hand], Colors.white, .62)!.toARGB32() : 0xFFC3B59C;
       for (var e = 0; e < 6; e++) {
@@ -649,13 +656,22 @@ class _BingoScreenState extends State<BingoScreen> {
                                             duration: const Duration(milliseconds: 260),
                                             curve: Curves.easeOutBack,
                                             builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                                            child: Container(
-                                                margin: const EdgeInsets.all(9),
+                                            child: DecoratedBox(
                                                 decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: (win.contains(i) ? _gold : _colours[at]).withValues(alpha: .88),
-                                                    border: Border.all(color: Colors.white, width: 3)),
-                                                child: const Icon(Icons.check_rounded, color: Colors.white, size: 30))),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    color: Colors.black.withValues(alpha: .18),
+                                                    border: Border.all(color: win.contains(i) ? _gold : _colours[at], width: 5)),
+                                                child: Align(
+                                                    alignment: Alignment.bottomRight,
+                                                    child: Container(
+                                                        margin: const EdgeInsets.all(2),
+                                                        width: 34,
+                                                        height: 34,
+                                                        decoration: BoxDecoration(
+                                                            shape: BoxShape.circle,
+                                                            color: win.contains(i) ? const Color(0xFFB07A17) : _colours[at],
+                                                            border: Border.all(color: Colors.white, width: 2.5)),
+                                                        child: const Icon(Icons.check_rounded, color: Colors.white, size: 24))))),
                                     ]))),
                             const SizedBox(height: 3),
                             SizedBox(
