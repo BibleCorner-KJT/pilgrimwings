@@ -14,7 +14,7 @@ import 'i18n.dart';
 /// puts one number on its own page. The app only reads that small file.
 class Planet extends ChangeNotifier {
   static const _url =
-      'https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/planes/planes.json';
+      'https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/planes/planes.json';
 
   /// What is usual at each even hour of the day, UTC, until the first answer.
   List<int> day = const [];

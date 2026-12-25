@@ -1,7 +1,7 @@
 name: safe_travels
 description: PilgrimWings, live planes, trips, gates and holy places, private and open source.
 publish_to: none
-version: 0.12.0+15
+version: 0.12.1+16
 environment:
   sdk: ^3.5.0
 dependencies:

@@ -13,7 +13,7 @@ import hashlib, json, os, pathlib, shutil, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-repo = os.environ.get('GITHUB_REPOSITORY', 'BibleCorner-KJT/safe-travels')
+repo = os.environ.get('GITHUB_REPOSITORY', 'BibleCorner-KJT/pilgrimwings')
 base = f'https://raw.githubusercontent.com/{repo}/releases/'
 info = json.loads((src / 'version.json').read_text())
 v = info['version']

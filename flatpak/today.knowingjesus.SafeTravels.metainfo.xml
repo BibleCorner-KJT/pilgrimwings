@@ -51,31 +51,31 @@
   <screenshots>
     <screenshot type="default">
       <caption>Live planes over Europe and the Mediterranean</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/1-map.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/1-map.png</image>
     </screenshot>
     <screenshot>
       <caption>Your next trip, and everything you need for it</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/2-home.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/2-home.png</image>
     </screenshot>
     <screenshot>
       <caption>The way to your gate, on the map of the airport</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/3-gate.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/3-gate.png</image>
     </screenshot>
     <screenshot>
       <caption>Sail in the footsteps of Saint Paul</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/4-sail.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/4-sail.png</image>
     </screenshot>
     <screenshot>
       <caption>Which plane is that? The sky view knows</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/5-sky.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/5-sky.png</image>
     </screenshot>
     <screenshot>
       <caption>Holy places of the Bible, with map and story</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/6-holy.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/6-holy.png</image>
     </screenshot>
     <screenshot>
       <caption>Lay a mosaic, stone by stone, while you wait</caption>
-      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/main/flatpak/screens/7-mosaic.png</image>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/7-mosaic.png</image>
     </screenshot>
   </screenshots>
   <branding>
@@ -84,10 +84,10 @@
   </branding>
   <launchable type="desktop-id">today.knowingjesus.SafeTravels.desktop</launchable>
   <url type="homepage">https://knowingjesus.today/</url>
-  <url type="vcs-browser">https://github.com/BibleCorner-KJT/safe-travels</url>
-  <url type="bugtracker">https://github.com/BibleCorner-KJT/safe-travels/issues</url>
+  <url type="vcs-browser">https://github.com/BibleCorner-KJT/pilgrimwings</url>
+  <url type="bugtracker">https://github.com/BibleCorner-KJT/pilgrimwings/issues</url>
   <content_rating type="oars-1.1"/>
   <requires><display_length compare="ge">360</display_length></requires>
   <supports><control>pointing</control><control>keyboard</control><control>touch</control></supports>
-  <releases><release version="0.12.0" date="2026-12-25"><description><p>A new name: KJT PilgrimWings, until now called Safe Travels.</p></description></release><release version="0.11.2" date="2026-12-25"/><release version="0.11.1" date="2026-12-25"/><release version="0.11.0" date="2026-12-25"><description><p>Sail with Saint Paul through all his journeys. Official times and gates with your own free key.</p></description></release><release version="0.10.0" date="2026-12-25"/><release version="0.9.0" date="2026-12-24"/><release version="0.8.0" date="2026-12-24"/><release version="0.7.0" date="2026-12-24"/><release version="0.6.0" date="2026-12-23"/><release version="0.5.0" date="2026-12-23"/><release version="0.4.0" date="2026-12-23"/><release version="0.3.0" date="2026-12-22"/><release version="0.2.0" date="2026-12-22"/><release version="0.1.1" date="2026-12-22"/><release version="0.1.0" date="2026-12-22"/></releases>
+  <releases><release version="0.12.1" date="2026-12-25"/><release version="0.12.0" date="2026-12-25"><description><p>A new name: KJT PilgrimWings, until now called Safe Travels.</p></description></release><release version="0.11.2" date="2026-12-25"/><release version="0.11.1" date="2026-12-25"/><release version="0.11.0" date="2026-12-25"><description><p>Sail with Saint Paul through all his journeys. Official times and gates with your own free key.</p></description></release><release version="0.10.0" date="2026-12-25"/><release version="0.9.0" date="2026-12-24"/><release version="0.8.0" date="2026-12-24"/><release version="0.7.0" date="2026-12-24"/><release version="0.6.0" date="2026-12-23"/><release version="0.5.0" date="2026-12-23"/><release version="0.4.0" date="2026-12-23"/><release version="0.3.0" date="2026-12-22"/><release version="0.2.0" date="2026-12-22"/><release version="0.1.1" date="2026-12-22"/><release version="0.1.0" date="2026-12-22"/></releases>
 </component>

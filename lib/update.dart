@@ -21,7 +21,7 @@ enum UpdateFound { ready, newest, unreachable }
 
 class Updater extends ChangeNotifier {
   static const _base =
-      'https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/bundle/';
+      'https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/bundle/';
   String? version;
   String _file = '', _sum = '';
   double? progress;

@@ -39,4 +39,4 @@ Every Android file is signed with one certificate. Its SHA-256 is
 `059300331cb3e76c54120d0ec6581065cc7c24c6f6d75c7189de81352b77939c`
 
 Anything else is not ours. Please tell us about copies that pretend to be:
-https://github.com/BibleCorner-KJT/safe-travels/issues
+https://github.com/BibleCorner-KJT/pilgrimwings/issues
