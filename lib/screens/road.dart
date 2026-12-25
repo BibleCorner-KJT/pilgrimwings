@@ -159,15 +159,11 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
     final p = from;
     if (p == null) return;
     if (!store.streets) store.change(() => store.streets = true);
-    // The keyboard does not come back by itself after the map.
-    typing.canRequestFocus = false;
+    // The field itself lets go, or the keyboard comes back after the map.
+    typing.unfocus();
     final r = await Navigator.of(context).push(MaterialPageRoute<(LatLon, (int, double)?)>(
         builder: (_) => StreetScreen(p, offline.airport(trip!.from)!, close: here != null)));
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) typing.canRequestFocus = true;
-    });
-    if (r == null) return;
+    if (r == null || !mounted) return;
     setState(() {
       here = r.$1;
       chosen = 'map';
@@ -322,7 +318,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
                 title: Text(x.name, style: txt(16, w: 700)),
                 subtitle: Text(world.country(x.country), style: txt(14, c: pal.muted)),
                 onTap: () {
-                  FocusScope.of(context).unfocus();
+                  typing.unfocus();
                   setState(() {
                     town = x;
                     here = null;
