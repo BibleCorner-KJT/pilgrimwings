@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -1413,6 +1416,21 @@ void main() {
         'https://prod.api.market/api/v1/aedbx/aerodatabox/flights/number/ME202/2026-12-28?dateLocalRole=Departure&withAircraftImage=false&withLocation=false');
     expect(Officials.question('ABC12', 'ABC12', '2026-12-28', 'rapid').path, '/flights/callsign/ABC12/2026-12-28');
     expect(Store().dataKey, '');
+  });
+
+  test('the real app: one certificate everywhere, and a notice in every file', () {
+    for (final f in ['TRADEMARK.md', 'SECURITY.md', '.github/workflows/build.yml']) {
+      expect(File(f).readAsStringSync(), contains(realSigner), reason: f);
+    }
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      expect(f.readAsStringSync(), startsWith('// SPDX-FileCopyrightText: 2026 The KJT team'), reason: f.path);
+    }
+    // Tools of others are fixed to one exact state, so that nobody can slip something in.
+    for (final f in Directory('.github/workflows').listSync().whereType<File>()) {
+      for (final m in RegExp(r'uses: (\S+)').allMatches(f.readAsStringSync())) {
+        expect(m[1], matches(r'@[0-9a-f]{40}$'), reason: f.path);
+      }
+    }
   });
 
   test('photographs of cities', () {

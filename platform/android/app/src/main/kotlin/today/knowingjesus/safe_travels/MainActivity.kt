@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package today.knowingjesus.safe_travels
 
 import android.Manifest
@@ -49,6 +52,16 @@ class MainActivity : FlutterActivity() {
             }
             null
         }
+    }
+
+    /** The fingerprint of whoever signed this app, to tell the original from a changed copy. */
+    private fun signer(): String {
+        @Suppress("DEPRECATION")
+        val all = if (Build.VERSION.SDK_INT >= 28)
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.apkContentsSigners
+        else packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures
+        val one = all?.singleOrNull() ?: return ""
+        return java.security.MessageDigest.getInstance("SHA-256").digest(one.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 
     /** Printed words in a picture. Tesseract works on the phone alone; nothing is sent. */
@@ -211,6 +224,7 @@ class MainActivity : FlutterActivity() {
                 sky?.close()
                 result.success(null)
             }
+            "signer" -> result.success(signer())
             "skyNorth" -> result.success(sky!!.north(call.argument<Double>("lat")!!, call.argument<Double>("lon")!!))
             "locateStop" -> {
                 locateStop()

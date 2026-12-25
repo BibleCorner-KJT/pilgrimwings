@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Counts the planes in the air: asks adsb.lol and adsb.fi for one round piece of the world after the other, slowly,
 as each allows, and counts every plane once. Pieces without any airport nearby are left out."""
 import json, math, sys, threading, time, urllib.request

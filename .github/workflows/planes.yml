@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: |
           git fetch -q origin planes && git show FETCH_HEAD:planes.json > old.json || echo '{}' > old.json
           mkdir out && python3 tool/planes.py old.json out/planes.json && cat out/planes.json && cd out && git init -q -b planes && git add -A \

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 package today.knowingjesus.safe_travels
 
 import android.content.BroadcastReceiver

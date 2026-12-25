@@ -24,5 +24,9 @@ Native and open source, for Android and Linux.
 Built with Flutter. `tool/prepare.sh` creates the platform folders, then `flutter run`.
 GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the `bundle` branch.
 
-Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps © OpenStreetMap contributors (ODbL). Data credits are in the app under Settings.
+## The real app, and copies
+
+The real Safe Travels comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). The code is free for everybody under the GPL. The name, the KJT name and the icon are not: a changed version needs its own name and icon. See [TRADEMARK.md](TRADEMARK.md).
+
+Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps © OpenStreetMap contributors (ODbL). Data credits are in the app under Settings.
 Not for navigation.

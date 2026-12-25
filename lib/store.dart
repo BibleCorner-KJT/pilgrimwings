@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -361,6 +364,16 @@ class Native {
       return l == null ? null : [for (final v in l) (v as num).toDouble()];
     } on PlatformException catch (e) {
       throw e.code;
+    }
+  }
+
+  /// Who signed this app; empty where that cannot be told.
+  static Future<String> signer() async {
+    if (!Platform.isAndroid) return '';
+    try {
+      return await _ch.invokeMethod<String>('signer') ?? '';
+    } catch (_) {
+      return '';
     }
   }
 

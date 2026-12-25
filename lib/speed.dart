@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import 'package:flutter/foundation.dart';
 
 /// How long things take on this device. Kept in memory only, shown under

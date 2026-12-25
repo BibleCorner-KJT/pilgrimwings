@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Writes assets/pilgrim.json: holy places and journeys. The texts are our own.
 
 kind | name | country | latitude | longitude | rank (1 = shown from far) | text | Scripture (KJV)

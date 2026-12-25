@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // Draws the main screens with sample flights into shots/ so the look can be
 // checked without a phone. Run with --update-goldens.
 import 'dart:convert';
@@ -39,6 +42,8 @@ import 'package:safe_travels/screens/timeline.dart';
 import 'package:safe_travels/screens/family.dart';
 import 'package:safe_travels/screens/find.dart';
 import 'package:safe_travels/screens/privacy.dart';
+import 'package:safe_travels/screens/real.dart';
+import 'package:safe_travels/version.dart';
 import 'package:safe_travels/screens/flight.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/map_screen.dart';
@@ -431,6 +436,8 @@ void main() {
       officials.known['MEA202 2026-12-28 EGLL'] = Official(DateTime.utc(2026, 12, 28, 14, 20), DateTime.utc(2026, 12, 28, 13, 45), DateTime.utc(2026, 12, 28, 19, 5), DateTime.utc(2026, 12, 28, 18, 35), 'B32', '3', '', '', '1', '4', 'Delayed', DateTime(2026, 12, 28, 11, 5));
     });
   });
+  testWidgets('real', (t) => shoot(t, '99-real', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [RealApp(signer: realSigner), SizedBox(height: 40), RealApp(signer: 'other')]))));
+  testWidgets('real in Arabic', (t) => shoot(t, '99-real-ar', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [RealApp(signer: realSigner), SizedBox(height: 40), RealApp(signer: 'other')])), before: () => store.language = 'ar'));
   testWidgets('city credits', (t) => shoot(t, '99-photos', page: const CityCredits()));
   testWidgets('home royal', (t) => shoot(t, '99-home-royal', at: 4, theme: 'royal', before: () => store.trips = [Trip('QTR763', DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10), '08:35', '14:05', 'OTHH', 'CYUL', ref: 'ABC123')]));
   testWidgets('home one photo', (t) => shoot(t, '99-home-one', at: 4, before: () => store.trips = [Trip('BAW1', DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10), '08:35', '14:05', 'EGLL', 'EGPD')]));

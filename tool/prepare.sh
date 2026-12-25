@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Lets Flutter create its standard Android and Linux project files, then puts our own on top.
 set -e
 cd "$(dirname "$0")/.."

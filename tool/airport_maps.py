@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Refreshes the airport ground maps in assets/air from the newest open data.
 
 Taxiways, aprons and gates: Overture Maps (from OpenStreetMap). Terminal

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import 'app.dart';
 import 'i18n.dart';
 import 'screens/timeline.dart';

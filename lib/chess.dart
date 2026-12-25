@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 /// The rules of chess, for two people on one device. Squares run from 0 (a8)
 /// to 63 (h1); white is positive, black negative: pawn 1, knight 2, bishop 3,
 /// rook 4, queen 5, king 6.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 /// Seat plans, drawn from a few words each. From front to back:
 ///   J, P or Y  rows  letters   a class, with a space for each aisle
 ///              x14 or x~14     an exit beside this row; ~ is roughly there

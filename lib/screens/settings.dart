@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -18,6 +21,7 @@ import 'lock.dart';
 import 'menu.dart';
 import 'note.dart';
 import 'privacy.dart';
+import 'real.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -330,7 +334,7 @@ class CreditsScreen extends StatelessWidget {
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),
     ('Typefaces', 'B612, Hanken Grotesk, Noto Sans and Noto Sans Arabic, under the SIL Open Font License.'),
     ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Printed words: Tesseract with Leptonica (Apache 2.0 and BSD). Holy places and their texts: the KJT team'),
-    ('This app', 'Made by the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
+    ('This app', 'Copyright 2026 the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
   ];
   @override
   Widget build(BuildContext context) => Page2('Data and licences', [
@@ -346,6 +350,7 @@ class CreditsScreen extends StatelessWidget {
             Text(tr('Made by the KJT team'), style: txt(16, c: pal.muted)),
           ])),
         ]),
+        const RealApp(),
         for (final (t, b) in _items) ...[
           Heading(t),
           Text(b, style: txt(15, c: pal.muted)),

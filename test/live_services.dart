@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // Asks the real services once, with the app's own code. Not part of the
 // normal tests, because those services can be down for reasons of their own.
 import 'dart:io';

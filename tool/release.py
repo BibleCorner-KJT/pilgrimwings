@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Fills the public branch "releases" from the finished, signed installers.
 
 release.py <folder with the installers and version.json> <empty output folder>

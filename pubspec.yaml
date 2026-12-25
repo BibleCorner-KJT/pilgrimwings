@@ -1,7 +1,7 @@
 name: safe_travels
 description: Safe Travels, live planes, trips, gates and holy places, private and open source.
 publish_to: none
-version: 0.11.1+13
+version: 0.11.2+14
 environment:
   sdk: ^3.5.0
 dependencies:
@@ -31,6 +31,8 @@ flutter:
     - assets/pilgrim/
     - assets/play/
     - LICENSE
+    - NOTICE
+    - TRADEMARK.md
     - fonts/OFL-B612.txt
     - fonts/OFL-HankenGrotesk.txt
     - fonts/OFL-NotoSansArabic.txt
