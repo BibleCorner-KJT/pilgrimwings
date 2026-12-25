@@ -13,6 +13,7 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'timeline.dart';
+import 'trips.dart';
 
 const _by = {'car': Icons.directions_car_rounded, 'bike': Icons.directions_bike_rounded, 'foot': Icons.directions_walk_rounded};
 

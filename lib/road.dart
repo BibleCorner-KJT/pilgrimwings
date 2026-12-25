@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'offline.dart';
+import 'version.dart';
 
 /// A town to start from. The list is part of the app, so looking for one
 /// tells nobody anything.

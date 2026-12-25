@@ -124,7 +124,8 @@ class Chess {
   }
 
   bool _safe((int, int) m) {
-    final (f, t) = m, p = b[f], q = b[t];
+    final (f, t) = m;
+    final p = b[f], q = b[t];
     final ep = p.abs() == 1 && t == passed ? t + (white ? 8 : -8) : -1;
     final e = ep < 0 ? 0 : b[ep];
     b[t] = p;
