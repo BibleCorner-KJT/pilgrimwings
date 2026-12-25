@@ -152,8 +152,8 @@ class Mixer {
     while (true) {
       still = blend.busy ? 0 : still + 1;
       if (still > 6) {
-        asleep = Completer<void>();
-        await asleep!.future;
+        final nap = asleep = Completer<void>();
+        await nap.future;
         still = 0;
       }
       blend.fill(pcm);
