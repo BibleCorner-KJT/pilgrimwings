@@ -1452,6 +1452,7 @@ void main() {
     final src = File('lib/screens/family.dart').readAsStringSync();
     final refs = RegExp(r"^      \('([A-Z][a-z]+ [0-9][^']*)', \[", multiLine: true).allMatches(src).map((m) => m[1]!).toList();
     expect(refs.length, 13);
+    expect(File('assets/prayers.json').readAsStringSync().contains(RegExp('[\\u0080-\\u009f]')), isFalse);
     for (final l in j.entries) {
       for (final r in refs) {
         expect((l.value as Map)[r], isA<List>(), reason: '${l.key} $r');
