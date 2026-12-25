@@ -75,7 +75,7 @@ class MoreScreen extends StatelessWidget {
       (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
       (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
       (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
-      (Icons.extension_rounded, tr('Games'), tr('Mosaic, Window Bingo and Chess, without internet'), () => go(const GamesScreen())),
+      (Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Mosaic, Window Bingo and Chess'), () => go(const GamesScreen())),
       (Icons.public_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen())),
     ]),
     (tr('Faith'), [

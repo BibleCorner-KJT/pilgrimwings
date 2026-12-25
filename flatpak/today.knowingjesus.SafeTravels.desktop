@@ -1,11 +1,17 @@
 [Desktop Entry]
 Type=Application
 Name=Safe Travels
-Comment=Live flight map, private and open source
+Comment=Follow the planes, plan the journey, find your gate. Nobody follows you
+Comment[de]=Den Flugzeugen folgen, die Reise planen, das Gate finden. Und niemand folgt Ihnen
+Comment[fr]=Suivez les avions, préparez le voyage, trouvez votre porte. Et personne ne vous suit
+Comment[es]=Sigue los aviones, prepara el viaje, encuentra tu puerta. Y nadie te sigue a ti
+Comment[it]=Segui gli aerei, prepara il viaggio, trova la tua uscita. E nessuno segue te
+Comment[ar]=تتبّع الطائرات، وخطّط للرحلة، واعثر على بوابتك. ولا أحد يتتبّعك
+Comment[el]=Ακολούθησε τα αεροπλάνα, σχεδίασε το ταξίδι, βρες την πύλη σου. Εσένα δεν σε ακολουθεί κανείς
 Exec=safe_travels
 Icon=today.knowingjesus.SafeTravels
 Terminal=false
 Categories=Education;Geography;
-Keywords=flight;plane;airport;travel;
+Keywords=flight;plane;airport;travel;trip;gate;ticket;pilgrim;holy;chess;game;
 StartupWMClass=today.knowingjesus.SafeTravels
 X-Purism-FormFactor=Workstation;Mobile;

@@ -9,7 +9,7 @@ import '../widgets.dart';
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
 
-  Widget _service(String name, String why, String sees, [bool? on, ValueChanged<bool>? set]) =>
+  Widget _service(String name, String why, String sees, [bool? on, ValueChanged<bool>? set, bool? shown]) =>
       Container(
           margin: const EdgeInsets.only(top: 12),
           padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
@@ -23,7 +23,7 @@ class PrivacyScreen extends StatelessWidget {
               else
                 Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text(name == 'knowingjesus.today' ? (store.syncKey.isEmpty ? tr('Off') : tr('On')) : tr('Needed'), style: txt(14, c: pal.muted))),
+                    child: Text(shown != null ? (shown ? tr('On') : tr('Off')) : name == 'knowingjesus.today' ? (store.syncKey.isEmpty ? tr('Off') : tr('On')) : tr('Needed'), style: txt(14, c: pal.muted))),
             ]),
             Text(why, style: txt(15)),
             const SizedBox(height: 4),
@@ -60,6 +60,8 @@ class PrivacyScreen extends StatelessWidget {
             _service('OpenStreetMap', tr('How long the way to the airport takes. Off unless you allow it.'),
                 tr('your area, blurred to about 1 km, the airport, and car, bike or foot. No name and no flight.'), store.roads,
                 (v) => store.change(() => store.roads = v)),
+            _service('AeroDataBox', tr('Official times, gates and baggage belts. Off unless you save your own key.'),
+                tr('the flights you ask about and their day, and the account you made there. No name, seat or booking reference.'), null, null, store.dataKey.isNotEmpty),
             _service('knowingjesus.today', tr('Keeps your devices the same. Off unless you turn it on under My devices.'),
                 tr('a locked copy that it cannot open, and when it was changed. No email and no name.')),
             const Heading('What stays yours'),

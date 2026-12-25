@@ -2,6 +2,7 @@
 // checked without a phone. Run with --update-goldens.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,10 @@ import 'package:safe_travels/screens/airport.dart';
 import 'package:safe_travels/screens/connect.dart';
 import 'package:safe_travels/screens/devices.dart';
 import 'package:safe_travels/screens/games.dart';
+import 'package:safe_travels/screens/official.dart';
+import 'package:safe_travels/official.dart';
+import 'package:safe_travels/screens/voyage.dart';
+import 'package:safe_travels/voyage.dart';
 import 'package:safe_travels/screens/gate.dart';
 import 'package:safe_travels/screens/road.dart';
 import 'package:safe_travels/play.dart';
@@ -368,11 +373,49 @@ void main() {
     addTearDown(() => updater.version = null);
     await shoot(t, '95-update', at: 4, size: const Size(390, 1500), before: () => updater.version = '0.11.0');
   });
+  Future<void> seaArt(WidgetTester t) async => t.runAsync(() => Future.wait([Art.load(), Sea.load()]));
+  void crowd() {
+    final all = offline.airports.where((a) => a.size == 3).toList(), r = math.Random(8), l = <Map<String, dynamic>>[];
+    const types = ['A320', 'B738', 'A20N', 'A21N', 'B77W', 'A359', 'B789', 'E195', 'BCS3', 'AT76', 'A388', 'B763'];
+    const lines = ['AEE', 'DLH', 'AFR', 'BAW', 'KLM', 'SWR', 'UAE', 'MEA', 'THY', 'RYR', 'EZY', 'ITY', 'IBE', 'AUA', 'LOT', 'QTR'];
+    for (var i = 0; l.length < 420 && i < 60000; i++) {
+      final a = all[r.nextInt(all.length)], b = all[r.nextInt(all.length)], d = distanceKm(a.at, b.at);
+      if (d < 500 || d > 3500 || a.at.lat < 28 || a.at.lat > 62 || a.at.lon < -12 || a.at.lon > 42) continue;
+      final g = greatCircle(a.at, b.at, steps: 100), k = 8 + r.nextInt(84), p = unproject(g[k]);
+      final dir = (g[k + 1] - g[k]).direction * 57.29578 + 90;
+      l.add({'hex': '50${i.toRadixString(16).padLeft(4, '0')}', 'flight': '${lines[r.nextInt(lines.length)]}${100 + r.nextInt(800)}', 't': types[r.nextInt(types.length)], 'r': 'T$i',
+        'lat': p.lat, 'lon': p.lon, 'track': (dir + 360) % 360, 'gs': 440, 'alt_baro': 31000 + r.nextInt(8) * 1000, 'category': 'A3', 'seen_pos': 0, 'squawk': '1000'});
+    }
+    live.ingest(jsonEncode({'ac': l}));
+  }
+  const wide = Size(1280, 800);
+  testWidgets('store map', (t) => shoot(t, '00-store-1-map', size: wide, zoom: 5.35, at0: const LatLon(42, 17), before: crowd));
+  testWidgets('store home', (t) => shoot(t, '00-store-2-home', size: wide, at: 4, before: () { crowd(); store.people = const [Traveller('George', 'me', until: '2031-05-01')]; store.trips = [soon(const Duration(hours: 20)).copy(gate: 'B32', seat: '14A')]; }));
+  testWidgets('store sail', (t) async { await seaArt(t); await shoot(t, '00-store-4-sail', size: wide, page: Builder(builder: (_) => SailScreen(Sea.now!.legs[8], at: .62))); });
+  testWidgets('store gate', (t) => shoot(t, '00-store-3-gate', size: wide, page: GateScreen(offline.airport('FRA')!, gate: 'A20')));
+  testWidgets('store sky', (t) => shoot(t, '00-store-5-sky', size: wide, page: SkyScreen(from: offline.airport('ATH')!.at, when: DateTime.utc(2026, 8, 12, 17, 20)), before: crowd));
+  testWidgets('store holy', (t) => shoot(t, '00-store-6-holy', size: wide, page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
+  testWidgets('store mosaic', (t) async { await art(t); await shoot(t, '00-store-7-mosaic', size: wide, page: const MosaicList(), before: () => store.games['mosaic'] = {for (final m in Art.now!.mosaics.take(4)) m.name: Mosaic.pack(List.filled(m.n, true))}); });
+  testWidgets('paul', (t) async { await seaArt(t); await shoot(t, '98-paul', page: const PaulScreen(), size: const Size(390, 1500), before: () => store.games['paul'] = {'0': 3, '1': 2, '3': 3, '4': 1}); });
+  testWidgets('sail', (t) async { await seaArt(t); await shoot(t, '98-sail', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[4], at: .45))); });
+  testWidgets('sail short', (t) async { await seaArt(t); await shoot(t, '98-sail-short', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[17], at: .2))); });
+  testWidgets('sail storm', (t) async { await seaArt(t); await shoot(t, '98-sail-storm', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[15], at: .7))); });
+  testWidgets('sail end', (t) async { await seaArt(t); await shoot(t, '98-sail-end', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[15], at: 1))); });
+  testWidgets('official key', (t) => shoot(t, '99-key', page: const OfficialScreen(), size: const Size(390, 1150)));
+  testWidgets('official', (t) async {
+    addTearDown(officials.known.clear);
+    await shoot(t, '99-official', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [OfficialCard(Trip('MEA202', '2026-12-28', '13:45', '20:35', 'EGLL', 'OLBA'))])), size: const Size(390, 420), before: () {
+      store.dataKey = 'x';
+      officials.known['MEA202 2026-12-28 EGLL'] = Official(DateTime.utc(2026, 12, 28, 14, 20), DateTime.utc(2026, 12, 28, 13, 45), DateTime.utc(2026, 12, 28, 19, 5), DateTime.utc(2026, 12, 28, 18, 35), 'B32', '3', '', '', '1', '4', 'Delayed', DateTime(2026, 12, 28, 11, 5));
+    });
+  });
   testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));
   for (final l in ['es', 'fr', 'it', 'de', 'ar', 'el']) {
     testWidgets('holy in $l', (t) => shoot(t, '89-holy-$l', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Malta'))), before: () => store.language = l));
     testWidgets('spots in $l', (t) => shoot(t, '87-facts-$l', page: const CoolFacts(), size: const Size(390, 1500), before: () => store.language = l));
     testWidgets('way in $l', (t) => shoot(t, '88-way-$l', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1500), before: () { store.language = l; store.trips = [Trip('BAW304', '2026-12-28', '08:00', '10:20', 'EGLL', 'LFPG'), Trip('MEA210', '2026-12-28', '12:05', '17:30', 'LFPG', 'OLBA')]; }));
+    testWidgets('sail end in $l', (t) async { await seaArt(t); await shoot(t, '98-end-$l', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[15], at: 1)), before: () => store.language = l); });
+    testWidgets('key in $l', (t) => shoot(t, '99-key-$l', page: const OfficialScreen(), size: const Size(390, 1150), before: () => store.language = l));
     testWidgets('games in $l', (t) async { await art(t); await shoot(t, '96-games-$l', page: const GamesScreen(), size: const Size(390, 900), before: () => store.language = l); });
     testWidgets('road in $l', (t) => shoot(t, '97-road-$l', page: const RoadScreen('MEA202 2026-12-29 Mum', town: town), size: const Size(390, 1150), before: () { store.language = l; store.roads = true; }));
     testWidgets('home in $l', (t) => shoot(t, '80-home-$l', at: 4, size: const Size(390, 1000), before: () { store.language = l; store.trips = [soon(const Duration(hours: 20)), ...store.trips.where((t) => t.day == '2026-12-28')]; }));

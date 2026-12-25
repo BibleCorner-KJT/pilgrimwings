@@ -1,6 +1,10 @@
 # Safe Travels
 
-A live flight map for Android and Linux. Native, open source, no ads, no tracking, and no account needed.
+**Follow the planes, plan the journey, find your gate. Nobody follows you.**
+
+Safe Travels goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.
+
+Native and open source, for Android and Linux.
 
 - Live planes from volunteer receivers (adsb.lol and adsb.fi), no key needed
 - Likely routes for over 600,000 flights built in, so route lookups send nothing

@@ -445,6 +445,9 @@ class Store extends ChangeNotifier {
   String travelBy = 'car';
   int margin = 20;
 
+  /// The person's own key for official flight data, and where it is from.
+  String dataKey = '', dataFrom = 'market';
+
   /// Games that wait to be continued. They stay on this device.
   Map<String, dynamic> games = {};
   Set<String> labels = {'Flight'};
@@ -850,6 +853,8 @@ class Store extends ChangeNotifier {
   /// A backup leaves out the sync key: it opens the copy of every device.
   String _write({bool backup = false}) => jsonEncode({
         if (!backup && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase, 'other': syncOther},
+        if (!backup && dataKey.isNotEmpty) 'dataKey': dataKey,
+        'dataFrom': dataFrom,
         'v': 1,
         'theme': theme,
         'metric': unit('distance') == 'km',
@@ -911,6 +916,8 @@ class Store extends ChangeNotifier {
     weather = j['weather'] != false;
     updates = j['updates'] != false;
     roads = j['roads'] == true;
+    dataKey = j['dataKey'] is String ? j['dataKey'] as String : '';
+    dataFrom = j['dataFrom'] == 'rapid' ? 'rapid' : 'market';
     travelBy = const ['car', 'bike', 'foot'].contains(j['by']) ? j['by'] as String : 'car';
     margin = j['margin'] is int ? (j['margin'] as int).clamp(0, 120) : 20;
     games = j['games'] is Map ? Map<String, dynamic>.from(j['games'] as Map) : {};

@@ -24,6 +24,7 @@ import 'history.dart';
 import 'lists.dart';
 import 'map_screen.dart';
 import 'note.dart';
+import 'official.dart';
 import 'onboard.dart';
 import 'passport.dart';
 import 'pilgrim.dart';
@@ -203,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }, icon: Icons.send_rounded),
           ],
       },
+      if (store.dataKey.isNotEmpty && p != Phase.before && t.callsign.isNotEmpty) OfficialCard(t, key: ValueKey(t.key)),
       if (next != null) ChangeRow(t, next),
       const SizedBox(height: 12),
       BigButton(tr('Prepare the Way'), () => go(TimelineScreen(t.key)),

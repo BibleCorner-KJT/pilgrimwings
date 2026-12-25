@@ -13,6 +13,7 @@ import 'connect.dart';
 import 'family.dart';
 import 'gate.dart';
 import 'lists.dart';
+import 'official.dart';
 import 'onboard.dart';
 import 'people.dart';
 import 'pilgrim.dart';
@@ -252,6 +253,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
               const SizedBox(width: 12),
               Expanded(child: Text(c, style: txt(16))),
             ])),
+      for (final t in l)
+        if (t.callsign.isNotEmpty) OfficialCard(t, key: ValueKey(t.key)),
       Heading(tr('Checked for you')),
       for (final (ok, text, page) in checksOf(l, now))
         InkWell(

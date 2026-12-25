@@ -11,6 +11,7 @@ import '../chess.dart';
 import '../i18n.dart';
 import '../play.dart';
 import '../widgets.dart';
+import 'voyage.dart';
 
 const _gold = Color(0xFFE0B04A), _grout = Color(0xFFCCBFA8);
 
@@ -45,6 +46,7 @@ class GamesScreen extends StatelessWidget {
         return Page2('Games', [
           Text(tr('They need no internet and no sound. Stop whenever you like; your game waits for you.'),
               style: txt(16, c: pal.muted)),
+          _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
           _card('Mosaic', 'Lay gold and coloured stones until the picture appears', a == null ? null : _Strip(a, 0), const MosaicList()),
           _card('Window Bingo', 'Who sees it first? For 1 to 4 players, in a plane, car or train', a == null ? null : _Strip(a, 1), const BingoScreen()),
           _card('Chess for two', 'One phone, passed from seat to seat', a == null ? null : _Strip(a, 2), const ChessScreen()),
@@ -61,6 +63,8 @@ class _Strip extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     switch (which) {
+      case 3:
+        paintHarbour(c, a, 'Caesarea', Offset.zero & z);
       case 0:
         final k = z.width / Mosaic.wide;
         c.scale(k);

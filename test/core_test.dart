@@ -31,6 +31,7 @@ import 'package:safe_travels/seat_plans.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/looks.dart';
 import 'package:safe_travels/map_view.dart';
+import 'package:safe_travels/official.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/screens/airport.dart';
 import 'package:safe_travels/screens/connect.dart';
@@ -45,6 +46,7 @@ import 'package:safe_travels/names.dart';
 import 'package:safe_travels/sky.dart';
 import 'package:safe_travels/sync.dart';
 import 'package:safe_travels/update.dart';
+import 'package:safe_travels/voyage.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:safe_travels/store.dart';
 
@@ -1358,5 +1360,57 @@ void main() {
     for (final w in ['a', 'r']) {
       expect(bingoCard(w, math.Random(1)).toSet().length, 16);
     }
+  });
+
+  test('every way of Saint Paul can be sailed', () async {
+    final sea = await Sea.load();
+    expect(sea.legs.length, 19);
+    for (final l in sea.legs) {
+      final v = Voyage(sea, l);
+      expect(sea.isLand(l.a) || sea.isLand(l.b), false, reason: l.to);
+      expect([for (final f in l.food) sea.isLand(f)], [false, false, false], reason: l.to);
+      var i = 0;
+      while (v.state == Sail.going && v.time < 240) {
+        // A player who simply follows the sea, a little ahead of the ship.
+        for (var k = i; k < math.min(i + 6, l.way.length); k++) {
+          if ((l.way[k] - v.at).distance < math.max(7, l.length / 40)) i = k + 1;
+        }
+        final goal = i < l.way.length ? l.way[i] : l.b;
+        v.want = (goal - v.at).direction;
+        if (l.storm && v.time > 5) v.throwCargo();
+        v.step(1 / 60);
+      }
+      printOnFailure('${l.from} ${l.to}: ${v.time.round()} s, hull ${v.hull}');
+      expect(v.state, Sail.arrived, reason: '${l.from} to ${l.to}, ${v.time.round()} s, ${v.left.round()} left, hull ${v.hull}');
+      expect(v.time, inInclusiveRange(12, 130), reason: '${l.from} to ${l.to}');
+    }
+  });
+
+  test('a ship against the rocks', () async {
+    final sea = await Sea.load(), v = Voyage(sea, sea.legs[0]);
+    while (v.state == Sail.going && v.time < 90) {
+      v.want = v.time.floor() % 6 < 4 ? 0 : 3.1;
+      v.step(1 / 60);
+      expect(sea.isLand(v.at), false);
+    }
+    expect(v.hull, lessThan(3));
+  });
+
+  test('official flight data', () {
+    const body = '[{"departure":{"airport":{"icao":"OLBA"},"scheduledTime":{"utc":"2026-12-28 07:00Z"}}},'
+        '{"departure":{"airport":{"icao":"EGLL","iata":"LHR"},"scheduledTime":{"utc":"2026-12-28 13:45Z","local":"2026-12-28 13:45+00:00"},'
+        '"revisedTime":{"utc":"2026-12-28 14:20Z"},"terminal":"3","gate":"B32","quality":["Basic","Live"]},'
+        '"arrival":{"airport":{"icao":"OLBA"},"scheduledTime":{"utc":"2026-12-28 18:35Z"},"baggageBelt":"<b>4</b>","terminal":"1"},'
+        '"number":"ME 202","status":"Delayed"}]';
+    final o = Official.read(body, 'EGLL', DateTime(2026))!;
+    expect((o.late, o.gate, o.terminal, o.terminalIn), (const Duration(minutes: 35), 'B32', '3', '1'));
+    expect(o.belt, '', reason: 'nothing but plain words is taken');
+    expect(o.lands, DateTime.utc(2026, 12, 28, 18, 35));
+    expect(Official.read(body, 'LFPG', DateTime(2026)), null);
+    expect(Official.read('', 'EGLL', DateTime(2026)), null);
+    expect('${Officials.question('MEA202', 'ME 202', '2026-12-28', 'market')}',
+        'https://prod.api.market/api/v1/aedbx/aerodatabox/flights/number/ME202/2026-12-28?dateLocalRole=Departure&withAircraftImage=false&withLocation=false');
+    expect(Officials.question('ABC12', 'ABC12', '2026-12-28', 'rapid').path, '/flights/callsign/ABC12/2026-12-28');
+    expect(Store().dataKey, '');
   });
 }

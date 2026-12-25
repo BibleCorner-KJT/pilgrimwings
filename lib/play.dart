@@ -7,9 +7,9 @@ import 'package:flutter/services.dart';
 
 /// The pictures of the games, read once when somebody plays.
 class Art {
-  final ui.Image pieces, bingo;
+  final ui.Image pieces, bingo, harbours, pieces2;
   final List<Mosaic> mosaics;
-  Art(this.pieces, this.bingo, this.mosaics);
+  Art(this.pieces, this.bingo, this.harbours, this.pieces2, this.mosaics);
 
   static Future<Art>? _all;
   static Future<Art> load() => _all ??= _load();
@@ -23,7 +23,7 @@ class Art {
     }
 
     final l = jsonDecode(await rootBundle.loadString('assets/play/mosaics.json')) as List;
-    return now = Art(await pic('pieces.png'), await pic('bingo.png'), [for (final m in l) Mosaic(m as Map)]);
+    return now = Art(await pic('pieces.png'), await pic('bingo.png'), await pic('harbours.webp'), await pic('sea-pieces.png'), [for (final m in l) Mosaic(m as Map)]);
   }
 }
 
