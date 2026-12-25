@@ -10,7 +10,9 @@ import 'screens/map_screen.dart';
 import 'screens/menu.dart';
 import 'screens/passport.dart';
 import 'screens/pilgrim.dart';
+import 'screens/timeline.dart' show emergencyInk;
 import 'screens/trips.dart';
+import 'update.dart';
 import 'widgets.dart';
 
 /// Every page that can stand in the bar below. Its number is the one in
@@ -58,7 +60,7 @@ class Shell extends StatelessWidget {
                   key: nav,
                   onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const _Tabs())),
               bottomNavigationBar: ListenableBuilder(
-                  listenable: Listenable.merge([tab, store]),
+                  listenable: Listenable.merge([tab, store, updater]),
                   builder: (context, _) {
                     final names = ['home', ...store.bar, 'more'];
                     final at = tab.value;
@@ -85,7 +87,11 @@ class Shell extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                 i == tripsTab
                     ? SuitcaseIcon(on ? pal.accent : pal.muted, full: on)
-                    : Icon(on ? full : icon, color: on ? pal.accent : pal.muted),
+                    : Badge(
+                        isLabelVisible: name == 'More' && updater.version != null,
+                        smallSize: 10,
+                        backgroundColor: emergencyInk,
+                        child: Icon(on ? full : icon, color: on ? pal.accent : pal.muted)),
                 const SizedBox(height: 2),
                 Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),

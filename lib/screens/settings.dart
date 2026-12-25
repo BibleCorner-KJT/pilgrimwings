@@ -15,6 +15,7 @@ import '../version.dart';
 import '../widgets.dart';
 import 'lock.dart';
 import 'menu.dart';
+import 'note.dart';
 import 'privacy.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -197,12 +198,13 @@ class SettingsScreen extends StatelessWidget {
                       ]),
                     ]))),
             const Heading('About'),
+            const UpdateNote(),
             if (Platform.isAndroid)
               ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(tr('Check for an update now'), style: txt(16, w: 700)),
                   onTap: () async => say(switch (await updater.check()) {
-                        UpdateFound.ready => tr('Version {0} is ready: see the map page', [updater.version]),
+                        UpdateFound.ready => tr('Version {0} is ready', [updater.version]),
                         UpdateFound.newest => tr('You have the newest version, {0}', [appVersion]),
                         UpdateFound.unreachable =>
                           tr('Could not look for a new version. Check your internet and try again.')
@@ -319,6 +321,8 @@ class CreditsScreen extends StatelessWidget {
     ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),
     ('World map', 'Natural Earth, public domain.'),
     ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
+    ('Way to the airport', '© OpenStreetMap contributors, under the Open Database License. Routes by routing.openstreetmap.de, a free service of FOSSGIS. Towns: GeoNames (geonames.org), under CC BY 4.0, shortened.'),
+    ('Games', 'Mosaics, chess pieces and Window Bingo pictures drawn for Safe Travels.'),
     ('Landmarks and symbols', 'Landmarks and scenery drawn for Safe Travels. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
     ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for Safe Travels.'),

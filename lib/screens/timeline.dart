@@ -16,6 +16,7 @@ import 'lists.dart';
 import 'onboard.dart';
 import 'people.dart';
 import 'pilgrim.dart';
+import 'road.dart';
 import 'share.dart';
 import 'trips.dart';
 import 'way.dart';
@@ -27,6 +28,9 @@ bool isAbroad(Trip t) => offline.airport(t.from)?.country != offline.airport(t.t
 
 /// How long before departure to be at the airport.
 int leadMinutes(Trip t) => isAbroad(t) ? 180 : 120;
+
+/// The way to the airport with the safety margin; null if it is not set.
+int? roadMinutes(Trip t) => t.home == null ? null : t.home! + store.margin;
 
 double distanceOf(Trip t) {
   final a = offline.airport(t.from), b = offline.airport(t.to);
@@ -120,9 +124,9 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
     if (i == 0) {
       final lead = leadMinutes(t);
       if (t.home != null) {
-        out.add(Moment(before(lead + t.home!), a, tr('Leave home'), Icons.home_rounded, way: 'home',
+        out.add(Moment(before(lead + roadMinutes(t)!), a, tr('Leave home'), Icons.home_rounded, way: 'home',
             part: toPort, partIcon: Icons.local_taxi_rounded,
-            note: tr('{0} to {1}', [leftText(Duration(minutes: t.home!)), a.shortName])));
+            note: tr('{0} to {1}', [leftText(Duration(minutes: roadMinutes(t)!)), a.shortName])));
       }
       out.add(Moment(before(lead), a, tr('Be at {0}', [a.shortName]), Icons.local_airport_rounded, way: 'port',
           part: toPort, partIcon: Icons.local_taxi_rounded,
@@ -262,20 +266,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ]))),
       if (l.any(isAbroad)) WayLine('pass', seed: l.first.key),
       PackingList(l.first.key),
-      Heading(tr('How long does it take you to reach the airport?')),
-      Row(children: [
-        Expanded(
-            child: Slider(
-                value: (l.first.home ?? 0).toDouble().clamp(0, 240),
-                max: 240,
-                divisions: 48,
-                activeColor: pal.accent,
-                onChanged: (v) => store.setTrip(l.first.copy(home: v.round())))),
-        SizedBox(
-            width: 82,
-            child: Text(l.first.home == null ? tr('Not set') : leftText(Duration(minutes: l.first.home!)),
-                textAlign: TextAlign.right, style: figure(15))),
-      ]),
+      ReachCard(l.first),
     ];
   }
 

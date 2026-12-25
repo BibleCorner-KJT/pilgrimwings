@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
+import 'package:safe_travels/chess.dart';
 import 'package:safe_travels/clash.dart';
+import 'package:safe_travels/play.dart';
+import 'package:safe_travels/road.dart';
 import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/screens/board.dart';
 import 'package:safe_travels/screens/spot.dart';
@@ -1284,6 +1288,75 @@ void main() {
       for (final w in e.value.entries) {
         expect({for (final m in marks.allMatches('${w.value}')) m[0]}, {for (final m in marks.allMatches('${w.key}')) m[0]}, reason: '${e.key}: ${w.key}');
       }
+    }
+  });
+
+  test('chess knows every move', () {
+    int count(Chess c, int depth) {
+      if (depth == 0) return 1;
+      var n = 0;
+      for (final (f, t) in c.legal()) {
+        for (final p in c.arrives(f, t) ? ['q', 'r', 'b', 'n'] : ['']) {
+          final d = Chess.replay(c.moves);
+          expect(d.play('${Chess.name(f)}${Chess.name(t)}$p'), true);
+          n += count(d, depth - 1);
+        }
+      }
+      return n;
+    }
+
+    // Numbers that every correct chess program agrees on.
+    expect(count(Chess(), 1), 20);
+    expect(count(Chess(), 2), 400);
+    expect(count(Chess(), 3), 8902);
+    final mate = Chess.replay('f2f3 e7e5 g2g4 d8h4'.split(' '));
+    expect(mate.end, 'mate');
+    final castle = Chess.replay('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1'.split(' '));
+    expect((castle.b[62], castle.b[61], castle.moves.length), (6, 4, 7));
+    final passing = Chess.replay('e2e4 a7a6 e4e5 d7d5 e5d6'.split(' '));
+    expect((passing.b[Chess.square('d5')], passing.taken.length), (0, 1));
+    final queen = Chess.replay('a2a4 b7b5 a4b5 a7a6 b5a6 b8c6 a6a7 c8b7 a7a8n'.split(' '));
+    expect(queen.b[0], 2);
+    expect(Chess.replay('g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8'.split(' ')).end, 'repeat');
+    // The fastest known stalemate.
+    expect(Chess.replay('e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6'.split(' ')).end, 'stale');
+    expect(Chess().play('e2e5'), false);
+    expect(Chess().play('nonsense'), false);
+  });
+
+  test('the route service sees the area only', () {
+    final u = Roads.question(const LatLon(33.98127, 35.61749), const LatLon(33.82093, 35.48839), 'car');
+    expect('$u', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/35.62,33.98;35.49,33.82?overview=false');
+    expect(Roads.read('{"code":"Ok","routes":[{"duration":1481.5,"distance":31331.4}]}'), (25, 31.3314));
+    expect(Roads.read('{"code":"NoRoute"}'), null);
+    expect(Store().roads, false);
+  });
+
+  test('towns are found without internet', () async {
+    expect((await Roads.towns('joun')).first.country, 'LB');
+    expect((await Roads.towns('beir')).first.name, 'Beirut');
+    expect((await Roads.towns('بيروت')).first.name, 'Beirut');
+    expect((await Roads.towns('Zurich')).first.country, 'CH');
+    expect(await Roads.towns('x'), isEmpty);
+  });
+
+  test('games', () async {
+    final a = await Art.load();
+    expect(a.mosaics.length, 8);
+    for (final m in a.mosaics) {
+      expect(m.colour.every((c) => c < m.colours.length), true);
+      for (var c = 0; c < m.colours.length; c++) {
+        expect(m.colour.contains(c), true, reason: '${m.name} $c');
+      }
+    }
+    final l = [for (var i = 0; i < 900; i++) i % 3 == 0];
+    expect(Mosaic.unpack(Mosaic.pack(l), 900), l);
+    expect(Mosaic.unpack('broken', 9), List.filled(9, false));
+    expect(linesOf(0x000F), 1);
+    expect(linesOf(0xFFFF), 10);
+    expect(linesOf(0x8421), 1);
+    for (final w in ['a', 'r']) {
+      expect(bingoCard(w, math.Random(1)).toSet().length, 16);
     }
   });
 }

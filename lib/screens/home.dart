@@ -18,10 +18,12 @@ import 'connect.dart';
 import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
+import 'games.dart';
 import 'gate.dart';
 import 'history.dart';
 import 'lists.dart';
 import 'map_screen.dart';
+import 'note.dart';
 import 'onboard.dart';
 import 'passport.dart';
 import 'pilgrim.dart';
@@ -80,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (watcher.of(f) case final a? when !a.onGround) (f, a)
         ];
         return Page2('Safe Travels', [
+          const UpdateNote(),
           for (final p in store.people)
             if (passportText(p, now) case final x when x.isNotEmpty)
               _card([
@@ -169,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                      tr('Leave home at {0}', [clock(zoneTime(a, d.subtract(Duration(minutes: leadMinutes(t) + t.home!))) ?? d)]),
+                      tr('Leave home at {0}', [clock(zoneTime(a, d.subtract(Duration(minutes: leadMinutes(t) + roadMinutes(t)!))) ?? d)]),
                       style: txt(18, w: 700))),
             const SizedBox(height: 4),
             sky(a, wa),
@@ -274,13 +277,14 @@ MapCamera? _small;
       (Icons.import_contacts_rounded, tr('My passport'), () => go(const PassportScreen())),
       (Icons.view_in_ar_rounded, tr('Sky view'), () => go(const SkyScreen())),
       (Icons.church_outlined, tr('Pilgrim Mode'), () => go(const PilgrimScreen())),
+      (Icons.extension_rounded, tr('Games'), () => go(const GamesScreen())),
     ];
     return LayoutBuilder(builder: (_, b) {
       final w = (b.maxWidth - 10) / 2;
       return Wrap(spacing: 10, runSpacing: 10, children: [
         for (final (icon, name, on) in l)
           SizedBox(
-              width: w,
+              width: name == l.last.$2 && l.length.isOdd ? b.maxWidth : w,
               child: Material(
                   color: pal.raised,
                   borderRadius: BorderRadius.circular(20),

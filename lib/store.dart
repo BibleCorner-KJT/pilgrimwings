@@ -438,6 +438,15 @@ class Store extends ChangeNotifier {
   /// outside services from the Privacy page.
   bool background = true, prayers = true;
   bool backup = true, weather = true, updates = true;
+
+  /// May the route service be asked for the way to the airport? Off until the
+  /// person says yes. How they travel, and the minutes added to be safe.
+  bool roads = false;
+  String travelBy = 'car';
+  int margin = 20;
+
+  /// Games that wait to be continued. They stay on this device.
+  Map<String, dynamic> games = {};
   Set<String> labels = {'Flight'};
 
   /// What is drawn on the map besides planes.
@@ -856,6 +865,10 @@ class Store extends ChangeNotifier {
         'lockAfter': lockAfter,
         'weather': weather,
         'updates': updates,
+        'roads': roads,
+        'by': travelBy,
+        'margin': margin,
+        'games': games,
         'labels': labels.toList(),
         'tags': tagNames,
         'favs': [for (final f in favs) f.toJson()],
@@ -897,6 +910,10 @@ class Store extends ChangeNotifier {
     lockAfter = j['lockAfter'] is int ? j['lockAfter'] as int : 1;
     weather = j['weather'] != false;
     updates = j['updates'] != false;
+    roads = j['roads'] == true;
+    travelBy = const ['car', 'bike', 'foot'].contains(j['by']) ? j['by'] as String : 'car';
+    margin = j['margin'] is int ? (j['margin'] as int).clamp(0, 120) : 20;
+    games = j['games'] is Map ? Map<String, dynamic>.from(j['games'] as Map) : {};
     labels = {for (final l in (j['labels'] ?? const []) as List) '$l'};
     tagNames = [for (final t in (j['tags'] ?? const []) as List) '$t'];
     favs = [
