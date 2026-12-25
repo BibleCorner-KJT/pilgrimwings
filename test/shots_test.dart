@@ -390,7 +390,7 @@ void main() {
   }
   const wide = Size(1280, 800);
   testWidgets('store map', (t) => shoot(t, '00-store-1-map', size: wide, zoom: 5.35, at0: const LatLon(42, 17), before: crowd));
-  testWidgets('store home', (t) => shoot(t, '00-store-2-home', size: wide, at: 4, before: () { crowd(); store.people = const [Traveller('George', 'me', until: '2031-05-01')]; store.trips = const [Trip('MEA202', '2030-05-14', '13:45', '20:35', 'EGLL', 'OLBA', gate: 'B32', seat: '14A', home: 45)]; }));
+  testWidgets('store home', (t) => shoot(t, '00-store-2-home', size: wide, at: 4, before: () { crowd(); store.people = const [Traveller('George', 'me', until: '2031-05-01')]; store.trips = [Trip('MEA202', DateTime.now().add(const Duration(days: 9)).toIso8601String().substring(0, 10), '13:45', '20:35', 'EGLL', 'OLBA', gate: 'B32', seat: '14A', home: 45)]; }));
   testWidgets('store sail', (t) async { await seaArt(t); await shoot(t, '00-store-4-sail', size: wide, page: Builder(builder: (_) => SailScreen(Sea.now!.legs[8], at: .62))); });
   testWidgets('store gate', (t) => shoot(t, '00-store-3-gate', size: wide, zoom: 15.6, theme: 'light', at0: LatLon(offline.airport('CDG')!.lat - .004, offline.airport('CDG')!.lon + .028), after: () async {
     final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;

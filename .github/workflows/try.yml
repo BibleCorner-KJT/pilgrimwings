@@ -17,9 +17,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and start on Linux
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick x11-apps xdotool
+          sudo apt-get update -q && sudo apt-get install -qy clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick x11-apps xdotool appstream desktop-file-utils
+          mkdir out; (appstreamcli validate --pedantic --explain flatpak/*.metainfo.xml; desktop-file-validate flatpak/*.desktop) > out/store.txt 2>&1 || true
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
-          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"; mkdir out
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           tool/prepare.sh && flutter build linux --release
           export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1280x800x24 & sleep 3
           build/linux/x64/release/bundle/safe_travels > out/linux.txt 2>&1 & P=$!
@@ -76,6 +77,8 @@ jobs:
           adb shell input tap 540 1749; sleep 3; adb exec-out screencap -p > out/android-51-allow.png; press Allow; sleep 2; adb shell input tap 500 740; sleep 2; adb shell input text Bicest; sleep 6; adb exec-out screencap -p > out/android-52-town.png
           press Bicester; sleep 7; adb exec-out screencap -p > out/android-53-road.png; press "Use this time"; sleep 2; adb exec-out screencap -p > out/android-54-leave.png
           adb shell input keyevent 4; sleep 1; press More; sleep 1; press Games; sleep 4; adb exec-out screencap -p > out/android-55-games.png
+          press "In the Footsteps"; sleep 3; adb exec-out screencap -p > out/android-70-paul.png; press Salamis; sleep 3; adb shell input swipe 150 1500 150 1501 3000; adb exec-out screencap -p > out/android-71-sail.png; adb shell dumpsys gfxinfo $APP | grep -E "Total frames|Janky|50th|90th" > out/sail.txt
+          for n in 1 2 3 4 5 6; do adb shell input swipe 200 1450 200 1451 4000; done; adb exec-out screencap -p > out/android-72-sail.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; press Games; sleep 2
           press Mosaic; sleep 2; adb exec-out screencap -p > out/android-56-mosaics.png; press Loaves; sleep 3; for y in 560 700 850 1000 1150 1300 1450; do adb shell input swipe 60 $y 1020 $((y+60)) 500; done; adb exec-out screencap -p > out/android-57-mosaic.png
           adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > out/android-58-kept.png; adb shell input keyevent 4; sleep 1; press "Window Bingo"; sleep 2; press "Deal the cards"; sleep 2; adb shell input tap 170 620; sleep 1; adb exec-out screencap -p > out/android-59-bingo.png
           adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; press Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=518; Q=121

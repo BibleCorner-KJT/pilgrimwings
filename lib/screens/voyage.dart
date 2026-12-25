@@ -254,10 +254,10 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     c.drawPath(land, Paint()..shader = ui.Gradient.linear(const Offset(0, 150), const Offset(0, 1150), const [Color(0xFFC6D09A), Color(0xFFE0D7A4), Color(0xFFEBD3A0)], const [0, .55, 1]));
     c.drawPath(land, Paint()..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round..strokeWidth = 1.3..color = const Color(0xFFA98A55));
     // Between Sicily and Italy the sea is so narrow that the coasts would touch.
-    final strait = [for (final (lon, lat) in const [(15.58, 38.02), (15.61, 38.1), (15.62, 38.2), (15.67, 38.27), (15.76, 38.36)]) Offset((lon - sea.x0) * 100 * Sea.squeeze, (sea.y1 - lat) * 100)];
-    for (final (w, col) in const [(6.5, 0xFFA98A55), (4.6, 0xFF7CC4CC)]) {
-      c.drawPath(Path()..addPolygon(strait, false), Paint()..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..strokeWidth = w..color = Color(col));
-    }
+    Path narrow(List<(double, double)> l) => Path()..addPolygon([for (final (lon, lat) in l) Offset((lon - sea.x0) * 100 * Sea.squeeze, (sea.y1 - lat) * 100)], false);
+    final p0 = Paint()..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round;
+    c.drawPath(narrow(const [(15.625, 38.15), (15.63, 38.18), (15.655, 38.24)]), p0..strokeWidth = 6.4..color = const Color(0xFFA98A55));
+    c.drawPath(narrow(const [(15.61, 38.1), (15.63, 38.18), (15.66, 38.25), (15.675, 38.29)]), p0..strokeWidth = 4.4..strokeCap = StrokeCap.round..color = const Color(0xFF8CCFD0));
     for (final (p, i) in sea.deco.where((d) => r.inflate(20).contains(d.$1)).toList()..sort((x, y) => x.$1.dy.compareTo(y.$1.dy))) {
       _piece(c, art, i, p, i == 0 ? 25 : 18);
     }
