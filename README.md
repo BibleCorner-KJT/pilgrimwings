@@ -8,22 +8,43 @@ Until version 0.11.2 this app was called Safe Travels.
 
 KJT PilgrimWings goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.
 
-Native and open source, for Android and Linux.
+Native and open source, for Android phones, Linux PCs and Linux phones. In seven languages: English, Arabic, French, German, Greek, Italian and Spanish.
 
+![Live planes over Europe and the Mediterranean](flatpak/screens/1-map.png)
+
+| Your next trip | The way to your gate |
+|---|---|
+| ![Home, with the next trip](flatpak/screens/2-home.png) | ![A gate on the map of the airport](flatpak/screens/3-gate.png) |
+| **The sky above you** | **Holy places of the Bible** |
+| ![The sky view](flatpak/screens/5-sky.png) | ![The journeys of Saint Paul on the map](flatpak/screens/6-holy.png) |
+| **Sail with Saint Paul** | **Mosaic** |
+| ![The sailing game](flatpak/screens/4-sail.png) | ![The mosaics](flatpak/screens/7-mosaic.png) |
+
+**Planes**
 - Live planes from volunteer receivers (adsb.lol and adsb.fi), no key needed
-- Likely routes for over 600,000 flights built in, so route lookups send nothing
-- 150 aircraft outlines matched to the real aircraft type; cargo, private, small, helicopter and military each in their own colour
-- One airline, or all military aircraft, all over the world
-- A colourful map with countries, mountains, deserts, landmarks and animals; day and night; every layer can be switched off
-- Ground maps of large airports: terminals, taxiways and gates
-- Coming flights from your ticket, with reminders, and late or early by your ticket
-- Prayers for travellers
-- Airports with real runway layouts, weather, and live arriving and leaving flights
-- Planes in their airline's colours, and photos of the actual aircraft on request
+- Aircraft outlines matched to the real type, airline colours, and special planes explained
+- Sky view: hold up the phone and see which plane that is (with the camera on Android)
 - Follow and tag flights, aircraft and airports; filters by route, airline, aircraft and altitude
-- Your data is encrypted on the device (AES-256-GCM; optional password through Argon2id), with encrypted backups
+
+**Trips**
+- Read a ticket from a PDF, a photo, a boarding pass code or an email, on the device itself
+- Prepare the Way: every step from packing to arriving, with a verse for each
+- When to leave home, with the travel time to the airport
+- Official times, gates and baggage belts, if you add your own free key
+- Photographs of the cities you fly between, a digital passport, and trips to share with the family
+
+**Airports**
+- Ground maps of large airports with terminals and gates, and the way to yours
+- Runways, weather, arriving and leaving flights, and links to the official boards
+
+**Faith and play**
+- Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible
+- Games for the journey, offline: Sail with Saint Paul, Mosaic, Window Bingo and Chess for two
+
+**Private and secure**
+- Your data is encrypted on the device (AES-256-GCM), with a PIN, password or fingerprint lock and encrypted backups
 - Optional sync between your own devices with a key the server never gets
-- The world map, airports and airlines are built in, so no map company sees where you look
+- The world map, airports, airlines and likely routes are built in, so looking around tells no map company where you look
 
 Built with Flutter. `tool/prepare.sh` creates the platform folders, then `flutter run`.
 GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the `bundle` branch.
