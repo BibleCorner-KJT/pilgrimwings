@@ -38,9 +38,23 @@ class CityBand extends StatelessWidget {
             child: LayoutBuilder(builder: (context, z) {
               final w = z.maxWidth;
               return Stack(fit: StackFit.expand, children: [
-                if (p == null || q == null)
-                  pic((p ?? q)!)
-                else ...[
+                if (p == null || q == null) ...[
+                  // Only one of the two is known: it fades out towards the other.
+                  const ColoredBox(color: Color(0xFF274551)),
+                  Positioned(
+                      left: p == null ? null : 0,
+                      right: p == null ? 0 : null,
+                      top: 0,
+                      bottom: 0,
+                      width: w * .74,
+                      child: ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (r) => LinearGradient(
+                              begin: p == null ? Alignment.centerRight : Alignment.centerLeft,
+                              end: p == null ? Alignment.centerLeft : Alignment.centerRight,
+                              colors: const [Color(0xFF000000), Color(0x00000000)], stops: const [.5, 1]).createShader(r),
+                          child: pic((p ?? q)!))),
+                ] else ...[
                   Positioned(left: 0, top: 0, bottom: 0, width: w * .56, child: pic(p)),
                   // The second city comes out of the first, without a line.
                   Positioned(
