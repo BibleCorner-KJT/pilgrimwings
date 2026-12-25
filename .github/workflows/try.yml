@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: probe-real
+concurrency: { group: probe-real, cancel-in-progress: true }
 env:
   FLUTTER_VERSION: '3.47.9'
 jobs:
