@@ -23,9 +23,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
-          mkdir -p ~/.android; [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
-          D=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr A-F a-f); echo "signer $D"
-          tool/prepare.sh && flutter build apk --release --target-platform android-x64 && cp build/app/outputs/flutter-apk/app-release.apk other.apk && flutter build apk --release --target-platform android-x64 --dart-define=SIGNER=$D
+          tool/prepare.sh && flutter build apk --release --target-platform android-x64 && cp build/app/outputs/flutter-apk/app-release.apk other.apk && D=$($(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1) verify --print-certs other.apk | sed -n "s/.*certificate SHA-256 digest: //p" | head -1) && echo "signer $D" && flutter build apk --release --target-platform android-x64 --dart-define=SIGNER=$D
           mkdir out
           cat > try.sh <<'S'
           APP=today.knowingjesus.safe_travels
