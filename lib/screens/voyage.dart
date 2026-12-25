@@ -239,7 +239,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     r = Rect.fromLTRB(r.left - size.width / scale * .9, r.top - size.height / scale * .9, r.right + size.width / scale * .9, r.bottom + size.height / scale * .9)
         .intersect(sea.box);
     region = r;
-    final k = math.min(math.min(want, 3), 4000 / math.max(r.width, r.height));
+    final k = math.min(math.min(want, 3.0), 4000.0 / math.max(r.width, r.height));
     final rec = ui.PictureRecorder(), c = Canvas(rec);
     c.scale(k);
     c.translate(-r.left, -r.top);
