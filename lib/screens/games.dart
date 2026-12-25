@@ -702,7 +702,7 @@ Color _square(int k) => k.isEven ? const Color(0xFFD9C49C) : const Color(0xFF3F6
 /// Draws a piece whose foot stands at [foot] on a square [s] wide.
 void paintPiece(Canvas c, Art a, int p, Offset foot, double s, {double alpha = 1}) {
   // The sheet holds pawn, rook, bishop, queen, king and knight.
-  final i = const [0, 0, 5, 2, 1, 3, 4][p.abs()], w = s * 1.5;
+  final i = const [0, 0, 5, 2, 1, 3, 4][p.abs()], w = s * 1.42;
   c.drawImageRect(a.pieces, Rect.fromLTWH(i * 256.0, p > 0 ? 0 : 256, 256, 256),
       Rect.fromLTWH(foot.dx - w / 2, foot.dy - w * .945, w, w),
       Paint()

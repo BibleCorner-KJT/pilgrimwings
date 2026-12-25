@@ -273,8 +273,8 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
             Padding(padding: const EdgeInsets.only(top: 14), child: Text(note, style: txt(16, w: 600))),
           if (answer case (final m, final km)?) ...[
             const SizedBox(height: 22),
-            Text(tr('About {0}', [leftText(Duration(minutes: _five(m)))]), style: txt(32, w: 700, h: 1.15, c: pal.accent)),
-            Text(distText(km), style: txt(17, c: pal.muted)),
+            Text(tr('About {0} on the way', [leftText(Duration(minutes: _five(m)))]), style: txt(32, w: 700, h: 1.15, c: pal.accent)),
+            Text('\u2066${distText(km)}\u2069', style: txt(17, c: pal.muted)),
             const SizedBox(height: 4),
             Text(tr('Without traffic. With your safety margin: {0}', [leftText(Duration(minutes: _five(m) + store.margin))]), style: txt(16)),
             const SizedBox(height: 14),

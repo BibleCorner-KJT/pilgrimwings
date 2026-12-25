@@ -72,14 +72,14 @@ jobs:
           adb shell "am start -a android.intent.action.SEND -t application/pdf -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" > out/pdf.txt 2>&1; sleep 14; adb exec-out screencap -p > out/android-22-pdf.png
           press "Save all 2 flights"; sleep 2; press Allow; press Trips; adb exec-out screencap -p > out/android-30-trips.png
           # The way to the airport, asked of the real route service from a town typed in; then the games.
-          press Home; sleep 1; adb shell input swipe 500 1500 500 1000 300; sleep 1; press "Prepare the Way"; sleep 2; for n in 1 2 3; do adb shell input swipe 500 1900 500 500 300; sleep 1; done; adb exec-out screencap -p > out/android-50-reach.png
+          press "Go back and check"; sleep 1; adb shell input keyevent 4; sleep 1; press Home; sleep 1; press "Prepare the Way"; sleep 2; for n in 1 2 3; do adb shell input swipe 500 1900 500 500 300; sleep 1; done; adb exec-out screencap -p > out/android-50-reach.png
           press "Work it out for me"; sleep 2; adb exec-out screencap -p > out/android-51-allow.png; press Allow; sleep 2; adb shell input tap 500 740; sleep 2; adb shell input text Bicest; sleep 6; adb exec-out screencap -p > out/android-52-town.png
           press Bicester; sleep 7; adb exec-out screencap -p > out/android-53-road.png; press "Use this time"; sleep 2; adb exec-out screencap -p > out/android-54-leave.png
           adb shell input keyevent 4; sleep 1; press More; sleep 1; press Games; sleep 4; adb exec-out screencap -p > out/android-55-games.png
           press Mosaic; sleep 2; adb exec-out screencap -p > out/android-56-mosaics.png; press Loaves; sleep 3; for y in 560 700 850 1000 1150 1300 1450; do adb shell input swipe 60 $y 1020 $((y+60)) 500; done; adb exec-out screencap -p > out/android-57-mosaic.png
           adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > out/android-58-kept.png; adb shell input keyevent 4; sleep 1; press "Window Bingo"; sleep 2; press "Deal the cards"; sleep 2; adb shell input tap 170 620; sleep 1; adb exec-out screencap -p > out/android-59-bingo.png
-          adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; press Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=$(python3 -c "print(int(27*2.75+(16+46+8+27+38)*2.75))"); Q=120
-          adb shell input tap $((55+Q*9/2)) $((Y+Q*13/2)); sleep 1; adb exec-out screencap -p > out/android-61-chess.png; adb shell input tap $((55+Q*9/2)) $((Y+Q*9/2)); sleep 1; adb exec-out screencap -p > out/android-62-chess.png
+          adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; press Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=518; Q=121
+          adb shell input tap $((45+Q*9/2)) $((Y+Q*13/2)); sleep 1; adb exec-out screencap -p > out/android-61-chess.png; adb shell input tap $((45+Q*9/2)) $((Y+Q*9/2)); sleep 1; adb exec-out screencap -p > out/android-62-chess.png
           adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
           # Printed words without a barcode: a picture, read by Tesseract on the phone.
           adb push test/tickets/words.png /sdcard/Pictures/words.png; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
