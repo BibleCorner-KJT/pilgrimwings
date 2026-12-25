@@ -9,7 +9,7 @@ rm -f test/widget_test.dart
 rm -rf android/app/src/main/res android/app/src/main/kotlin
 cp -r platform/android/. android/
 sed -i 's/set(APPLICATION_ID "[^"]*")/set(APPLICATION_ID "today.knowingjesus.SafeTravels")/' linux/CMakeLists.txt
-grep -rl '"safe_travels"' linux/runner | xargs -r sed -i 's/title(\(.*\), "safe_travels")/title(\1, "KJT Safe Travels")/'
+grep -rl '"safe_travels"' linux/runner | xargs -r sed -i 's/title(\(.*\), "safe_travels")/title(\1, "KJT PilgrimWing")/'
 flutter pub get
 # Tesseract reads printed words in photos of tickets, on the phone itself.
 cat >> android/app/build.gradle.kts <<'G'

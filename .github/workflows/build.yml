@@ -1,6 +1,6 @@
-# Safe Travels. Every change on main is checked, then built for Android, Linux PCs and Linux phones (ARM).
+# PilgrimWing. Every change on main is checked, then built for Android, Linux PCs and Linux phones (ARM).
 # The newest installers are kept in the branch "bundle"; check results and screen pictures in the branch "ci-log".
-name: Build Safe Travels
+name: Build PilgrimWing
 on:
   push:
     branches: [main, next]
@@ -129,7 +129,7 @@ jobs:
         run: |
           set -e
           [ -n "$KIT" ] || { echo "No SIGNING_KIT secret yet: test installers only."; exit 0; }
-          APP=today.knowingjesus.SafeTravels; URL=https://biblecorner-kjt.github.io/safe-travels
+          APP=today.knowingjesus.SafeTravels; URL=https://biblecorner-kjt.github.io/${{ github.event.repository.name }}
           RT=https://dl.flathub.org/repo/flathub.flatpakrepo; V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
           K=$(mktemp -d); trap 'rm -rf "$K"' EXIT; export GNUPGHOME="$K/gpg"; mkdir -m 700 "$GNUPGHOME"
           printf '%s' "$KIT" | base64 -d | tar -xz -C "$K"
@@ -142,10 +142,10 @@ jobs:
               flatpak build-commit-from --src-repo=x/repo --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" --no-update-summary repo "$R"
             done; rm -rf x
           done
-          flatpak build-update-repo --generate-static-deltas --prune --title="KJT Safe Travels" --default-branch=stable --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" repo
+          flatpak build-update-repo --generate-static-deltas --prune --title="KJT PilgrimWing" --default-branch=stable --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" repo
           B=$(base64 -w0 key.gpg); mkdir -p site; cp -r repo site/repo; cp flatpak/icon-512.png site/icon.png; touch site/.nojekyll
-          printf '[Flatpak Ref]\nName=%s\nBranch=stable\nTitle=KJT Safe Travels\nUrl=%s/repo/\nSuggestRemoteName=safe-travels\nHomepage=https://knowingjesus.today/\nIcon=%s/icon.png\nRuntimeRepo=%s\nIsRuntime=false\nGPGKey=%s\n' "$APP" "$URL" "$URL" "$RT" "$B" > site/safe-travels.flatpakref
-          printf '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>KJT Safe Travels</title><body style="background:#0e1c20;color:#eef6f5;font:18px/1.5 system-ui;max-width:600px;margin:40px auto;padding:0 20px"><img src="icon.png" alt="" width="112" height="112" style="border-radius:24px"><h1>Safe Travels</h1><p>A private, open-source live flight map, made by the KJT team.</p><p><a style="color:#7cc7ff" href="safe-travels.flatpakref">Install on Linux</a></p><p><a style="color:#7cc7ff" href="https://github.com/BibleCorner-KJT/safe-travels/tree/bundle">All downloads</a></p></body></html>' > site/index.html
+          printf '[Flatpak Ref]\nName=%s\nBranch=stable\nTitle=KJT PilgrimWing\nUrl=%s/repo/\nSuggestRemoteName=safe-travels\nHomepage=https://knowingjesus.today/\nIcon=%s/icon.png\nRuntimeRepo=%s\nIsRuntime=false\nGPGKey=%s\n' "$APP" "$URL" "$URL" "$RT" "$B" > site/safe-travels.flatpakref
+          printf '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>KJT PilgrimWing</title><body style="background:#0e1c20;color:#eef6f5;font:18px/1.5 system-ui;max-width:600px;margin:40px auto;padding:0 20px"><img src="icon.png" alt="" width="112" height="112" style="border-radius:24px"><h1>PilgrimWing</h1><p>A private, open-source live flight map, made by the KJT team.</p><p><a style="color:#7cc7ff" href="safe-travels.flatpakref">Install on Linux</a></p><p><a style="color:#7cc7ff" href="https://github.com/BibleCorner-KJT/safe-travels/tree/bundle">All downloads</a></p></body></html>' > site/index.html
           for a in "x86_64 linux" "aarch64 linux-arm"; do set -- $a
             flatpak build-bundle --arch=$1 --repo-url=$URL/repo/ --runtime-repo=$RT --gpg-keys=key.gpg repo "out/safe-travels-$V-$2.flatpak" $APP stable
           done
@@ -182,5 +182,5 @@ jobs:
           V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); grep -q "\"version\":\"$V\"" done/version.json
           python3 tool/release.py done "$RUNNER_TEMP/public"; cd "$RUNNER_TEMP/public"
           git init -q -b releases && git add -A \
-            && git -c user.email=ci@local -c user.name=CI commit -qm "Safe Travels $V" \
+            && git -c user.email=ci@local -c user.name=CI commit -qm "PilgrimWing $V" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" releases

@@ -95,7 +95,7 @@ class JourneySettings extends StatelessWidget {
                 subtitle: Text(
                     Platform.isAndroid && store.background
                         ? tr('Also when the app is closed, until it lands')
-                        : tr('Works while Safe Travels is open'),
+                        : tr('Works while PilgrimWing is open'),
                     style: txt(14, c: pal.muted))),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,

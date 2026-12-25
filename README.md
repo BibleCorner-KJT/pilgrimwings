@@ -1,10 +1,12 @@
-# KJT Safe Travels™
+# KJT PilgrimWing™
 
 *by Knowing Jesus Today*
 
+Until version 0.11.2 this app was called Safe Travels.
+
 **Follow the planes, plan the journey, find your gate. Nobody follows you.**
 
-KJT Safe Travels goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.
+KJT PilgrimWing goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.
 
 Native and open source, for Android and Linux.
 
@@ -28,7 +30,7 @@ GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the
 
 ## The real app, and copies
 
-The real KJT Safe Travels comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). The code is free for everybody under the GPL. The name, the KJT name and the icon are not: a changed version needs its own name and icon. See [TRADEMARK.md](TRADEMARK.md).
+The real KJT PilgrimWing comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). The code is free for everybody under the GPL. The name, the KJT name and the icon are not: a changed version needs its own name and icon. See [TRADEMARK.md](TRADEMARK.md).
 
 Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps © OpenStreetMap contributors (ODbL). Data credits are in the app under Settings.
 Not for navigation.

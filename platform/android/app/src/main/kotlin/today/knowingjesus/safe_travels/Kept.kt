@@ -122,13 +122,13 @@ class Boot : BroadcastReceiver() {
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s) else c.startService(s)
         } catch (_: Exception) {
-            Wake.say(c, Words.get(c, "Your flight is today"), Words.get(c, "Open Safe Travels to follow it."))
+            Wake.say(c, Words.get(c, "Your flight is today"), Words.get(c, "Open PilgrimWing to follow it."))
         }
     }
 }
 
 /**
- * Two files that other apps may touch, and only when Safe Travels hands them the link: the photo the
+ * Two files that other apps may touch, and only when PilgrimWing hands them the link: the photo the
  * camera app writes, and the picture the person shares.
  */
 class Shelf : ContentProvider() {

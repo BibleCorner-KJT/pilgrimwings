@@ -337,7 +337,7 @@ class Native {
   static Future<String> words(Uint8List png, String data) async =>
       await _ch.invokeMethod<String>('words', {'png': png, 'data': data}) ?? '';
 
-  /// A file or text that another app shared with Safe Travels, once.
+  /// A file or text that another app shared with PilgrimWing, once.
   static Future<Uint8List?> shared() async =>
       Platform.isAndroid ? _ch.invokeMethod<Uint8List>('shared') : null;
 

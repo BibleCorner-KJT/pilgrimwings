@@ -13,7 +13,8 @@ import hashlib, json, pathlib, shutil, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-base = 'https://raw.githubusercontent.com/BibleCorner-KJT/safe-travels/releases/'
+repo = os.environ.get('GITHUB_REPOSITORY', 'BibleCorner-KJT/safe-travels')
+base = f'https://raw.githubusercontent.com/{repo}/releases/'
 info = json.loads((src / 'version.json').read_text())
 v = info['version']
 notes = (root / 'release-notes.txt').read_text().strip()
@@ -36,7 +37,7 @@ latest = {
     'android': {'version': v, **apk, 'notes': notes},
     'linux': {
         'version': v,
-        'page': 'https://github.com/BibleCorner-KJT/safe-travels/tree/releases',
+        'page': f'https://github.com/{repo}/tree/releases',
         'notes': notes, 'x86_64': pc, 'aarch64': arm,
     },
 }

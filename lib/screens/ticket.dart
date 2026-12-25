@@ -281,7 +281,7 @@ class _TicketScreenState extends State<TicketScreen> {
       if (Platform.isAndroid)
         Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(tr('You can also open the ticket in your email or files, tap Share, and choose Safe Travels.'),
+            child: Text(tr('You can also open the ticket in your email or files, tap Share, and choose PilgrimWing.'),
                 style: txt(14, c: pal.muted))),
       Text(
           tr('Read on this device and never sent, printed words in photos too. Only the flight, day, times, seat and booking reference are kept, not the file. A name is kept only when you add that person. A barcode does not hold the departure time, so you may have to add it.'),

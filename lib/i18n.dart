@@ -47,7 +47,7 @@ const androidWords = [
   'No signal from {0} for now',
   'Not at {0}: about {1} km from there.',
   'On the way to {0}',
-  'Open Safe Travels to follow it.',
+  'Open PilgrimWing to follow it.',
   'The plane that probably flies it, {0}, is still on its way to {1}. Be there on time anyway: the airline can use another plane.',
   'The plane that probably flies {0} has landed',
   'This is normal over sea and remote land. It does not mean that anything is wrong.',

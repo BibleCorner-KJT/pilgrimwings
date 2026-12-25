@@ -200,7 +200,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
   Widget get _why => _box(
       Icons.shield_outlined,
       tr('Why "about"? To protect you.'),
-      tr('Safe Travels never tells anyone exactly where you are. It blurs your starting place on purpose, to about 1 km, before it asks for the way. So the time can differ by a few minutes, and your safety margin covers that.'));
+      tr('PilgrimWing never tells anyone exactly where you are. It blurs your starting place on purpose, to about 1 km, before it asks for the way. So the time can differ by a few minutes, and your safety margin covers that.'));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

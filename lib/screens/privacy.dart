@@ -39,7 +39,7 @@ class PrivacyScreen extends StatelessWidget {
       builder: (context, _) => Page2('Privacy', [
             const SizedBox(height: 8),
             Text(
-                tr('Safe Travels has no account, no ads and no tracking. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.'),
+                tr('PilgrimWing has no account, no ads and no tracking. Names, tags, favourites, tickets and coming flights stay on this device, encrypted, and are never sent to anyone, unless you turn on My devices, which locks them first.'),
                 style: txt(16)),
             const SizedBox(height: 8),
             Text(

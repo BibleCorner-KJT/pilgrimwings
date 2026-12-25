@@ -129,7 +129,7 @@ class _LockScreenState extends State<LockScreen> {
 
   Future<void> _finger() async {
     if (!store.finger || busy) return;
-    final ok = await store.unlockFinger(tr('Open Safe Travels'), store.lockKind == 'pin' ? tr('Use the PIN') : tr('Use the password'));
+    final ok = await store.unlockFinger(tr('Open PilgrimWing'), store.lockKind == 'pin' ? tr('Use the PIN') : tr('Use the password'));
     if (!ok && mounted && !store.finger) {
       setState(() => note = tr('The fingerprints of this phone were changed. Open it once in the other way, then turn the fingerprint on again.'));
     }
@@ -167,7 +167,7 @@ class _LockScreenState extends State<LockScreen> {
                             if (store.lockKind == 'pin')
                               PinPad(tr('Type your PIN'), _go, note: note, busy: busy, finger: store.finger ? _finger : null)
                             else ...[
-                              Text('KJT Safe Travels™\u200E', textAlign: TextAlign.center, style: txt(30, w: 700)),
+                              Text('KJT PilgrimWing™\u200E', textAlign: TextAlign.center, style: txt(30, w: 700)),
                               const SizedBox(height: 22),
                               TextField(
                                   controller: c,
