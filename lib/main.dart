@@ -27,6 +27,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   speed.mark('start');
   LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Safe Travels'], await rootBundle.loadString('NOTICE'));
+    yield LicenseEntryWithLineBreaks(['Safe Travels: the name and the icon'], await rootBundle.loadString('TRADEMARK.md'));
     yield LicenseEntryWithLineBreaks(
         ['Safe Travels', 'tar1090'], await rootBundle.loadString('LICENSE'));
     yield LicenseEntryWithLineBreaks(

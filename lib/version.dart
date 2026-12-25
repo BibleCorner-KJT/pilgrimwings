@@ -10,4 +10,5 @@ const appAgent = 'SafeTravels/$appVersion (+https://knowingjesus.today)';
 
 /// The certificate every real Android file is signed with. It is public; the
 /// key that belongs to it is not.
-const realSigner = '059300331cb3e76c54120d0ec6581065cc7c24c6f6d75c7189de81352b77939c';
+const realSigner = String.fromEnvironment('SIGNER',
+    defaultValue: '059300331cb3e76c54120d0ec6581065cc7c24c6f6d75c7189de81352b77939c');
