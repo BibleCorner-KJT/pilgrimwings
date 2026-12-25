@@ -20,7 +20,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <application
-        android:label="Safe Travels"
+        android:label="KJT Safe Travels"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -29,6 +29,7 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
+            android:label="Safe Travels"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

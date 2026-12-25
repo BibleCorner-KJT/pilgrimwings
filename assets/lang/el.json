@@ -590,7 +590,7 @@
 "Aircraft shapes": "Σχήματα αεροσκαφών",
 "{0} outlines used on the map": "{0} περιγράμματα που χρησιμοποιεί ο χάρτης",
 "Data and licences": "Δεδομένα και άδειες",
-"Safe Travels {0}, free and open source. Made by the KJT team": "Safe Travels {0}, δωρεάν και ανοιχτού κώδικα. Φτιαγμένο από την ομάδα KJT",
+"KJT Safe Travels™ {0}, free and open source. Made by the KJT team": "KJT Safe Travels™ {0}, δωρεάν και ανοιχτού κώδικα. Φτιαγμένο από την ομάδα KJT",
 "Dark": "Σκούρο",
 "Light": "Φωτεινό",
 "Colourful": "Πολύχρωμο",
@@ -1204,6 +1204,6 @@
 "The real app": "Η αυθεντική εφαρμογή",
 "Genuine: signed by the KJT team": "Αυθεντική: υπογεγραμμένη από την ομάδα KJT",
 "This copy was not signed by the KJT team. It may have been changed. Get the real one from knowingjesus.today.": "Αυτό το αντίγραφο δεν υπογράφηκε από την ομάδα KJT. Ίσως έχει αλλαχτεί. Πάρε το αυθεντικό από το knowingjesus.today.",
-"The real Safe Travels comes only from knowingjesus.today and from github.com/BibleCorner-KJT/safe-travels.": "Το αυθεντικό Safe Travels έρχεται μόνο από το knowingjesus.today και το github.com/BibleCorner-KJT/safe-travels.",
-"The code is free for everybody under the GPL. The name Safe Travels, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.": "Ο κώδικας είναι ελεύθερος για όλους με την GPL. Το όνομα Safe Travels, το όνομα KJT και το εικονίδιο δεν είναι: ένα αλλαγμένο αντίγραφο χρειάζεται δικό του όνομα και εικονίδιο."
+"The real KJT Safe Travels™ comes only from knowingjesus.today and from github.com/BibleCorner-KJT/safe-travels.": "Το αυθεντικό KJT Safe Travels™ έρχεται μόνο από το knowingjesus.today και το github.com/BibleCorner-KJT/safe-travels.",
+"The code is free for everybody under the GPL. The name KJT Safe Travels™, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.": "Ο κώδικας είναι ελεύθερος για όλους με την GPL. Το όνομα KJT Safe Travels™, το όνομα KJT και το εικονίδιο δεν είναι: ένα αλλαγμένο αντίγραφο χρειάζεται δικό του όνομα και εικονίδιο."
 }

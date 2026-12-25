@@ -167,7 +167,7 @@ class _LockScreenState extends State<LockScreen> {
                             if (store.lockKind == 'pin')
                               PinPad(tr('Type your PIN'), _go, note: note, busy: busy, finger: store.finger ? _finger : null)
                             else ...[
-                              Text('Safe Travels', textAlign: TextAlign.center, style: txt(30, w: 700)),
+                              Text('KJT Safe Travels™', textAlign: TextAlign.center, style: txt(30, w: 700)),
                               const SizedBox(height: 22),
                               TextField(
                                   controller: c,

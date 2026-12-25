@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>today.knowingjesus.SafeTravels</id>
-  <name>Safe Travels</name>
+  <name>KJT Safe Travels</name>
   <summary>Follow the planes, plan the journey, find your gate. Nobody follows you</summary>
   <summary xml:lang="de">Den Flugzeugen folgen, die Reise planen, das Gate finden. Und niemand folgt Ihnen</summary>
   <summary xml:lang="fr">Suivez les avions, préparez le voyage, trouvez votre porte. Et personne ne vous suit</summary>
@@ -13,7 +13,7 @@
   <project_license>GPL-2.0-or-later</project_license>
   <developer id="today.knowingjesus"><name>The KJT team, Knowing Jesus Today</name></developer>
   <description>
-    <p>Safe Travels goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.</p>
+    <p>KJT Safe Travels goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.</p>
     <p xml:lang="de">Safe Travels begleitet Sie von der Haustür bis zum Gepäckband. Sehen Sie die Flugzeuge live, behalten Sie alle Reisen an einem Ort, finden Sie Ihr Gate auf der Karte des Flughafens und wissen Sie, was unter Ihrem Fenster liegt. Kein Konto, keine Werbung, kein Abo und keine Überwachung: Die App verfolgt nur Flugzeuge.</p>
     <p xml:lang="fr">Safe Travels vous accompagne de votre porte jusqu’au tapis à bagages. Regardez les avions en direct, gardez tous vos voyages au même endroit, trouvez votre porte sur le plan de l’aéroport et sachez ce qui passe sous votre hublot. Pas de compte, pas de publicité, pas d’abonnement, pas de pistage : l’appli ne suit que les avions.</p>
     <p xml:lang="es">Safe Travels te acompaña desde la puerta de tu casa hasta la cinta de equipaje. Mira los aviones en vivo, guarda todos tus viajes en un lugar, encuentra tu puerta en el mapa del aeropuerto y sabe qué hay bajo tu ventanilla. Sin cuenta, sin anuncios, sin suscripción y sin rastreo: lo único que sigue son los aviones.</p>

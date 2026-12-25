@@ -230,7 +230,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(tr('Data and licences'), style: txt(16, w: 700)),
-                subtitle: Text(tr('Safe Travels {0}, free and open source. Made by the KJT team', [appVersion]),
+                subtitle: Text(tr('KJT Safe Travels™ {0}, free and open source. Made by the KJT team', [appVersion]),
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const CreditsScreen())),
@@ -343,10 +343,11 @@ class CreditsScreen extends StatelessWidget {
           ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Image.asset('assets/icon.png', width: 72)),
-          const SizedBox(width: 16),
+          Padding(padding: const EdgeInsets.only(left: 3, bottom: 58), child: Text('™', style: txt(12, c: pal.muted, h: 1))),
+          const SizedBox(width: 10),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Safe Travels $appVersion', style: txt(20, w: 700)),
+            Text('KJT Safe Travels™ $appVersion', style: txt(20, w: 700)),
             Text(tr('Made by the KJT team'), style: txt(16, c: pal.muted)),
           ])),
         ]),
@@ -359,7 +360,7 @@ class CreditsScreen extends StatelessWidget {
         BigButton('City photographs', () => go(const CityCredits()), quiet: true, icon: Icons.photo_library_outlined),
         const SizedBox(height: 10),
         BigButton('Full licence texts',
-            () => showLicensePage(context: context, applicationName: 'Safe Travels', applicationVersion: appVersion),
+            () => showLicensePage(context: context, applicationName: 'KJT Safe Travels', applicationVersion: appVersion),
             quiet: true),
       ]);
 }
