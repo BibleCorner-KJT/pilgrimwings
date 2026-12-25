@@ -1446,4 +1446,16 @@ void main() {
       expect(f.readAsStringSync().contains('ShaderMask('), false, reason: f.path);
     }
   });
+
+  test('every Scripture on the Prayers page is there in every language', () {
+    final j = jsonDecode(File('assets/prayers.json').readAsStringSync()) as Map;
+    final src = File('lib/screens/family.dart').readAsStringSync();
+    final refs = RegExp(r"^      \('([A-Z][a-z]+ [0-9][^']*)', \[", multiLine: true).allMatches(src).map((m) => m[1]!).toList();
+    expect(refs.length, 13);
+    for (final l in j.entries) {
+      for (final r in refs) {
+        expect((l.value as Map)[r], isA<List>(), reason: '${l.key} $r');
+      }
+    }
+  });
 }

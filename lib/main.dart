@@ -27,10 +27,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   speed.mark('start');
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['KJT PilgrimWing'], await rootBundle.loadString('NOTICE'));
-    yield LicenseEntryWithLineBreaks(['KJT PilgrimWing: the name and the icon'], await rootBundle.loadString('TRADEMARK.md'));
+    yield LicenseEntryWithLineBreaks(['KJT PilgrimWings'], await rootBundle.loadString('NOTICE'));
+    yield LicenseEntryWithLineBreaks(['KJT PilgrimWings: the name and the icon'], await rootBundle.loadString('TRADEMARK.md'));
     yield LicenseEntryWithLineBreaks(
-        ['KJT PilgrimWing', 'tar1090'], await rootBundle.loadString('LICENSE'));
+        ['KJT PilgrimWings', 'tar1090'], await rootBundle.loadString('LICENSE'));
     yield LicenseEntryWithLineBreaks(
         ['Animal and weather symbols: Noto Emoji', 'Google'],
         await rootBundle.loadString('assets/LICENSE-noto-emoji.txt'));
@@ -158,7 +158,7 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
           WidgetsBinding.instance.addPostFrameCallback((_) => _shared());
         }
         return MaterialApp(
-            title: 'KJT PilgrimWing',
+            title: 'KJT PilgrimWings',
             locale: Locale(lang),
             supportedLocales: [for (final l in languages.keys) Locale(l)],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,

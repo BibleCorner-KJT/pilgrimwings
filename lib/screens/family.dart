@@ -95,7 +95,7 @@ class JourneySettings extends StatelessWidget {
                 subtitle: Text(
                     Platform.isAndroid && store.background
                         ? tr('Also when the app is closed, until it lands')
-                        : tr('Works while PilgrimWing is open'),
+                        : tr('Works while PilgrimWings is open'),
                     style: txt(14, c: pal.muted))),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -155,6 +155,9 @@ class PrayerScreen extends StatelessWidget {
         'If I take the wings of the morning, and dwell in the uttermost parts of the sea;',
         'Even there shall thy hand lead me, and thy right hand shall hold me.',
       ]),
+      ('Isaiah 40:31', [
+        'But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.',
+      ]),
       ('Psalm 121', [
         'I will lift up mine eyes unto the hills, from whence cometh my help.',
         'My help cometh from the LORD, which made heaven and earth.',
@@ -176,6 +179,10 @@ class PrayerScreen extends StatelessWidget {
         'They that go down to the sea in ships, that do business in great waters;',
         'These see the works of the LORD, and his wonders in the deep.',
       ]),
+      ('Luke 24:15, 29', [
+        'And it came to pass, that, while they communed together and reasoned, Jesus himself drew near, and went with them.',
+        'But they constrained him, saying, Abide with us: for it is toward evening, and the day is far spent. And he went in to tarry with them.',
+      ]),
       ('Matthew 10:16-20', [
         'Behold, I send you forth as sheep in the midst of wolves: be ye therefore wise as serpents, and harmless as doves.',
         'But beware of men: for they will deliver you up to the councils, and they will scourge you in their synagogues;',
@@ -194,6 +201,23 @@ class PrayerScreen extends StatelessWidget {
         'O give thanks unto the LORD, for he is good: for his mercy endureth for ever.',
         'He maketh the storm a calm, so that the waves thereof are still.',
         'Then are they glad because they be quiet; so he bringeth them unto their desired haven.',
+      ]),
+    ]),
+    ('For the journey of life', [
+      ('Luke 6:38', [
+        'Give, and it shall be given unto you; good measure, pressed down, and shaken together, and running over, shall men give into your bosom. For with the same measure that ye mete withal it shall be measured to you again.',
+      ]),
+      ('Matthew 13:31-32', [
+        'Another parable put he forth unto them, saying, The kingdom of heaven is like to a grain of mustard seed, which a man took, and sowed in his field:',
+        'Which indeed is the least of all seeds: but when it is grown, it is the greatest among herbs, and becometh a tree, so that the birds of the air come and lodge in the branches thereof.',
+      ]),
+      ('Matthew 25:14, 21', [
+        'For the kingdom of heaven is as a man travelling into a far country, who called his own servants, and delivered unto them his goods.',
+        'His lord said unto him, Well done, thou good and faithful servant: thou hast been faithful over a few things, I will make thee ruler over many things: enter thou into the joy of thy lord.',
+      ]),
+      ('Genesis 41:48, 56', [
+        'And he gathered up all the food of the seven years, which were in the land of Egypt, and laid up the food in the cities: the food of the field, which was round about every city, laid he up in the same.',
+        'And the famine was over all the face of the earth: And Joseph opened all the storehouses, and sold unto the Egyptians; and the famine waxed sore in the land of Egypt.',
       ]),
     ]),
   ];

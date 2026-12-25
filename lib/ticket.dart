@@ -693,7 +693,7 @@ Future<(List<Trip>, List<String>)> readTicket(Uint8List b, {DateTime? now}) asyn
       words = utf8.decode(b, allowMalformed: true);
     }
   }
-  // A trip shared from another PilgrimWing, as a message or as a code.
+  // A trip shared from another PilgrimWings, as a message or as a code.
   for (final c in [words, ...codes]) {
     final l = readTripCode(c);
     if (l.isNotEmpty) return (l, const <String>[]);

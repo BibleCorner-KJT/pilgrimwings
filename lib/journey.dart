@@ -67,7 +67,7 @@ String shareText(Aircraft a, {String who = ''}) {
     else
       tr('In the air{0}, {1}, {2}.', [city == null ? '' : tr(' near {0}', [city]), altText(a.altFt), speedText(a.speedKt)]),
     if (sure && landingText(r, a, p, now).isNotEmpty) tr('Lands {0}.', [landingText(r, a, p, now)]),
-    tr('Estimate from public live data at {0}, made with PilgrimWing.', [clock(now)])
+    tr('Estimate from public live data at {0}, made with PilgrimWings.', [clock(now)])
   ].join(' ');
 }
 

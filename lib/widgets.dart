@@ -563,7 +563,7 @@ Future<void> leaveApp(BuildContext context, String link, String site) async {
       builder: (c) => AlertDialog(
               backgroundColor: pal.raised,
               title: Text(tr('Open {0}?', [site]), style: txt(20, w: 700)),
-              content: Text(tr('This leaves PilgrimWing and opens your web browser.'), style: txt(16)),
+              content: Text(tr('This leaves PilgrimWings and opens your web browser.'), style: txt(16)),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Stay here'), style: txt(16, w: 700))),
                 TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Open'), style: txt(16, w: 700, c: pal.accent))),

@@ -92,7 +92,7 @@ class Watcher extends ChangeNotifier {
       if (s.isNotEmpty && t.alert && _toldTrip.add('${t.key}$what')) {
         said.add(s);
         say(s);
-        if (!(Platform.isAndroid && store.background)) Native.notify('KJT PilgrimWing', s);
+        if (!(Platform.isAndroid && store.background)) Native.notify('KJT PilgrimWings', s);
       }
       notifyListeners();
     }
@@ -189,7 +189,7 @@ class Watcher extends ChangeNotifier {
           final s = tr('{0} is near {1}', [what, p.place]);
           said.add(s);
           say(s);
-          Native.notify('KJT PilgrimWing', s);
+          Native.notify('KJT PilgrimWings', s);
         }
       }
     }
@@ -312,7 +312,7 @@ class Watcher extends ChangeNotifier {
           said.add(s);
           say(s);
           // On Android the background watcher sends the notification itself.
-          if (!(Platform.isAndroid && store.background)) Native.notify('KJT PilgrimWing', s);
+          if (!(Platform.isAndroid && store.background)) Native.notify('KJT PilgrimWings', s);
         }
       } else {
         _other[k] = a.seen;

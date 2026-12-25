@@ -8,7 +8,7 @@ import 'app.dart';
 import 'i18n.dart';
 import 'store.dart';
 
-/// Trips as a short code that another PilgrimWing can read. It carries the
+/// Trips as a short code that another PilgrimWings can read. It carries the
 /// flights only; seats and the booking reference go along when the person
 /// says so, and names, passports and gates never do.
 const _mark = 'SAFETRAVELS1.';
@@ -78,6 +78,6 @@ String tripMessage(List<Trip> l, {bool details = false}) => [
           if (details && t.ref.isNotEmpty) tr('Booking reference {0}', [t.ref]),
         ].where((s) => s.isNotEmpty).join(', '),
       '',
-      tr('With PilgrimWing: copy this whole message, then open Trips, Add, From a message.'),
+      tr('With PilgrimWings: copy this whole message, then open Trips, Add, From a message.'),
       tripCode(l, details: details),
     ].join('\n');

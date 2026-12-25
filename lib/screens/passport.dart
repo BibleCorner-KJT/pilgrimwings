@@ -200,7 +200,7 @@ class _Cover extends StatelessWidget {
           border: Border.all(color: _gold.withValues(alpha: .35), width: 1.5)),
       padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 20),
       child: Column(children: [
-        FittedBox(child: Text('KJT PilgrimWing™\u200E', style: txt(30, w: 700, c: _gold))),
+        FittedBox(child: Text('KJT PilgrimWings™\u200E', style: txt(30, w: 700, c: _gold))),
         const Spacer(),
         const CustomPaint(size: Size(190, 190), painter: _GlobePainter()),
         const Spacer(),
@@ -437,7 +437,7 @@ class StoryScreen extends StatelessWidget {
                 if (cross > 0)
                   Text(cross == 1 ? tr('Over the equator once') : tr('Over the equator {0} times', [cross]), style: txt(16, c: white)),
                 const SizedBox(height: 14),
-                Text(tr('PilgrimWing, made by the KJT team'), style: txt(13, c: soft)),
+                Text(tr('PilgrimWings, made by the KJT team'), style: txt(13, c: soft)),
               ]))),
       const SizedBox(height: 16),
       BigButton(Platform.isAndroid ? tr('Share this picture') : tr('Save this picture'), _share,

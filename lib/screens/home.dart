@@ -86,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (f.kind != FavKind.airport)
               if (watcher.of(f) case final a? when !a.onGround) (f, a)
         ];
-        return Page2('KJT PilgrimWing™\u200E', [
+        return Page2('KJT PilgrimWings™\u200E', [
           const UpdateNote(),
           for (final p in store.people)
             if (passportText(p, now) case final x when x.isNotEmpty)

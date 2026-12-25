@@ -20,7 +20,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <application
-        android:label="KJT PilgrimWing"
+        android:label="KJT PilgrimWings"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -29,7 +29,7 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
-            android:label="PilgrimWing"
+            android:label="PilgrimWings"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

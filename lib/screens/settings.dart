@@ -83,7 +83,7 @@ class SettingsScreen extends StatelessWidget {
     } on WrongPassword {
       say(tr('That password does not open this backup'));
     } catch (_) {
-      say(tr('That file is not a PilgrimWing backup'));
+      say(tr('That file is not a PilgrimWings backup'));
     }
   }
 
@@ -230,7 +230,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(tr('Data and licences'), style: txt(16, w: 700)),
-                subtitle: Text(tr('KJT PilgrimWing™ {0}, free and open source. Made by the KJT team', [appVersion]),
+                subtitle: Text(tr('KJT PilgrimWings™ {0}, free and open source. Made by the KJT team', [appVersion]),
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const CreditsScreen())),
@@ -327,11 +327,11 @@ class CreditsScreen extends StatelessWidget {
     ('World map', 'Natural Earth, public domain.'),
     ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
     ('Way to the airport', '© OpenStreetMap contributors, under the Open Database License. Routes by routing.openstreetmap.de, a free service of FOSSGIS. Towns: GeoNames (geonames.org), under CC BY 4.0, shortened.'),
-    ('Games', 'Mosaics, chess pieces, harbours and Window Bingo pictures drawn for PilgrimWing. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas.'),
+    ('Games', 'Mosaics, chess pieces, harbours and Window Bingo pictures drawn for PilgrimWings. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas.'),
     ('Official flight data', 'AeroDataBox (aerodatabox.com), only with your own key.'),
-    ('Landmarks and symbols', 'Landmarks and scenery drawn for PilgrimWing. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
+    ('Landmarks and symbols', 'Landmarks and scenery drawn for PilgrimWings. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
-    ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for PilgrimWing.'),
+    ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for PilgrimWings.'),
     ('Typefaces', 'B612, Hanken Grotesk, Noto Sans and Noto Sans Arabic, under the SIL Open Font License.'),
     ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Printed words: Tesseract with Leptonica (Apache 2.0 and BSD). Holy places and their texts: the KJT team'),
     ('This app', 'Copyright 2026 the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
@@ -347,7 +347,7 @@ class CreditsScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('KJT PilgrimWing™\u200E $appVersion', style: txt(20, w: 700)),
+            Text('KJT PilgrimWings™\u200E $appVersion', style: txt(20, w: 700)),
             Text(tr('Made by the KJT team'), style: txt(16, c: pal.muted)),
           ])),
         ]),
@@ -360,7 +360,7 @@ class CreditsScreen extends StatelessWidget {
         BigButton('City photographs', () => go(const CityCredits()), quiet: true, icon: Icons.photo_library_outlined),
         const SizedBox(height: 10),
         BigButton('Full licence texts',
-            () => showLicensePage(context: context, applicationName: 'KJT PilgrimWing', applicationVersion: appVersion),
+            () => showLicensePage(context: context, applicationName: 'KJT PilgrimWings', applicationVersion: appVersion),
             quiet: true),
       ]);
 }

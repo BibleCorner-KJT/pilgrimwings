@@ -244,7 +244,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                     }),
                                 ]),
                                 const SizedBox(height: 6),
-                                Text(tr('Within about 60 km, while PilgrimWing is open.'),
+                                Text(tr('Within about 60 km, while PilgrimWings is open.'),
                                     style: txt(14, c: pal.muted)),
                                 const SizedBox(height: 14),
                                 BigButton('Search a route from here',
