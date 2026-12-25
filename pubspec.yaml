@@ -1,7 +1,7 @@
 name: safe_travels
 description: Safe Travels, live planes, trips, gates and holy places, private and open source.
 publish_to: none
-version: 0.11.0+12
+version: 0.11.1+13
 environment:
   sdk: ^3.5.0
 dependencies:

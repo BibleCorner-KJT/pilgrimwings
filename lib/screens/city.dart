@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -29,44 +32,13 @@ class CityBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Cities.photo(a), q = a.iata == b.iata ? null : Cities.photo(b);
-    Widget pic(String f) => Image.asset(f, fit: BoxFit.cover, width: double.infinity, height: double.infinity, excludeFromSemantics: true, gaplessPlayback: true);
     return SizedBox(
         height: height,
         // A flight is written from left to right in every language.
         child: Directionality(
             textDirection: TextDirection.ltr,
-            child: LayoutBuilder(builder: (context, z) {
-              final w = z.maxWidth;
-              return Stack(fit: StackFit.expand, children: [
-                if (p == null || q == null) ...[
-                  // Only one of the two is known: it fades out towards the other.
-                  const ColoredBox(color: Color(0xFF274551)),
-                  Positioned(
-                      left: p == null ? null : 0,
-                      right: p == null ? 0 : null,
-                      top: 0,
-                      bottom: 0,
-                      width: w * .74,
-                      child: ShaderMask(
-                          blendMode: BlendMode.dstIn,
-                          shaderCallback: (r) => LinearGradient(
-                              begin: p == null ? Alignment.centerRight : Alignment.centerLeft,
-                              end: p == null ? Alignment.centerLeft : Alignment.centerRight,
-                              colors: const [Color(0xFF000000), Color(0x00000000)], stops: const [.5, 1]).createShader(r),
-                          child: pic((p ?? q)!))),
-                ] else ...[
-                  Positioned(left: 0, top: 0, bottom: 0, width: w * .56, child: pic(p)),
-                  // The second city comes out of the first, without a line.
-                  Positioned(
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: w * .56,
-                      child: ShaderMask(
-                          blendMode: BlendMode.dstIn,
-                          shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, .22]).createShader(r),
-                          child: pic(q))),
-                ],
+            child: Stack(fit: StackFit.expand, children: [
+                _Photos(p, q),
                 const DecoratedBox(
                     decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -83,9 +55,102 @@ class CityBand extends StatelessWidget {
                       Padding(padding: const EdgeInsets.only(top: 6), child: plane),
                       _port(b, arr, true),
                     ])),
-              ]);
-            })));
+              ])));
   }
+}
+
+/// Two photographs that melt into each other. They are drawn in thin strips,
+/// each a little stronger than the one before: masks and layers are drawn
+/// wrongly by the graphics of some phones.
+class _Photos extends StatefulWidget {
+  final String? left, right;
+  const _Photos(this.left, this.right);
+  @override
+  State<_Photos> createState() => _PhotosState();
+}
+
+class _PhotosState extends State<_Photos> {
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_Photos o) {
+    super.didUpdateWidget(o);
+    if (o.left != widget.left || o.right != widget.right) _load();
+  }
+
+  Future<void> _load() async {
+    for (final f in [widget.left, widget.right]) {
+      if (f == null || Cities.ready.containsKey(f)) continue;
+      try {
+        await Cities.picture(f);
+      } catch (_) {
+        // Without the picture the codes stand on the plain colour.
+      }
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _PhotoPainter(Cities.ready[widget.left], Cities.ready[widget.right], MediaQuery.devicePixelRatioOf(context)));
+}
+
+class _PhotoPainter extends CustomPainter {
+  final ui.Image? left, right;
+  final double dpr;
+  const _PhotoPainter(this.left, this.right, this.dpr);
+
+  void _draw(Canvas c, ui.Image i, Rect to, Rect part, double alpha) {
+    final k = math.max(to.width / i.width, to.height / i.height);
+    final from = Rect.fromCenter(center: Offset(i.width / 2, i.height / 2), width: to.width / k, height: to.height / k);
+    c.drawImageRect(i, Rect.fromLTRB(from.left + (part.left - to.left) / k, from.top, from.left + (part.right - to.left) / k, from.bottom), part,
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..isAntiAlias = false
+          ..color = Color.fromRGBO(0, 0, 0, alpha));
+  }
+
+  @override
+  void paint(Canvas c, Size z) {
+    c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF274551));
+    double snap(double x) => (x * dpr).round() / dpr;
+    final both = left != null && right != null;
+    final w = z.width * (both ? .56 : .74), soft = both ? z.width * .12 : z.width * .36;
+    if (left case final i?) {
+      final to = Rect.fromLTWH(0, 0, snap(w), z.height);
+      _side(c, i, to, both ? 0 : soft, false, snap);
+    }
+    if (right case final i?) {
+      final x = snap(z.width - w);
+      _side(c, i, Rect.fromLTRB(x, 0, z.width, z.height), soft, true, snap);
+    }
+  }
+
+  /// [soft] is the width of the melting edge; [start] says on which side.
+  void _side(Canvas c, ui.Image i, Rect to, double soft, bool start, double Function(double) snap) {
+    final full = soft == 0
+        ? to
+        : start
+            ? Rect.fromLTRB(snap(to.left + soft), 0, to.right, to.bottom)
+            : Rect.fromLTRB(to.left, 0, snap(to.right - soft), to.bottom);
+    _draw(c, i, to, full, 1);
+    if (soft == 0) return;
+    const n = 40;
+    final a = start ? to.left : full.right, b = start ? full.left : to.right;
+    for (var k = 0; k < n; k++) {
+      final x = snap(a + (b - a) * k / n), y = snap(a + (b - a) * (k + 1) / n);
+      if (y <= x) continue;
+      final v = (k + .5) / n, e = v * v * (3 - 2 * v);
+      _draw(c, i, to, Rect.fromLTRB(x, 0, y, to.bottom), start ? e : 1 - e);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PhotoPainter o) => o.left != left || o.right != right || o.dpr != dpr;
 }
 
 /// Who took the photographs, and under which licence.

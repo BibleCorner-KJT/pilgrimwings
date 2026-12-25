@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/app.dart';
+import 'package:safe_travels/cities.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/i18n.dart';
 import 'package:safe_travels/live.dart';
@@ -117,6 +118,9 @@ void main() {
     await t.runAsync(() async {
       store = Store(testDir: Directory('${d.path}/$name'));
       await store.start();
+      for (final c in ['LHR', 'BEY', 'DOH', 'YUL', 'CDG']) {
+        await Cities.picture('assets/city/$c.webp');
+      }
     });
     live = Live(offline, paused: true);
     final ac = <Map<String, dynamic>>[

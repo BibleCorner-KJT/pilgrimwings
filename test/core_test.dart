@@ -1423,5 +1423,9 @@ void main() {
       expect(v.$2.isNotEmpty && v.$3.isNotEmpty && v.$4.startsWith('File:'), true, reason: k);
     }
     expect(Cities.photo(offline.airport('EGKK')), 'assets/city/LHR.webp');
+    // Masks fail on some phones, so the app must not use them.
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      expect(f.readAsStringSync().contains('ShaderMask('), false, reason: f.path);
+    }
   });
 }
