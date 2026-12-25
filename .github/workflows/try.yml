@@ -1,33 +1,16 @@
 # Starts the finished app on a virtual Linux desktop and a virtual Android phone, and keeps pictures of it
-# in the branch "try-log".
+# in the branch "probe-log".
 name: Try the app
 on:
   push:
-    branches: [main, next]
+    branches: [probe]
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: try, cancel-in-progress: true }
+concurrency: { group: probe-real
 env:
   FLUTTER_VERSION: '3.47.9'
 jobs:
-  linux:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Build and start on Linux
-        run: |
-          sudo apt-get update -q && sudo apt-get install -qy clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick x11-apps xdotool appstream desktop-file-utils
-          mkdir out; (appstreamcli validate --pedantic --explain flatpak/*.metainfo.xml; desktop-file-validate flatpak/*.desktop) > out/store.txt 2>&1 || true
-          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
-          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
-          tool/prepare.sh && flutter build linux --release
-          export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :9 -screen 0 1280x800x24 & sleep 3
-          build/linux/x64/release/bundle/safe_travels > out/linux.txt 2>&1 & P=$!
-          sleep 75; import -window root out/linux.png; xdotool mousemove 511 37 click 1; sleep 3; import -window root out/linux-2-menu.png; kill -0 $P && echo "still running" >> out/linux.txt
-          ls -la ~/.local/share/*afe* >> out/linux.txt 2>&1 || true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: try-linux, path: out }
   android:
     runs-on: ubuntu-24.04
     steps:
@@ -40,81 +23,20 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
-          tool/prepare.sh && flutter build apk --release --target-platform android-x64
+          mkdir -p ~/.android; [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+          D=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr A-F a-f); echo "signer $D"
+          tool/prepare.sh && flutter build apk --release --target-platform android-x64 && cp build/app/outputs/flutter-apk/app-release.apk other.apk && flutter build apk --release --target-platform android-x64 --dart-define=SIGNER=$D
           mkdir out
           cat > try.sh <<'S'
           APP=today.knowingjesus.safe_travels
           adb install build/app/outputs/flutter-apk/app-release.apk
           adb logcat -c; adb shell am start -W -n $APP/.MainActivity
           sleep 12; adb exec-out screencap -p > out/android-1.png
-          adb shell am force-stop $APP; sleep 2; adb shell am start -W -n $APP/.MainActivity
-          sleep 10; adb shell dumpsys gfxinfo $APP reset > /dev/null; adb shell input swipe 700 1200 400 1000 500; sleep 1; adb shell input swipe 400 1000 700 1200 500; sleep 10; adb exec-out screencap -p > out/android-2-restarted.png
           S=$(adb shell wm size | sed 's/.*: //'); W=${S%x*}; H=${S#*x}
-          press Map; sleep 6; adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
-          # Finds a button by its spoken name and presses it.
           press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
-          press Close; press Map; press More; adb exec-out screencap -p > out/android-5-menu.png
-          press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
-          adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
-          # The sky through the camera of the virtual phone.
-          adb shell pm grant $APP android.permission.CAMERA; press More; adb shell input swipe 500 1500 500 700 400; sleep 1; press "Sky view"; sleep 5; adb exec-out screencap -p > out/android-40-sky.png
-          # This page is always moving, so its buttons cannot be found by name.
-          adb shell input tap $((W - 105)) 240; sleep 7; adb exec-out screencap -p > out/android-41-camera.png
-          adb emu sensor set acceleration 0:9.0:-3.0; sleep 3; adb exec-out screencap -p > out/android-42-tilted.png; adb emu sensor set acceleration 0:9.8:0; adb shell dumpsys media.camera | grep -iE "Active Camera Clients" -A3 | head -5 > out/camera.txt
-          adb shell input keyevent 3; sleep 3; adb shell dumpsys media.camera | grep -iE "Active Camera Clients" -A3 | head -5 >> out/camera.txt; adb shell am start -W -n $APP/.MainActivity; sleep 3; adb shell input keyevent 4; sleep 2
-          press Map; press Filters; press Military; adb shell input swipe 500 1500 500 900 300; sleep 1; press "Find them all over the world"; sleep 9; adb exec-out screencap -p > out/android-8-military.png
-          press "Show"; sleep 6; adb exec-out screencap -p > out/android-9-world.png
-          # A ticket shared from another app.
-          adb shell "am start -a android.intent.action.SEND -t text/plain -n $APP/.MainActivity --es android.intent.extra.TEXT 'Flight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'" >> out/watch.txt; sleep 5; adb exec-out screencap -p > out/android-20-shared.png
-          press "Save this flight"; sleep 2; press Allow; press Home; sleep 2; adb exec-out screencap -p > out/android-21-home.png
-          # A PDF from the phone's own files, read by the finished app.
-          adb push test/tickets/booking.pdf /sdcard/Download/booking.pdf; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
-          ID=$(adb shell content query --uri content://media/external/file --projection _id:_display_name | grep booking | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/file/$ID
-          adb shell "am start -a android.intent.action.SEND -t application/pdf -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" > out/pdf.txt 2>&1; sleep 14; adb exec-out screencap -p > out/android-22-pdf.png
-          press "Save all 2 flights"; sleep 2; press Allow; press Trips; adb exec-out screencap -p > out/android-30-trips.png
-          # The way to the airport, asked of the real route service from a town typed in; then the games.
-          press "Go back and check"; sleep 1; adb shell input keyevent 4; sleep 1; press Home; sleep 1; adb exec-out screencap -p > out/android-49-home.png; for y in 907 990 1080 1170; do adb shell input tap 540 $y; sleep 3; rm -f u.xml; press "Step by Step"; grep -q "Step by Step" u.xml && break; done; press "Get Ready"; sleep 1; for n in 1 2 3; do adb shell input swipe 500 1900 500 500 300; sleep 1; done; adb exec-out screencap -p > out/android-50-reach.png
-          adb shell input tap 540 1749; sleep 3; adb exec-out screencap -p > out/android-51-allow.png; press Allow; sleep 2; adb shell input tap 500 740; sleep 2; adb shell input text Bicest; sleep 6; adb exec-out screencap -p > out/android-52-town.png
-          press Bicester; sleep 7; adb exec-out screencap -p > out/android-53-road.png; press "Use this time"; sleep 2; adb exec-out screencap -p > out/android-54-leave.png
-          adb shell input keyevent 4; sleep 1; press More; sleep 1; press Games; sleep 4; adb exec-out screencap -p > out/android-55-games.png
-          press "In the Footsteps"; sleep 3; adb exec-out screencap -p > out/android-70-paul.png; press Salamis; sleep 3; adb shell input swipe 150 1500 150 1501 3000; adb exec-out screencap -p > out/android-71-sail.png; adb shell dumpsys gfxinfo $APP | grep -E "Total frames|Janky|50th|90th" > out/sail.txt
-          for n in 1 2 3 4 5 6; do adb shell input swipe 200 1450 200 1451 4000; done; adb exec-out screencap -p > out/android-72-sail.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; press Games; sleep 2
-          press Mosaic; sleep 2; adb exec-out screencap -p > out/android-56-mosaics.png; press Loaves; sleep 3; for y in 560 700 850 1000 1150 1300 1450; do adb shell input swipe 60 $y 1020 $((y+60)) 500; done; adb exec-out screencap -p > out/android-57-mosaic.png
-          adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > out/android-58-kept.png; adb shell input keyevent 4; sleep 1; press "Window Bingo"; sleep 2; press "Deal the cards"; sleep 2; adb shell input tap 170 620; sleep 1; adb exec-out screencap -p > out/android-59-bingo.png
-          adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; press Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=518; Q=121
-          adb shell input tap $((45+Q*9/2)) $((Y+Q*13/2)); sleep 1; adb exec-out screencap -p > out/android-61-chess.png; adb shell input tap $((45+Q*9/2)) $((Y+Q*9/2)); sleep 1; adb exec-out screencap -p > out/android-62-chess.png
-          adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
-          # Printed words without a barcode: a picture, read by Tesseract on the phone.
-          adb push test/tickets/words.png /sdcard/Pictures/words.png; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
-          ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep words | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID
-          adb shell "am start -a android.intent.action.SEND -t image/png -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" >> out/pdf.txt 2>&1; sleep 25; adb exec-out screencap -p > out/android-31-words.png
-          press "Go back and check"; sleep 1; adb shell input swipe 500 1600 500 500 300; sleep 1; press "Take a photo"; sleep 6; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 27; sleep 6; adb exec-out screencap -p > out/android-25-photo.png; press Done; sleep 8; adb exec-out screencap -p > out/android-26-after-photo.png; adb shell "run-as $APP ls cache/shelf" >> out/pdf.txt 2>&1; press Back; press Home
-          press More; adb shell input swipe 500 1700 500 300 300; sleep 1; press Settings; press Deutsch; sleep 2; adb exec-out screencap -p > out/android-32-german.png; press Karte; press Mehr; adb exec-out screencap -p > out/android-33-german-more.png; adb shell input swipe 500 1700 500 300 300; sleep 1; press Einstellungen; press English; press Home
-          press "My passport"; sleep 2; adb exec-out screencap -p > out/android-24-passport.png; adb shell input keyevent 4; sleep 2; press Map
-          # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
-          press More; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
-          adb shell svc wifi disable; adb shell svc data disable
-          cp u.xml out/ask.xml; press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
-          adb shell dumpsys location | grep -A3 -i "$APP" | head -20 > out/location-on.txt
-          adb shell input keyevent 4; sleep 4; adb shell dumpsys location | grep -i "$APP" | grep -i "request" | head > out/location-off.txt
-          press More; press "Find my gate"; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press CDG; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 2; adb exec-out screencap -p > out/android-14-gate.png
-          press "Show on the map"; sleep 3; adb exec-out screencap -p > out/android-15-gate-map.png
-          adb shell svc wifi enable; adb shell svc data enable; sleep 8
-          # Closed-app alerts: watch a real flight with the app shut.
-          CS=$(curl -s https://api.adsb.lol/v2/lat/50/lon/8/dist/200 | jq -r '[.ac[]|select(.alt_baro!="ground" and (.flight//""|test("^[A-Z]{3}[0-9]")))][0].flight' | tr -d ' ')
-          adb root; sleep 4; adb shell pm grant $APP android.permission.POST_NOTIFICATIONS; adb shell am force-stop $APP
-          adb shell "am start-foreground-service -n $APP/.FlightWatch --es items '[{\"what\":\"callsign\",\"id\":\"$CS\",\"name\":\"Mum\",\"place\":\"Test\",\"lat\":50.03,\"lon\":8.57}]' --ez backup true" > out/watch.txt 2>&1
-          sleep 25; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > out/android-4-watching.png
-          echo "flight $CS" >> out/watch.txt; adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground|foregroundId" >> out/watch.txt
-          # The wake-up for a flight from a ticket.
-          D=$(( ($(date +%s) + 7200) * 1000 ))
-          adb shell "am broadcast -n $APP/.Wake --es item '{\"what\":\"callsign\",\"id\":\"ZZZ1\",\"name\":\"Trip\",\"dep\":$D,\"fromPlace\":\"Frankfurt\",\"fromLat\":50.03,\"fromLon\":8.57,\"inbound\":[\"DLH1\"]}' --ez backup true" >> out/watch.txt 2>&1
-          adb shell "am broadcast -n $APP/.Wake --es title 'Tomorrow: ME 202 to Beirut' --es body 'Leaves London at 13:45'" >> out/watch.txt 2>&1
-          sleep 20; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > out/android-10-wake.png
-          adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" >> out/watch.txt
-          # The phone restarts: the locked plan is read again and the moments are set.
-          adb shell am force-stop $APP; sleep 2; adb shell dumpsys alarm | grep -c "$APP" > out/boot.txt; adb shell ls -la /data/data/$APP/no_backup >> out/boot.txt
-          adb shell "am broadcast -a android.intent.action.BOOT_COMPLETED -n $APP/.Boot" >> out/boot.txt 2>&1; sleep 4; adb shell dumpsys alarm | grep "$APP" | head -6 >> out/boot.txt
+          press More; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; press Settings; sleep 2; for n in 1 2 3 4; do adb shell input swipe 500 1800 500 300 300; sleep 1; done; press "Data and licences"; sleep 3; adb exec-out screencap -p > out/genuine.png
+          adb uninstall $APP; adb install other.apk; adb shell am start -W -n $APP/.MainActivity; sleep 12
+          press More; sleep 1; adb shell input swipe 500 1700 500 300 300; sleep 1; press Settings; sleep 2; for n in 1 2 3 4; do adb shell input swipe 500 1800 500 300 300; sleep 1; done; press "Data and licences"; sleep 3; adb exec-out screencap -p > out/copy.png
           adb logcat -d | grep -iE "flutter|AndroidRuntime|FATAL|safe_travels" | tail -80 > out/android.txt
           adb shell pidof $APP >> out/android.txt
           S
@@ -130,12 +52,12 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: try-android, path: out }
   keep:
-    needs: [linux, android]
+    needs: [android]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { path: out, pattern: 'try-*', merge-multiple: true }
       - run: |
-          cd out && git init -q -b try-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Trial run of ${{ github.sha }}" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" try-log
+          cd out && git init -q -b probe-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Trial run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-log
