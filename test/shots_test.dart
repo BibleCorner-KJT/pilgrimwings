@@ -298,7 +298,10 @@ void main() {
       page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 14, 50))));
   testWidgets('names on a ticket', (t) => shoot(t, '92-names', size: const Size(390, 1900),
       before: () => store.people = [...store.people, const Traveller('MJ', 'friend')],
-      page: TicketScreen(file: Uint8List.fromList(utf8.encode('Passengers\nGeorge Haddad\nMaya Haddad\nMarcus John\nFlight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'))),
+      page: TicketScreen(files: [Uint8List.fromList(utf8.encode('Passengers\nGeorge Haddad\nMaya Haddad\nMarcus John\nFlight ME 202 28 Dec 2026 London LHR to Beirut BEY Departure 13:45 Arrival 20:35'))]),
+      after: () async { await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 2))); await t.pump(); }));
+  testWidgets('the year is asked for', (t) => shoot(t, '92-year', size: const Size(390, 900),
+      page: TicketScreen(files: [for (var i = 0; i < 3; i++) Uint8List.fromList(utf8.encode('Passenger George Haddad Flight ME 202 28 Dec London LHR to Beirut BEY Departure 13:45 Arrival 20:35'))]),
       after: () async { await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 2))); await t.pump(); }));
   testWidgets('timeline', (t) => shoot(t, '44-timeline', page: const TimelineScreen('BAW304 2026-12-28'), size: const Size(390, 1750)));
   testWidgets('ticket', (t) => shoot(t, '54-ticket', page: const TicketScreen()));

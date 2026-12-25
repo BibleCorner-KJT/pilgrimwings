@@ -108,8 +108,8 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
   Future<void> _shared() async {
     if (store.state != StoreState.ready) return;
     try {
-      final b = await Native.shared();
-      if (b != null && b.isNotEmpty) go(TicketScreen(file: b));
+      final l = await Native.shared();
+      if (l.isNotEmpty) go(TicketScreen(files: l));
     } catch (_) {
       say(tr('That file could not be opened'));
     }

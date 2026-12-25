@@ -126,6 +126,7 @@ class Sounds(private val c: Context, m: BinaryMessenger) {
         if (volume <= 0 || !mine || id !in ready) return
         val n = pool!!.play(id, volume, volume, 2, -1, 1f)
         if (n != 0) loops[name] = n
+        Log.i("safe_travels", "sound $name goes on, voice $n")
     }
 
     private fun goOn() {

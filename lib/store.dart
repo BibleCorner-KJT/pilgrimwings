@@ -337,9 +337,10 @@ class Native {
   static Future<String> words(Uint8List png, String data) async =>
       await _ch.invokeMethod<String>('words', {'png': png, 'data': data}) ?? '';
 
-  /// A file or text that another app shared with PilgrimWings, once.
-  static Future<Uint8List?> shared() async =>
-      Platform.isAndroid ? _ch.invokeMethod<Uint8List>('shared') : null;
+  /// Files or a text that another app shared with PilgrimWings, once.
+  static Future<List<Uint8List>> shared() async => !Platform.isAndroid
+      ? const []
+      : [for (final b in await _ch.invokeMethod<List<dynamic>>('shared') ?? const <dynamic>[]) if (b is Uint8List && b.isNotEmpty) b];
 
   static Future<void> sharePicture(Uint8List png) => _ch.invokeMethod<void>('sharePicture', png);
 

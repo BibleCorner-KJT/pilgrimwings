@@ -81,7 +81,10 @@ String _callsign(String number, String from, String to) {
 
 /// The text inside a boarding pass barcode, by the airlines' worldwide
 /// standard: every detail stands at a fixed place.
-List<Trip> readPass(String s, DateTime now) {
+///
+/// It has the day but mostly no year. A pass is made shortly before the
+/// flight, so only a day that is not close by goes into [vague].
+List<Trip> readPass(String s, DateTime now, {Vague? vague}) {
   if (!RegExp(r'^[MS][1-4]').hasMatch(s) || s.length < 58) return const [];
   final out = <Trip>[];
   var p = 23;
@@ -93,6 +96,12 @@ List<Trip> readPass(String s, DateTime now) {
     final n = RegExp(r'^0*(\d+)').firstMatch(at(16, 21));
     final n0 = int.tryParse(at(21, 24)) ?? 0;
     final d = issued == null ? passDay(n0, now) : _dayAfter(n0, issued);
+    if (d != null && issued == null) {
+      final far = d.difference(now).inHours / 24;
+      if (far < -3 || far > 14) {
+        vague?[dayKey(d)] = [for (var y = now.year + 1; y > now.year - 7; y--) if (DateTime(y, 1, n0) case final x when x.year == y && x.difference(now).inDays < 340) y];
+      }
+    }
     final code = at(0, 7);
     final seat = at(25, 29).replaceFirst(RegExp('^0+'), '');
     if (from != null && to != null && n != null && d != null) {
@@ -120,7 +129,10 @@ const _months = [
 ];
 final _monthText = [for (final m in _months) ...m].join('|');
 
-List<(int, DateTime)> _dates(String t, DateTime now) {
+/// Days whose year the ticket does not tell, with the years it can be.
+typedef Vague = Map<String, List<int>>;
+
+List<(int, DateTime)> _dates(String t, DateTime now, Vague? vague) {
   final out = <(int, DateTime)>[];
   // Old trips can be read too, so a date without a year waits until all the
   // others are known: place, day, month and weekday if it is printed.
@@ -158,20 +170,31 @@ List<(int, DateTime)> _dates(String t, DateTime now) {
   final sure = [for (final e in out) if (e.$2.difference(now).inHours.abs() > 48) e.$2];
   for (final (at, d, m, w) in open) {
     final x = _bestYear(d, m, w, sure, now);
-    if (x != null) out.add((at, x));
+    if (x == null) continue;
+    out.add((at, x));
+    if (vague == null || sure.isNotEmpty) continue;
+    final l = _years(d, m, w, now);
+    // With its weekday, a day in the coming months is clear enough.
+    final far = x.difference(now).inDays;
+    if (l.length > 1 && !(w == x.weekday && far >= -2 && far < 300)) vague[dayKey(x)] = [for (final y in l.take(8)) y.year];
   }
   return out..sort((a, b) => a.$1.compareTo(b.$1));
+}
+
+/// The days a date without a year can be, the latest first.
+List<DateTime> _years(int d, int m, int? weekday, DateTime now) {
+  List<DateTime> years(bool all) => [
+        for (var y = now.year + 1; y > now.year - 30; y--)
+          if (DateTime(y, m, d) case final x when x.day == d && x.difference(now).inDays < 400 && (all || x.weekday == weekday)) x
+      ];
+  final l = years(weekday == null);
+  return l.isEmpty ? years(true) : l;
 }
 
 /// "Thu, Dec 28" was a Thursday only in some years, and a ticket often names
 /// the year at another place, such as at the top or beside the payment.
 DateTime? _bestYear(int d, int m, int? weekday, List<DateTime> sure, DateTime now) {
-  List<DateTime> years(bool all) => [
-        for (var y = now.year + 1; y > now.year - 30; y--)
-          if (DateTime(y, m, d) case final x when x.day == d && x.difference(now).inDays < 400 && (all || x.weekday == weekday)) x
-      ];
-  var l = years(weekday == null);
-  if (l.isEmpty) l = years(true);
+  final l = _years(d, m, weekday, now);
   double cost(DateTime x) {
     if (sure.isEmpty) {
       final days = x.difference(now).inDays;
@@ -278,7 +301,7 @@ List<(int, String)> _refs(String t) => [
 
 /// Flights in the words of a ticket or a booking. Only a flight number whose
 /// route is known, or that stands between two airport codes, is believed.
-List<Trip> readTicketText(String raw, DateTime now) {
+List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
   final text = _shortNames(raw.replaceAll(RegExp(r'[\s\u00a0\u202f\u200b]+'), ' ').trim());
   final t = _upper(text);
   final ports = <(int, Airport)>[
@@ -327,7 +350,7 @@ List<Trip> readTicketText(String raw, DateTime now) {
     hits.add((m.start, cs, from!, to!));
   }
   if (hits.isEmpty) return const [];
-  final dates = _dates(t, now), times = _times(t);
+  final dates = _dates(t, now, vague), times = _times(t);
   final out = <Trip>[];
   for (final (i, h) in hits.indexed) {
     int edge(int step) {
@@ -676,7 +699,7 @@ Future<List<Trip>> readTicketFile(Uint8List b, {DateTime? now}) async => (await 
 
 /// Finds the flights in a PDF, a picture, a wallet pass or plain text, and
 /// the names of those who fly.
-Future<(List<Trip>, List<String>)> readTicket(Uint8List b, {DateTime? now}) async {
+Future<(List<Trip>, List<String>)> readTicket(Uint8List b, {DateTime? now, Vague? vague}) async {
   final at = now ?? DateTime.now();
   bool starts(List<int> s) => b.length > s.length && [for (var i = 0; i < s.length; i++) b[i] == s[i]].every((x) => x);
   var codes = <String>[], words = '';
@@ -698,6 +721,16 @@ Future<(List<Trip>, List<String>)> readTicket(Uint8List b, {DateTime? now}) asyn
     final l = readTripCode(c);
     if (l.isNotEmpty) return (l, const <String>[]);
   }
-  final l = joinTickets([for (final c in codes) ...readPass(c, at)], readTicketText(words, at));
+  final Vague a = {}, z = {};
+  final passes = [for (final c in codes) ...readPass(c, at, vague: a)], text = readTicketText(words, at, vague: z);
+  final l = joinTickets(passes, text);
+  if (vague != null) {
+    // What the printed words tell for certain, the code need not ask, and
+    // the other way round.
+    final clear = {for (final t in text) if (!z.containsKey(t.day)) t.day, for (final t in passes) if (!a.containsKey(t.day)) t.day};
+    for (final t in l) {
+      if (!clear.contains(t.day)) if (a[t.day] ?? z[t.day] case final y?) vague[t.day] = y;
+    }
+  }
   return (l, l.isEmpty ? const <String>[] : readNames(codes, words));
 }

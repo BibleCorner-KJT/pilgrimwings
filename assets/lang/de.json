@@ -639,11 +639,9 @@
 "Compare it with your ticket before you save.": "Vergleiche es mit deinem Ticket, bevor du speicherst.",
 "Save this flight": "Diesen Flug speichern",
 "Save all {0} flights": "Alle {0} Flüge speichern",
-"Choose a PDF or picture": "PDF oder Bild wählen",
 "Take a photo": "Foto machen",
 "Paste a message or email": "Nachricht oder E-Mail einfügen",
 "Type it in myself": "Selbst eintippen",
-"You can also open the ticket in your email or files, tap Share, and choose PilgrimWings.": "Du kannst das Ticket auch in deinen E-Mails oder Dateien öffnen, auf Teilen tippen und PilgrimWings wählen.",
 "To {0}": "Zu {0}",
 "Leave home": "Losfahren",
 "Be at {0}": "An {0} sein",
@@ -1211,5 +1209,12 @@
 "Turn the sound off": "Ton ausschalten",
 "Something else is playing, so the games stay quiet for now.": "Es läuft gerade etwas anderes, darum bleiben die Spiele vorerst still.",
 "Sound needs your permission": "Ton braucht Ihre Erlaubnis",
-"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Unter Linux umfasst die Erlaubnis für Ton auch das Mikrofon, darum nimmt sich diese App sie nicht von selbst. Sie hört nie zu. Wenn Sie die Spiele hören möchten, führen Sie dies einmal in einem Terminal aus und öffnen Sie die App wieder:"
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Unter Linux umfasst die Erlaubnis für Ton auch das Mikrofon, darum nimmt sich diese App sie nicht von selbst. Sie hört nie zu. Wenn Sie die Spiele hören möchten, führen Sie dies einmal in einem Terminal aus und öffnen Sie die App wieder:",
+"Ticket {0} of {1}": "Ticket {0} von {1}",
+"Leave this one out": "Dieses auslassen",
+"Go on to the next ticket": "Weiter zum nächsten Ticket",
+"Choose PDFs or pictures": "PDFs oder Bilder auswählen",
+"Which year was it?": "Welches Jahr war es?",
+"The ticket does not say it. If it is older, choose the first year here and then go back with the minus.": "Das Ticket sagt es nicht. Ist es älter, wählen Sie hier das erste Jahr und gehen Sie dann mit dem Minus zurück.",
+"You can also mark one or more tickets in your files or your email, tap Share, and choose PilgrimWings.": "Sie können auch ein oder mehrere Tickets in Ihren Dateien oder E-Mails markieren, auf Teilen tippen und PilgrimWings wählen."
 }

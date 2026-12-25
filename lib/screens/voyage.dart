@@ -359,9 +359,8 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                               for (var i = 0; i < 3; i++)
                                 Icon(Icons.shopping_basket_rounded, size: 19, color: i < v.eaten.length ? _gold : pal.edge),
                             ]))),
-                        const SizedBox(width: 10),
-                        const SoundButton(),
                       ]))),
+          PositionedDirectional(end: 12, top: top + 72, child: const SoundButton()),
           Positioned(
               left: 16,
               right: 16,

@@ -33,14 +33,22 @@ class MainActivity : FlutterActivity() {
     private var sounds: Sounds? = null
     private var askingPhoto: Pair<MethodCall, MethodChannel.Result>? = null
 
-    /** What another app shared, handed over once. */
-    private fun shared(): ByteArray? {
+    /** What another app shared, handed over once: files, or a text. */
+    private fun shared(): List<ByteArray>? {
         val i = intent ?: return null
-        if (i.action != Intent.ACTION_SEND || i.getBooleanExtra(TAKEN, false)) return null
+        if (i.action != Intent.ACTION_SEND && i.action != Intent.ACTION_SEND_MULTIPLE || i.getBooleanExtra(TAKEN, false)) return null
         i.putExtra(TAKEN, true)
         @Suppress("DEPRECATION")
-        val u = i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            ?: return i.getStringExtra(Intent.EXTRA_TEXT)?.take(200_000)?.toByteArray()
+        val l = if (i.action == Intent.ACTION_SEND) listOfNotNull(i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+        else i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty().filterNotNull()
+        if (l.isEmpty()) return i.getStringExtra(Intent.EXTRA_TEXT)?.take(200_000)?.toByteArray()?.let { listOf(it) }
+        // One that cannot be read does not stop the others.
+        val out = l.take(20).mapNotNull { u -> try { file(u) } catch (e: Exception) { null } }
+        if (out.isEmpty()) throw java.io.IOException("nothing could be read")
+        return out
+    }
+
+    private fun file(u: Uri): ByteArray? {
         // Only files another app hands over, never the app's own.
         if (u.scheme != "content" || u.authority?.startsWith(packageName) == true) return null
         return contentResolver.openInputStream(u)?.use { s ->
@@ -362,7 +370,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_SEND) setIntent(intent)
+        if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) setIntent(intent)
         if (intent.action != INSTALL) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {

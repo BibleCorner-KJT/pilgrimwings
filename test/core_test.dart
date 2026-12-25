@@ -55,8 +55,6 @@ import 'package:safe_travels/sync.dart';
 import 'package:safe_travels/update.dart';
 import 'package:safe_travels/voyage.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
-import 'package:safe_travels/mixer.dart';
-import 'package:safe_travels/sound.dart';
 import 'package:safe_travels/store.dart';
 
 void main() {
@@ -1503,5 +1501,32 @@ void main() {
     b.loop('sea', 0);
     b.fill(out);
     expect(b.busy, isFalse);
+  });
+
+  test('the year is asked for only when the ticket hides it', () async {
+    Future<Vague> ask(String s) async {
+      final Vague v = {};
+      expect((await readTicket(utf8.encode(s), now: buying, vague: v)).$1, isNotEmpty, reason: s);
+      return v;
+    }
+
+    String t(String day) => 'Flight ME 202 $day London LHR to Beirut BEY Departure 13:45 Arrival 20:35';
+    expect(await ask(t('28 Dec 2026')), isEmpty);
+    expect(await ask(t('28 Dec 2019')), isEmpty);
+    expect(await ask('Booked on Oct 3, 2022 ${t('28 Dec')}'), isEmpty);
+    // A Monday, two days from now or some years ago: the coming one is meant.
+    expect(await ask(t('Mon, 28 Dec')), isEmpty);
+    // A Thursday: 2023, 2017 or before, and nobody can know which.
+    final thu = (await ask(t('Thu, 28 Dec'))).values.single;
+    expect(thu.take(2), [2023, 2017]);
+    final any = (await ask(t('28 Dec'))).values.single;
+    expect(any.length, 8);
+    expect(any, containsAll([2026, 2025, 2024]));
+    // A boarding pass that was made for these days is clear; an old one is not.
+    final Vague v = {};
+    readPass('M1DOE/JOHN            EK7XQ2M LHRBEYME 0202 362Y014A0012 100', buying, vague: v);
+    expect(v, isEmpty);
+    readPass('M1DOE/JOHN            EK7XQ2M LHRBEYME 0202 200Y014A0012 100', buying, vague: v);
+    expect(v.values.single, contains(2025));
   });
 }

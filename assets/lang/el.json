@@ -639,11 +639,9 @@
 "Compare it with your ticket before you save.": "Σύγκρινέ το με το εισιτήριό σου πριν το αποθηκεύσεις.",
 "Save this flight": "Αποθήκευσε αυτή την πτήση",
 "Save all {0} flights": "Αποθήκευσε και τις {0} πτήσεις",
-"Choose a PDF or picture": "Διάλεξε PDF ή εικόνα",
 "Take a photo": "Βγάλε φωτογραφία",
 "Paste a message or email": "Επικόλλησε μήνυμα ή email",
 "Type it in myself": "Θα το γράψω εγώ",
-"You can also open the ticket in your email or files, tap Share, and choose PilgrimWings.": "Μπορείς επίσης να ανοίξεις το εισιτήριο στο email ή στα αρχεία σου, να πατήσεις Κοινοποίηση και να διαλέξεις PilgrimWings.",
 "To {0}": "Προς {0}",
 "Leave home": "Φύγε από το σπίτι",
 "Be at {0}": "Στο αεροδρόμιο: {0}",
@@ -1211,5 +1209,12 @@
 "Turn the sound off": "Κλείσε τον ήχο",
 "Something else is playing, so the games stay quiet for now.": "Παίζει ήδη κάτι άλλο, γι’ αυτό τα παιχνίδια μένουν αθόρυβα προς το παρόν.",
 "Sound needs your permission": "Ο ήχος χρειάζεται την άδειά σου",
-"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Στο Linux η άδεια για ήχο καλύπτει και το μικρόφωνο, γι’ αυτό η εφαρμογή δεν την παίρνει μόνη της. Δεν ακούει ποτέ. Αν θέλεις να ακούς τα παιχνίδια, τρέξε αυτό μία φορά σε τερματικό και άνοιξε ξανά την εφαρμογή:"
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "Στο Linux η άδεια για ήχο καλύπτει και το μικρόφωνο, γι’ αυτό η εφαρμογή δεν την παίρνει μόνη της. Δεν ακούει ποτέ. Αν θέλεις να ακούς τα παιχνίδια, τρέξε αυτό μία φορά σε τερματικό και άνοιξε ξανά την εφαρμογή:",
+"Ticket {0} of {1}": "Εισιτήριο {0} από {1}",
+"Leave this one out": "Παράλειψε αυτό",
+"Go on to the next ticket": "Πήγαινε στο επόμενο εισιτήριο",
+"Choose PDFs or pictures": "Διάλεξε PDF ή εικόνες",
+"Which year was it?": "Ποια χρονιά ήταν;",
+"The ticket does not say it. If it is older, choose the first year here and then go back with the minus.": "Το εισιτήριο δεν το λέει. Αν είναι παλαιότερο, διάλεξε την πρώτη χρονιά εδώ και μετά πήγαινε πίσω με το μείον.",
+"You can also mark one or more tickets in your files or your email, tap Share, and choose PilgrimWings.": "Μπορείς επίσης να επιλέξεις ένα ή περισσότερα εισιτήρια στα αρχεία ή στο email σου, να πατήσεις Κοινοποίηση και να διαλέξεις PilgrimWings."
 }

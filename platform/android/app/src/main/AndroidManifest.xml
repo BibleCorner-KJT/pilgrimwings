@@ -45,6 +45,7 @@
             <!-- A ticket shared from an email or a file app. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="application/pdf"/>
                 <data android:mimeType="application/vnd.apple.pkpass"/>

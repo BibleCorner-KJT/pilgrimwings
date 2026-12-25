@@ -639,11 +639,9 @@
 "Compare it with your ticket before you save.": "قارنها بتذكرتك قبل الحفظ.",
 "Save this flight": "احفظ هذه الرحلة",
 "Save all {0} flights": "احفظ الرحلات كلها ({0})",
-"Choose a PDF or picture": "اختر ملف PDF أو صورة",
 "Take a photo": "التقط صورة",
 "Paste a message or email": "الصق رسالة أو بريدًا",
 "Type it in myself": "أكتبها بنفسي",
-"You can also open the ticket in your email or files, tap Share, and choose PilgrimWings.": "يمكنك أيضًا فتح التذكرة في بريدك أو ملفاتك، ثم لمس مشاركة واختيار PilgrimWings.",
 "To {0}": "إلى {0}",
 "Leave home": "غادر البيت",
 "Be at {0}": "كن في {0}",
@@ -1211,5 +1209,12 @@
 "Turn the sound off": "أوقف الصوت",
 "Something else is playing, so the games stay quiet for now.": "هناك صوت آخر يعمل الآن، لذلك تبقى الألعاب صامتة مؤقتًا.",
 "Sound needs your permission": "الصوت يحتاج إلى إذنك",
-"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "في لينكس يشمل إذن الصوت الميكروفون أيضًا، لذلك لا يأخذه هذا التطبيق من تلقاء نفسه. وهو لا يستمع أبدًا. إن أردت سماع الألعاب، فشغّل هذا الأمر مرة واحدة في الطرفية ثم افتح التطبيق من جديد:"
+"On Linux the permission for sound also covers the microphone, so this app does not take it by itself. It never listens. If you want to hear the games, run this once in a terminal and open the app again:": "في لينكس يشمل إذن الصوت الميكروفون أيضًا، لذلك لا يأخذه هذا التطبيق من تلقاء نفسه. وهو لا يستمع أبدًا. إن أردت سماع الألعاب، فشغّل هذا الأمر مرة واحدة في الطرفية ثم افتح التطبيق من جديد:",
+"Ticket {0} of {1}": "التذكرة {0} من {1}",
+"Leave this one out": "تجاوز هذه",
+"Go on to the next ticket": "انتقل إلى التذكرة التالية",
+"Choose PDFs or pictures": "اختر ملفات PDF أو صورًا",
+"Which year was it?": "في أي سنة كانت الرحلة؟",
+"The ticket does not say it. If it is older, choose the first year here and then go back with the minus.": "التذكرة لا تذكرها. إن كانت أقدم، فاختر أول سنة هنا ثم ارجع إلى الوراء بعلامة الناقص.",
+"You can also mark one or more tickets in your files or your email, tap Share, and choose PilgrimWings.": "يمكنك أيضًا تحديد تذكرة أو أكثر في ملفاتك أو بريدك، ثم لمس مشاركة واختيار PilgrimWings."
 }
