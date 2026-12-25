@@ -20,3 +20,16 @@ repositories {
 }
 dependencies { implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0") }
 G
+# The compiled parts are packed, which makes the download about a third smaller.
+# A release leaves out the kind that only computers and emulators need.
+cat >> android/app/build.gradle.kts <<'G'
+
+android {
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            if (System.getenv("PHONES_ONLY") != null) excludes += setOf("lib/x86_64/**", "lib/x86/**")
+        }
+    }
+}
+G

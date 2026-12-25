@@ -58,7 +58,8 @@ jobs:
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           tool/prepare.sh
-          flutter build apk --release --target-platform android-arm64,android-arm
+          PHONES_ONLY=1 flutter build apk --release --target-platform android-arm64,android-arm
+          test "$(stat -c %s build/app/outputs/flutter-apk/app-release.apk)" -lt 95000000 || { echo 'The APK is too large for the download page'; exit 1; }
           V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); mkdir out
           APK=build/app/outputs/flutter-apk/app-release.apk
           if [ -n "$KIT" ]; then
