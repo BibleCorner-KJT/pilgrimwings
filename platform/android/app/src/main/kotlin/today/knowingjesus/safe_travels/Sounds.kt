@@ -27,6 +27,10 @@ class Sounds(private val c: Context, m: BinaryMessenger) {
     private val once = ArrayDeque<Int>()
     private var left = 0L
 
+    /** Asked for while the sounds were still being read. */
+    private var soon: Triple<String, Float, Float>? = null
+    private var asked = 0L
+
     /** Android says who may be heard. */
     private val turn = AudioManager.OnAudioFocusChangeListener { f ->
         if (f == AudioManager.AUDIOFOCUS_GAIN) {
@@ -75,6 +79,12 @@ class Sounds(private val c: Context, m: BinaryMessenger) {
                 ready.add(id)
                 if (ready.size == ids.size) Log.i("safe_travels", "sounds ready: ${ready.size}")
                 ids.entries.firstOrNull { e -> e.value == id }?.key?.let { n -> want[n]?.let { v -> loop(n, v) } }
+                soon?.let { (n, v, h) ->
+                    if (ids[n] == id) {
+                        soon = null
+                        if (SystemClock.elapsedRealtime() - asked < 1500) play(n, v, h)
+                    }
+                }
             }
         }
         val f = File(File(c.cacheDir, "sound").apply { mkdirs() }, "$name.wav")
@@ -102,9 +112,13 @@ class Sounds(private val c: Context, m: BinaryMessenger) {
 
     private fun play(name: String, volume: Float, pitch: Float) {
         val id = ids[name] ?: return
+        if (mine && id !in ready) {
+            soon = Triple(name, volume, pitch)
+            asked = SystemClock.elapsedRealtime()
+        }
         if (mine && id in ready) {
             val s = pool!!.play(id, volume, volume, 1, 0, pitch.coerceIn(.5f, 2f))
-            if (s == 0) Log.i("safe_travels", "no voice left for $name")
+            Log.d("safe_travels", "sound $name, voice $s")
             once.addLast(s)
             if (once.size > 10) once.removeFirst()
         }

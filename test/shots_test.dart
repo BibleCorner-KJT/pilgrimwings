@@ -401,7 +401,8 @@ void main() {
   testWidgets('chess', (t) async { await art(t); await shoot(t, '93-chess', page: ChessScreen(moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7e6'.split(' '))); });
   testWidgets('road, allowed?', (t) => shoot(t, '94-road-ask', page: const RoadScreen('MEA202 2026-12-29 Mum'), size: const Size(390, 900)));
   testWidgets('street map', (t) => shoot(t, '94-street', size: const Size(390, 844), before: () { store.roads = true; Streets.pretend = _block; },
-      page: Builder(builder: (_) => StreetScreen(const LatLon(45.5325, -73.6112), offline.airport('YUL')!, close: true, known: (31, 18.4)))));
+      page: Builder(builder: (_) => StreetScreen(const LatLon(45.5325, -73.6112), offline.airport('YUL')!, close: true, known: (31, 18.4))),
+      after: () async { await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300))); await t.pump(); await t.pump(); }));
   testWidgets('road before', (t) => shoot(t, '94-road-map', page: const RoadScreen('MEA202 2026-12-29 Mum', town: town), size: const Size(390, 1250), before: () { store.roads = true; store.streets = true; }));
   testWidgets('road', (t) => shoot(t, '94-road', page: const RoadScreen('MEA202 2026-12-29 Mum', town: town), size: const Size(390, 1150), before: () => store.roads = true));
   testWidgets('new version', (t) async {

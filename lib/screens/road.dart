@@ -79,6 +79,7 @@ class RoadScreen extends StatefulWidget {
 
 class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
   final field = TextEditingController();
+  final typing = FocusNode();
   List<Town> found = const [];
   late Town? town = widget.town;
 
@@ -122,6 +123,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     if (looking) _stop();
     field.dispose();
+    typing.dispose();
     super.dispose();
   }
 
@@ -157,9 +159,15 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
     final p = from;
     if (p == null) return;
     if (!store.streets) store.change(() => store.streets = true);
+    // The keyboard does not come back by itself after the map.
+    typing.canRequestFocus = false;
     final r = await Navigator.of(context).push(MaterialPageRoute<(LatLon, (int, double)?)>(
         builder: (_) => StreetScreen(p, offline.airport(trip!.from)!, close: here != null)));
-    if (r == null || !mounted) return;
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) typing.canRequestFocus = true;
+    });
+    if (r == null) return;
     setState(() {
       here = r.$1;
       chosen = 'map';
@@ -298,6 +306,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
           const Heading('Where do you start?'),
           TextField(
               controller: field,
+              focusNode: typing,
               onChanged: _find,
               style: txt(17),
               decoration: InputDecoration(
