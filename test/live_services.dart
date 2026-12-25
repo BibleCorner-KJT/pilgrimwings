@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/offline.dart';
+import 'package:safe_travels/road.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +15,13 @@ void main() {
   test('live services', () async {
     final o = await Offline.load();
     final l = Live(o);
+    for (final by in ['car', 'bike', 'foot']) {
+      try {
+        print('Jounieh to Beirut airport by $by: ${await Roads.ask(const LatLon(33.98127, 35.61749), o.airport('BEY')!.at, by)}');
+      } catch (e) {
+        print('route service, $by: $e');
+      }
+    }
     for (final code in ['ATH', 'YUL', 'LHR']) {
       final a = o.airport(code)!;
       final p = await l.around(a.at, 250);
