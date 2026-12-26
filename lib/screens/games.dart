@@ -15,6 +15,7 @@ import '../i18n.dart';
 import '../play.dart';
 import '../sound.dart';
 import '../widgets.dart';
+import 'tower.dart';
 import 'voyage.dart';
 
 const _gold = Color(0xFFE0B04A), _grout = Color(0xFFCCBFA8);
@@ -51,8 +52,8 @@ class GamesScreen extends StatelessWidget {
           Text(tr('They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.'),
               style: txt(16, c: pal.muted)),
           _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
+          _card('Control Tower', 'Lead every plane safely to its runway, from Beirut to New York', const TowerArt(), const TowerScreen()),
           _card('Mosaic', 'Lay gold and coloured stones until the picture appears', a == null ? null : _Strip(a, 0), const MosaicList()),
-          _card('Window Bingo', 'Who sees it first? For 1 to 4 players, in a plane, car or train', a == null ? null : _Strip(a, 1), const BingoScreen()),
           _card('Chess for two', 'One phone, passed from seat to seat', a == null ? null : _Strip(a, 2), const ChessScreen()),
         ], action: const SoundButton());
       });
@@ -75,12 +76,6 @@ class _Strip extends CustomPainter {
         c.translate(0, -(a.mosaics[2].name.startsWith('Ship') ? 175 : 100).toDouble());
         c.drawRect(const Rect.fromLTWH(0, 0, Mosaic.wide, Mosaic.high), Paint()..color = _grout);
         paintStones(c, a.mosaics[2]);
-      case 1:
-        final s = z.height / 2, n = (z.width / s).ceil();
-        for (final (i, k) in const [3, 11, 5, 18, 29, 15, 2, 26, 12, 13, 0, 9, 7, 19, 6, 8, 1, 16].indexed) {
-          final x = i % 9, y = i ~/ 9;
-          if (x < n) paintSight(c, a, k, Rect.fromLTWH(x * s + 2, y * s + 2, s - 4, s - 4));
-        }
       default:
         final s = z.height * .62;
         for (var x = 0; x * s < z.width; x++) {
@@ -498,220 +493,6 @@ class _MosaicScreenState extends State<MosaicScreen> with TickerProviderStateMix
                     ])),
         ])));
   }
-}
-
-// ---------------------------------------------------------------- Bingo
-
-void paintSight(Canvas c, Art a, int i, Rect r) {
-  const s = 176.0;
-  c.save();
-  c.clipRRect(RRect.fromRectAndRadius(r, Radius.circular(r.width * .12)));
-  c.drawImageRect(a.bingo, Rect.fromLTWH(i % 8 * s + .5, i ~/ 8 * s + .5, s - 1, s - 1), r, Paint()..filterQuality = FilterQuality.medium);
-  c.restore();
-}
-
-class _Sight extends CustomPainter {
-  final Art a;
-  final int i;
-  const _Sight(this.a, this.i);
-  @override
-  void paint(Canvas c, Size z) => paintSight(c, a, i, Offset.zero & z);
-  @override
-  bool shouldRepaint(_Sight o) => o.i != i;
-}
-
-class BingoScreen extends StatefulWidget {
-  /// A fixed shuffle, for the test pictures.
-  final int? seed;
-  const BingoScreen({super.key, this.seed});
-  @override
-  State<BingoScreen> createState() => _BingoScreenState();
-}
-
-class _BingoScreenState extends State<BingoScreen> {
-  static const _colours = [Color(0xFFD9534A), Color(0xFF2F86C5), Color(0xFF4C9A4A), Color(0xFFB0691B)];
-  String where = 'a';
-  int players = 2, at = 0;
-  List<List<int>> cards = [];
-  List<int> hits = [];
-  String cheer = '';
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.seed != null) {
-      cards = [for (var i = 0; i < 2; i++) bingoCard('a', math.Random(widget.seed! + i))];
-      hits = [0x0F21, 0x18];
-      cheer = tr('Bingo! Player {0} has a line.', [1]);
-      return;
-    }
-    final m = _saved('bingo');
-    try {
-      final c = [for (final l in m['cards'] as List) [for (final v in l as List) v as int]];
-      final h = [for (final v in m['hits'] as List) v as int];
-      if (c.isNotEmpty && c.length < 5 && c.length == h.length && c.every((l) => l.length == 16 && l.every((i) => i >= 0 && i < sights.length))) {
-        cards = c;
-        hits = h;
-        at = (m['at'] as int).clamp(0, c.length - 1);
-        where = m['where'] == 'r' ? 'r' : 'a';
-        players = c.length;
-      }
-    } catch (_) {
-      // Nothing saved yet.
-    }
-  }
-
-  void _save() {
-    store.games['bingo'] = cards.isEmpty ? <String, dynamic>{} : {'cards': cards, 'hits': hits, 'at': at, 'where': where};
-    unawaited(store.save());
-  }
-
-  void _tap(int i) {
-    final before = linesOf(hits[at]);
-    setState(() {
-      hits[at] ^= 1 << i;
-      final n = linesOf(hits[at]);
-      cheer = hits[at] == 0xFFFF
-          ? tr('Everything found! Player {0} wins the whole card.', [at + 1])
-          : n > before
-              ? tr('Bingo! Player {0} has a line.', [at + 1])
-              : n == before ? cheer : '';
-    });
-    if (hits[at] == 0xFFFF) {
-      Sound.play('finish');
-    } else if (linesOf(hits[at]) > before) {
-      Sound.play('line');
-    } else {
-      Sound.play('tick', pitch: hits[at] >> i & 1 == 1 ? 1 : .7);
-    }
-    _save();
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-      future: Art.load(),
-      initialData: Art.now,
-      builder: (context, s) {
-        final a = s.data;
-        if (a == null) return const Page2('Window Bingo', []);
-        if (cards.isEmpty) {
-          return Page2('Window Bingo', [
-            Text(tr('Look out of the window. When you see something from your card, tap it. Four in a row, down or slanted is Bingo!'), style: txt(17)),
-            const Heading('Where are you?'),
-            Segments([tr('In a plane'), tr('Car or train')], where == 'a' ? 0 : 1, (i) => setState(() => where = i == 0 ? 'a' : 'r')),
-            const Heading('How many play?'),
-            Row(children: [
-              for (var i = 1; i < 5; i++) ...[
-                if (i > 1) const SizedBox(width: 8),
-                Expanded(child: BigButton('$i', () => setState(() => players = i), quiet: players != i)),
-              ]
-            ]),
-            const SizedBox(height: 24),
-            BigButton('Deal the cards', () {
-              final r = math.Random();
-              setState(() {
-                cards = [for (var i = 0; i < players; i++) bingoCard(where, r)];
-                hits = List.filled(players, 0);
-                at = 0;
-                cheer = '';
-              });
-              _save();
-            }),
-          ], action: const SoundButton());
-        }
-        final win = {for (final l in bingoLines) if (l.every((i) => hits[at] >> i & 1 == 1)) ...l};
-        return Page2('Window Bingo', [
-          if (cards.length > 1)
-            Row(children: [
-              for (var i = 0; i < cards.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                    child: Semantics(
-                        button: true,
-                        selected: i == at,
-                        label: tr('Player {0}', [i + 1]),
-                        child: Material(
-                            color: i == at ? _colours[i] : pal.raised,
-                            borderRadius: BorderRadius.circular(14),
-                            child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
-                                onTap: () => setState(() => at = i),
-                                child: SizedBox(
-                                    height: 50,
-                                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      Icon(Icons.person_rounded, color: i == at ? Colors.white : _colours[i]),
-                                      const SizedBox(width: 4),
-                                      Text('${i + 1}', style: figure(17, c: i == at ? Colors.white : pal.ink)),
-                                      if (linesOf(hits[i]) > 0)
-                                        Icon(Icons.star_rounded, color: i == at ? Colors.white : _gold),
-                                    ])))))),
-              ]
-            ]),
-          const SizedBox(height: 12),
-          GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: .72,
-              children: [
-                for (var i = 0; i < 16; i++)
-                  Semantics(
-                      button: true,
-                      selected: hits[at] >> i & 1 == 1,
-                      child: GestureDetector(
-                          onTap: () => _tap(i),
-                          child: Column(children: [
-                            Expanded(
-                                child: AspectRatio(
-                                    aspectRatio: 1,
-                                    child: Stack(fit: StackFit.expand, children: [
-                                      CustomPaint(painter: _Sight(a, cards[at][i])),
-                                      if (hits[at] >> i & 1 == 1)
-                                        TweenAnimationBuilder<double>(
-                                            key: ValueKey('$at $i'),
-                                            tween: Tween(begin: .4, end: 1),
-                                            duration: const Duration(milliseconds: 260),
-                                            curve: Curves.easeOutBack,
-                                            builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                                            child: DecoratedBox(
-                                                decoration: BoxDecoration(
-                                                    borderRadius: BorderRadius.circular(10),
-                                                    color: Colors.black.withValues(alpha: .18),
-                                                    border: Border.all(color: win.contains(i) ? _gold : _colours[at], width: 5)),
-                                                child: Align(
-                                                    alignment: Alignment.bottomRight,
-                                                    child: Container(
-                                                        margin: const EdgeInsets.all(2),
-                                                        width: 34,
-                                                        height: 34,
-                                                        decoration: BoxDecoration(
-                                                            shape: BoxShape.circle,
-                                                            color: win.contains(i) ? const Color(0xFFB07A17) : _colours[at],
-                                                            border: Border.all(color: Colors.white, width: 2.5)),
-                                                        child: const Icon(Icons.check_rounded, color: Colors.white, size: 24))))),
-                                    ]))),
-                            const SizedBox(height: 3),
-                            SizedBox(
-                                height: 31,
-                                child: Text(tr(sights[cards[at][i]].$1),
-                                    maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: txt(12, w: 600, h: 1.2))),
-                          ]))),
-              ]),
-          const SizedBox(height: 8),
-          if (cheer.isNotEmpty)
-            Text(cheer, textAlign: TextAlign.center, style: txt(20, w: 700, c: pal.accent))
-          else
-            Text(cards.length > 1 ? tr('Pass the phone to whoever saw something, and tap their number first.') : tr('Tap what you see. Tap again to take it back.'),
-                textAlign: TextAlign.center, style: txt(15, c: pal.muted)),
-          const SizedBox(height: 16),
-          BigButton('New cards', () {
-            setState(() => cards = []);
-            _save();
-          }, quiet: true),
-        ], action: const SoundButton());
-      });
 }
 
 // ---------------------------------------------------------------- Chess

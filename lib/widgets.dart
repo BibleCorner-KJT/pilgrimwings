@@ -274,7 +274,7 @@ class FollowButton extends StatelessWidget {
       listenable: store,
       builder: (_, __) {
         final on = store.fav(kind, id) != null;
-        return BigButton(on ? tr('Following') : tr('Follow'), () => store.toggle(kind, id),
+        return BigButton(on ? tr('Following') : tr('Follow'), () => toggleFav(kind, id),
             quiet: !on, icon: on ? Icons.star_rounded : Icons.star_outline_rounded);
       });
 }
@@ -292,7 +292,7 @@ class StarButton extends StatelessWidget {
         final on = store.fav(kind, id) != null;
         return IconButton(
             tooltip: on ? tr('Following') : tr('Follow'),
-            onPressed: () => store.toggle(kind, id),
+            onPressed: () => toggleFav(kind, id),
             icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: pal.accent, size: 28));
       });
 }

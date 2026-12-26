@@ -19,7 +19,10 @@ class SearchField extends StatelessWidget {
   final TextEditingController c;
   final String hint;
   final ValueChanged<String> onChanged;
-  const SearchField(this.c, this.hint, this.onChanged, {super.key});
+
+  /// The keyboard opens by itself.
+  final bool focus;
+  const SearchField(this.c, this.hint, this.onChanged, {super.key, this.focus = true});
 
   @override
   Widget build(BuildContext context) => Stack(alignment: AlignmentDirectional.centerStart, children: [
@@ -38,7 +41,7 @@ class SearchField extends StatelessWidget {
 
   Widget _field(BuildContext context) => TextField(
       controller: c,
-      autofocus: !(ModalRoute.of(context)?.isFirst ?? true),
+      autofocus: focus && !(ModalRoute.of(context)?.isFirst ?? true),
       autocorrect: false,
       enableSuggestions: false,
       textInputAction: TextInputAction.search,
@@ -57,7 +60,8 @@ class SearchField extends StatelessWidget {
 }
 
 class FindScreen extends StatefulWidget {
-  const FindScreen({super.key});
+  final String start;
+  const FindScreen({super.key, this.start = ''});
   @override
   State<FindScreen> createState() => _FindScreenState();
 }
@@ -70,6 +74,14 @@ class _FindScreenState extends State<FindScreen> {
   bool busy = false;
   Timer? _wait;
   int _n = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.start.isEmpty) return;
+    c.text = widget.start;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _type(widget.start));
+  }
 
   @override
   void dispose() {

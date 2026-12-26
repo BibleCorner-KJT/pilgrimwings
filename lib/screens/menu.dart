@@ -67,8 +67,20 @@ class _RopePainter extends CustomPainter {
 }
 
 /// Everything that has no place of its own in the bar below, in four groups.
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  final c = TextEditingController();
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
 
   // Made anew each time, so that it follows a change of language.
   static List<(String, List<(Object, String, String, void Function())>)> get _groups => [
@@ -78,12 +90,8 @@ class MoreScreen extends StatelessWidget {
       (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
       (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
       (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
-      (Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Mosaic, Window Bingo and Chess'), () => go(const GamesScreen())),
       (Icons.public_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen())),
-    ]),
-    (tr('Faith'), [
-      (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('Holy places and journeys of the Bible'), () => go(const PilgrimScreen())),
-      (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
+      (Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Control Tower, Mosaic and Chess'), () => go(const GamesScreen())),
     ]),
     (tr('Look around'), [
       (Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),
@@ -94,6 +102,10 @@ class MoreScreen extends StatelessWidget {
       (Icons.tune_rounded, tr('Filters'), tr('Show only some planes on the map'), () => go(const FilterScreen())),
       (Icons.layers_outlined, tr('Map look'), tr('Colours, landmarks, animals, weather, night'), () => go(const LookScreen())),
     ]),
+    (tr('Faith'), [
+      (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('Holy places and journeys of the Bible'), () => go(const PilgrimScreen())),
+      (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
+    ]),
     (tr('The app'), [
       (Icons.settings_outlined, tr('Settings'), tr('Language, units, bar below, alerts, backup, lock'), () => go(const SettingsScreen())),
       (Icons.devices_rounded, tr('My devices'), tr('The same trips and travellers on phone and computer'), () => go(const DevicesScreen())),
@@ -102,9 +114,23 @@ class MoreScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Page2('More', [
+  Widget build(BuildContext context) {
+    final q = c.text.trim().toLowerCase();
+    bool fits(String s) => s.toLowerCase().contains(q);
+    final l = [
+      for (final (title, items) in _groups)
+        if ([for (final x in items) if (q.isEmpty || fits(x.$2) || fits(x.$3)) x] case final some when some.isNotEmpty) (title, some)
+    ];
+    return Page2('More', [
         const UpdateNote(),
-        for (final (title, items) in _groups) ...[
+        const SizedBox(height: 4),
+        SearchField(c, tr('Find something in the app'), (_) => setState(() {}), focus: false),
+        if (l.isEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: BigButton(tr('Look for "{0}" among flights and airports', [c.text.trim()]), () => go(FindScreen(start: c.text.trim())),
+                  quiet: true, icon: Icons.search_rounded)),
+        for (final (title, items) in l) ...[
           Heading(title),
           Material(
               color: pal.raised,
@@ -123,6 +149,7 @@ class MoreScreen extends StatelessWidget {
               ])),
         ],
       ]);
+  }
 }
 
 /// How the map looks, and which layers are drawn.

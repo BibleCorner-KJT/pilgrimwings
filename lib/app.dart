@@ -296,6 +296,33 @@ void waitForReturn() => store.awayUntil = DateTime.now().add(const Duration(minu
 void go(Widget page) => nav.currentState!
     .push(MaterialPageRoute<void>(builder: (_) => page));
 
+/// Says what was just taken away or changed, with a way back.
+void sayUndo(String s, VoidCallback back) {
+  final c = nav.currentContext;
+  if (c == null) return;
+  ScaffoldMessenger.maybeOf(c)
+    ?..clearSnackBars()
+    ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: pal.ink,
+        duration: const Duration(seconds: 7),
+        persist: false,
+        content: Text(s, style: txt(15, w: 600, c: pal.surface)),
+        action: SnackBarAction(label: tr('Undo'), textColor: pal.surface, onPressed: back)));
+}
+
+/// Follows something, or stops doing so with a way back.
+void toggleFav(FavKind k, String id) {
+  final f = store.fav(k, id);
+  final at = f == null ? 0 : store.favs.indexOf(f);
+  store.toggle(k, id);
+  if (f == null) {
+    say(tr('Added to your favourites'));
+  } else {
+    sayUndo(tr('Removed from your favourites'), () => store.change(() => store.favs.insert(at.clamp(0, store.favs.length), f)));
+  }
+}
+
 void say(String s) {
   final c = nav.currentContext;
   if (c == null) return;

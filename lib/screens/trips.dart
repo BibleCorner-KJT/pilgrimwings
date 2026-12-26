@@ -218,20 +218,12 @@ void removeTrips(BuildContext context, List<Trip> l, {bool past = false}) {
     store.trips = [for (final t in was) if (!keys.contains(t.key)) t];
     store.past = [for (final t in before) if (!keys.contains(t.key)) t];
   });
-  final m = ScaffoldMessenger.of(context);
-  m.clearSnackBars();
-  m.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: pal.ink,
-      duration: const Duration(seconds: 7),
-      content: Text(tr('Trip deleted'), style: txt(15, w: 600, c: pal.surface)),
-      action: SnackBarAction(
-          label: tr('Undo'),
-          textColor: pal.surface,
-          onPressed: () => store.change(() {
-                store.trips = [...store.trips, for (final t in was) if (keys.contains(t.key)) t];
-                store.past = [...store.past, for (final t in before) if (keys.contains(t.key)) t];
-              }))));
+  sayUndo(
+      tr('Trip deleted'),
+      () => store.change(() {
+            store.trips = [...store.trips, for (final t in was) if (keys.contains(t.key)) t];
+            store.past = [...store.past, for (final t in before) if (keys.contains(t.key)) t];
+          }));
 }
 
 String _line(Trip t) => [
@@ -395,7 +387,10 @@ class TripRow extends StatelessWidget {
                   if (activeTrip(t, now)) Chip2(tr('On board'), false, () => go(OnboardScreen(trip: t))),
                 ]),
               ])),
-              TripMenu(t, all),
+              Column(children: [
+                TripMenu(t, all),
+                if (t.callsign.isNotEmpty) StarButton(FavKind.flight, t.callsign),
+              ]),
             ])));
   }
 }

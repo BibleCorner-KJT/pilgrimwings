@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../ground.dart';
 import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
@@ -238,6 +239,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                     ]),
                                     const SizedBox(height: 10),
                                     _status(),
+                                    const GroundFilter(),
                                     if (mapExtra.value != null)
                                       Padding(
                                           padding: const EdgeInsets.only(top: 8),
@@ -316,6 +318,67 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   if (s == null || n == 0) const WorldCount(),
                 ])));
   }
+}
+
+/// Buttons that leave only some signs on the map of an airport.
+class GroundFilter extends StatelessWidget {
+  const GroundFilter({super.key});
+
+  static Airport? _here() {
+    if (mainCamera.zoom < 13.6) return null;
+    Airport? best;
+    var near = 2.2e-4;
+    for (final a in offline.airports) {
+      if (a.size < 2 || !world.mapped.contains(a.icao)) continue;
+      final d = (a.pos - mainCamera.mid).distance;
+      if (d < near) {
+        near = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([mainCamera, mapRedraw, groundOnly]),
+      builder: (_, __) {
+        final a = _here(), m = a == null ? null : world.airMap(a.icao, () => mapRedraw.value++);
+        final kinds = [
+          for (final k in const ['wc', 'food', 'duty', 'exit', 'park', 'pass', 'check', 'bags', 'train', 'water', 'pray', 'lounge', 'help', 'cash', 'taxi'])
+            if (m?.places.any((p) => p.kind == k) ?? false) k
+        ];
+        if (kinds.isEmpty) return const SizedBox.shrink();
+        return Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SizedBox(
+                height: 46,
+                child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: kinds.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final k = kinds[i], on = groundOnly.value.contains(k);
+                      return Semantics(
+                          button: true,
+                          selected: on,
+                          child: Material(
+                              color: on ? groundColours[k] : pal.surface,
+                              elevation: 2,
+                              shadowColor: Colors.black45,
+                              borderRadius: BorderRadius.circular(23),
+                              child: InkWell(
+                                  borderRadius: BorderRadius.circular(23),
+                                  onTap: () => groundOnly.value = on ? ({...groundOnly.value}..remove(k)) : {...groundOnly.value, k},
+                                  child: Padding(
+                                      padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 14, 0),
+                                      child: Row(children: [
+                                        KindDot(k, size: 30),
+                                        const SizedBox(width: 8),
+                                        Text(tr(groundKinds[k]!.$1), style: txt(15, w: 700, c: on ? Colors.white : pal.ink)),
+                                      ])))));
+                    })));
+      });
 }
 
 class FlightCard extends StatelessWidget {

@@ -13,9 +13,16 @@ import 'world.dart';
 /// What can be shown inside an airport: name, icon, and how close the map has
 /// to be. The first ones win when there is no room for all.
 const groundKinds = <String, (String, IconData, double)>{
+  'exit': ('Exit or entrance', Icons.exit_to_app_rounded, 15.4),
+  'pass': ('Passport control', Icons.badge_rounded, 14.8),
+  'check': ('Security check', Icons.security_rounded, 14.8),
+  'customs': ('Customs', Icons.gavel_rounded, 15),
+  'bags': ('Baggage claim', Icons.luggage_rounded, 14.8),
+  'park': ('Parking', Icons.local_parking_rounded, 14),
+  'wc': ('Toilets', Icons.wc_rounded, 15.4),
+  'duty': ('Duty free', Icons.shopping_bag_rounded, 15),
   'pray': ('Prayer room', Icons.church_rounded, 15),
   'lounge': ('Lounge', Icons.weekend_rounded, 15.2),
-  'wc': ('Toilets', Icons.wc_rounded, 15.6),
   'water': ('Drinking water', Icons.water_drop_rounded, 15.6),
   'shower': ('Shower', Icons.shower_rounded, 15.6),
   'help': ('Pharmacy or first aid', Icons.medical_services_rounded, 15.6),
@@ -24,6 +31,32 @@ const groundKinds = <String, (String, IconData, double)>{
   'cash': ('Cash and exchange', Icons.payments_rounded, 16.4),
   'taxi': ('Taxi', Icons.local_taxi_rounded, 15.6),
 };
+
+/// Each kind has its own colour, dark enough for a white sign on it.
+const groundColours = <String, Color>{
+  'exit': Color(0xFF1B7F3B), 'pass': Color(0xFF3F4DB0), 'check': Color(0xFFA8431A), 'customs': Color(0xFF4E5D6C),
+  'bags': Color(0xFF6D4C41), 'park': Color(0xFF0B4FA8), 'wc': Color(0xFF1673D1), 'duty': Color(0xFF7430A8),
+  'pray': Color(0xFF8A6A00), 'lounge': Color(0xFF5B5470), 'water': Color(0xFF00808F), 'shower': Color(0xFF00796B),
+  'help': Color(0xFFC62828), 'train': Color(0xFF37474F), 'food': Color(0xFFC05200), 'cash': Color(0xFF4B7A1E),
+  'taxi': Color(0xFF8F6B00),
+};
+
+/// Signs that are square on the road too.
+const squareSigns = {'park', 'exit'};
+
+/// Only these kinds are drawn when somebody asked for them.
+final groundOnly = ValueNotifier<Set<String>>(const {});
+
+/// "A2" comes before "A10".
+int gateOrder(String x, String y) {
+  final r = RegExp(r'\d+|\D+'), a = [for (final m in r.allMatches(x)) m[0]!], b = [for (final m in r.allMatches(y)) m[0]!];
+  for (var i = 0; i < a.length && i < b.length; i++) {
+    final p = int.tryParse(a[i]), q = int.tryParse(b[i]);
+    final c = p != null && q != null ? p.compareTo(q) : a[i].compareTo(b[i]);
+    if (c != 0) return c;
+  }
+  return a.length - b.length;
+}
 
 /// A place inside or beside a terminal.
 class GroundPlace {

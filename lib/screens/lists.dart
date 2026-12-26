@@ -401,17 +401,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
         onDismissed: (_) {
           final at = store.favs.indexOf(f);
           store.change(() => store.favs.remove(f));
-          final m = ScaffoldMessenger.of(context);
-          m.clearSnackBars();
-          m.showSnackBar(SnackBar(
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: pal.ink,
-              content: Text(tr('Removed'), style: txt(15, w: 600, c: pal.surface)),
-              action: SnackBarAction(
-                  label: tr('Undo'),
-                  textColor: pal.surface,
-                  onPressed: () => store.change(
-                      () => store.favs.insert(at.clamp(0, store.favs.length), f)))));
+          sayUndo(tr('Removed'), () => store.change(() => store.favs.insert(at.clamp(0, store.favs.length), f)));
         },
         child: InkWell(
             onTap: () => a == null ? _edit(context, f) : go(FlightScreen(a)),

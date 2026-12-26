@@ -154,7 +154,7 @@ class _AirportScreenState extends State<AirportScreen> {
                               SquareButton(
                                   on ? Icons.star_rounded : Icons.star_outline_rounded,
                                   on ? tr('Remove from favourites') : tr('Add to favourites'),
-                                  () => store.toggle(FavKind.airport, a.icao),
+                                  () => toggleFav(FavKind.airport, a.icao),
                                   on: on),
                             ])),
                     Positioned(

@@ -33,7 +33,10 @@ class MapPin {
 
   /// Set for a moving pin, which then points that way.
   final double? heading;
-  const MapPin(this.pos, this.label, this.icon, {this.heading});
+
+  /// Its own colour, for a kind of place inside an airport.
+  final Color? colour;
+  const MapPin(this.pos, this.label, this.icon, {this.heading, this.colour});
 }
 
 class MapExtra {
@@ -306,7 +309,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       var near = 20.0;
       GroundPlace? place;
       for (final q in m.places) {
-        if (cam.zoom < groundKinds[q.kind]!.$3) continue;
+        if (!showsKind(q.kind, cam.zoom)) continue;
         final d = (cam.toScreen(q.pos) - p).distance;
         if (d < near) {
           near = d;
@@ -514,13 +517,18 @@ TextPainter _label(String s, TextStyle st, double ratio) {
 TextPainter _glyph(IconData i, double size, Color c) => _label(String.fromCharCode(i.codePoint),
     TextStyle(fontFamily: i.fontFamily, fontSize: size, color: c, height: 1), 1);
 
+/// Whether this kind of place is drawn now: all from close by, or only what
+/// was asked for, and then from farther away.
+bool showsKind(String kind, double z) =>
+    groundOnly.value.isEmpty ? z >= groundKinds[kind]!.$3 : z >= 13.4 && groundOnly.value.contains(kind);
+
 class BasePainter extends CustomPainter {
   final MapCamera cam;
   final Pal p;
   final double ratio;
   final ValueNotifier<MapExtra?>? extra;
   BasePainter(this.cam, this.p, this.ratio, {this.plain = false, this.extra})
-      : super(repaint: Listenable.merge([cam, mapRedraw, extra]));
+      : super(repaint: Listenable.merge([cam, mapRedraw, extra, groundOnly]));
 
   /// The small map of one flight: no symbols, night or weather.
   final bool plain;
@@ -653,11 +661,11 @@ class BasePainter extends CustomPainter {
       final c = cam.toScreen(q.pos);
       if (!area.contains(c)) continue;
       canvas.drawCircle(c, 21, Paint()..color = p.surface);
-      canvas.drawCircle(c, 18, Paint()..color = p.accent);
+      canvas.drawCircle(c, 18, Paint()..color = q.colour ?? p.accent);
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate((q.heading ?? 0) * math.pi / 180);
-      final g = _glyph(q.icon, 23, p.onAccent);
+      final g = _glyph(q.icon, 23, q.colour == null ? p.onAccent : Colors.white);
       g.paint(canvas, Offset(-g.width / 2, -g.height / 2));
       canvas.restore();
       if (q.label.isEmpty) continue;
@@ -776,32 +784,45 @@ class BasePainter extends CustomPainter {
     for (final (s, at) in m.terminals) {
       put(s, at, big);
     }
+    // What somebody asked for comes before the gates.
+    if (groundOnly.value.isNotEmpty) _signs(canvas, m, z, area, free, small);
     if (z >= 14.6) {
       for (final (s, at) in m.gates) {
         put(s, at, small, dot: true);
       }
     }
-    if (z >= 15) {
-      final d = z < 16.4 ? 17.0 : 22.0;
-      for (final e in groundKinds.entries) {
-        if (z < e.value.$3) continue;
-        for (final q in m.places) {
-          if (q.kind != e.key) continue;
-          final c = cam.toScreen(q.pos);
-          if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: d / 2))) continue;
-          canvas.drawCircle(c, d / 2, Paint()..color = p.ink);
-          final g = _glyph(e.value.$2, d * .68, p.surface);
-          g.paint(canvas, c - Offset(g.width / 2, g.height / 2));
-          if (z < 17 || q.name.isEmpty) continue;
-          final t = _label(q.name, small.copyWith(fontFamily: wordFont, fontSize: 12), ratio);
-          final o = c + Offset(-t.width / 2, d / 2 + 2);
-          if (free(o & t.size)) t.paint(canvas, o);
-        }
-      }
-    }
+    if (groundOnly.value.isEmpty && z >= 14) _signs(canvas, m, z, area, free, small);
     if (z >= 14) {
       for (final (s, at) in m.taxiways) {
         put(s, at, small.copyWith(color: p.muted));
+      }
+    }
+  }
+
+  /// Coloured signs for toilets, exits and all that is inside an airport.
+  void _signs(Canvas canvas, AirMap m, double z, Rect area, bool Function(Rect) free, TextStyle small) {
+    final asked = groundOnly.value.isNotEmpty;
+    final d = z < 15.4 ? (asked ? 20.0 : 17.0) : z < 16.4 ? 20.0 : 24.0;
+    for (final e in groundKinds.entries) {
+      if (!showsKind(e.key, z)) continue;
+      final fill = Paint()..color = groundColours[e.key]!, rim = Paint()..color = Colors.white;
+      for (final q in m.places) {
+        if (q.kind != e.key) continue;
+        final c = cam.toScreen(q.pos);
+        if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: d / 2))) continue;
+        if (squareSigns.contains(e.key)) {
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: d / 2 + 1.2), const Radius.circular(6)), rim);
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: d / 2), const Radius.circular(5)), fill);
+        } else {
+          canvas.drawCircle(c, d / 2 + 1.2, rim);
+          canvas.drawCircle(c, d / 2, fill);
+        }
+        final g = _glyph(e.value.$2, d * .7, Colors.white);
+        g.paint(canvas, c - Offset(g.width / 2, g.height / 2));
+        if (z < 16.6 || q.name.isEmpty) continue;
+        final t = _label(q.name, small.copyWith(fontFamily: wordFont, fontSize: 12), ratio);
+        final o = c + Offset(-t.width / 2, d / 2 + 2);
+        if (free(o & t.size)) t.paint(canvas, o);
       }
     }
   }

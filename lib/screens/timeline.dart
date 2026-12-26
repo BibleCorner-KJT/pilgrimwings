@@ -455,7 +455,11 @@ class PackingList extends StatelessWidget {
                         title: Text(tr(p), style: txt(16)))),
                 IconButton(
                     tooltip: tr('Remove {0}', [p]),
-                    onPressed: () => store.change(() => store.packing = [for (final x in store.packing) if (x != p) x]),
+                    onPressed: () {
+                      final was = store.packing;
+                      store.change(() => store.packing = [for (final x in was) if (x != p) x]);
+                      sayUndo(tr('Removed'), () => store.change(() => store.packing = was));
+                    },
                     icon: Icon(Icons.close_rounded, size: 20, color: pal.muted)),
               ]),
             const SizedBox(height: 6),

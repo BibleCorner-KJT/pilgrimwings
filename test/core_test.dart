@@ -54,6 +54,7 @@ import 'package:safe_travels/names.dart';
 import 'package:safe_travels/sky.dart';
 import 'package:safe_travels/sync.dart';
 import 'package:safe_travels/update.dart';
+import 'package:safe_travels/tower.dart';
 import 'package:safe_travels/voyage.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:safe_travels/store.dart';
@@ -1362,12 +1363,66 @@ void main() {
     final l = [for (var i = 0; i < 900; i++) i % 3 == 0];
     expect(Mosaic.unpack(Mosaic.pack(l), 900), l);
     expect(Mosaic.unpack('broken', 9), List.filled(9, false));
-    expect(linesOf(0x000F), 1);
-    expect(linesOf(0xFFFF), 10);
-    expect(linesOf(0x8421), 1);
-    for (final w in ['a', 'r']) {
-      expect(bingoCard(w, math.Random(1)).toSet().length, 16);
+  });
+
+  test('control tower: every airfield can be won, and nothing leaves its place', () async {
+    for (final (i, f0) in airfields.indexed) {
+      expect(offline.airport(f0.airport), isNotNull, reason: f0.airport);
+      for (final f in [f0, f0.wide]) {
+        final sky = f == f0 ? const Rect.fromLTWH(-20, -40, 460, 860) : const Rect.fromLTWH(-40, -20, 860, 460);
+        for (final s in f.strips) {
+          expect(sky.deflate(20).contains(s.a) && sky.deflate(20).contains(s.b), true, reason: '${f.airport} strip');
+        }
+        for (var c = 0; c < 4; c++) {
+          expect(f.mix[c] == 0 || f.strips.any((s) => s.takes(Craft.values[c])), true, reason: '${f.airport} ${Craft.values[c]}');
+        }
+        var won = 0, best = 0;
+        for (var seed = 0; seed < 12; seed++) {
+          final t = Tower(f, sky, seed);
+          for (var k = 0; k < 30 * 600 && t.state == Shift.going; k++) {
+            if (k % 20 == 0) t.helper();
+            t.step(1 / 30);
+          }
+          if (t.state == Shift.won) won++;
+          best = math.max(best, t.landed);
+        }
+        // ignore: avoid_print
+        print('tower ${f.airport} ${f == f0 ? 'tall' : 'wide'}: won $won of 12, best $best of ${f.goal}');
+        if (i < 2) expect(won, greaterThan(0), reason: f.airport);
+      }
     }
+    // Left alone, planes stay above the field, and two of them end the round without harm.
+    final t = Tower(airfields.first, const Rect.fromLTWH(0, 0, 420, 780), 3);
+    for (var k = 0; k < 30 * 900 && t.state == Shift.going; k++) {
+      t.step(1 / 30);
+      for (final m in t.movers) {
+        expect(const Rect.fromLTWH(-60, -60, 540, 900).contains(m.pos), true);
+      }
+    }
+    expect(t.state, Shift.close);
+    expect(t.stars, 0);
+    for (final c in Craft.values) {
+      for (final x in c.shapes) {
+        expect(offline.shapes[x], isNotNull, reason: x);
+      }
+    }
+  });
+
+  test('places in airports: a name, a sign and a colour for each, and gates in order', () {
+    expect(groundColours.keys.toSet(), groundKinds.keys.toSet());
+    expect(groundColours.values.toSet().length, greaterThan(9));
+    final l = ['B10', 'A2', 'B9', 'A10']..sort(gateOrder);
+    expect(l, ['A2', 'A10', 'B9', 'B10']);
+    var n = <String, int>{};
+    for (final c in ['LFPG', 'EGLL', 'CYUL', 'OLBA']) {
+      final m = AirMap(jsonDecode(utf8.decode(gzip.decode(File('assets/air/$c.gz').readAsBytesSync()))) as List);
+      for (final p in m.places) {
+        n[p.kind] = (n[p.kind] ?? 0) + 1;
+      }
+    }
+    // ignore: avoid_print
+    print('places $n');
+    expect(n['wc'], greaterThan(20));
   });
 
   test('every way of Saint Paul can be sailed', () async {

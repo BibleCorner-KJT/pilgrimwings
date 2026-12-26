@@ -14,6 +14,7 @@ import '../people.dart';
 import '../pilgrim.dart';
 import '../store.dart';
 import '../facts.dart';
+import '../ground.dart';
 import '../planet.dart';
 import '../widgets.dart';
 import '../world.dart';
@@ -31,6 +32,7 @@ import 'note.dart';
 import 'official.dart';
 import 'onboard.dart';
 import 'passport.dart';
+import 'road.dart';
 import 'pilgrim.dart';
 import 'people.dart';
 import 'sky.dart';
@@ -169,7 +171,9 @@ class _HomeScreenState extends State<HomeScreen> {
         Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(tr('Booking reference {0}', [t.ref]), style: figure(16))),
-      if (t.seat.isNotEmpty || t.gate.isNotEmpty)
+      if (p == Phase.soon || p == Phase.airport)
+        DayCard(t, a, d, p, key: ValueKey('day ${t.key}'))
+      else if (t.seat.isNotEmpty || t.gate.isNotEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text([if (t.gate.isNotEmpty) tr('Gate {0}', [t.gate]), if (t.seat.isNotEmpty) tr('Seat {0}', [t.seat])].join(', '),
@@ -179,12 +183,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ...switch (p) {
         Phase.before => const <Widget>[],
         Phase.soon => [
-            if (t.home != null)
-              Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                      tr('Leave home at {0}', [clock(zoneTime(a, d.subtract(Duration(minutes: leadMinutes(t) + roadMinutes(t)!))) ?? d)]),
-                      style: txt(18, w: 700))),
             const SizedBox(height: 4),
             sky(a, wa),
             sky(b, wb),
@@ -354,5 +352,90 @@ MapCamera? _small;
             ])),
       ],
     ];
+  }
+}
+
+/// The day of the journey at a glance: when to leave, boarding, the gate, the
+/// walk to it and the seat. Each part opens its own page.
+class DayCard extends StatefulWidget {
+  final Trip t;
+  final Airport a;
+  final DateTime leaves;
+  final Phase phase;
+  const DayCard(this.t, this.a, this.leaves, this.phase, {super.key});
+  @override
+  State<DayCard> createState() => _DayCardState();
+}
+
+class _DayCardState extends State<DayCard> {
+  AirMap? m;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!world.mapped.contains(widget.a.icao)) return;
+    m = world.airMap(widget.a.icao, () {});
+    if (m == null) world.readMap(widget.a.icao).then((x) { if (mounted) setState(() => m = x); });
+  }
+
+  /// Minutes from security, or else from the door, to the gate.
+  (int, String)? get _walk {
+    final x = m;
+    if (x == null || widget.t.gate.isEmpty) return null;
+    final g = findGates(x, widget.t.gate);
+    if (g.length != 1) return null;
+    final l = closestPlaces(widget.a, x, g.first.$2);
+    for (final k in const ['check', 'exit']) {
+      for (final (p, _) in l) {
+        if (p.kind == k) return (walkBetween(widget.a, x, p.pos, g.first.$2), k);
+      }
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.t, a = widget.a, d = widget.leaves;
+    String at(int before) => clock(zoneTime(a, d.subtract(Duration(minutes: before))) ?? d);
+    void gate() => go(GateScreen(a, gate: t.gate, keep: (s) => store.setTrip((store.trips.where((x) => x.key == t.key).firstOrNull ?? t).withGates(gate: s))));
+    final mapped = world.mapped.contains(a.icao);
+    final l = <(IconData, String, String, VoidCallback?)>[
+      if (widget.phase == Phase.soon)
+        t.home == null
+            ? (Icons.route_rounded, tr('Leave home'), tr('Work it out'), () => go(RoadScreen(t.key)))
+            : (Icons.home_rounded, tr('Leave home'), at(leadMinutes(t) + roadMinutes(t)!), () => go(TimelineScreen(t.key))),
+      (Icons.groups_rounded, tr('Boarding'), tr('about {0}', [at(isAbroad(t) ? 45 : 30)]), () => go(TimelineScreen(t.key))),
+      (Icons.door_front_door_outlined, tr('Gate'), t.gate.isEmpty ? (mapped ? tr('Find') : tr('Not known yet')) : t.gate, mapped ? gate : null),
+      if (_walk case (final n, final k)?)
+        (Icons.directions_walk_rounded, k == 'check' ? tr('From security') : tr('From the entrance'), tr('{0} min', [n]), gate),
+      if (t.seat.isNotEmpty) (Icons.airline_seat_recline_normal_rounded, tr('Seat'), t.seat, null),
+    ];
+    return Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 4),
+        child: LayoutBuilder(builder: (_, b) {
+          final w = (b.maxWidth - 8) / 2;
+          return Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (i, (icon, name, value, on)) in l.indexed)
+              SizedBox(
+                  width: l.length.isOdd && i == 0 ? b.maxWidth : w,
+                  child: Material(
+                      color: pal.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: on,
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              child: Row(children: [
+                                Icon(icon, color: pal.accent, size: 24),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(13, w: 600, c: pal.muted)),
+                                  FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: figure(19, h: 1.25))),
+                                ])),
+                              ]))))),
+          ]);
+        }));
   }
 }

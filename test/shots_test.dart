@@ -26,6 +26,7 @@ import 'package:safe_travels/screens/devices.dart';
 import 'package:safe_travels/screens/games.dart';
 import 'package:safe_travels/screens/official.dart';
 import 'package:safe_travels/official.dart';
+import 'package:safe_travels/screens/tower.dart';
 import 'package:safe_travels/screens/voyage.dart';
 import 'package:safe_travels/voyage.dart';
 import 'package:safe_travels/screens/gate.dart';
@@ -268,6 +269,34 @@ void main() {
   testWidgets('airport gates', (t) => shoot(t, '26-airport-gates', theme: 'colour', zoom: 15, at0: offline.airport('LHR')!.at));
   testWidgets('places inside an airport', (t) => shoot(t, '40-places', theme: 'colour', zoom: 16.5, at0: LatLon(offline.airport('CDG')!.lat - .005, offline.airport('CDG')!.lon + .02)));
   testWidgets('gate', (t) => shoot(t, '41-gate', page: GateScreen(offline.airport('CDG')!, gate: 'K41'), size: const Size(390, 1150)));
+  testWidgets('gate from the entrance', (t) => shoot(t, '41-gate-trip', page: GateScreen(offline.airport('YUL')!, gate: '53', keep: (_) {}), size: const Size(390, 1150)));
+  testWidgets('choose where you are', (t) async {
+    final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;
+    await shoot(t, '41-pick', page: PickStop(a, m, 'Where are you?', null, start: true), size: const Size(390, 1150));
+  });
+  testWidgets('only the toilets', (t) => shoot(t, '40-places-wc', theme: 'light', zoom: 15.4, at0: LatLon(offline.airport('CDG')!.lat - .005, offline.airport('CDG')!.lon + .02), before: () => groundOnly.value = {'wc'}));
+  testWidgets('no filter again', (t) async => groundOnly.value = const {});
+  testWidgets('a gate can be taken away, and brought back', (t) async {
+    final kept = <String>[];
+    store.language = 'en';
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: GateScreen(offline.airport('CDG')!, gate: 'K41', keep: kept.add)));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Remove gate K41 from my trip'));
+    await t.pumpAndSettle();
+    expect(kept, ['']);
+    expect(find.text('Remove gate K41 from my trip'), findsNothing);
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(kept, ['', 'K41']);
+    expect(find.text('Remove gate K41 from my trip'), findsOneWidget);
+  });
+  testWidgets('search in More finds the games', (t) async {
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: const MoreScreen())));
+    await t.enterText(find.byType(TextField).first, 'chess');
+    await t.pump();
+    expect(find.text('Games'), findsOneWidget);
+    expect(find.text('Family'), findsNothing);
+  });
   testWidgets('gate on the map', (t) => shoot(t, '42-gate-map', theme: 'light', after: () async {
     final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;
     final g = findGates(m, 'K41').first, h = findGates(m, 'M28').first;
@@ -396,8 +425,17 @@ void main() {
   testWidgets('mosaics', (t) async { await art(t); await shoot(t, '90-mosaics', page: const MosaicList(), size: const Size(390, 1500)); });
   testWidgets('mosaic', (t) async { await art(t); await shoot(t, '91-mosaic', page: MosaicScreen(Art.now!.mosaics[5], done: .6)); });
   testWidgets('mosaic finished', (t) async { await art(t); await shoot(t, '91-mosaic-done', page: MosaicScreen(Art.now!.mosaics[4], done: 1)); });
-  testWidgets('bingo', (t) async { await art(t); await shoot(t, '92-bingo', page: const BingoScreen(seed: 4)); });
-  testWidgets('bingo start', (t) async { await art(t); await shoot(t, '92-bingo-start', page: const BingoScreen()); });
+  testWidgets('tower list', (t) => shoot(t, '92-towers', page: const TowerScreen(), size: const Size(390, 1150)));
+  testWidgets('tower Beirut', (t) => shoot(t, '92-tower-bey', page: const TowerPlay(0, still: 26)));
+  testWidgets('tower Athens', (t) => shoot(t, '92-tower-ath', page: const TowerPlay(1, still: 30)));
+  testWidgets('tower Cairo', (t) => shoot(t, '92-tower-cai', page: const TowerPlay(2, still: 34)));
+  testWidgets('tower Montreal', (t) => shoot(t, '92-tower-yul', page: const TowerPlay(3, still: 34)));
+  testWidgets('tower Sydney', (t) => shoot(t, '92-tower-syd', page: const TowerPlay(4, still: 30)));
+  testWidgets('tower London', (t) => shoot(t, '92-tower-lhr', page: const TowerPlay(5, still: 30)));
+  testWidgets('tower Iceland', (t) => shoot(t, '92-tower-kef', page: const TowerPlay(6, still: 30)));
+  testWidgets('tower New York', (t) => shoot(t, '92-tower-jfk', page: const TowerPlay(7, still: 24)));
+  testWidgets('tower wide', (t) => shoot(t, '92-tower-wide', page: const TowerPlay(1, still: 30), size: const Size(1100, 640)));
+  testWidgets('tower won', (t) => shoot(t, '92-tower-end', page: const TowerPlay(0, still: 400)));
   testWidgets('chess', (t) async { await art(t); await shoot(t, '93-chess', page: ChessScreen(moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7e6'.split(' '))); });
   testWidgets('road, allowed?', (t) => shoot(t, '94-road-ask', page: const RoadScreen('MEA202 2026-12-29 Mum'), size: const Size(390, 900)));
   testWidgets('street map', (t) => shoot(t, '94-street', size: const Size(390, 844), before: () { store.roads = true; Streets.pretend = _block; },

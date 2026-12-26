@@ -162,7 +162,9 @@ class _PersonEditState extends State<PersonEdit> {
         if (widget.p != null && !me) ...[
           const SizedBox(height: 10),
           BigButton(tr('Remove from the list'), () {
+            final was = [...store.people];
             store.change(() => store.people.removeWhere((x) => x.kind == widget.p!.kind && x.name == widget.p!.name));
+            sayUndo(tr('Removed'), () => store.change(() => store.people = was));
             Navigator.of(context).pop();
           }, quiet: true),
         ],

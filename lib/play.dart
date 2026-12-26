@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 
 /// The pictures of the games, read once when somebody plays.
 class Art {
-  final ui.Image pieces, bingo, harbours, pieces2;
+  final ui.Image pieces, harbours, pieces2;
   final List<Mosaic> mosaics;
-  Art(this.pieces, this.bingo, this.harbours, this.pieces2, this.mosaics);
+  Art(this.pieces, this.harbours, this.pieces2, this.mosaics);
 
   static Future<Art>? _all;
   static Future<Art> load() => _all ??= _load();
@@ -26,7 +26,7 @@ class Art {
     }
 
     final l = jsonDecode(await rootBundle.loadString('assets/play/mosaics.json')) as List;
-    return now = Art(await pic('pieces.png'), await pic('bingo.png'), await pic('harbours.webp'), await pic('sea-pieces.png'), [for (final m in l) Mosaic(m as Map)]);
+    return now = Art(await pic('pieces.png'), await pic('harbours.webp'), await pic('sea-pieces.png'), [for (final m in l) Mosaic(m as Map)]);
   }
 }
 
@@ -94,28 +94,3 @@ class Mosaic {
     return List.filled(n, false);
   }
 }
-
-/// What can be seen from the window, in the order of the pictures. The second
-/// part says where: a from a plane, r from a car or train.
-const sights = [
-  ('River', 'ar'), ('Ship', 'a'), ('Snowy mountain', 'ar'), ('Another plane', 'ar'), ('Big white cloud', 'ar'),
-  ('Island', 'a'), ('Bridge', 'ar'), ('City lights', 'a'), ('Fields', 'ar'), ('Wind turbines', 'ar'),
-  ('Lightning', 'ar'), ('Rainbow', 'ar'), ('Moon', 'ar'), ('Sunrise or sunset', 'ar'), ('Wing of your plane', 'a'),
-  ('Coast', 'a'), ('Lake', 'ar'), ('Desert', 'a'), ('Train', 'ar'), ('Church', 'r'), ('Castle', 'r'), ('Tractor', 'r'),
-  ('Sheep', 'r'), ('Cow', 'r'), ('Tunnel', 'r'), ('Birds', 'ar'), ('Sailing boat', 'a'), ('Stadium', 'ar'),
-  ('Road with cars', 'a'), ('Hot-air balloon', 'ar'),
-];
-
-/// The four rows, four columns and two slants of a card.
-final bingoLines = [
-  for (var i = 0; i < 4; i++) [for (var k = 0; k < 4; k++) i * 4 + k],
-  for (var i = 0; i < 4; i++) [for (var k = 0; k < 4; k++) k * 4 + i],
-  const [0, 5, 10, 15],
-  const [3, 6, 9, 12],
-];
-
-int linesOf(int hits) => bingoLines.where((l) => l.every((i) => hits >> i & 1 == 1)).length;
-
-/// A card of sixteen different sights; everybody gets another one.
-List<int> bingoCard(String where, math.Random r) =>
-    ([for (final (i, s) in sights.indexed) if (s.$2.contains(where)) i]..shuffle(r)).take(16).toList();

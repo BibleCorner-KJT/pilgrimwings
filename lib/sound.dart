@@ -18,7 +18,7 @@ import 'widgets.dart';
 class Sound {
   static const names = [
     'sea', 'wind', 'rain', 'thunder', 'creak', 'hit', 'splash', 'bell', 'bread',
-    'stone', 'colour', 'finish', 'line', 'tick', 'move', 'take',
+    'stone', 'colour', 'finish', 'tick', 'move', 'take', 'jet', 'rotor', 'tyre', 'call', 'alarm',
   ];
   static const _ch = MethodChannel('safe_travels/sound');
   static final _random = math.Random();

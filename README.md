@@ -34,12 +34,13 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - Photographs of the cities you fly between, a digital passport, and trips to share with the family
 
 **Airports**
-- Ground maps of large airports with terminals and gates, and the way to yours
+- Ground maps of large airports in colours: gates, exits, parking, passport control, toilets and more
+- Find my gate: how long it takes from where you are, and the nearest toilet or food
 - Runways, weather, arriving and leaving flights, and links to the official boards
 
 **Faith and play**
 - Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible
-- Games for the journey, offline: Sail with Saint Paul, Mosaic, Window Bingo and Chess for two
+- Games for the journey, offline: Sail with Saint Paul, Control Tower, Mosaic and Chess for two
 
 **Private and secure**
 - Your data is encrypted on the device (AES-256-GCM), with a PIN, password or fingerprint lock and encrypted backups

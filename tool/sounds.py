@@ -167,12 +167,6 @@ for i, f in enumerate((392, 493.9, 587.3, 784, 987.8, 1174.7)):
 put(x, bell(784, 2.4, .35), int(.82 * HIGH))
 save('finish', fade(x, HIGH, .3), HIGH, peak=-7)
 
-# Bingo, four in a row.
-x = np.zeros(int(HIGH * 1.7))
-for i, f in enumerate((523.3, 659.3, 784, 1046.5)):
-    put(x, harp(f, 1.2, .9), int(i * .09 * HIGH))
-save('line', fade(x, HIGH, .1), HIGH, peak=-8)
-
 # A light tick.
 tk = ring(.07, [(1480, 1, .03), (2960, .35, .018), (740, .35, .03)], HIGH, .001)
 save('tick', fade(tk, HIGH, .01), HIGH, peak=-12)
@@ -186,4 +180,37 @@ put(x, wood(1.32, .75), 0)
 put(x, wood(.93), int(.085 * HIGH))
 put(x, wood(1.5, .22), int(.19 * HIGH))
 save('take', fade(x, HIGH), HIGH, peak=-7)
+
+# Control Tower. The hum of engines high above.
+n = LOW * 8
+x = np.arange(n) / LOW
+jet = hiss(n, LOW, 220, 900, .3) * swell(n, [(1, 1, 0), (3, .4, 1)], .7) + .5 * hiss(n, LOW, 900, 3000, .5)
+for f in (412, 618.25, 1236.5):                 # whole turns in 8 s, so no seam
+    jet += .16 * np.sin(2 * np.pi * round(f * 8) / 8 * x) * swell(n, [(2, 1, f), (5, .5, 1)], .5)
+save('jet', jet, LOW, rms=-26)
+
+# A helicopter: eleven beats a second.
+n = LOW * 4
+x = np.arange(n) / LOW
+beat = (x * 11) % 1
+rotor = hiss(n, LOW, 200, 1300, .3) * np.exp(-7 * beat) * np.minimum(1, beat / .03) + .18 * hiss(n, LOW, 400, 2200, .4)
+save('rotor', rotor, LOW, rms=-26)
+
+# Tyres touch the ground.
+sec = .55
+x = t(sec, LOW)
+f = 1500 - 420 * x / sec + 60 * np.sin(2 * np.pi * 31 * x)
+ph = 2 * np.pi * np.cumsum(f) / LOW
+ty = (np.sin(ph) + .5 * np.sin(2.01 * ph) + .3 * np.sin(3.02 * ph)) * np.exp(-9 * x) * np.minimum(1, x / .006)
+save('tyre', fade(ty + 1.1 * click(sec, 500, 3200, .4, LOW), LOW, .05), LOW, peak=-11)
+
+# The radio says that somebody comes in; and two planes are too close.
+x = np.zeros(int(HIGH * .42))
+put(x, harp(740, .3, .8), 0)
+put(x, harp(987.8, .3, .8), int(.1 * HIGH))
+save('call', fade(x, HIGH, .05), HIGH, peak=-15)
+x = np.zeros(int(HIGH * .75))
+for i, f in enumerate((880, 698.5, 880, 698.5)):
+    put(x, ring(.17, [(f, 1, .3), (2 * f, .3, .2)], HIGH, .008), int(i * .17 * HIGH))
+save('alarm', fade(x, HIGH, .05), HIGH, peak=-11)
 print(sum(f.stat().st_size for f in out.glob('*.wav')) // 1024, 'kB')
