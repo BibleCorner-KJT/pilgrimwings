@@ -178,8 +178,19 @@ List<(int, DateTime)> _dates(String t, DateTime now, Vague? vague) {
     final far = x.difference(now).inDays;
     if (l.length > 1 && !(w == x.weekday && far >= -2 && far < 300)) vague[dayKey(x)] = [for (final y in l.take(8)) y.year];
   }
-  return out..sort((a, b) => a.$1.compareTo(b.$1));
+  out.sort((a, b) => a.$1.compareTo(b.$1));
+  // "6-OCT-2012- 7-OCT-2012" beside a night flight: it leaves on the first day.
+  for (var i = out.length - 1; i > 0; i--) {
+    final (p, a) = out[i - 1];
+    final (q, b) = out[i];
+    final days = DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+    if (days >= 0 && days <= 2 && q - p < 26 && _span.hasMatch(t.substring(p, q))) out[i] = (q, a);
+  }
+  return out;
 }
+
+/// What stands between two days that belong together: a date and one dash.
+final _span = RegExp(r'[0-9A-ZÉÛÄ] ?[-–—] ?$');
 
 /// The days a date without a year can be, the latest first.
 List<DateTime> _years(int d, int m, int? weekday, DateTime now) {
@@ -299,8 +310,51 @@ List<(int, String)> _refs(String t) => [
   return best;
 }
 
+Map<String, List<Airport>>? _cities;
+
+/// Every city with its airports, the largest first.
+Map<String, List<Airport>> get _byCity => _cities ??= () {
+      final m = <String, List<Airport>>{};
+      for (final a in offline.airports) {
+        if (a.size >= 2 && a.iata.isNotEmpty && a.city.length > 2) (m[plain(a.city)] ??= []).add(a);
+      }
+      for (final l in m.values) {
+        l.sort((a, b) => b.size.compareTo(a.size));
+      }
+      return m;
+    }();
+
+final _towards = RegExp(r' (?:to|a|à|nach|vers|hacia|verso|προς|إلى|-|–|—|→|>) ', caseSensitive: false);
+
+/// "AC1819 Flight from Varadero to Montreal": some tickets name only the
+/// cities. Both must stand close after the number, one right after the other.
+(Airport, Airport)? _citiesBeside(String text, int end, List<(int, Airport)> ports) {
+  // Up to the next flight number, so that its cities are left alone.
+  var near = text.substring(end, math.min(text.length, end + 110));
+  final next = RegExp(r'(?<![A-Za-z0-9])[A-Z][A-Z0-9] ?\d{2,4}(?![\d:])').firstMatch(near);
+  if (next != null) near = near.substring(0, next.start);
+  Airport? pick(Iterable<String> tries) {
+    for (final s in tries) {
+      final l = _byCity[plain(s.replaceAll(RegExp(r'^[^\p{L}]+|[^\p{L}]+$', unicode: true), ''))];
+      if (l == null) continue;
+      // With several airports, one that the ticket names itself comes first.
+      return l.firstWhere((a) => ports.any((p) => p.$2.icao == a.icao), orElse: () => l.first);
+    }
+    return null;
+  }
+
+  for (final m in _towards.allMatches(near)) {
+    final before = near.substring(0, m.start).trim().split(' '), after = near.substring(m.end).trim().split(' ');
+    final a = pick([for (var n = math.min(4, before.length); n > 0; n--) before.skip(before.length - n).join(' ')]);
+    final b = pick([for (var n = math.min(4, after.length); n > 0; n--) after.take(n).join(' ')]);
+    if (a != null && b != null && a.icao != b.icao) return (a, b);
+  }
+  return null;
+}
+
 /// Flights in the words of a ticket or a booking. Only a flight number whose
-/// route is known, or that stands between two airport codes, is believed.
+/// route is known, or that stands beside two airport codes or two cities, is
+/// believed.
 List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
   final text = _shortNames(raw.replaceAll(RegExp(r'[\s\u00a0\u202f\u200b]+'), ' ').trim());
   final t = _upper(text);
@@ -336,9 +390,9 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
       }
       if (cs != null) break;
     }
-    final beside = _pairBeside(ports, m.start, numberFirst: m.start < (ports.firstOrNull?.$1 ?? 0));
+    final beside = _citiesBeside(text, m.end, ports) ?? _pairBeside(ports, m.start, numberFirst: m.start < (ports.firstOrNull?.$1 ?? 0));
     if (cs == null) {
-      // A new number: believed only beside two airport codes.
+      // A number that is not in the list, such as an old or a holiday flight.
       final l = offline.callsignsFor(n).where((c) => offline.airlineOf(c) != null).toList();
       if (beside == null || l.isEmpty) continue;
       cs = l.first;

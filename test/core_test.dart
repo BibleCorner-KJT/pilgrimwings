@@ -515,6 +515,23 @@ void main() {
     expect(one(''), '');
   });
 
+  test('a holiday booking: only cities, an unknown number, and a night flight back', () {
+    String one(String s) => [for (final t in readTicketText(s, buying)) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr}'].join('; ');
+    // As a travel agency prints it; the people and numbers are made up.
+    const page = 'NOTIFICATION OF REQUEST BOOKING 1234567-8 12-SEP-2015 ANNA KHOURY 1 EXAMPLE MONTREAL, QC, Canada '
+        '26SEP2015 - 3OCT2015 VARADERO PACKAGE 1-2 ADT DBL price per person 400.00 CAD 800.00 CAD Itinerary / Itinéraire VARADERO PACKAGE '
+        '26-SEP-2015-\n26-SEP-2015\n1-2 AC1820 Flight from Montreal to Varadero, ECONOMY CLASS, Dep: 16:05, Arr: 19:55\n'
+        '26-SEP-2015-\n3-OCT-2015\n1-2 Some Hotel, Standard Oceanview - AI SUPERSAVER BW:Feb 28/15 - onward TW May 01/15 - Oct 31/15 '
+        'Cuba Departure Tax Not Included .\n3-OCT-2015-\n4-OCT-2015\n1-2 AC1819 Flight from Varadero to Montreal, ECONOMY CLASS, Dep: 20:55, Arr: 00:35';
+    expect(one(page), 'ACA1820 2015-09-26 CYUL-MUVR 16:05-19:55; ACA1819 2015-10-03 MUVR-CYUL 20:55-00:35');
+    // And when neither number is known.
+    expect(one(page.replaceAll('AC1820', 'AC9871').replaceAll('AC1819', 'AC9872')),
+        'ACA9871 2015-09-26 CYUL-MUVR 16:05-19:55; ACA9872 2015-10-03 MUVR-CYUL 20:55-00:35');
+    expect(one('Vol AC 9873 de Montréal à Paris, 3 mai 2027, 21:10 - 10:30'), 'ACA9873 2027-05-03 CYUL-LFPG 21:10-10:30');
+    // Words that are no cities make no flight.
+    expect(one('AC 9874 from Monday to Friday, 3 May 2027'), '');
+  });
+
   test('tickets as files: PDF, photo, screenshot, wallet and email', () async {
     Future<List<String>> read(String f) async => [
           for (final t in await readTicketFile(File('test/tickets/$f').readAsBytesSync(), now: buying))
