@@ -570,7 +570,7 @@ void main() {
       expect([
         for (final t in readTicketText(s, DateTime(2026, 12, 26))) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.ref}'.trim(),
         'names: ${readNames(const [], s).join(', ')}'.trim(),
-      ].join('\n'), part.substring(j + 6).trim(), reason: part.substring(0, i));
+      ].join('\n'), part.substring(j + 5).trim(), reason: part.substring(0, i));
     }
   });
 
