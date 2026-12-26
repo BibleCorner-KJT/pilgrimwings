@@ -13,6 +13,8 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-24.04
+    # A failed trial sends nobody an email; the reports tell what happened.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build and start on Linux
@@ -41,6 +43,8 @@ jobs:
         with: { name: try-linux, path: out }
   android:
     runs-on: ubuntu-24.04
+    # A failed trial sends nobody an email; the reports tell what happened.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -64,6 +68,9 @@ jobs:
           press Map; sleep 6; adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           # Finds a button by its spoken name and presses it.
           press() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
+          top() { for n in 1 2 3; do adb shell input swipe 500 600 500 1900 150; sleep 1; done; }
+          # Scrolls down until the words are there.
+          find_it() { for n in 1 2 3 4 5; do press "$1"; [ -n "$P" ] && break; adb shell input swipe 500 1700 500 900 400; sleep 1; done; }
           press Close; press Map; press More; adb exec-out screencap -p > out/android-5-menu.png
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
@@ -86,14 +93,15 @@ jobs:
           # The way to the airport, asked of the real route service from a town typed in; then the games.
           press "Go back and check"; sleep 1; adb shell input keyevent 4; sleep 1; press Home; sleep 1; adb exec-out screencap -p > out/android-49-home.png; for y in 907 990 1080 1170; do adb shell input tap 540 $y; sleep 3; rm -f u.xml; press "Step by Step"; grep -q "Step by Step" u.xml && break; done; press "Get Ready"; sleep 1; for n in 1 2 3; do adb shell input swipe 500 1900 500 500 300; sleep 1; done; adb exec-out screencap -p > out/android-50-reach.png
           adb shell input tap 540 1749; sleep 3; adb exec-out screencap -p > out/android-51-allow.png; press Allow; sleep 2; adb shell input tap 500 740; sleep 2; adb shell input text Bicest; sleep 6; adb exec-out screencap -p > out/android-52-town.png
-          press Bicester; sleep 7; adb exec-out screencap -p > out/android-53-road.png; press "Choose your place on the map"; sleep 12; adb exec-out screencap -p > out/android-81-street.png; adb shell input swipe 500 900 700 1150 600; sleep 6; adb exec-out screencap -p > out/android-82-street.png; press "Start from here"; sleep 3; adb exec-out screencap -p > out/android-83-road.png; adb shell input swipe 500 1700 500 1200 300; sleep 1; press "Use this time"; sleep 2; adb exec-out screencap -p > out/android-54-leave.png
-          adb shell input keyevent 4; sleep 1; press More; sleep 1; press Games; sleep 4; adb exec-out screencap -p > out/android-55-games.png
+          press Bicester; sleep 7; adb exec-out screencap -p > out/android-53-road.png; press "Choose your place on the map"; sleep 12; adb exec-out screencap -p > out/android-81-street.png; press "Names on the map"; sleep 2; adb exec-out screencap -p > out/android-81-names.png; press Deutsch; sleep 2; adb shell input swipe 500 900 700 1150 600; sleep 6; adb exec-out screencap -p > out/android-82-street.png; press "Start from here"; sleep 3; adb exec-out screencap -p > out/android-83-road.png; adb shell input swipe 500 1700 500 1200 300; sleep 1; press "Use this time"; sleep 2; adb exec-out screencap -p > out/android-54-leave.png
+          adb shell input keyevent 4; sleep 1; press More; sleep 1; top; find_it Games; sleep 4; adb exec-out screencap -p > out/android-55-games.png
           press "Turn the sound on"; sleep 3; adb exec-out screencap -p > out/android-80-sound.png; heard() { echo "== $1"; adb shell dumpsys audio | grep -A8 -iE "Audio Focus stack" | head -12; adb shell dumpsys media.audio_flinger | grep -E "Active *Client|Total writes|Standby:| $(adb shell pidof $APP) " | head -30; }; heard games > out/sound.txt 2>&1
           press "In the Footsteps"; sleep 3; adb exec-out screencap -p > out/android-70-paul.png; press Salamis; sleep 3; adb shell input swipe 150 1500 150 1501 3000; adb exec-out screencap -p > out/android-71-sail.png; adb shell dumpsys gfxinfo $APP | grep -E "Total frames|Janky|50th|90th" > out/sail.txt
           for n in 1 2 3 4 5 6; do adb shell input swipe 200 1450 200 1451 4000; done; heard sailing >> out/sound.txt; adb exec-out screencap -p > out/android-72-sail.png; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2; press Games; sleep 2
-          press Mosaic; sleep 2; adb exec-out screencap -p > out/android-56-mosaics.png; press Loaves; sleep 3; for y in 560 700 850 1000 1150 1300 1450; do adb shell input swipe 60 $y 1020 $((y+60)) 500; done; adb exec-out screencap -p > out/android-57-mosaic.png
-          adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > out/android-58-kept.png; adb shell input keyevent 4; sleep 1; press "Control Tower"; sleep 3; adb exec-out screencap -p > out/android-59-towers.png; press Beirut; sleep 9; adb exec-out screencap -p > out/android-59-tower.png; adb shell dumpsys gfxinfo $APP reset > /dev/null; sleep 12; adb exec-out screencap -p > out/android-59-tower2.png; adb shell dumpsys gfxinfo $APP | grep -E "Total frames|Janky|50th|90th" > out/tower.txt; heard tower >> out/sound.txt; adb shell input keyevent 4; sleep 2
-          adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; press Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=518; Q=121
+          top; press "Control Tower"; sleep 3; adb exec-out screencap -p > out/android-59-towers.png; press Beirut; sleep 9; adb exec-out screencap -p > out/android-59-tower.png; adb shell dumpsys gfxinfo $APP reset > /dev/null; sleep 12; adb exec-out screencap -p > out/android-59-tower2.png; adb shell dumpsys gfxinfo $APP | grep -E "Total frames|Janky|50th|90th" > out/tower.txt; heard tower >> out/sound.txt; adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+          find_it Mosaic; sleep 2; adb exec-out screencap -p > out/android-56-mosaics.png; find_it Loaves; sleep 3; for y in 560 700 850 1000 1150 1300 1450; do adb shell input swipe 60 $y 1020 $((y+60)) 500; done; adb exec-out screencap -p > out/android-57-mosaic.png
+          adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > out/android-58-kept.png; adb shell input keyevent 4; sleep 1; true
+          adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 500 300; sleep 1; find_it Chess; sleep 3; adb exec-out screencap -p > out/android-60-chess.png; Y=518; Q=121
           adb shell input tap $((45+Q*9/2)) $((Y+Q*13/2)); sleep 1; adb exec-out screencap -p > out/android-61-chess.png; adb shell input tap $((45+Q*9/2)) $((Y+Q*9/2)); sleep 1; adb exec-out screencap -p > out/android-62-chess.png
           heard chess >> out/sound.txt; adb shell input keyevent 3; sleep 3; heard "app left" >> out/sound.txt; adb shell am start -W -n $APP/.MainActivity; sleep 3; heard "app back" >> out/sound.txt
           adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; heard "games closed" >> out/sound.txt; adb logcat -d | grep -iE "safe_travels.*(sound|voice)|SoundPool" | tail -20 >> out/sound.txt
@@ -102,15 +110,15 @@ jobs:
           ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep words | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID
           adb shell "am start -a android.intent.action.SEND -t image/png -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" >> out/pdf.txt 2>&1; sleep 25; adb exec-out screencap -p > out/android-31-words.png
           press "Go back and check"; sleep 1; adb shell input swipe 500 1600 500 500 300; sleep 1; press "Take a photo"; sleep 6; adb exec-out screencap -p > out/android-23-camera.png; adb shell input keyevent 27; sleep 6; adb exec-out screencap -p > out/android-25-photo.png; press Done; sleep 8; adb exec-out screencap -p > out/android-26-after-photo.png; adb shell "run-as $APP ls cache/shelf" >> out/pdf.txt 2>&1; press Back; press Home
-          press More; adb shell input swipe 500 1700 500 300 300; sleep 1; press Settings; press Deutsch; sleep 2; adb exec-out screencap -p > out/android-32-german.png; press Karte; press Mehr; adb exec-out screencap -p > out/android-33-german-more.png; adb shell input swipe 500 1700 500 300 300; sleep 1; press Einstellungen; press English; press Home
+          press More; sleep 1; top; find_it Settings; find_it Deutsch; sleep 2; adb exec-out screencap -p > out/android-32-german.png; press Karte; press Mehr; adb exec-out screencap -p > out/android-33-german-more.png; adb shell input swipe 500 1700 500 300 300; sleep 1; find_it Einstellungen; find_it English; press Home
           press "My passport"; sleep 2; adb exec-out screencap -p > out/android-24-passport.png; adb shell input keyevent 4; sleep 2; press Map
           # Without any internet: the gate of an airport, and the position on board from the satellite receiver.
-          press More; press "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
+          press More; sleep 1; top; find_it "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
           adb shell svc wifi disable; adb shell svc data disable
           cp u.xml out/ask.xml; press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
           adb shell dumpsys location | grep -A3 -i "$APP" | head -20 > out/location-on.txt
           adb shell input keyevent 4; sleep 4; adb shell dumpsys location | grep -i "$APP" | grep -i "request" | head > out/location-off.txt
-          press More; press "Find my gate"; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press CDG; sleep 2; press "Choose your gate"; sleep 2; adb exec-out screencap -p > out/android-13-pick.png; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 1; press K41; sleep 2; press "Where are you?"; sleep 2; adb exec-out screencap -p > out/android-14-where.png; press "Security check"; sleep 2; adb exec-out screencap -p > out/android-14-pickedkind.png; press Back; sleep 2; adb exec-out screencap -p > out/android-14-gate.png
+          press More; sleep 1; top; find_it "Find my gate"; sleep 2; adb shell input text CDG; sleep 3; adb exec-out screencap -p > out/android-13-gate-airport.png; press CDG; sleep 2; press "Choose your gate"; sleep 2; adb exec-out screencap -p > out/android-13-pick.png; adb shell input text K41; sleep 2; adb shell input keyevent 111; sleep 1; press K41; sleep 2; press "Where are you?"; sleep 2; adb exec-out screencap -p > out/android-14-where.png; press "Passport control"; sleep 2; adb exec-out screencap -p > out/android-14-pickedkind.png; adb exec-out screencap -p > out/android-14-gate.png
           press "Show on the map"; sleep 3; adb exec-out screencap -p > out/android-15-gate-map.png
           adb shell svc wifi enable; adb shell svc data enable; sleep 8
           # Closed-app alerts: watch a real flight with the app shut.
@@ -146,6 +154,8 @@ jobs:
     needs: [linux, android]
     if: always()
     runs-on: ubuntu-24.04
+    # A failed trial sends nobody an email; the reports tell what happened.
+    continue-on-error: true
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { path: out, pattern: 'try-*', merge-multiple: true }

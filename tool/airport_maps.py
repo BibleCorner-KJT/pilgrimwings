@@ -223,7 +223,7 @@ def tidy(parts):
             r = list(s.exterior.coords if s.geom_type == 'Polygon' else s.coords)
             if t == 't' and len(r) > 3 and not Polygon(r).exterior.is_ccw:
                 r = r[::-1]
-        out.append([t, name[:28], [[round(a, 5), round(b, 5)] for a, b in r]])
+        out.append([t, name[:44], [[round(a, 5), round(b, 5)] for a, b in r]])
     # The same order every time, so that only real changes count as changes.
     return sorted(out, key=lambda x: ('axtgs'.index(x[0]), *x[1:]))
 

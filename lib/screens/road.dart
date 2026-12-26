@@ -542,7 +542,7 @@ class _StreetScreenState extends State<StreetScreen> {
                         child: Container(
                             color: const Color(0xD9FFFFFF),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            child: Text('© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors', textAlign: TextAlign.end, style: txt(12, c: const Color(0xFF333333))))),
+                            child: Text('© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors', textDirection: TextDirection.ltr, textAlign: TextAlign.end, style: txt(12, c: const Color(0xFF333333))))),
                     Positioned(
                         top: 10,
                         left: 12,

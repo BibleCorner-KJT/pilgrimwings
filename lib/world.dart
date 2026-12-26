@@ -248,6 +248,12 @@ class AirMap {
     return s;
   }
 
+  /// The middle of the building where [p] is, or of all the gates.
+  Offset middleNear(Offset? p) {
+    final i = p == null ? -1 : buildingAt(p);
+    return i >= 0 ? _middle(buildings[i].$2) : gates.isEmpty ? _middle(buildings.first.$2) : _middle([for (final g in gates) g.$2]);
+  }
+
   String terminalAt(Offset p) {
     // One building can be on the map as "Terminal 2E" and "Terminal 2E - Hall K":
     // the longest name says the most.

@@ -34,7 +34,15 @@ class Stop {
   /// 'gate', or a kind of [groundKinds].
   final String kind, name, where;
   final Offset pos;
-  const Stop(this.kind, this.name, this.where, this.pos);
+
+  /// The map does not show the place; the middle of the building stands for it.
+  final bool rough;
+  const Stop(this.kind, this.name, this.where, this.pos, {this.rough = false});
+
+  /// Every airport has these, even when its map does not show them.
+  static const everywhere = {'exit', 'pass', 'check', 'customs', 'bags'};
+  static Stop unmapped(AirMap m, String kind, Offset? near) =>
+      Stop(kind, '', tr('Not on the map: counted from the middle of the building'), m.middleNear(near), rough: true);
 
   bool get isGate => kind == 'gate';
   String get title => isGate ? tr('Gate {0}', [name]) : tr(groundKinds[kind]!.$1);
@@ -154,7 +162,7 @@ class _GateScreenState extends State<GateScreen> {
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(start ? tr('From') : tr('To'), style: txt(13, w: 600, c: pal.muted)),
                 Text(s?.title ?? (start ? tr('Where are you?') : tr('Choose your gate')), style: txt(19, w: 700, h: 1.2)),
-                if (s != null && s.where.isNotEmpty) Text(s.where, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(14, c: pal.muted)),
+                if (s != null && s.where.isNotEmpty) Text(s.where, maxLines: s.rough ? 3 : 1, overflow: TextOverflow.ellipsis, style: txt(14, c: pal.muted)),
               ])),
             ])));
   }
@@ -193,7 +201,7 @@ class _GateScreenState extends State<GateScreen> {
                     borderRadius: BorderRadius.circular(18),
                     child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () => showGround(a, [s.pin, Stop.place(x, p).pin]),
+                        onTap: () => showGround(a, [if (!s.rough) s.pin, Stop.place(x, p).pin]),
                         child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(children: [
@@ -250,8 +258,8 @@ class _GateScreenState extends State<GateScreen> {
           Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Text(tr('Say where you are, and you see how long it takes.'), style: txt(16, c: pal.muted))),
-        if (t != null || f != null)
-          BigButton('Show on the map', () => showGround(a, [if (f != null) f.pin, if (t != null && t.pos != f?.pos) t.pin]), icon: Icons.map_outlined),
+        if (t != null && !t.rough || f != null && !f.rough)
+          BigButton('Show on the map', () => showGround(a, [if (f != null && !f.rough) f.pin, if (t != null && !t.rough && t.pos != f?.pos) t.pin]), icon: Icons.map_outlined),
         if (widget.keep != null && kept.isNotEmpty) ...[
           const SizedBox(height: 10),
           BigButton(tr('Remove gate {0} from my trip', [kept]), () {
@@ -264,7 +272,7 @@ class _GateScreenState extends State<GateScreen> {
         MapLevel(a),
         const SizedBox(height: 10),
         Text(
-            tr('Walking times are estimates. Gates can change until the last minute: always follow the airport screens.{0}', [world.mapsFrom == null ? '' : tr(' Map from {0}, © OpenStreetMap contributors.', [world.mapsFrom!])]),
+            tr('Walking times are estimates. Gates can change until the last minute: always follow the airport screens.{0}', [world.mapsFrom == null ? '' : tr(' Map from {0}, © OpenStreetMap contributors.', [dayText(world.mapsFrom!)])]),
             style: txt(14, c: pal.muted)),
       ],
       Boards(a),
@@ -301,6 +309,7 @@ class _PickStopState extends State<PickStop> {
 
   void _kind(String k) {
     final l = _of(k);
+    if (l.isEmpty) return _take(Stop.unmapped(m, k, widget.other?.pos));
     l.length == 1 ? _take(l.first) : setState(() => kind = kind == k ? '' : k);
   }
 
@@ -336,7 +345,7 @@ class _PickStopState extends State<PickStop> {
   Widget build(BuildContext context) {
     final typed = c.text.trim();
     final hits = findGates(m, typed);
-    final kinds = [for (final k in groundKinds.keys) if (m.places.any((p) => p.kind == k)) k];
+    final kinds = [for (final k in groundKinds.keys) if (Stop.everywhere.contains(k) || m.places.any((p) => p.kind == k)) k];
     // Where one comes from first, or where one wants to go.
     if (!widget.start) kinds.sort((x, y) => (_goals.contains(x) ? 0 : 1) - (_goals.contains(y) ? 0 : 1));
     final words = typed.toLowerCase();
@@ -377,7 +386,7 @@ class _PickStopState extends State<PickStop> {
       ] else ...[
         Wrap(spacing: 8, runSpacing: 8, children: [for (final g in hits.take(60)) _gate(g, m.terminalAt(g.$2))]),
         for (final k in named)
-          for (final (i, s) in _of(k).take(8).indexed) _row(s, first: i == 0),
+          for (final (i, s) in (_of(k).isEmpty ? [Stop.unmapped(m, k, widget.other?.pos)] : _of(k)).take(8).indexed) _row(s, first: i == 0),
         if (hits.isEmpty && named.isEmpty) Text(tr('That gate is not on the map. Check the airport screens.'), style: txt(16)),
       ],
       for (final h in names) ...[

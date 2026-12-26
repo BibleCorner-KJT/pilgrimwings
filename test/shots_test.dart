@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -291,6 +290,23 @@ void main() {
     await t.pump();
     expect(find.text('Games'), findsOneWidget);
     expect(find.text('Family'), findsNothing);
+  });
+  testWidgets('from passport control, which the map does not show', (t) async {
+    store.language = 'en';
+    await t.binding.setSurfaceSize(const Size(500, 1400));
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: GateScreen(offline.airport('CDG')!, gate: 'K41')));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Where are you?'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Passport control'));
+    await t.pumpAndSettle();
+    if (find.text('Where are you?').evaluate().isNotEmpty) {
+      await t.tap(find.text('The closest one'));
+      await t.pumpAndSettle();
+    }
+    expect(find.textContaining('min on foot'), findsOneWidget);
+    expect(find.textContaining('00:00:00'), findsNothing);
+    await t.binding.setSurfaceSize(null);
   });
   testWidgets('gate on the map', (t) => shoot(t, '42-gate-map', theme: 'light', after: () async {
     final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;

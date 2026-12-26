@@ -139,26 +139,50 @@ class FieldPainter {
       Offset(view.left + view.width * .82, view.top + view.height * .1), Offset(view.left + view.width * .86, view.top + view.height * .9),
       if (f.ground != Ground.sea) Offset(view.left + view.width * .14, view.top + view.height * .9),
     ];
+    final road = f.ground == Ground.snow ? const Color(0xFFC3CDD4) : f.ground == Ground.desert ? const Color(0xFFCDB58A) : const Color(0xFFD9D3C5);
     for (final o in spots) {
-      final road = Paint()..color = f.ground == Ground.snow ? const Color(0xFFB9C3CA) : const Color(0xFFD5CFC2)..strokeWidth = 3.4;
-      for (var k = -3; k <= 3; k++) {
-        c.drawLine(o + Offset(k * s, -3.2 * s), o + Offset(k * s, 3.2 * s), road);
-        c.drawLine(o + Offset(-3.2 * s, k * s), o + Offset(3.2 * s, k * s), road);
-      }
-      for (var y = -3; y < 3; y++) {
-        for (var x = -3; x < 3; x++) {
-          final p = o + Offset(x * s + 4, y * s + 4);
-          if (_near(p, 60) || r.nextInt(7) == 0) continue;
-          final w = 9 + r.nextDouble() * 8, h = 9 + r.nextDouble() * 8, q = Rect.fromLTWH(p.dx, p.dy, w, h);
-          final col = f.ground == Ground.snow ? Color.lerp(roofs[r.nextInt(5)], Colors.white, .72)! : roofs[r.nextInt(5)];
-          c.drawRect(q.shift(const Offset(2.4, 2.8)), Paint()..color = const Color(0x40000000));
-          c.drawRect(q, Paint()..color = col);
-          c.drawRect(Rect.fromLTWH(q.left, q.top, w, h / 2), Paint()..color = Colors.white.withValues(alpha: .13));
-          if (f.night && r.nextInt(3) > 0) {
-            _late.add((q.center, 7, const Color(0xFFFFD58A)));
-          }
+      final turn = -.45 + r.nextDouble() * .9, co = math.cos(turn), si = math.sin(turn);
+      Offset out(Offset p) => o + Offset(p.dx * co - p.dy * si, p.dx * si + p.dy * co);
+      final cells = <(Offset, double)>[];
+      for (var y = -4; y <= 4; y++) {
+        for (var x = -4; x <= 4; x++) {
+          final p = Offset(x * s, y * s), d = p.distance / s;
+          // A town thins out towards its edge.
+          if (d > 2.3 + r.nextDouble() * 2 || _near(out(p), 66)) continue;
+          cells.add((p, d));
         }
       }
+      c.save();
+      c.translate(o.dx, o.dy);
+      c.rotate(turn);
+      for (final (p, _) in cells) {
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: p, width: s + 3, height: s + 3), const Radius.circular(4)), Paint()..color = road);
+      }
+      for (final (p, d) in cells) {
+        final yard = Rect.fromCenter(center: p, width: s - 4, height: s - 4), park = r.nextInt(9) == 0;
+        c.drawRRect(RRect.fromRectAndRadius(yard, const Radius.circular(3)),
+            Paint()..color = f.ground == Ground.snow ? const Color(0xFFEDF2F5) : f.ground == Ground.desert ? const Color(0xFFDDC596) : Color.lerp(const Color(0xFFA9BF86), const Color(0xFFCFC9B6), park ? 0 : .55)!);
+        if (park) {
+          for (var i = 0; i < 4; i++) {
+            _tree(c, yard.center + Offset(-5.0 + 10 * (i % 2), -5.0 + 10 * (i ~/ 2)), 3.4);
+          }
+          continue;
+        }
+        // One large house in the middle of town, smaller ones around it.
+        final big = d < 1.6 && r.nextBool(), n = big ? 1 : 2;
+        for (var i = 0; i < n * n; i++) {
+          if (!big && r.nextInt(5) == 0) continue;
+          final w = big ? 13 + r.nextDouble() * 5 : 6 + r.nextDouble() * 2.4, h = big ? 11 + r.nextDouble() * 6 : 6 + r.nextDouble() * 2.4;
+          final m = yard.center + (big ? Offset.zero : Offset(-5.0 + 10 * (i % 2), -5.0 + 10 * (i ~/ 2)));
+          final q = Rect.fromCenter(center: m, width: w, height: h);
+          final col = f.ground == Ground.snow ? Color.lerp(roofs[r.nextInt(5)], Colors.white, .72)! : roofs[r.nextInt(5)];
+          c.drawRect(q.shift(big ? const Offset(3, 3.4) : const Offset(1.5, 1.8)), Paint()..color = const Color(0x40000000));
+          c.drawRect(q, Paint()..color = col);
+          c.drawRect(Rect.fromLTWH(q.left, q.top, w, h / 2), Paint()..color = Colors.white.withValues(alpha: .15));
+          if (f.night && r.nextInt(3) > 0) _late.add((out(m), big ? 9 : 5, const Color(0xFFFFD58A)));
+        }
+      }
+      c.restore();
     }
   }
 
