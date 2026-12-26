@@ -389,7 +389,7 @@ class TripRow extends StatelessWidget {
               ])),
               Column(children: [
                 TripMenu(t, all),
-                if (t.callsign.isNotEmpty) StarButton(FavKind.flight, t.callsign),
+                TripStar([t], () => go(TripEdit(trip: t))),
               ]),
             ])));
   }

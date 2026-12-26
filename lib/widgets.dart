@@ -297,6 +297,45 @@ class StarButton extends StatelessWidget {
       });
 }
 
+/// The star of a trip: all its flights at once. Without a flight number there
+/// is nothing to follow yet, so it leads to where the number is typed in.
+class TripStar extends StatelessWidget {
+  final List<Trip> l;
+  final VoidCallback edit;
+  const TripStar(this.l, this.edit, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: store,
+      builder: (_, __) {
+        final ids = {for (final t in l) if (t.callsign.isNotEmpty) t.callsign};
+        final on = ids.isNotEmpty && ids.every((c) => store.fav(FavKind.flight, c) != null);
+        return IconButton(
+            tooltip: on ? tr('Following') : tr('Follow'),
+            onPressed: () {
+              if (ids.isEmpty) {
+                edit();
+                say(tr('Add the flight number first, then tap the star.'));
+              } else if (ids.length == 1) {
+                toggleFav(FavKind.flight, ids.first);
+              } else {
+                final was = [...store.favs];
+                store.change(() {
+                  for (final c in ids) {
+                    if ((store.fav(FavKind.flight, c) != null) == on) store.toggle(FavKind.flight, c);
+                  }
+                });
+                on
+                    ? sayUndo(tr('Removed from your favourites'), () => store.change(() => store.favs
+                        ..clear()
+                        ..addAll(was)))
+                    : say(tr('Added to your favourites'));
+              }
+            },
+            icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded, color: pal.accent, size: 28));
+      });
+}
+
 class Segments extends StatelessWidget {
   final List<String> names;
   final int at;
@@ -530,11 +569,11 @@ class Page2 extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
       backgroundColor: pal.surface,
       body: SafeArea(
-          child: Center(
-              child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          // The list is as wide as the window, so that the wheel of the mouse
+          // works everywhere; only what it holds stays in the middle.
+          child: LayoutBuilder(
+              builder: (_, b) => ListView(
+                      padding: EdgeInsets.fromLTRB(pageSide(b.maxWidth), 16, pageSide(b.maxWidth), 28),
                       children: [
                         Row(children: [
                           if (back && !_first(context)) ...[
@@ -551,8 +590,11 @@ class Page2 extends StatelessWidget {
                         ]),
                         const SizedBox(height: 8),
                         ...children
-                      ])))));
+                      ]))));
 }
+
+/// The empty space beside a page that is 680 wide at most.
+double pageSide(double width) => width > 680 ? (width - 640) / 2 : 20;
 
 /// Asks before anything opens outside the app.
 Future<void> leaveApp(BuildContext context, String link, String site) async {

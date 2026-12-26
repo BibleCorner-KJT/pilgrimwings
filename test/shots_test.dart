@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,6 +284,59 @@ void main() {
     await t.pumpAndSettle();
     expect(kept, ['', 'K41']);
     expect(find.text('Remove gate K41 from my trip'), findsOneWidget);
+  });
+  testWidgets('the word at the bottom leaves after five seconds, or by its X', (t) async {
+    store.language = 'en';
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: const Scaffold(body: SizedBox.expand())));
+    var back = 0;
+    sayUndo('Removed', () => back++);
+    await t.pumpAndSettle();
+    expect(find.text('Removed'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(find.text('Removed'), findsNothing);
+    sayUndo('Removed', () => back++);
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.close));
+    await t.pumpAndSettle();
+    expect(find.text('Removed'), findsNothing);
+    expect(back, 0);
+    sayUndo('Removed', () => back++);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(back, 1);
+  });
+  testWidgets('a wide window scrolls wherever the mouse is', (t) async {
+    await t.binding.setSurfaceSize(const Size(1600, 700));
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: Page2('More', [for (var i = 0; i < 60; i++) SizedBox(height: 40, child: Text('row $i'))])));
+    await t.pump();
+    expect(t.getTopLeft(find.text('row 0')).dx, closeTo(480, 1));
+    final p = TestPointer(1, PointerDeviceKind.mouse)..hover(const Offset(20, 400));
+    await t.sendEventToBinding(p.scroll(const Offset(0, 300)));
+    await t.pumpAndSettle();
+    expect(find.text('row 0'), findsNothing);
+    await t.binding.setSurfaceSize(null);
+  });
+  testWidgets('the star of a trip, with and without a flight number', (t) async {
+    store.language = 'en';
+    final before = [...store.favs];
+    store.favs.clear();
+    var edits = 0;
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: Scaffold(body: Column(children: [
+      TripStar(const [Trip('MEA202', '2026-12-28', '', '', 'EGLL', 'OLBA'), Trip('MEA306', '2026-12-29', '', '', 'OLBA', 'HECA')], () => edits++),
+      TripStar(const [Trip('', '2019-09-02', '', '', 'EGLL', 'LGAV')], () => edits++),
+    ]))));
+    await t.tap(find.byIcon(Icons.star_outline_rounded).first);
+    await t.pumpAndSettle();
+    expect([for (final f in store.favs) f.id], ['MEA202', 'MEA306']);
+    await t.tap(find.byIcon(Icons.star_rounded));
+    await t.pumpAndSettle();
+    expect(store.favs, isEmpty);
+    await t.tap(find.byIcon(Icons.star_outline_rounded).last);
+    await t.pumpAndSettle();
+    expect(edits, 1);
+    store.favs.addAll(before);
   });
   testWidgets('search in More finds the games', (t) async {
     await t.pumpWidget(MaterialApp(home: Scaffold(body: const MoreScreen())));

@@ -544,8 +544,34 @@ void main() {
         'THY1920 2026-07-17 LSGG-LTFM 20:30-22:35; THY9828 2026-07-18 LTFM-OLBA 00:40-02:25');
     expect(readNames(const [], 'Passengers / Passagers\n001 KHOURY / ANNA / MRS 002 HADDAD / GEORGE / MR\nPurchase Details'), ['Anna Khoury', 'George Haddad']);
     expect(readNames(const [], 'Passenger\nCASE POSTALE 2100\nStation Road 15\nAnna Khoury'), ['Anna Khoury']);
+    // A booking site: a list of people, headings in capitals, and only "Sat" for the second flight.
+    const site = 'YOUR RESERVATION HAS BEEN BOOKED SUCCESSFULLY! Print\nQatar Airways Record Locator: 6ABCVW\nBooking Reference Number:\n001-002-003\n'
+        'Date of transaction: May 31, 2015\nQatar Airways Baggage Policy\nINTINERARY\nTraveller(s)\nAnna Khoury (DOB - 01/21/1980)\nRosa Maria Haddad (DOB - 07/30/1950)\n'
+        'IMPORTANT INFORMATION\nIt is required for each passenger to bring their itinerary and passport or government issued photo ID for airport check-in and\nsecurity.\n'
+        'SEATING PREFERENCES\nPAYMENT & BILLING INFORMATION\nAnna Khoury Rosa Maria Haddad\nYUL ▻▻ DOH Any Any\nDOH ▻▻ BEY Any Any\n'
+        'Departure: Fri, Jul 31, 2015 · 1 Stop Total flight time: 19h 20m\nQatar Airways\nFlight 764\n'
+        'Take-Off Fri 9:50pm YUL Montreal, Canada 12 h 5 m Landing Sat 4:55pm DOH Doha, Qatar\n· Economy · Boeing 777-300ER\nLayover - 3h 40m\nQatar Airways\nFlight 418\n'
+        'Take-Off Sat 8:35pm DOH Doha, Qatar 3 h 35 m Landing Sun 12:10am BEY Beirut, Lebanon\n· Economy · Airbus A320-100/200\nCard Number Card Type Exp. Date\n'
+        'Visa - ************0000 visa November (11) - 2017\n1 of 2 2015-05-31, 23:44\nORIGINAL INVOICE INFORMATION\nInsurance - Trip Cancellation [ NO ]\n2 of 2 2015-05-31, 23:44';
+    expect(one(site), 'QTR764 2015-07-31 CYUL-OTHH 21:50-16:55; QTR418 2015-08-01 OTHH-OLBA 20:35-00:10');
+    expect({for (final t in readTicketText(site, buying)) t.ref}, {'6ABCVW'});
+    expect(readNames(const [], site), ['Anna Khoury', 'Rosa Maria Haddad']);
+    expect(readNames(const [], 'Traveller(s)\nSEATING PREFERENCES\nSpecial Assistance\nImportant Information'), isEmpty);
+    expect(readNames(const [], 'PASSENGERS\nANNA KHOURY\nGEORGE HADDAD\nSEATING PREFERENCES'), ['Anna Khoury', 'George Haddad']);
     // Words that are no cities make no flight.
     expect(one('AC 9874 from Monday to Friday, 3 May 2027'), '');
+  });
+
+  test('tickets in the forms of many airlines and agencies', () {
+    final l = File('test/tickets/forms.txt').readAsStringSync().split('\n#### ').skip(1).toList();
+    expect(l.length, greaterThan(40));
+    for (final part in l) {
+      final i = part.indexOf('\n'), j = part.indexOf('\n==>\n'), s = part.substring(i + 1, j);
+      expect([
+        for (final t in readTicketText(s, DateTime(2026, 12, 26))) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.ref}'.trim(),
+        'names: ${readNames(const [], s).join(', ')}'.trim(),
+      ].join('\n'), part.substring(j + 6).trim(), reason: part.substring(0, i));
+    }
   });
 
   test('tickets as files: PDF, photo, screenshot, wallet and email', () async {

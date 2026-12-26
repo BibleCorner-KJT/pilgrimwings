@@ -141,7 +141,7 @@ class _HistoryViewState extends State<HistoryView> {
                             style: txt(14, c: pal.muted)),
                       ])),
                       if (world.countryCode(offline.airport(t.to)?.country) case final c?) Flag(c, width: 32),
-                      if (t.callsign.isNotEmpty) StarButton(FavKind.flight, t.callsign),
+                      TripStar([t], () => go(TripEdit(trip: t, past: store.past.any((x) => x.key == t.key)))),
                       TripMenu(t, people, past: store.past.any((x) => x.key == t.key)),
                     ]))),
           const SizedBox(height: 16),

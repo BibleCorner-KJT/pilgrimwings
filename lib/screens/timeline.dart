@@ -231,7 +231,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
           Segments([tr('Get Ready'), tr('Step by Step')], at, (i) => setState(() => half = i)),
           const SizedBox(height: 16),
           if (at == 0) ..._ready(l, now, done, all) else ..._way(l, now),
-        ], action: SquareButton(Icons.share_rounded, tr('Share'), () => go(ShareTrips(l))));
+        ], action: Row(mainAxisSize: MainAxisSize.min, children: [
+          TripStar(l, () => go(TripEdit(trip: l.first))),
+          const SizedBox(width: 6),
+          SquareButton(Icons.share_rounded, tr('Share'), () => go(ShareTrips(l))),
+        ]));
       });
 
   List<Widget> _ready(List<Trip> l, DateTime now, int done, int all) {

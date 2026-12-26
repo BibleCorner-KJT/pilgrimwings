@@ -296,8 +296,8 @@ void waitForReturn() => store.awayUntil = DateTime.now().add(const Duration(minu
 void go(Widget page) => nav.currentState!
     .push(MaterialPageRoute<void>(builder: (_) => page));
 
-/// Says what was just taken away or changed, with a way back.
-void sayUndo(String s, VoidCallback back) {
+/// A short word at the bottom. It leaves by itself, by its X, or by a swipe.
+void _banner(String s, {int seconds = 4, VoidCallback? back}) {
   final c = nav.currentContext;
   if (c == null) return;
   ScaffoldMessenger.maybeOf(c)
@@ -305,11 +305,18 @@ void sayUndo(String s, VoidCallback back) {
     ..showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: pal.ink,
-        duration: const Duration(seconds: 7),
+        duration: Duration(seconds: seconds),
         persist: false,
+        dismissDirection: DismissDirection.horizontal,
+        showCloseIcon: true,
+        closeIconColor: pal.surface,
+        width: MediaQuery.sizeOf(c).width > 640 ? 520 : null,
         content: Text(s, style: txt(15, w: 600, c: pal.surface)),
-        action: SnackBarAction(label: tr('Undo'), textColor: pal.surface, onPressed: back)));
+        action: back == null ? null : SnackBarAction(label: tr('Undo'), textColor: pal.surface, onPressed: back)));
 }
+
+/// Says what was just taken away or changed, with a way back.
+void sayUndo(String s, VoidCallback back) => _banner(s, seconds: 5, back: back);
 
 /// Follows something, or stops doing so with a way back.
 void toggleFav(FavKind k, String id) {
@@ -323,13 +330,4 @@ void toggleFav(FavKind k, String id) {
   }
 }
 
-void say(String s) {
-  final c = nav.currentContext;
-  if (c == null) return;
-  ScaffoldMessenger.maybeOf(c)
-    ?..clearSnackBars()
-    ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: pal.ink,
-        content: Text(s, style: txt(15, w: 600, c: pal.surface))));
-}
+void say(String s) => _banner(s);
