@@ -4,7 +4,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'app.dart';
 import 'i18n.dart';
@@ -17,21 +16,14 @@ Future<void> play(Widget game) => Navigator.of(nav.currentContext!, rootNavigato
 /// A game in which nothing lies in the way. The buttons are away while it is
 /// played; one small button in the corner brings them back for a moment.
 mixin QuietGame<T extends StatefulWidget> on State<T> {
-  static int _open = 0;
   bool menu = false;
   Timer? _away;
 
-  @override
-  void initState() {
-    super.initState();
-    if (_open++ == 0) unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
-  }
-
+  // The bars of the phone itself stay: without them Android lays a notice
+  // over the first game, and going back takes two swipes.
   @override
   void dispose() {
     _away?.cancel();
-    // The next level opens before this one is gone.
-    if (--_open == 0) unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     super.dispose();
   }
 
