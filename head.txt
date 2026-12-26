@@ -1,0 +1,87 @@
+* Host tiles.openfreemap.org:443 was resolved.
+* IPv6: 2606:4700:20::681a:617, 2606:4700:20::ac43:4a38, 2606:4700:20::681a:717
+* IPv4: 104.26.6.23, 104.26.7.23, 172.67.74.56
+*   Trying [2606:4700:20::681a:617]:443...
+* Immediate connect fail for 2606:4700:20::681a:617: Network is unreachable
+*   Trying 104.26.6.23:443...
+* ALPN: curl offers h2,http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1576 bytes data]
+* SSL Trust Anchors:
+*   CAfile: /etc/ssl/certs/ca-certificates.crt
+*   CApath: /etc/ssl/certs
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+{ [1210 bytes data]
+* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):
+{ [1 bytes data]
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+{ [19 bytes data]
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+{ [2508 bytes data]
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+{ [79 bytes data]
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+{ [52 bytes data]
+* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+} [1 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Finished (20):
+} [52 bytes data]
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+* ALPN: server accepted h2
+* Server certificate:
+*   subject: CN=openfreemap.org
+*   start date: Nov  6 09:14:45 2026 GMT
+*   expire date: Feb  4 10:14:20 2027 GMT
+*   issuer: C=US; O=Google Trust Services; CN=WE1
+*   Certificate level 0: Public key type EC/prime256v1 (256/128 Bits/secBits), signed using ecdsa-with-SHA256
+*   Certificate level 1: Public key type EC/prime256v1 (256/128 Bits/secBits), signed using ecdsa-with-SHA384
+*   Certificate level 2: Public key type EC/secp384r1 (384/192 Bits/secBits), signed using ecdsa-with-SHA384
+*   subjectAltName: "tiles.openfreemap.org" matches cert's "*.openfreemap.org"
+* SSL certificate verified via OpenSSL.
+* Established connection to tiles.openfreemap.org (104.26.6.23 port 443) from 10.1.0.189 port 49250 
+* using HTTP/2
+* [HTTP/2] [1] OPENED stream for https://tiles.openfreemap.org/planet
+* [HTTP/2] [1] [:method: GET]
+* [HTTP/2] [1] [:scheme: https]
+* [HTTP/2] [1] [:authority: tiles.openfreemap.org]
+* [HTTP/2] [1] [:path: /planet]
+* [HTTP/2] [1] [user-agent: curl/8.18.0]
+* [HTTP/2] [1] [accept: */*]
+} [5 bytes data]
+> GET /planet HTTP/2
+> Host: tiles.openfreemap.org
+> User-Agent: curl/8.18.0
+> Accept: */*
+> 
+* Request completely sent off
+} [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [238 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [238 bytes data]
+< HTTP/2 200 
+< date: Sat, 26 Dec 2026 06:25:39 GMT
+< content-type: application/json
+< server: cloudflare
+< last-modified: Mon, 21 Dec 2026 00:48:56 GMT
+< etag: W/"6b287778-4b36"
+< expires: Sat, 26 Dec 2026 07:18:58 GMT
+< cache-control: max-age=3600
+< cache-control: public
+< access-control-allow-origin: *
+< x-robots-tag: noindex, nofollow
+< strict-transport-security: max-age=15552000; includeSubDomains; preload
+< x-ofm-debug: latest JSON planet
+< report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=VjxiOlOXdzApvZCBDgz6xGTN4CEQxllc3vjz1rwGCqJXoXL%2BG%2BLm4%2FlRrBM4fvs%2FSgZm%2Bi%2FUCn19djEJP0Tjyi%2Bp28FhWchwiBhQyav03m5IBrKuCWGGXUqWsqVtyoRRBRyGKuHJyQ%3D%3D"}]}
+< nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+< vary: accept-encoding
+< age: 401
+< cf-cache-status: HIT
+< x-content-type-options: nosniff
+< cf-ray: a6fe0270991e147c-IAD
+< alt-svc: h3=":443"; ma=86400
+< 
+{ [5 bytes data]
+* Connection #0 to host tiles.openfreemap.org:443 left intact
