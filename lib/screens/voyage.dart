@@ -12,6 +12,7 @@ import '../app.dart';
 import '../i18n.dart';
 import '../pilgrim.dart';
 import '../play.dart';
+import '../quiet.dart';
 import '../sound.dart';
 import '../voyage.dart';
 import '../widgets.dart';
@@ -100,7 +101,7 @@ class _PaulScreenState extends State<PaulScreen> {
         onTap: !free
             ? null
             : () async {
-                await nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => SailScreen(l)));
+                await play(SailScreen(l));
                 if (mounted) setState(() {});
               },
         child: Opacity(
@@ -144,7 +145,7 @@ class SailScreen extends StatefulWidget {
   State<SailScreen> createState() => _SailScreenState();
 }
 
-class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver, QuietGame {
   final sea = Sea.now!, art = Art.now!;
   late Voyage v = Voyage(sea, widget.leg);
   late final Ticker ticker = createTicker(_tick);
@@ -325,7 +326,6 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
         size = b.biggest;
         scale = math.max(size.shortestSide / leg.view, math.max(size.width / sea.box.width, size.height / sea.box.height));
         _paintMap(MediaQuery.devicePixelRatioOf(context));
-        final top = MediaQuery.paddingOf(context).top;
         return Stack(fit: StackFit.expand, children: [
           Semantics(
               label: tr('From {0} to {1}', [HolyWay.stop(leg.from), HolyWay.stop(leg.to)]),
@@ -336,35 +336,27 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                   onPointerUp: (_) => finger = null,
                   onPointerCancel: (_) => finger = null,
                   child: CustomPaint(size: Size.infinite, painter: _SeaPainter(this)))),
-          Positioned(
-              left: 12,
-              right: 12,
-              top: top + 10,
-              child: ValueListenableBuilder(
-                  valueListenable: frame,
-                  builder: (_, __, ___) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _chip(Text(tr('To {0}', [HolyWay.stop(leg.to)]), maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(17, w: 700))))),
-                        const SizedBox(width: 10),
-                        _chip(Semantics(
-                            label: tr('Ship {0} of 3, bread {1} of 3', [v.hull, v.eaten.length]),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              for (var i = 0; i < 3; i++)
-                                Icon(i < v.hull ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 19, color: i < v.hull ? const Color(0xFFE0685A) : pal.edge),
-                              const SizedBox(width: 8),
-                              for (var i = 0; i < 3; i++)
-                                Icon(Icons.shopping_basket_rounded, size: 19, color: i < v.eaten.length ? _gold : pal.edge),
-                            ]))),
-                      ]))),
-          PositionedDirectional(end: 12, top: top + 72, child: const SoundButton()),
+          quietTop(context,
+              frame: frame,
+              title: tr('To {0}', [HolyWay.stop(leg.to)]),
+              start: () => v.time < 7,
+              score: () => Semantics(
+                  label: tr('Ship {0} of 3, bread {1} of 3', [v.hull, v.eaten.length]),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < 3; i++)
+                      Icon(i < v.hull ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 17, color: i < v.hull ? const Color(0xFFE0685A) : pal.edge),
+                    const SizedBox(width: 6),
+                    for (var i = 0; i < 3; i++)
+                      Icon(Icons.shopping_basket_rounded, size: 17, color: i < v.eaten.length ? _gold : pal.edge),
+                  ])),
+              buttons: [
+                SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
+                const SoundButton(),
+              ]),
           Positioned(
               left: 16,
               right: 16,
-              bottom: 20,
+              bottom: 20 + MediaQuery.paddingOf(context).bottom,
               child: ValueListenableBuilder(
                   valueListenable: frame,
                   builder: (_, __, ___) => v.state != Sail.going

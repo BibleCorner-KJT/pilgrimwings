@@ -109,7 +109,12 @@ class _SafeTravelsState extends State<SafeTravels> with WidgetsBindingObserver {
     if (store.state != StoreState.ready) return;
     try {
       final l = await Native.shared();
-      if (l.isNotEmpty) go(TicketScreen(files: l));
+      if (l.isNotEmpty) {
+        // A game lies over everything else.
+        final c = nav.currentContext;
+        if (c != null) Navigator.of(c, rootNavigator: true).popUntil((r) => r.isFirst);
+        go(TicketScreen(files: l));
+      }
     } catch (_) {
       say(tr('That file could not be opened'));
     }

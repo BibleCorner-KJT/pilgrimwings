@@ -13,6 +13,7 @@ import '../app.dart';
 import '../chess.dart';
 import '../i18n.dart';
 import '../play.dart';
+import '../quiet.dart';
 import '../sound.dart';
 import '../widgets.dart';
 import 'tower.dart';
@@ -146,7 +147,7 @@ class _MosaicListState extends State<MosaicList> {
                         child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap: () async {
-                              await nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => MosaicScreen(m)));
+                              await play(MosaicScreen(m));
                               if (mounted) setState(() {});
                             },
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

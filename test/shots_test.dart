@@ -3,6 +3,7 @@
 
 // Draws the main screens with sample flights into shots/ so the look can be
 // checked without a phone. Run with --update-goldens.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -27,6 +28,7 @@ import 'package:safe_travels/screens/devices.dart';
 import 'package:safe_travels/screens/games.dart';
 import 'package:safe_travels/screens/official.dart';
 import 'package:safe_travels/official.dart';
+import 'package:safe_travels/quiet.dart';
 import 'package:safe_travels/screens/tower.dart';
 import 'package:safe_travels/screens/voyage.dart';
 import 'package:safe_travels/voyage.dart';
@@ -203,7 +205,8 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
     await t.pump(const Duration(milliseconds: 300));
     if (page != null) {
-      go(page);
+      // Games lie over the whole screen.
+      name.startsWith(RegExp('91-mosaic|92-tower-|98-sail|98-end|00-store-[478]')) ? unawaited(play(page)) : go(page);
       await t.pump();
       await t.pump(const Duration(seconds: 1));
     }
@@ -513,6 +516,7 @@ void main() {
   testWidgets('mosaic finished', (t) async { await art(t); await shoot(t, '91-mosaic-done', page: MosaicScreen(Art.now!.mosaics[4], done: 1)); });
   testWidgets('tower list', (t) => shoot(t, '92-towers', page: const TowerScreen(), size: const Size(390, 1150)));
   testWidgets('tower Beirut', (t) => shoot(t, '92-tower-bey', page: const TowerPlay(0, still: 26)));
+  testWidgets('tower buttons', (t) => shoot(t, '92-tower-buttons', page: const TowerPlay(0, still: 26), after: () async { await t.tap(find.byIcon(Icons.more_horiz_rounded)); await t.pump(); await t.pump(const Duration(milliseconds: 400)); }));
   testWidgets('tower Athens', (t) => shoot(t, '92-tower-ath', page: const TowerPlay(1, still: 30)));
   testWidgets('tower Cairo', (t) => shoot(t, '92-tower-cai', page: const TowerPlay(2, still: 34)));
   testWidgets('tower Montreal', (t) => shoot(t, '92-tower-yul', page: const TowerPlay(3, still: 34)));
@@ -536,6 +540,17 @@ void main() {
     }
     expect(find.byType(TowerPlay), findsOneWidget);
     expect(find.text('0/6'), findsOneWidget);
+    // Nothing lies in the way until the corner is touched, and it leaves again.
+    expect(find.byIcon(Icons.pause_rounded), findsNothing);
+    await t.tap(find.byIcon(Icons.more_horiz_rounded));
+    await t.pump();
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    for (var i = 0; i < 11; i++) {
+      await t.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.byIcon(Icons.pause_rounded), findsNothing);
+    await t.tap(find.byIcon(Icons.more_horiz_rounded));
+    await t.pump();
     await t.tap(find.byIcon(Icons.pause_rounded));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Go on'), findsOneWidget);

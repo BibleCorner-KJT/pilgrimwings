@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../app.dart';
 import '../i18n.dart';
+import '../quiet.dart';
 import '../sound.dart';
 import '../tower.dart';
 import '../widgets.dart';
@@ -435,7 +436,7 @@ class _TowerScreenState extends State<TowerScreen> {
                 onTap: !free
                     ? null
                     : () async {
-                        await nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => TowerPlay(i)));
+                        await play(TowerPlay(i));
                         if (mounted) setState(() {});
                       },
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -461,7 +462,7 @@ class TowerPlay extends StatefulWidget {
   State<TowerPlay> createState() => _TowerPlayState();
 }
 
-class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMixin, WidgetsBindingObserver, QuietGame {
   late final Ticker ticker = createTicker(_tick);
   final frame = ValueNotifier(0);
   Tower? t;
@@ -627,7 +628,7 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
       backgroundColor: const Color(0xFF55704A),
       body: LayoutBuilder(builder: (context, b) {
         _lay(b.biggest, MediaQuery.devicePixelRatioOf(context));
-        final x = t!, top = MediaQuery.paddingOf(context).top;
+        final x = t!;
         return Stack(fit: StackFit.expand, children: [
           Semantics(
               label: tr(_title),
@@ -638,45 +639,34 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
                   onPointerUp: (e) => fingers.remove(e.pointer),
                   onPointerCancel: (e) => fingers.remove(e.pointer),
                   child: CustomPaint(size: Size.infinite, painter: _SkyPainter(this)))),
-          Positioned(
-              left: 12,
-              right: 12,
-              top: top + 10,
-              child: ValueListenableBuilder(
-                  valueListenable: frame,
-                  builder: (_, __, ___) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _chip(Text(offline.airport(_of.airport)?.place ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(17, w: 700))))),
-                        const SizedBox(width: 10),
-                        _chip(Semantics(
-                            label: tr('{0} of {1} have landed', [x.landed, f.goal]),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(Icons.flight_land_rounded, size: 20, color: pal.accent),
-                              const SizedBox(width: 6),
-                              Text('${x.landed}/${f.goal}', textDirection: TextDirection.ltr, style: figure(17)),
-                            ]))),
-                      ]))),
-          PositionedDirectional(
-              end: 12,
-              top: top + 66,
-              child: Column(children: [
-                const SoundButton(),
-                const SizedBox(height: 8),
-                SquareButton(fast ? Icons.fast_forward_rounded : Icons.play_arrow_rounded, fast ? tr('Normal speed') : tr('Faster'), () => setState(() => fast = !fast), on: fast),
-                const SizedBox(height: 8),
-                SquareButton(Icons.pause_rounded, tr('Pause'), () {
-                  Sound.endLoops();
-                  setState(() => paused = true);
-                }),
-              ])),
+          if (!paused && x.state == Shift.going)
+            quietTop(context,
+                frame: frame,
+                title: offline.airport(_of.airport)?.place ?? '',
+                start: () => x.time < 5,
+                score: () => Semantics(
+                    label: tr('{0} of {1} have landed', [x.landed, f.goal]),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.flight_land_rounded, size: 18, color: pal.accent),
+                      const SizedBox(width: 6),
+                      Text('${x.landed}/${f.goal}', textDirection: TextDirection.ltr, style: figure(16)),
+                    ])),
+                buttons: [
+                  SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
+                  SquareButton(Icons.pause_rounded, tr('Pause'), () {
+                    Sound.endLoops();
+                    setState(() {
+                      paused = true;
+                      hideMenu();
+                    });
+                  }),
+                  SquareButton(fast ? Icons.fast_forward_rounded : Icons.play_arrow_rounded, fast ? tr('Normal speed') : tr('Faster'), () => setState(() => fast = !fast), on: fast),
+                  const SoundButton(),
+                ]),
           Positioned(
               left: 16,
               right: 16,
-              bottom: 22,
+              bottom: 22 + MediaQuery.paddingOf(context).bottom,
               child: IgnorePointer(
                   child: ValueListenableBuilder(
                       valueListenable: frame,
@@ -690,6 +680,8 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
               BigButton('Go on', () => setState(() => paused = false), icon: Icons.play_arrow_rounded),
               const SizedBox(height: 10),
               BigButton('Start again', _again, quiet: true, icon: Icons.replay_rounded),
+              const SizedBox(height: 10),
+              BigButton('All airports', () => Navigator.of(context).pop(), quiet: true, icon: Icons.apps_rounded),
             ]),
           if (x.state != Shift.going) _end(x),
         ]);
