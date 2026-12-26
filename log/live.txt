@@ -1,0 +1,9 @@
+
+::group::❌ loading /home/runner/work/pilgrimwings/pilgrimwings/test/live_services.dart (failed after test completion)
+Bad state: Cannot close sink while adding stream.
+package:stream_channel/src/guarantee_channel.dart 180:7      _GuaranteeSink.close
+package:flutter_tools/src/test/flutter_platform.dart 765:43  FlutterPlatform._startTest
+::endgroup::
+One or more uncaught errors occurred shutting down:
+  Bad state: Cannot add event while adding stream.
+live services 124 (for information)
