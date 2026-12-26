@@ -4,7 +4,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/material.dart' show IconData, Icons;
+import 'package:flutter/material.dart' show IconData, Icons, ValueNotifier;
 
 import 'i18n.dart';
 import 'offline.dart';

@@ -16,6 +16,7 @@ import 'package:safe_travels/clash.dart';
 import 'package:safe_travels/play.dart';
 import 'package:safe_travels/road.dart';
 import 'package:safe_travels/streets.dart';
+import 'package:safe_travels/town.dart';
 import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/screens/board.dart';
 import 'package:safe_travels/screens/spot.dart';
@@ -1586,9 +1587,31 @@ void main() {
     expect(v.values.single, contains(2025));
   });
 
+  test('names on the street map, in letters that can be read', () {
+    const hamra = {'name': 'شارع الحمرا', 'name:nonlatin': 'شارع الحمرا', 'name:en': 'Hamra Street', 'name:fr': 'Rue Hamra', 'name_int': 'Hamra Street'};
+    expect([for (final l in ['en', 'fr', 'de', 'ar', 'local']) nameIn(hamra, l)], ['Hamra Street', 'Rue Hamra', 'Hamra Street', 'شارع الحمرا', 'شارع الحمرا']);
+    const greek = {'name': 'Οδός Αγίου Παύλου'};
+    expect(nameIn(greek, 'en'), 'Odos Agiou Pavlou');
+    expect(nameIn(greek, 'el'), 'Οδός Αγίου Παύλου');
+    expect(toLatin('ΘΕΑΤΡΟ Чехова'), 'THEATRO Chekhova');
+    expect(nameIn(const {'name': 'Rue Sainte-Catherine'}, 'en'), 'Rue Sainte-Catherine');
+    for (final f in ['beirut-14-9807-6550', 'athens-13-4636-3160']) {
+      final p = readTown(File('test/streets/$f.pbf').readAsBytesSync());
+      expect(p.lines['motorway'] ?? p.lines['primary'], isNotEmpty);
+      final n = [for (final l in p.labels) nameIn(l.names, 'en')];
+      expect(n.length, greaterThan(20), reason: f);
+      expect(n.where(inLatin).length / n.length, greaterThan(.9), reason: '$f ${n.where((s) => !inLatin(s)).take(9)}');
+    }
+    expect(() => readTown(Uint8List.fromList([0x1a, 0xff, 0x01, 3])), throwsFormatException);
+  });
+
   test('the street map never comes closer than promised', () {
-    expect(Streets.closest, 15);
-    expect('${Streets.address(14, 4842, 5861)}', 'https://tile.openstreetmap.org/14/4842/5861.png');
+    expect(Streets.closest, 14);
+    final e = Streets.edition('{"tiles":["https://tiles.openfreemap.org/planet/20261223_001001_pt/{z}/{x}/{y}.pbf"]}')!;
+    expect('${Streets.address(e, 14, 4842, 5861)}', 'https://tiles.openfreemap.org/planet/20261223_001001_pt/14/4842/5861.pbf');
+    // Nobody can send the app to another place.
+    expect(Streets.edition('{"tiles":["https://example.org/planet/20261223_001001_pt/{z}/{x}/{y}.pbf"]}'), isNull);
+    expect(Streets.edition('{}'), isNull);
     final b = Roads.blur(const LatLon(45.53254, -73.61127));
     expect([b.lat, b.lon], [45.53, -73.61]);
     expect(Roads.question(b, const LatLon(45.47, -73.74), 'car').path, Roads.question(const LatLon(45.53254, -73.61127), const LatLon(45.47, -73.74), 'car').path);

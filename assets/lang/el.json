@@ -1184,7 +1184,7 @@
 "From the place you used last time.": "Από το σημείο που χρησιμοποίησες την τελευταία φορά.",
 "From where you are now.": "Από εκεί που βρίσκεσαι τώρα.",
 "From the middle of {0}. A town is large, so choose your own place for a better time.": "Από το κέντρο: {0}. Μια πόλη είναι μεγάλη· διάλεξε το δικό σου σημείο για καλύτερο χρόνο.",
-"The street map comes from OpenStreetMap. It sees which part of town you look at and your internet address, but not where your pin stands.": "Ο χάρτης των δρόμων έρχεται από το OpenStreetMap. Βλέπει ποιο μέρος της πόλης κοιτάς και τη διεύθυνσή σου στο ίντερνετ, αλλά όχι πού βρίσκεται η πινέζα σου.",
+"The street map comes from OpenFreeMap. It sees which part of town you look at and your internet address, but not where your pin stands.": "Ο χάρτης των δρόμων έρχεται από το OpenFreeMap. Βλέπει ποιο μέρος της πόλης κοιτάς και τη διεύθυνσή σου στο ίντερνετ, αλλά όχι πού βρίσκεται η πινέζα σου.",
 "Forget this place": "Ξέχασε αυτό το σημείο",
 "Move the map until the pin stands where you start": "Μετακίνησε τον χάρτη μέχρι η πινέζα να δείχνει από πού ξεκινάς",
 "Street map": "Χάρτης δρόμων",
@@ -1193,7 +1193,7 @@
 "Start from here": "Ξεκίνα από εδώ",
 "Street map of OpenStreetMap": "Χάρτης δρόμων του OpenStreetMap",
 "To choose where you start on the way to the airport. Off unless you open that map.": "Για να διαλέξεις από πού ξεκινάς για το αεροδρόμιο. Κλειστό εκτός αν ανοίξεις αυτόν τον χάρτη.",
-"which part of a town you look at there, in pieces about 1 km wide. Not where your pin stands.": "ποιο μέρος μιας πόλης κοιτάς εκεί, σε κομμάτια περίπου 1 χλμ. Όχι πού βρίσκεται η πινέζα σου.",
+"which part of a town you look at there, in pieces about 2 km wide. Not where your pin stands.": "ποιο μέρος μιας πόλης κοιτάς εκεί, σε κομμάτια περίπου 2 χλμ. Όχι πού βρίσκεται η πινέζα σου.",
 "Closer": "Πιο κοντά",
 "Farther away": "Πιο μακριά",
 "Added to your favourites": "Προστέθηκε στα αγαπημένα",
@@ -1249,5 +1249,8 @@
 "Start again": "Ξεκίνα πάλι",
 "All airports": "Όλα τα αεροδρόμια",
 "Control Tower": "Πύργος ελέγχου",
-"Lead every plane safely to its runway, from Beirut to New York": "Οδήγησε κάθε αεροπλάνο με ασφάλεια στον διάδρομό του, από τη Βηρυτό ως τη Νέα Υόρκη"
+"Lead every plane safely to its runway, from Beirut to New York": "Οδήγησε κάθε αεροπλάνο με ασφάλεια στον διάδρομό του, από τη Βηρυτό ως τη Νέα Υόρκη",
+"Names on the map": "Ονόματα στον χάρτη",
+"As written there": "Όπως γράφονται εκεί",
+"Where a name has no translation, it is written in letters you can read.": "Αν ένα όνομα δεν έχει μετάφραση, γράφεται με γράμματα που μπορείς να διαβάσεις."
 }

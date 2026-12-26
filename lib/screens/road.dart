@@ -350,7 +350,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
               Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                      tr('The street map comes from OpenStreetMap. It sees which part of town you look at and your internet address, but not where your pin stands.'),
+                      tr('The street map comes from OpenFreeMap. It sees which part of town you look at and your internet address, but not where your pin stands.'),
                       style: txt(14, c: pal.muted))),
           ],
           if (busy) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
@@ -443,6 +443,39 @@ class _StreetScreenState extends State<StreetScreen> {
     if (resting) _rest = Timer(const Duration(milliseconds: 700), _ask);
   }
 
+  /// In which language the names stand on the map.
+  void _names() => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: pal.surface,
+      builder: (c) => SafeArea(
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(tr('Names on the map'), style: txt(22, w: 700)),
+                const SizedBox(height: 8),
+                for (final (id, name) in [
+                  ('app', languages[lang]!),
+                  for (final l in languages.entries)
+                    if (l.key != lang) (l.key, l.value),
+                  ('local', tr('As written there')),
+                ])
+                  InkWell(
+                      onTap: () {
+                        store.change(() => store.mapNames = id);
+                        Navigator.of(c).pop();
+                        if (mounted) setState(() {});
+                      },
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          child: Row(children: [
+                            Expanded(child: Text(name, style: txt(18, w: 600))),
+                            if (store.mapNames == id || id == 'app' && store.mapNames == lang) Icon(Icons.check_rounded, color: pal.accent),
+                          ]))),
+                const SizedBox(height: 6),
+                Text(tr('Where a name has no translation, it is written in letters you can read.'), style: txt(14, c: pal.muted)),
+              ]))));
+
   Future<void> _ask() async {
     final p = Roads.blur(at);
     if (_for != null && _for!.lat == p.lat && _for!.lon == p.lon || live.paused) return;
@@ -496,6 +529,8 @@ class _StreetScreenState extends State<StreetScreen> {
                         end: 12,
                         bottom: 40,
                         child: Column(children: [
+                          SquareButton(Icons.translate_rounded, tr('Names on the map'), _names),
+                          const SizedBox(height: 10),
                           SquareButton(Icons.add_rounded, tr('Closer'), () => map.currentState?.step(1)),
                           const SizedBox(height: 10),
                           SquareButton(Icons.remove_rounded, tr('Farther away'), () => map.currentState?.step(-1)),
@@ -507,7 +542,7 @@ class _StreetScreenState extends State<StreetScreen> {
                         child: Container(
                             color: const Color(0xD9FFFFFF),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            child: Text('© OpenStreetMap contributors', textAlign: TextAlign.end, style: txt(12, c: const Color(0xFF333333))))),
+                            child: Text('© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors', textAlign: TextAlign.end, style: txt(12, c: const Color(0xFF333333))))),
                     Positioned(
                         top: 10,
                         left: 12,

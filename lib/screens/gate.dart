@@ -12,6 +12,7 @@ import '../widgets.dart';
 import '../world.dart';
 import 'board.dart';
 import 'find.dart';
+import 'map_screen.dart';
 import 'timeline.dart';
 
 /// Opens the main map on places inside an airport, joined by a line.

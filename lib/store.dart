@@ -459,6 +459,9 @@ class Store extends ChangeNotifier {
 
   /// May the street map be shown, to choose the place where one starts?
   bool streets = false;
+
+  /// The language of the names on the street map: 'app', 'local' or a language.
+  String mapNames = 'app';
   String travelBy = 'car';
   int margin = 20;
 
@@ -892,6 +895,7 @@ class Store extends ChangeNotifier {
         'updates': updates,
         'roads': roads,
         'streets': streets,
+        'mapNames': mapNames,
         'by': travelBy,
         'margin': margin,
         'sounds': sounds,
@@ -939,6 +943,7 @@ class Store extends ChangeNotifier {
     updates = j['updates'] != false;
     roads = j['roads'] == true;
     streets = j['streets'] == true;
+    mapNames = const ['app', 'local', 'en', 'fr', 'es', 'it', 'de', 'ar', 'el'].contains(j['mapNames']) ? j['mapNames'] as String : 'app';
     dataKey = j['dataKey'] is String ? j['dataKey'] as String : '';
     dataFrom = j['dataFrom'] == 'rapid' ? 'rapid' : 'market';
     travelBy = const ['car', 'bike', 'foot'].contains(j['by']) ? j['by'] as String : 'car';

@@ -1184,7 +1184,7 @@
 "From the place you used last time.": "Von dem Ort, den Sie zuletzt benutzt haben.",
 "From where you are now.": "Von dort, wo Sie jetzt sind.",
 "From the middle of {0}. A town is large, so choose your own place for a better time.": "Von der Mitte von {0}. Eine Stadt ist groß: Wählen Sie Ihren eigenen Ort für eine bessere Zeit.",
-"The street map comes from OpenStreetMap. It sees which part of town you look at and your internet address, but not where your pin stands.": "Der Stadtplan kommt von OpenStreetMap. Es sieht, welchen Teil der Stadt Sie ansehen, und Ihre Internetadresse, aber nicht, wo Ihre Nadel steht.",
+"The street map comes from OpenFreeMap. It sees which part of town you look at and your internet address, but not where your pin stands.": "Der Stadtplan kommt von OpenFreeMap. Es sieht, welchen Teil der Stadt Sie ansehen, und Ihre Internetadresse, aber nicht, wo Ihre Nadel steht.",
 "Forget this place": "Diesen Ort vergessen",
 "Move the map until the pin stands where you start": "Verschieben Sie die Karte, bis die Nadel an Ihrem Start steht",
 "Street map": "Stadtplan",
@@ -1193,7 +1193,7 @@
 "Start from here": "Von hier starten",
 "Street map of OpenStreetMap": "Stadtplan von OpenStreetMap",
 "To choose where you start on the way to the airport. Off unless you open that map.": "Um zu wählen, wo Ihr Weg zum Flughafen beginnt. Aus, solange Sie diese Karte nicht öffnen.",
-"which part of a town you look at there, in pieces about 1 km wide. Not where your pin stands.": "welchen Teil einer Stadt Sie dort ansehen, in Stücken von etwa 1 km. Nicht, wo Ihre Nadel steht.",
+"which part of a town you look at there, in pieces about 2 km wide. Not where your pin stands.": "welchen Teil einer Stadt Sie dort ansehen, in Stücken von etwa 2 km. Nicht, wo Ihre Nadel steht.",
 "Closer": "Näher",
 "Farther away": "Weiter weg",
 "Added to your favourites": "Zu Ihren Favoriten hinzugefügt",
@@ -1249,5 +1249,8 @@
 "Start again": "Neu anfangen",
 "All airports": "Alle Flughäfen",
 "Control Tower": "Kontrollturm",
-"Lead every plane safely to its runway, from Beirut to New York": "Führen Sie jedes Flugzeug sicher zu seiner Bahn, von Beirut bis New York"
+"Lead every plane safely to its runway, from Beirut to New York": "Führen Sie jedes Flugzeug sicher zu seiner Bahn, von Beirut bis New York",
+"Names on the map": "Namen auf der Karte",
+"As written there": "Wie dort geschrieben",
+"Where a name has no translation, it is written in letters you can read.": "Hat ein Name keine Übersetzung, steht er in Buchstaben, die Sie lesen können."
 }

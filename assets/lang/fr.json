@@ -1184,7 +1184,7 @@
 "From the place you used last time.": "Depuis le lieu utilisé la dernière fois.",
 "From where you are now.": "Depuis l’endroit où vous êtes.",
 "From the middle of {0}. A town is large, so choose your own place for a better time.": "Depuis le centre de {0}. Une ville est grande : choisissez votre lieu pour un temps plus juste.",
-"The street map comes from OpenStreetMap. It sees which part of town you look at and your internet address, but not where your pin stands.": "Le plan des rues vient d’OpenStreetMap. Il voit quelle partie de la ville vous regardez et votre adresse internet, mais pas où se trouve votre repère.",
+"The street map comes from OpenFreeMap. It sees which part of town you look at and your internet address, but not where your pin stands.": "Le plan des rues vient d’OpenFreeMap. Il voit quelle partie de la ville vous regardez et votre adresse internet, mais pas où se trouve votre repère.",
 "Forget this place": "Oublier ce lieu",
 "Move the map until the pin stands where you start": "Déplacez la carte jusqu’à ce que le repère soit à votre point de départ",
 "Street map": "Plan des rues",
@@ -1193,7 +1193,7 @@
 "Start from here": "Partir d’ici",
 "Street map of OpenStreetMap": "Plan des rues d’OpenStreetMap",
 "To choose where you start on the way to the airport. Off unless you open that map.": "Pour choisir votre départ vers l’aéroport. Désactivé tant que vous n’ouvrez pas ce plan.",
-"which part of a town you look at there, in pieces about 1 km wide. Not where your pin stands.": "quelle partie d’une ville vous y regardez, par morceaux d’environ 1 km. Pas où se trouve votre repère.",
+"which part of a town you look at there, in pieces about 2 km wide. Not where your pin stands.": "quelle partie d’une ville vous y regardez, par morceaux d’environ 2 km. Pas où se trouve votre repère.",
 "Closer": "Rapprocher",
 "Farther away": "Éloigner",
 "Added to your favourites": "Ajouté à vos favoris",
@@ -1249,5 +1249,8 @@
 "Start again": "Recommencer",
 "All airports": "Tous les aéroports",
 "Control Tower": "Tour de contrôle",
-"Lead every plane safely to its runway, from Beirut to New York": "Guidez chaque avion jusqu’à sa piste, de Beyrouth à New York"
+"Lead every plane safely to its runway, from Beirut to New York": "Guidez chaque avion jusqu’à sa piste, de Beyrouth à New York",
+"Names on the map": "Noms sur la carte",
+"As written there": "Comme écrits sur place",
+"Where a name has no translation, it is written in letters you can read.": "Quand un nom n’a pas de traduction, il est écrit dans des lettres que vous pouvez lire."
 }

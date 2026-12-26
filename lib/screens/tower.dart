@@ -31,7 +31,7 @@ class FieldPainter {
   bool get _tall => view.height >= view.width;
 
   void paint(Canvas c) {
-    final r = math.Random(f.airport.codeUnits.fold(7, (a, b) => a * 31 + b));
+    final r = math.Random(f.airport.codeUnits.fold<int>(7, (a, b) => a * 31 + b));
     c.save();
     c.clipRect(view);
     final (base, light, dark) = switch (f.ground) {
