@@ -1,0 +1,136 @@
+== games
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@1aab6f4 -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@ece8758gi@13ca0b1 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+== sailing
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@1aab6f4 -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@ece8758gi@13ca0b1 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+  2419  10141  today.knowingjesus.safe_travels
+      113    1    2419  10141  today.knowingjesus.safe_travels
+      121    1    2419  10141  today.knowingjesus.safe_travels
+      129    1    2419  10141  today.knowingjesus.safe_travels
+  Standby: no
+  Total writes: 5129
+    Type     Id Active Client Session Port Id S  Flags   Format Chn mask  SRate ST Usg CT  G db  L dB  R dB  VS dB   Server FrmCnt  FrmRdy F Underruns  Flushed BitPerfect   Latency
+       S     57    yes   2419     113      17 A  0x000 00000001 00000001  22050  3   e  4   -39  -6.7  -6.7     0  0008CEF4 264600  99999999 A         0        0      false   90.24 t
+       S     59     no   2419     129      19 S  0x600 00000001 00000001  25633  3   e  4   -39    -6    -6     0  00018399  33075       0 f         0        0      false   90.21 k
+       S     58    yes   2419     121      18 A  0x000 00000001 00000001  22050  3   e  4   -47   -14   -14     0  0008CD01 220500  99999999 A         0        0      false   90.24 t
+   12-26 12:51:31.101 AT::add       (0x70f098634680)    S     56     no   2419     105      16 A  0x000 00000001 00000001  44100  3   e  4  -inf  -4.4  -4.4     0  00000000  48510   48510 F         0        0      false       new
+   12-26 12:51:32.342 AT::remove    (0x70f098634680)    S     56     no   2419     105      16 S  0x600 00000001 00000001  44100  3   e  4   -37  -4.4  -4.4     0  0000BD7E  48510       0 f         0        0      false   78.96 k
+   12-26 12:51:56.795 AT::add       (0x70f0986359d0)    S     57     no   2419     113      17 A  0x000 00000001 00000001  22050  3   e  4  -inf   -10   -10     0  00000000 264600  264600 F         0        0      false       new
+   12-26 12:51:56.797 removeTrack_l (0x70f098634680)    S     56     no   2419     105      16 T  0x600 00000001 00000001  44100  3   e  4   -37  -4.4  -4.4     0  0000BD7E  48510       0 f         0        0      false   78.96 k
+   12-26 12:51:56.801 AT::add       (0x70f09863a0a0)    S     58     no   2419     121      18 A  0x000 00000001 00000001  22050  3   e  4  -inf   -18   -18     0  00000000 220500  220500 F         0        0      false       new
+   12-26 12:52:00.726 AT::add       (0x70f098639a30)    S     59     no   2419     129      19 A  0x000 00000001 00000001  20915  3   e  4  -inf    -6    -6     0  00000000  33075   33075 F         0        0      false       new
+   12-26 12:52:02.435 AT::remove    (0x70f098639a30)    S     59     no   2419     129      19 S  0x601 00000001 00000001  20915  3   e  4   -39    -6    -6     0  00008133  33075       0 f         0        0      false   87.99 k
+   12-26 12:52:06.803 AT::add       (0x70f098639a30)    S     59     no   2419     129      19 A  0x201 00000001 00000001  21628  3   e  4   -39    -6    -6     0  00008133  33075       0 F         0        0      false   87.99 k
+   12-26 12:52:08.444 AT::remove    (0x70f098639a30)    S     59     no   2419     129      19 S  0x600 00000001 00000001  21628  3   e  4   -39    -6    -6     0  00010266  33075       0 f         0        0      false   90.17 k
+   12-26 12:52:15.642 AT::add       (0x70f098639a30)    S     59     no   2419     129      19 A  0x200 00000001 00000001  25633  3   e  4   -39    -6    -6     0  00010266  33075       0 F         0        0      false   90.17 k
+   12-26 12:52:17.059 AT::remove    (0x70f098639a30)    S     59     no   2419     129      19 S  0x600 00000001 00000001  25633  3   e  4   -39    -6    -6     0  00018399  33075       0 f         0        0      false   90.21 k
+  Standby: yes
+  Total writes: 0
+-   Standby: no
+-   Standby: no
+== tower
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@1aab6f4 -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@ece8758gi@13ca0b1 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+== chess
+Audio Focus stack entries (last is top of stack):
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+
+== app left
+Audio Focus stack entries (last is top of stack):
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+
+== app back
+Audio Focus stack entries (last is top of stack):
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+
+  2419  10141  today.knowingjesus.safe_travels
+      129    1    2419  10141  today.knowingjesus.safe_travels
+      137    1    2419  10141  today.knowingjesus.safe_travels
+      145    1    2419  10141  today.knowingjesus.safe_travels
+  Standby: yes
+  Total writes: 6772
+    Type     Id Active Client Session Port Id S  Flags   Format Chn mask  SRate ST Usg CT  G db  L dB  R dB  VS dB   Server FrmCnt  FrmRdy F Underruns  Flushed BitPerfect   Latency
+       S     60     no   2419     137      20 S  0x600 00000001 00000001  22050  3   e  4   -38  -inf  -inf     0  00091925 176400  99999999 f         0        0      false   61.49 k
+       S     59     no   2419     129      19 S  0x600 00000001 00000001  25633  3   e  4   -39    -6    -6     0  00018399  33075       0 f         0        0      false   90.21 k
+       S     61     no   2419     145      21 S  0x600 00000001 00000001  45037  3   e  4   -36  -3.1  -3.1     0  0000D90E  18522       0 f         0        0      false   87.26 k
+   12-26 12:51:31.101 AT::add       (0x70f098634680)    S     56     no   2419     105      16 A  0x000 00000001 00000001  44100  3   e  4  -inf  -4.4  -4.4     0  00000000  48510   48510 F         0        0      false       new
+   12-26 12:51:32.342 AT::remove    (0x70f098634680)    S     56     no   2419     105      16 S  0x600 00000001 00000001  44100  3   e  4   -37  -4.4  -4.4     0  0000BD7E  48510       0 f         0        0      false   78.96 k
+   12-26 12:51:56.795 AT::add       (0x70f0986359d0)    S     57     no   2419     113      17 A  0x000 00000001 00000001  22050  3   e  4  -inf   -10   -10     0  00000000 264600  264600 F         0        0      false       new
+   12-26 12:51:56.797 removeTrack_l (0x70f098634680)    S     56     no   2419     105      16 T  0x600 00000001 00000001  44100  3   e  4   -37  -4.4  -4.4     0  0000BD7E  48510       0 f         0        0      false   78.96 k
+   12-26 12:51:56.801 AT::add       (0x70f09863a0a0)    S     58     no   2419     121      18 A  0x000 00000001 00000001  22050  3   e  4  -inf   -18   -18     0  00000000 220500  220500 F         0        0      false       new
+   12-26 12:52:00.726 AT::add       (0x70f098639a30)    S     59     no   2419     129      19 A  0x000 00000001 00000001  20915  3   e  4  -inf    -6    -6     0  00000000  33075   33075 F         0        0      false       new
+   12-26 12:52:02.435 AT::remove    (0x70f098639a30)    S     59     no   2419     129      19 S  0x601 00000001 00000001  20915  3   e  4   -39    -6    -6     0  00008133  33075       0 f         0        0      false   87.99 k
+   12-26 12:52:06.803 AT::add       (0x70f098639a30)    S     59     no   2419     129      19 A  0x201 00000001 00000001  21628  3   e  4   -39    -6    -6     0  00008133  33075       0 F         0        0      false   87.99 k
+   12-26 12:52:08.444 AT::remove    (0x70f098639a30)    S     59     no   2419     129      19 S  0x600 00000001 00000001  21628  3   e  4   -39    -6    -6     0  00010266  33075       0 f         0        0      false   90.17 k
+   12-26 12:52:15.642 AT::add       (0x70f098639a30)    S     59     no   2419     129      19 A  0x200 00000001 00000001  25633  3   e  4   -39    -6    -6     0  00010266  33075       0 F         0        0      false   90.17 k
+   12-26 12:52:17.059 AT::remove    (0x70f098639a30)    S     59     no   2419     129      19 S  0x600 00000001 00000001  25633  3   e  4   -39    -6    -6     0  00018399  33075       0 f         0        0      false   90.21 k
+   12-26 12:52:24.490 AT::remove    (0x70f0986359d0)    S     57     no   2419     113      17 S  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00093E3D 264600  99999999 f         0        0      false   77.97 k
+   12-26 12:52:24.492 AT::remove    (0x70f09863a0a0)    S     58     no   2419     121      18 S  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00093C49 220500  99999999 f         0        0      false   77.97 k
+   12-26 12:52:50.075 AT::add       (0x70f098634cf0)    S     60     no   2419     137      20 A  0x000 00000001 00000001  22050  3   e  4  -inf   -22   -22     0  00000000 176400  176400 F         0        0      false       new
+   12-26 12:52:50.081 removeTrack_l (0x70f09863a0a0)    S     58     no   2419     121      18 T  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00093C49 220500  99999999 f         0        0      false   77.97 k
+   12-26 12:52:51.379 AT::add       (0x70f09863a0a0)    S     61     no   2419     145      21 A  0x000 00000001 00000001  44814  3   e  4  -inf  -3.1  -3.1     0  00000000  18522   18522 F         0        0      false       new
+   12-26 12:52:51.384 removeTrack_l (0x70f0986359d0)    S     57     no   2419     113      17 T  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00093E3D 264600  99999999 f         0        0      false   77.97 k
+   12-26 12:52:51.936 AT::remove    (0x70f09863a0a0)    S     61     no   2419     145      21 S  0x601 00000001 00000001  44814  3   e  4   -36  -3.1  -3.1     0  0000485A  18522       0 f         0        0      false   88.86 k
+   12-26 12:53:04.070 AT::add       (0x70f09863a0a0)    S     61     no   2419     145      21 A  0x201 00000001 00000001  43267  3   e  4   -36  -3.1  -3.1     0  0000485A  18522       0 F         0        0      false   88.86 k
+   12-26 12:53:04.610 AT::remove    (0x70f09863a0a0)    S     61     no   2419     145      21 S  0x600 00000001 00000001  43267  3   e  4   -36  -3.1  -3.1     0  000090B4  18522       0 f         0        0      false   90.30 k
+== games closed
+Audio Focus stack entries (last is top of stack):
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+
+12-26 12:51:31.102  2419  2419 D safe_travels: sound bread, voice 1
+12-26 12:51:31.259  2419  2419 I safe_travels: sounds ready: 20
+12-26 12:51:56.798  2419  2419 I safe_travels: sound sea goes on, voice 2
+12-26 12:51:56.802  2419  2419 I safe_travels: sound wind goes on, voice 3
+12-26 12:52:00.727  2419  2419 D safe_travels: sound creak, voice 4
+12-26 12:52:06.805  2419  2419 D safe_travels: sound creak, voice 5
+12-26 12:52:15.643  2419  2419 D safe_travels: sound creak, voice 6
+12-26 12:52:50.083  2419  2419 I safe_travels: sound jet goes on, voice 7
+12-26 12:52:51.387  2419  2419 D safe_travels: sound call, voice 8
+12-26 12:53:04.077  2419  2419 D safe_travels: sound call, voice 9
+12-26 12:53:14.932  2419  2419 D safe_travels: sound call, voice 10

@@ -1,0 +1,14 @@
+9
+total 32
+drwxrwx--x 2 u0_a141 u0_a141 4096 2026-12-26 13:00 .
+drwx------ 8 u0_a141 u0_a141 4096 2026-12-26 12:47 ..
+-rw------- 1 u0_a141 u0_a141  421 2026-12-26 12:57 plan.kept
+-rw------- 1 u0_a141 u0_a141  212 2026-12-26 13:00 watch.kept
+Broadcasting: Intent { act=android.intent.action.BOOT_COMPLETED flg=0x400000 cmp=today.knowingjesus.safe_travels/.Boot }
+Broadcast completed: result=0
+        today.knowingjesus.safe_travels
+    RTC_WAKEUP #19: Alarm{c99146 type 0 origWhen 1798394400000 whenElapsed 105363365 today.knowingjesus.safe_travels}
+      tag=*walarm*:today.knowingjesus.safe_travels/.Wake
+      operation=PendingIntent{23a5f07: PendingIntentRecord{238c834 today.knowingjesus.safe_travels broadcastIntent}}
+    RTC_WAKEUP #20: Alarm{b65465d type 0 origWhen 1798443900000 whenElapsed 154863365 today.knowingjesus.safe_travels}
+      tag=*walarm*:today.knowingjesus.safe_travels/.Wake
