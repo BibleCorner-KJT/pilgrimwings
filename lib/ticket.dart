@@ -285,12 +285,17 @@ const _notNames = {'flight', 'economy', 'business', 'terminal', 'gate', 'seat', 
 final _refText = RegExp(
     r'(?:CONFIRMATION(?: (?:NUMBER|CODE|NO\.?))?|BOOKING (?:REFERENCE|CODE|REF\.?)|RESERVATION (?:CODE|NUMBER)|RECORD LOCATOR|AIRLINE REFERENCE|PNR|LOCALIZADOR|CÓDIGO DE RESERVA|RÉFÉRENCE(?: DE)?(?: LA)? (?:RÉSERVATION|DOSSIER)|CODICE (?:DI )?PRENOTAZIONE|BUCHUNGSCODE|BUCHUNGSNUMMER)[ :#]{1,4}([A-Z0-9]{6})(?![A-Z0-9])');
 
-List<(int, String)> _refs(String t) => [
+List<(int, String)> _refs(String t) {
+  // "AMADEUS: 45XYZC, AIRLINE: TK/SCABCQ": the second is the airline's own.
+  final own = [for (final m in RegExp(r'AIRLINE ?: ?[A-Z0-9]{2}/([A-Z0-9]{6})(?![A-Z0-9])').allMatches(t)) (m.start, m[1]!)];
+  if (own.isNotEmpty) return own;
+  return [
       for (final m in _refText.allMatches(t))
         // A word of six letters, such as NUMBER, is not a code unless it has
         // no vowel pattern of its own; common ones are left out.
         if (!const {'NUMBER', 'FLIGHT', 'STATUS', 'PLEASE', 'TICKET', 'EMAILS'}.contains(m[1])) (m.start, m[1]!)
     ];
+}
 
 /// The two airports printed next to a flight number, before it or after it.
 /// With a change of planes the middle airport stands there twice.
@@ -310,13 +315,32 @@ List<(int, String)> _refs(String t) => [
   return best;
 }
 
+/// "Istanbul(Bakırköy)" and "Karlsruhe/Baden-Baden" as a ticket writes them.
+List<String> cityNames(Airport a) => [
+      for (final s in a.city.split(RegExp(r'[(/,)]')))
+        if (plain(s) case final c when c.length > 2) c
+    ];
+
+bool _sameCity(Airport a, Airport b) => a.icao == b.icao || cityNames(a).any(cityNames(b).contains);
+
+/// Two cities moved to a new airport and took the old letters along: IST in
+/// 2012 was another place than IST today.
+String _atThatTime(String icao, DateTime day) => switch (icao) {
+      'LTFM' || 'LTBA' => day.isBefore(DateTime(2019, 4, 6)) ? 'LTBA' : 'LTFM',
+      'OTHH' || 'OTBD' => day.isBefore(DateTime(2014, 5, 27)) ? 'OTBD' : 'OTHH',
+      _ => icao,
+    };
+
 Map<String, List<Airport>>? _cities;
 
 /// Every city with its airports, the largest first.
 Map<String, List<Airport>> get _byCity => _cities ??= () {
       final m = <String, List<Airport>>{};
       for (final a in offline.airports) {
-        if (a.size >= 2 && a.iata.isNotEmpty && a.city.length > 2) (m[plain(a.city)] ??= []).add(a);
+        if (a.size < 2 || a.iata.isEmpty) continue;
+        for (final c in cityNames(a)) {
+          (m[c] ??= []).add(a);
+        }
       }
       for (final l in m.values) {
         l.sort((a, b) => b.size.compareTo(a.size));
@@ -326,6 +350,41 @@ Map<String, List<Airport>> get _byCity => _cities ??= () {
 
 final _towards = RegExp(r' (?:to|a|à|nach|vers|hacia|verso|προς|إلى|-|–|—|→|>) ', caseSensitive: false);
 
+/// The first of these words that is a city, as its airport.
+Airport? _cityIn(List<(int, Airport)> ports, Iterable<String> tries, [String rest = '']) {
+  for (final s in tries) {
+    final l = _byCity[plain(s.replaceAll(RegExp(r'^[^\p{L}]+|[^\p{L}]+$', unicode: true), ''))];
+    if (l == null) continue;
+    // With several airports: the one that the ticket names, or the largest.
+    for (final a in l) {
+      if (rest.length > 3 && plain(a.name).contains(plain(rest)) || ports.any((p) => p.$2.icao == a.icao)) return a;
+    }
+    return l.first;
+  }
+  return null;
+}
+
+/// The electronic ticket that airlines and agencies print as a table:
+/// "GENEVA TK 1920 B 17JUL 18:30 … ISTANBUL ARRIVAL TIME: 22:35".
+(Airport, Airport)? _receiptPair(String t, int start, int end, List<(int, Airport)> ports) {
+  if (!RegExp('^ [A-Z] ?[0-3][0-9](?:$_monthText)').hasMatch(t.substring(end))) return null;
+  final arrive = t.indexOf('ARRIVAL TIME', end);
+  if (arrive < 0 || arrive - end > 260) return null;
+  Airport? before(String s) {
+    final w = s.trim().split(' ');
+    // Behind the city there may be the name of its airport.
+    for (var off = 0; off < 4 && off < w.length; off++) {
+      final x = w.sublist(math.max(0, w.length - off - 4), w.length - off);
+      final a = _cityIn(ports, [for (var i = 0; i < x.length; i++) x.skip(i).join(' ')], w.skip(w.length - off).join(' '));
+      if (a != null) return a;
+    }
+    return null;
+  }
+
+  final a = before(t.substring(math.max(0, start - 60), start)), b = before(t.substring(end, arrive));
+  return a == null || b == null || a.icao == b.icao ? null : (a, b);
+}
+
 /// "AC1819 Flight from Varadero to Montreal": some tickets name only the
 /// cities. Both must stand close after the number, one right after the other.
 (Airport, Airport)? _citiesBeside(String text, int end, List<(int, Airport)> ports) {
@@ -333,20 +392,10 @@ final _towards = RegExp(r' (?:to|a|à|nach|vers|hacia|verso|προς|إلى|-|�
   var near = text.substring(end, math.min(text.length, end + 110));
   final next = RegExp(r'(?<![A-Za-z0-9])[A-Z][A-Z0-9] ?\d{2,4}(?![\d:])').firstMatch(near);
   if (next != null) near = near.substring(0, next.start);
-  Airport? pick(Iterable<String> tries) {
-    for (final s in tries) {
-      final l = _byCity[plain(s.replaceAll(RegExp(r'^[^\p{L}]+|[^\p{L}]+$', unicode: true), ''))];
-      if (l == null) continue;
-      // With several airports, one that the ticket names itself comes first.
-      return l.firstWhere((a) => ports.any((p) => p.$2.icao == a.icao), orElse: () => l.first);
-    }
-    return null;
-  }
-
   for (final m in _towards.allMatches(near)) {
     final before = near.substring(0, m.start).trim().split(' '), after = near.substring(m.end).trim().split(' ');
-    final a = pick([for (var n = math.min(4, before.length); n > 0; n--) before.skip(before.length - n).join(' ')]);
-    final b = pick([for (var n = math.min(4, after.length); n > 0; n--) after.take(n).join(' ')]);
+    final a = _cityIn(ports, [for (var n = math.min(4, before.length); n > 0; n--) before.skip(before.length - n).join(' ')]);
+    final b = _cityIn(ports, [for (var n = math.min(4, after.length); n > 0; n--) after.take(n).join(' ')]);
     if (a != null && b != null && a.icao != b.icao) return (a, b);
   }
   return null;
@@ -356,7 +405,12 @@ final _towards = RegExp(r' (?:to|a|à|nach|vers|hacia|verso|προς|إلى|-|�
 /// route is known, or that stands beside two airport codes or two cities, is
 /// believed.
 List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
-  final text = _shortNames(raw.replaceAll(RegExp(r'[\s\u00a0\u202f\u200b]+'), ' ').trim());
+  final text = _shortNames(raw
+      .replaceAll(RegExp(r'[\s\u00a0\u202f\u200b]+'), ' ')
+      .trim()
+      // Airlines print times as 1830, which could also be a year.
+      .replaceAllMapped(RegExp('( [A-Z] ?[0-3][0-9](?:$_monthText) |(?:ARRIVAL|DEPARTURE) TIME ?:? ?)([01][0-9]|2[0-3])([0-5][0-9])(?![0-9:])'),
+          (m) => '${m[1]}${m[2]}:${m[3]}'));
   final t = _upper(text);
   final ports = <(int, Airport)>[
     for (final m in RegExp(r'(?<![A-Za-z0-9])[A-Z]{3}(?![A-Za-z0-9])').allMatches(text))
@@ -365,10 +419,10 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
   ];
   final words = plain(text), refs = _refs(t);
   bool named(Airport a) =>
-      ports.any((p) => p.$2.icao == a.icao) || a.city.length > 3 && words.contains(plain(a.city));
+      ports.any((p) => p.$2.icao == a.icao) || cityNames(a).any((c) => c.length > 3 && words.contains(c));
 
   final hits = <(int, String, String, String)>[]; // place, callsign, from, to
-  for (final m in RegExp(r'(?<![A-Z0-9])([A-Z][A-Z0-9]|[0-9][A-Z]) ?-?0{0,3}([1-9][0-9]{0,3})(?![0-9A-Z:/%]|[.,][0-9])').allMatches(t)) {
+  for (final m in RegExp(r'(?<![A-Z0-9])(?<![A-Z]/)([A-Z][A-Z0-9]|[0-9][A-Z]) ?-?0{0,3}([1-9][0-9]{0,3})(?![0-9A-Z:/%]|[.,][0-9])').allMatches(t)) {
     // Gate B36 and seat 2A 14 look like flight numbers too.
     if (RegExp(r'(GATE|SEAT|TERMINAL|ZONE|GROUP|ROW|PORTE|PUERTA|SITZ|SIEGE)[ :]*$')
         .hasMatch(t.substring(math.max(0, m.start - 12), m.start))) {
@@ -390,13 +444,17 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
       }
       if (cs != null) break;
     }
-    final beside = _citiesBeside(text, m.end, ports) ?? _pairBeside(ports, m.start, numberFirst: m.start < (ports.firstOrNull?.$1 ?? 0));
+    final said = _receiptPair(t, m.start, m.end, ports) ?? _citiesBeside(text, m.end, ports);
+    final beside = said ?? _pairBeside(ports, m.start, numberFirst: m.start < (ports.firstOrNull?.$1 ?? 0));
     if (cs == null) {
       // A number that is not in the list, such as an old or a holiday flight.
       final l = offline.callsignsFor(n).where((c) => offline.airlineOf(c) != null).toList();
       if (beside == null || l.isEmpty) continue;
       cs = l.first;
       (from, to) = (beside.$1.icao, beside.$2.icao);
+    } else if (said != null && !(_sameCity(said.$1, offline.airport(from!)!) && _sameCity(said.$2, offline.airport(to!)!))) {
+      // Numbers change their route over the years; the ticket is right.
+      (from, to) = (said.$1.icao, said.$2.icao);
     } else if (beside != null && beside.$1.icao == to && beside.$2.icao == from) {
       // The list knows the other direction; the ticket is right.
       (from, to) = (to, from);
@@ -424,10 +482,11 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
     // own two airports. Tickets print them before or after the number.
     final near = [for (final x in times) if (x.$1 > math.max(low, h.$1 - 400) && x.$1 < high) x];
     List<int> spots(String icao) {
-      final a = offline.airport(icao)!, c = plain(a.city);
+      final a = offline.airport(icao)!;
       return [
         for (final p in ports) if (p.$2.icao == icao) p.$1,
-        if (c.length > 3) for (final m in RegExp(RegExp.escape(c)).allMatches(words)) m.start
+        for (final c in cityNames(a))
+          if (c.length > 3) for (final m in RegExp(RegExp.escape(c)).allMatches(words)) m.start
       ];
     }
 
@@ -445,7 +504,7 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
         l = [x, y];
       }
     }
-    final trip = Trip(h.$2, dayKey(day.$2), l.isEmpty ? '' : l.first, l.length < 2 ? '' : l[1], h.$3, h.$4,
+    final trip = Trip(h.$2, dayKey(day.$2), l.isEmpty ? '' : l.first, l.length < 2 ? '' : l[1], _atThatTime(h.$3, day.$2), _atThatTime(h.$4, day.$2),
         ref: _nearRef(refs, h.$1));
     final have = out.indexWhere((x) => x.key == trip.key);
     if (have < 0) {

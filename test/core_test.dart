@@ -528,6 +528,22 @@ void main() {
     expect(one(page.replaceAll('AC1820', 'AC9871').replaceAll('AC1819', 'AC9872')),
         'ACA9871 2015-09-26 CYUL-MUVR 16:05-19:55; ACA9872 2015-10-03 MUVR-CYUL 20:55-00:35');
     expect(one('Vol AC 9873 de Montréal à Paris, 3 mai 2027, 21:10 - 10:30'), 'ACA9873 2027-05-03 CYUL-LFPG 21:10-10:30');
+    // An electronic ticket as airlines print it, with made-up people.
+    const receipt = 'KHOURY/ANNA MRS 17JUL GVA IST\n"Some Voyages Sa " to: OFFICE 06.07.2012 10:10\nELECTRONIC TICKET\nPASSENGER ITINERARY RECEIPT\n'
+        'SOME VOYAGES SA DATE: 06 JUL 2012\nROUTE DE EXEMPLE 150 AGENT: 1906\nCASE POSTALE 2100 NAME: KHOURY/ANNA MRS\n1211 GENEVA 2\nIATA : 812 46793\n'
+        'ISSUING AIRLINE : TURKISH AIRLINES\nTICKET NUMBER : ETKT 235 1234567890\nBOOKING REF : AMADEUS: 45ABCD, AIRLINE: TK/SCABCQ\n'
+        'FROM /TO FLIGHT CL DATE DEP FARE BASIS NVB\nNVA BAG ST\nGENEVA TK 1920 B 17JUL 1830 BNOW/FC12\n30K OK\nTERMINAL:M\nISTANBUL ARRIVAL TIME: 2235\n'
+        'TERMINAL:I\nISTANBUL TK 828 B 18JUL 0040 BNOW/FC12\n30K OK\nTERMINAL:I\nBEIRUT ARRIVAL TIME: 0225\nAT CHECK-IN, PLEASE SHOW A PICTURE IDENTIFICATION\n'
+        'FARE CALCULATION :GVA TK X/IST TK BEY M/IT END\nTAX : CHF 93.00YR 21.35CH\n6.50TR\nTOTAL : CHF IT IT';
+    expect(one(receipt), 'THY1920 2012-07-17 LSGG-LTBA 18:30-22:35; THY828 2012-07-18 LTBA-OLBA 00:40-02:25');
+    expect({for (final t in readTicketText(receipt, buying)) t.ref}, {'SCABCQ'});
+    expect(readNames(const [], receipt), ['Anna Khoury']);
+    expect(readNames(const [], receipt.replaceAll('KHOURY/ANNA MRS', '')), isEmpty);
+    // The same two flights today, one with an unknown number and a time that looks like a year.
+    expect(one(receipt.replaceAll('2012', '2026').replaceAll('JUL 1830', 'JUL 2030').replaceAll('TK 828', 'TK 9828')),
+        'THY1920 2026-07-17 LSGG-LTFM 20:30-22:35; THY9828 2026-07-18 LTFM-OLBA 00:40-02:25');
+    expect(readNames(const [], 'Passengers / Passagers\n001 KHOURY / ANNA / MRS 002 HADDAD / GEORGE / MR\nPurchase Details'), ['Anna Khoury', 'George Haddad']);
+    expect(readNames(const [], 'Passenger\nCASE POSTALE 2100\nStation Road 15\nAnna Khoury'), ['Anna Khoury']);
     // Words that are no cities make no flight.
     expect(one('AC 9874 from Monday to Friday, 3 May 2027'), '');
   });

@@ -16,6 +16,9 @@ const _stop = {
   'confirmed', 'coach', 'premium', 'first', 'the', 'and', 'your', 'you', 'trip', 'itinerary', 'reservation', 'receipt', 'issued', 'meal', 'special', 'none',
   'adulto', 'adulte', 'erwachsener', 'billet', 'boleto', 'biglietto', 'asiento', 'siege', 'sitz', 'posto', 'vol', 'vuelo', 'volo', 'flug', 'taxes', 'fees',
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'support', 'account', 'card', 'visa', 'loyalty', 'member', 'program',
+  // Agencies and their addresses.
+  'postale', 'postal', 'postfach', 'apartado', 'voyages', 'voyage', 'viajes', 'viaggi', 'reisen', 'reisebüro', 'tours', 'travel', 'agency', 'agence',
+  'agent', 'rue', 'avenue', 'boulevard', 'street', 'strasse', 'straße', 'ltd', 'gmbh', 'inc', 'llc', 'telephone', 'issuing', 'rights', 'service',
 };
 
 /// "KHOURY" and "ANNA MARIA" become "Khoury" and "Anna Maria".
@@ -84,7 +87,10 @@ List<String> readNames(List<String> codes, String words) {
     if (out.length < 12) out.add(s);
   }
 
-  final t = words.replaceAll(RegExp(r'[\u00a0\u202f\t]'), ' ');
+  final t = words
+      .replaceAll(RegExp(r'[\u00a0\u202f\t]'), ' ')
+      // "KHOURY / ANNA / MRS"
+      .replaceAllMapped(RegExp("([A-Z]) / ([A-Z][A-Z'’ -]{0,28}?) ?/ ?($_titles)(?![A-Za-z])"), (m) => '${m[1]}/${m[2]} ${m[3]}');
   for (final m in RegExp("(?<![A-Za-z0-9/])([A-Z][A-Z'’ -]{1,28})/ ?([A-Z][A-Z'’-]*(?: [A-Z][A-Z'’-]*){0,3})(?![A-Za-z0-9/])").allMatches(t)) {
     final before = t.substring((m.start - 60).clamp(0, t.length), m.start).toLowerCase();
     final sure = RegExp('(?:\\s|[A-Z]{3})(?:$_titles)\$').hasMatch(m[2]!) ||
@@ -96,12 +102,15 @@ List<String> readNames(List<String> codes, String words) {
     if (_isName(n)) add(n);
   }
   final lines = [for (final l in t.split(RegExp(r'[\r\n]+'))) l.trim()];
+  // When the airline wrote the names in its own way, nothing is guessed.
+  final certain = out.isNotEmpty;
   var left = 0;
   for (final l in lines) {
     if (l.isEmpty) continue;
     final m = _label.firstMatch(l);
     if (m != null) {
-      left = 9;
+      // "Passenger itinerary receipt" is a heading, not a list of people.
+      left = certain || RegExp(r'^(itinerary|receipt|service|rights|notice|ticket)', caseSensitive: false).hasMatch(m[1]!) ? 0 : 9;
       for (final part in m[1]!.split(RegExp(r',| and | & | und | et | y | e '))) {
         final n = _untilStop(part.trim());
         if (_isName(n)) add(n);
@@ -109,6 +118,8 @@ List<String> readNames(List<String> codes, String words) {
       continue;
     }
     if (left-- <= 0) continue;
+    // "Station Road 150" is an address.
+    if (RegExp(r'\p{L} \d{1,5}( |$)', unicode: true).hasMatch(l)) continue;
     final n = _untilStop(l.replaceFirst(RegExp(r'^\d+[.)] ?'), '').replaceFirst(RegExp('^(?:$_titles)\\.? ', caseSensitive: false), ''));
     if (_isName(n)) add(n);
   }
