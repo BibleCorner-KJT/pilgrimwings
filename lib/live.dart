@@ -228,7 +228,10 @@ class PlaneNetwork {
   void failed(Object e) {
     final now = DateTime.now();
     if (e is TooMany) {
-      if (counted) _coins = 0;
+      if (counted) {
+        _coins = 0;
+        _filled = now;
+      }
       restUntil = now.add(Duration(seconds: counted ? e.wait.clamp(5, 7200) : 2));
     } else {
       misses = math.min(misses + 1, 4);
@@ -734,7 +737,7 @@ class Live extends ChangeNotifier {
     final inside = _want.length > 5000 ? null : _want.toSet();
     final l = [
       for (final a in planes.values)
-        if (!a.onGround && !a.hex.startsWith('~') && now.difference(a.seen).inSeconds > 45 &&
+        if (!a.onGround && !a.hex.startsWith('~') && now.difference(a.seen).inSeconds > 60 &&
             (inside == null || inside.contains(_world.nearest(a.at)))) a
     ];
     if (l.length < 40) return null;
