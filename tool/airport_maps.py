@@ -5,7 +5,8 @@
 
 Taxiways, aprons and gates: Overture Maps (from OpenStreetMap). Terminal
 buildings, and the toilets, water, food, lounges and prayer rooms in them: two
-questions to OpenStreetMap's Overpass service. An airport whose
+questions to OpenStreetMap's Overpass service; passport control, exits,
+parking and the like: one more for each. An airport whose
 new map lost much of its detail keeps the old one, and nothing at all is
 written when the new data looks incomplete.
 """
@@ -112,6 +113,59 @@ def places(found):
     return n > 0
 
 
+# Where people pass and what is around the terminal. Not everybody draws these
+# in the same way, so each is looked for under every tag in use, and by name.
+WAYS = {
+    'pass': ('["barrier"="border_control"]', '["amenity"~"^(immigration|passport_control|border_control)$"]',
+             '["government"~"^(border_control|immigration)$"]', '["airport"~"immigration|passport"]',
+             '["aeroway"~"immigration|passport"]', '["name"~"^(Passport Control|Immigration|Border Control|UK Border)"]'),
+    'customs': ('["government"="customs"]', '["amenity"="customs"]', '["office"="customs"]', '["airport"="customs"]',
+                '["aeroway"="customs"]', '["name"~"^Customs"]'),
+    'check': ('["amenity"~"^security_(control|check|checkpoint)$"]', '["aeroway"~"security"]', '["airport"~"security"]',
+              '["barrier"~"^security"]', '["name"~"Security (Check|Control|Screening)"]', '["name"~"TSA"]'),
+    'bags': ('["amenity"~"^baggage_(claim|reclaim)$"]', '["aeroway"~"baggage_(claim|reclaim)"]', '["airport"~"baggage"]',
+             '["name"~"Bag(gage|s)? (Re)?[Cc]laim"]'),
+    'duty': ('["shop"="duty_free"]', '["duty_free"="yes"]', '["shop"]["name"~"[Dd]uty.?[Ff]ree"]'),
+    'exit': ('["entrance"~"^(yes|main|exit|entrance|entry)$"]',),
+    'park': ('["amenity"="parking"]["access"!~"^(private|no|employees|permit|delivery)$"]',),
+}
+
+
+def ways(found):
+    """The kinds that got an answer."""
+    came = set()
+    for kind, tags in WAYS.items():
+        far = {'exit': 4, 'park': 400}.get(kind, 15)
+        what = 'node' if kind == 'exit' else 'nwr'
+        q = ''.join(f'{what}(around.t:{far}){t};' for t in tags)
+        e = overpass(f'[out:json][timeout:280][maxsize:800000000];{TERMINAL}->.t;({q});out center tags qt;',
+                     {'exit': 3000, 'park': 2000, 'duty': 150}.get(kind, 20), 6)
+        if e is None:
+            continue
+        came.add(kind)
+        n = 0
+        for x in e:
+            t = x.get('tags', {})
+            la, lo = (x.get('center') or x).get('lat'), (x.get('center') or x).get('lon')
+            if la is None or t.get('access') in ('private', 'no', 'employees') or not (a := near(la, lo)):
+                continue
+            name = t.get('name:en') or t.get('name') or ''
+            if kind == 'park':
+                # Kerbs and corners for a few cars are not what a traveller looks for.
+                name = name or t.get('ref', '')
+                if not (name or t.get('parking') in ('multi-storey', 'underground', 'rooftop')) or t.get('parking') in ('street_side', 'lane'):
+                    continue
+            elif kind == 'exit':
+                name = t.get('ref', '') if len(t.get('ref', '')) < 5 else ''
+            elif kind != 'duty':
+                name = ''
+            level = t.get('level', '')
+            found[a].append(['s', kind, [[la, lo]], name[:34], level if re.fullmatch(r'-?\d{1,2}', level) else ''])
+            n += 1
+        print(kind, len(e), 'found,', n, 'at our airports', flush=True)
+    return came
+
+
 def rings(parts):
     """Joins the pieces of an outline, in whatever order and direction they come, to closed rings."""
     parts, out = [list(p) for p in parts if len(p) > 1], []
@@ -152,7 +206,7 @@ def tidy(parts):
     for t, name, r, *more in parts:
         if t == 's':
             # The same thing drawn twice, a few steps apart, is one thing.
-            if any(q[1] == name and q[3:] == more and math.hypot(q[2][0][0] - r[0][0], q[2][0][1] - r[0][1]) < 8e-5
+            if any(q[1] == name and q[3:] == more and math.hypot(q[2][0][0] - r[0][0], q[2][0][1] - r[0][1]) < {'exit': 2.5e-4, 'pass': 2e-4, 'check': 2e-4}.get(name, 8e-5)
                    for q in out if q[0] == 's'):
                 continue
             out.append([t, name, [[round(r[0][0], 5), round(r[0][1], 5)]], *more])
@@ -182,12 +236,15 @@ def worth(k, c):
 found = collections.defaultdict(list)
 release = overture(found)
 have = {'t': terminals(found), 's': places(found)}
+came = ways(found)
 old = set(json.load(open(AIR / 'index.json')))
 before = {k: json.loads(gzip.open(AIR / f'{k}.gz', 'rt').read()) for k in old}
 # When a question got no answer, what was known about it stays.
 for t, came in have.items():
     for k in () if came else old:
-        found[k] += [p for p in before[k] if p[0] == t]
+        found[k] += [p for p in before[k] if p[0] == t and (t != 's' or p[1] not in WAYS)]
+for k in old if len(came) < len(WAYS) else ():
+    found[k] += [p for p in before[k] if p[0] == 's' and p[1] in WAYS and p[1] not in came]
 new, kept, changed = {}, [], []
 for k, parts in found.items():
     c = collections.Counter(p[0] for p in parts)
@@ -209,6 +266,8 @@ for k in sorted(old | set(new)):
         f.write_bytes(gzip.compress(json.dumps(now, separators=(',', ':'), ensure_ascii=False).encode(), 9, mtime=0))
     gates += sum(p[0] == 'g' for p in now)
     inside += sum(p[0] == 's' for p in now)
+kinds = collections.Counter(p[1] for k in old | set(new) for p in (new.get(k) or before[k]) if p[0] == 's')
+print('kinds', dict(kinds))
 (AIR / 'index.json').write_text(json.dumps(sorted(old | set(new)), separators=(',', ':')))
 (AIR / 'about.json').write_text(json.dumps({'date': datetime.date.today().isoformat(), 'source': release,
                                             'airports': len(old | set(new)), 'gates': gates, 'places': inside}))
