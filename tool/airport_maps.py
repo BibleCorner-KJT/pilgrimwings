@@ -143,14 +143,14 @@ def ways(found):
     # The large ones first; after 40 minutes the rest keeps what it had.
     keys, begun = sorted(halls, key=lambda k: (-airports[k][8], k)), time.time()
     if '--only' in sys.argv:
-        keys = [k for k in keys if k in sys.argv[sys.argv.index('--only') + 1].split(',')]
+        keys = [k for k in sys.argv[sys.argv.index('--only') + 1].split(',') if k in halls]
     ask = lambda b: (f'nwr["amenity"~"^(parking|immigration|passport_control|border_control|customs|security_control|security_check|security_checkpoint|baggage_claim|baggage_reclaim)$"]({b});'
                      f'nwr["barrier"~"^(border_control|security.*)$"]({b});nwr["government"~"^(border_control|immigration|customs)$"]({b});'
                      f'nwr["office"="customs"]({b});nwr["airport"]({b});nwr["aeroway"~"security|baggage|immigration|passport|customs"]({b});'
                      f'nwr["shop"="duty_free"]({b});nwr["duty_free"="yes"]({b});node["entrance"~"^(yes|main|exit|entrance|entry)$"]({b});'
                      f'nwr["name"~"Passport Control|Immigration|Border Control|UK Border|Customs|Security Check|Security Control|Security Screening|TSA|Bag.*[Cc]laim|[Dd]uty.?[Ff]ree"]({b});')
-    todo = [keys[at:at + 12] for at in range(0, len(keys), 12)]
-    while todo and time.time() - begun < 900:
+    todo = [keys[at:at + 3] for at in range(0, len(keys), 3)]
+    while todo and time.time() - begun < 600:
         part = todo.pop(0)
         q = ''
         for k in part:
