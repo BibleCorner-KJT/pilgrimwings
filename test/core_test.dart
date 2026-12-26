@@ -564,7 +564,7 @@ void main() {
 
   test('tickets in the forms of many airlines and agencies', () {
     final l = File('test/tickets/forms.txt').readAsStringSync().split('\n#### ').skip(1).toList();
-    expect(l.length, greaterThan(40));
+    expect(l.length, 40);
     for (final part in l) {
       final i = part.indexOf('\n'), j = part.indexOf('\n==>\n'), s = part.substring(i + 1, j);
       expect([

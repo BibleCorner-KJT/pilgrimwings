@@ -57,6 +57,7 @@ import 'package:safe_travels/screens/planes.dart';
 import 'package:safe_travels/screens/seats.dart';
 import 'package:safe_travels/screens/share.dart';
 import 'package:safe_travels/screens/trips.dart';
+import 'package:safe_travels/widgets.dart';
 import 'package:safe_travels/world.dart';
 import 'package:safe_travels/screens/facts.dart';
 import 'package:safe_travels/screens/lock.dart';

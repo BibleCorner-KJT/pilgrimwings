@@ -751,7 +751,7 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
             break;
           }
         }
-      } else if (last != null && shared.contains(n) && dayKey(on!) == last.day && last.to == from.icao && last.arr.isNotEmpty) {
+      } else if (last != null && shared.contains(n) && dayKey(on) == last.day && last.to == from.icao && last.arr.isNotEmpty) {
         // The first flight lands on the next day, so this one leaves then too.
         final late = last.arr.compareTo(last.dep) < 0;
         if (late || c.$2.compareTo(last.arr) < 0) on = DateTime(on.year, on.month, on.day + 1);
