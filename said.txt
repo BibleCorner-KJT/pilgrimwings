@@ -1,0 +1,175 @@
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+240 630 {'duty': 13, 'exit': 56, 'park': 85, 'pass': 2, 'check': 1}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+280 408 {'duty': 18, 'exit': 75, 'park': 103, 'pass': 4, 'check': 1, 'customs': 1}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+320 239 {'duty': 26, 'exit': 116, 'park': 128, 'pass': 8, 'check': 1, 'customs': 1}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+400 327 {'duty': 31, 'exit': 151, 'park': 177, 'pass': 9, 'check': 2, 'customs': 2}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+440 966 {'duty': 34, 'exit': 386, 'park': 274, 'pass': 9, 'check': 14, 'customs': 3, 'bags': 8}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+480 994 {'duty': 38, 'exit': 581, 'park': 372, 'pass': 9, 'check': 26, 'customs': 5, 'bags': 35}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+520 711 {'duty': 45, 'exit': 833, 'park': 447, 'pass': 11, 'check': 34, 'customs': 5, 'bags': 55}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+560 494 {'duty': 46, 'exit': 895, 'park': 508, 'pass': 11, 'check': 38, 'customs': 5, 'bags': 57}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+640 1021 {'duty': 56, 'exit': 1152, 'park': 602, 'pass': 12, 'check': 53, 'customs': 5, 'bags': 64}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+680 1213 {'duty': 63, 'exit': 1478, 'park': 703, 'pass': 17, 'check': 72, 'customs': 8, 'bags': 102}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+720 692 {'duty': 68, 'exit': 1621, 'park': 773, 'pass': 21, 'check': 84, 'customs': 12, 'bags': 115}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+760 1106 {'duty': 77, 'exit': 2003, 'park': 874, 'pass': 22, 'check': 100, 'customs': 13, 'bags': 134}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+800 664 {'duty': 103, 'exit': 2103, 'park': 990, 'pass': 36, 'check': 103, 'customs': 13, 'bags': 137}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+880 1526 {'duty': 133, 'exit': 2359, 'park': 1114, 'pass': 40, 'check': 107, 'customs': 17, 'bags': 137}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1040 409 {'duty': 150, 'exit': 2414, 'park': 1150, 'pass': 47, 'check': 109, 'customs': 18, 'bags': 137}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1080 513 {'duty': 156, 'exit': 2474, 'park': 1168, 'pass': 50, 'check': 113, 'customs': 18, 'bags': 139}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1120 745 {'duty': 178, 'exit': 2583, 'park': 1246, 'pass': 57, 'check': 115, 'customs': 18, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1200 636 {'duty': 194, 'exit': 2723, 'park': 1268, 'pass': 63, 'check': 115, 'customs': 18, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1320 618 {'duty': 211, 'exit': 2842, 'park': 1321, 'pass': 64, 'check': 118, 'customs': 18, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1360 463 {'duty': 216, 'exit': 2903, 'park': 1369, 'pass': 64, 'check': 119, 'customs': 18, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1400 455 {'duty': 225, 'exit': 3044, 'park': 1404, 'pass': 67, 'check': 120, 'customs': 24, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1440 434 {'duty': 227, 'exit': 3144, 'park': 1429, 'pass': 67, 'check': 124, 'customs': 24, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1480 403 {'duty': 234, 'exit': 3174, 'park': 1450, 'pass': 72, 'check': 125, 'customs': 30, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1520 482 {'duty': 242, 'exit': 3238, 'park': 1481, 'pass': 82, 'check': 135, 'customs': 31, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1600 816 {'duty': 264, 'exit': 3319, 'park': 1510, 'pass': 89, 'check': 145, 'customs': 35, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1640 317 {'duty': 275, 'exit': 3364, 'park': 1541, 'pass': 90, 'check': 146, 'customs': 35, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1680 372 {'duty': 278, 'exit': 3488, 'park': 1567, 'pass': 90, 'check': 146, 'customs': 35, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1720 305 {'duty': 294, 'exit': 3540, 'park': 1594, 'pass': 91, 'check': 150, 'customs': 36, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1760 292 {'duty': 301, 'exit': 3555, 'park': 1638, 'pass': 94, 'check': 150, 'customs': 37, 'bags': 145}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1840 945 {'duty': 308, 'exit': 3731, 'park': 1707, 'pass': 104, 'check': 153, 'customs': 37, 'bags': 149}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1880 467 {'duty': 308, 'exit': 3781, 'park': 1746, 'pass': 107, 'check': 177, 'customs': 51, 'bags': 152}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1920 401 {'duty': 309, 'exit': 3859, 'park': 1769, 'pass': 108, 'check': 196, 'customs': 51, 'bags': 152}
+Overpass: URLError(OSError(101, 'Network is unreachable'))
+1960 194 {'duty': 310, 'exit': 3860, 'park': 1781, 'pass': 109, 'check': 196, 'customs': 51, 'bags': 152}
+ways {'duty': 310, 'exit': 3860, 'park': 1781, 'pass': 109, 'check': 196, 'customs': 51, 'bags': 152} at 1305 of 1985 airports
+kinds {'exit': 3222, 'food': 5497, 'park': 1781, 'cash': 1505, 'wc': 3131, 'bags': 144, 'check': 183, 'duty': 310, 'pray': 78, 'train': 190, 'water': 959, 'help': 150, 'taxi': 331, 'pass': 99, 'lounge': 232, 'shower': 8, 'customs': 50}
+1991 airports, 19881 gates, 17870 places inside; 0 new, 1926 changed, 0 kept as they were []
