@@ -68,13 +68,13 @@ def overture(found):
     return release
 
 
-SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+SERVERS = ['https://overpass-api.de/api/interpreter']
 
 
 def overpass(q, least, tries=10, wait=30):
     for go in range(tries):
         try:
-            r = urllib.request.Request(SERVERS[go % 2], headers=UA,
+            r = urllib.request.Request(SERVERS[go % len(SERVERS)], headers=UA,
                                        data=urllib.parse.urlencode({'data': q}).encode())
             e = json.loads(urllib.request.urlopen(r, timeout=300).read())['elements']
             if len(e) > least:
@@ -140,22 +140,28 @@ def ways(found):
         l = [Polygon([(lo * c, la * 111320) for la, lo in p[2]]).buffer(0) for p in parts if p[0] == 't' and len(p[2]) > 3]
         if l:
             halls[k] = (c, unary_union(l))
-    keys = sorted(halls)
+    # The large ones first; after 40 minutes the rest keeps what it had.
+    keys, begun = sorted(halls, key=lambda k: (-airports[k][8], k)), time.time()
+    if '--only' in sys.argv:
+        keys = [k for k in keys if k in sys.argv[sys.argv.index('--only') + 1].split(',')]
     ask = lambda b: (f'nwr["amenity"~"^(parking|immigration|passport_control|border_control|customs|security_control|security_check|security_checkpoint|baggage_claim|baggage_reclaim)$"]({b});'
                      f'nwr["barrier"~"^(border_control|security.*)$"]({b});nwr["government"~"^(border_control|immigration|customs)$"]({b});'
                      f'nwr["office"="customs"]({b});nwr["airport"]({b});nwr["aeroway"~"security|baggage|immigration|passport|customs"]({b});'
                      f'nwr["shop"="duty_free"]({b});nwr["duty_free"="yes"]({b});node["entrance"~"^(yes|main|exit|entrance|entry)$"]({b});'
                      f'nwr["name"~"Passport Control|Immigration|Border Control|UK Border|Customs|Security Check|Security Control|Security Screening|TSA|Bag.*[Cc]laim|[Dd]uty.?[Ff]ree"]({b});')
-    step = 40
-    for at in range(0, len(keys), step):
-        part = keys[at:at + step]
+    todo = [keys[at:at + 12] for at in range(0, len(keys), 12)]
+    while todo and time.time() - begun < 2400:
+        part = todo.pop(0)
         q = ''
         for k in part:
             c, hall = halls[k]
             w, so, e, n = hall.buffer(400).bounds
             q += ask(f'{so / 111320:.4f},{w / c:.4f},{n / 111320:.4f},{e / c:.4f}')
-        e = overpass(f'[out:json][timeout:120][maxsize:400000000];({q});out center tags qt;', 0, 4, 3)
+        e = overpass(f'[out:json][timeout:60][maxsize:134217728];({q});out center tags qt;', -1, 3, 5)
         if e is None:
+            # Too much at once, or a busy hour: again later, in halves.
+            if len(part) > 1:
+                todo += [part[:len(part) // 2], part[len(part) // 2:]]
             continue
         came |= set(part)
         for x in e:
@@ -183,8 +189,8 @@ def ways(found):
                 found[a].append(['s', kind, [[la, lo]], name[:34], level if re.fullmatch(r'-?\d{1,2}', level) else ''])
                 count[kind] += 1
                 break
-        print(at, len(e), dict(count), flush=True)
-        time.sleep(4)
+        print(len(came), len(e), dict(count), flush=True)
+        time.sleep(2)
     print('ways', dict(count), 'at', len(came), 'of', len(keys), 'airports', flush=True)
     return came
 
