@@ -22,7 +22,7 @@ jobs:
           gpg --export "$F" > key.gpg; ls -la b
           mkdir -p site/safe-travels; R=site/safe-travels/repo; ostree init --repo=$R --mode=archive-z2
           for f in b/*.flatpak; do flatpak build-import-bundle --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" --no-update-summary $R "$f"; done
-          flatpak build-update-repo --generate-static-deltas --title="KJT PilgrimWings" --default-branch=stable --redirect-url="$NEW" --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" $R
+          flatpak build-update-repo --generate-static-deltas --title="KJT PilgrimWings" --default-branch=stable --redirect-url="$NEW" --gpg-import=key.gpg --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" $R
           ostree refs --repo=$R; du -sh site; find site -size +95M
           # An installed app that still knows only the old address.
           (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 2
@@ -33,8 +33,15 @@ jobs:
           echo BEFORE; flatpak remotes -d | cut -c1-200
           flatpak update -y --noninteractive $APP
           echo AFTER; flatpak remotes -d | cut -c1-200
-          flatpak remotes --columns=name,url | grep "$NEW"
-          flatpak update -y --noninteractive $APP; echo MOVED
+          flatpak --version; ostree summary --repo=$R -v | grep -aiE "xa\.|redirect|gpg" | cut -c1-200 || true
+          C=/var/lib/flatpak/repo/config; sed -n '/safetravels/,$p' $C
+          flatpak update -y --noninteractive $APP; echo SECOND; sed -n '/safetravels/,$p' $C | grep url
+          flatpak remote-modify --update-metadata "$O" || true; echo METADATA; sed -n '/safetravels/,$p' $C | grep url
+          flatpak remote-modify --if-not-exists "$O" 2>/dev/null || true
+          # An older version, so that there is something to update.
+          git config --global --add safe.directory '*'
+          echo THIRD; flatpak update -y --appstream || true; sed -n '/safetravels/,$p' $C | grep url
+          L=$(ls /usr/lib*/libflatpak.so* /usr/libexec/flatpak-system-helper /usr/bin/flatpak 2>/dev/null); for x in $L; do echo $x; grep -aoE "xa\.[a-z.-]*(redirect|gpg)[a-z.-]*|[^\x00]{0,60}[Rr]edirect[^\x00]{0,60}" $x | sort -u | head; done
       - name: Keep it
         run: |
           git config --global --add safe.directory '*'
