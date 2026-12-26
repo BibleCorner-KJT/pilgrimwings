@@ -1,0 +1,20 @@
+opendata.adsb.fi /api/v3/lat/51/lon..at/51/lon/0/dist/250 200 first 0.40s all 0.59s wire 57999 raw 243631 planes 376 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f5d22b646192-PDX'}
+opendata.adsb.fi /api/v3/lat/51/lon..at/51/lon/8/dist/250 200 first 0.20s all 0.21s wire 64001 raw 271957 planes 412 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f5ddc8ee6192-PDX'}
+opendata.adsb.fi /api/v3/lat/45/lon..at/45/lon/3/dist/250 200 first 0.42s all 0.42s wire 48602 raw 212573 planes 310 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f5e738946192-PDX'}
+opendata.adsb.fi /api/v3/lat/40/lon../40/lon/-75/dist/250 200 first 0.20s all 0.43s wire 125922 raw 545197 planes 954 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f5f1fd6f6192-PDX'}
+opendata.adsb.fi /api/v3/lat/34/lon../34/lon/-84/dist/250 200 first 0.41s all 0.58s wire 141951 raw 604126 planes 1055 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f5fcd9c86192-PDX'}
+known 2842
+opendata.adsb.fi /api/v2/icao/4ca9c..42584b,46b833,3430cc 200 first 0.20s all 0.20s wire 13832 raw 57827 planes 98 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f685b9536192-PDX'}
+ASKED icao 100 GOT 98
+opendata.adsb.fi /api/v2/icao/4ca9c..8964c0,484ee4,4d2417 200 first 0.42s all 0.42s wire 56680 raw 247098 planes 395 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f68f18966192-PDX'}
+ASKED icao 400 GOT 395
+opendata.adsb.fi /api/v2/icao/4ca9c..440224,3c66b2,4b027c 200 first 0.38s all 0.55s wire 112905 raw 502807 planes 792 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f699d9f86192-PDX'}
+ASKED icao 800 GOT 792
+opendata.adsb.fi /api/v2/hex/4ca9cf..42584b,46b833,3430cc 200 first 0.21s all 0.21s wire 13797 raw 57831 planes 98 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f6a57b106192-PDX'}
+ASKED hex 100 GOT 98
+opendata.adsb.fi /api/v2/hex/4ca9cf..8964c0,484ee4,4d2417 200 first 0.24s all 0.34s wire 56615 raw 247037 planes 395 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f6aee94e6192-PDX'}
+ASKED hex 400 GOT 395
+opendata.adsb.fi /api/v2/hex/4ca9cf..440224,3c66b2,4b027c 200 first 0.19s all 0.20s wire 112442 raw 502051 planes 790 {'transfer-encoding': 'chunked', 'cache-control': 'no-store', 'content-encoding': 'gzip', 'cf-cache-status': 'DYNAMIC', 'cf-ray': 'a702f6b92a666192-PDX'}
+ASKED hex 800 GOT 790
+api.adsb.lol /v2/hex/4ca9cf,4ca..440224,3c66b2,4b027c 200 first 0.60s all 1.03s wire 92446 raw 480043 planes 781 {'cache-control': 'no-store', 'content-encoding': 'gzip', 'x-ratelimit-limit': '500, 500;w=86400', 'x-ratelimit-remaining': '339', 'x-ratelimit-reset': '11310', 'transfer-encoding': 'chunked'}
+lol 781
