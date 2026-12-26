@@ -19,6 +19,8 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 | ![The sky view](flatpak/screens/5-sky.png) | ![The journeys of Saint Paul on the map](flatpak/screens/6-holy.png) |
 | **Sail with Saint Paul** | **Mosaic** |
 | ![The sailing game](flatpak/screens/4-sail.png) | ![The mosaics](flatpak/screens/7-mosaic.png) |
+| **Control Tower** | |
+| ![Planes landing at Sydney](flatpak/screens/8-tower.png) | |
 
 **Planes**
 - Live planes from volunteer receivers (adsb.lol and adsb.fi), no key needed
@@ -29,7 +31,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 **Trips**
 - Read a ticket from a PDF, a photo, a boarding pass code or an email, on the device itself
 - Prepare the Way: every step from packing to arriving, with a verse for each
-- When to leave home, with the estimated time to the airport from the place you choose on a street map
+- When to leave home, with the estimated time to the airport from the place you choose on a street map, with its names in your language
 - Official times, gates and baggage belts, if you add your own free key
 - Photographs of the cities you fly between, a digital passport, and trips to share with the family
 

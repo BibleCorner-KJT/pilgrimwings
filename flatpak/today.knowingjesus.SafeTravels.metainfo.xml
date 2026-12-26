@@ -77,6 +77,10 @@
       <caption>Lay a mosaic, stone by stone, while you wait</caption>
       <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/7-mosaic.png</image>
     </screenshot>
+    <screenshot>
+      <caption>Control Tower: lead every plane to its runway</caption>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/main/flatpak/screens/8-tower.png</image>
+    </screenshot>
   </screenshots>
   <branding>
     <color type="primary" scheme_preference="light">#d3e8ee</color>

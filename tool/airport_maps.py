@@ -68,13 +68,13 @@ def overture(found):
     return release
 
 
-SERVERS = ['https://overpass-api.de/api/interpreter']
+SERVERS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']
 
 
 def overpass(q, least, tries=10, wait=30):
     for go in range(tries):
         try:
-            r = urllib.request.Request(SERVERS[go % len(SERVERS)], headers=UA,
+            r = urllib.request.Request(SERVERS[0 if go < 3 else go % 2], headers=UA,
                                        data=urllib.parse.urlencode({'data': q}).encode())
             e = json.loads(urllib.request.urlopen(r, timeout=300).read())['elements']
             if len(e) > least:
