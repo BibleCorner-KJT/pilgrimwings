@@ -1,0 +1,42 @@
+# The Linux update channel had another address until 0.12.0. This makes a copy
+# for that address which tells every installed app where the channel lives now.
+name: Old address
+on: {push: {branches: [moved-now]}}
+permissions: {contents: write}
+jobs:
+  moved:
+    runs-on: ubuntu-24.04
+    container: {image: 'ghcr.io/flathub-infra/flatpak-github-actions:gnome-51', options: --privileged}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {ref: bundle, path: b}
+      - name: Make and try the copy
+        env: {KIT: '${{ secrets.SIGNING_KIT }}'}
+        run: |
+          set -e
+          NEW=https://biblecorner-kjt.github.io/pilgrimwings/repo/; APP=today.knowingjesus.SafeTravels
+          K=$(mktemp -d); trap 'rm -rf "$K"' EXIT; export GNUPGHOME="$K/gpg"; mkdir -m 700 "$GNUPGHOME"
+          printf '%s' "$KIT" | base64 -d | tar -xz -C "$K"
+          gpg --batch --import "$K/linux-update-key.asc" 2>/dev/null
+          F=$(gpg --list-secret-keys --with-colons | awk -F: '$1=="fpr"{print $10; exit}')
+          gpg --export "$F" > key.gpg; ls -la b
+          mkdir -p site/safe-travels; R=site/safe-travels/repo; ostree init --repo=$R --mode=archive-z2
+          for f in b/*.flatpak; do flatpak build-import-bundle --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" --no-update-summary $R "$f"; done
+          flatpak build-update-repo --generate-static-deltas --title="KJT PilgrimWings" --default-branch=stable --redirect-url="$NEW" --gpg-sign="$F" --gpg-homedir="$GNUPGHOME" $R
+          ostree refs --repo=$R; du -sh site; find site -size +95M
+          # An installed app that still knows only the old address.
+          (cd site && python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 2
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install -y --noninteractive b/*[0-9]-linux.flatpak
+          O=$(flatpak info --show-origin $APP); echo "origin $O"
+          flatpak remote-modify --url=http://localhost:8123/safe-travels/repo/ "$O"
+          echo BEFORE; flatpak remotes -d | cut -c1-200
+          flatpak update -y --noninteractive $APP
+          echo AFTER; flatpak remotes -d | cut -c1-200
+          flatpak remotes --columns=name,url | grep "$NEW"
+          flatpak update -y --noninteractive $APP; echo MOVED
+      - name: Keep it
+        run: |
+          git config --global --add safe.directory '*'
+          cd site && touch .nojekyll && git init -q -b moved && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "For the old address" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" moved
