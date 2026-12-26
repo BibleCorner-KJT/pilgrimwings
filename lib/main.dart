@@ -55,13 +55,13 @@ Future<void> main() async {
   speed.mark('data');
   // An unlocked store knows where the map was; with a password it does not yet.
   final soon = store.state == StoreState.ready && store.viewLat != null && store.viewLon != null
-      ? Live.early(store.viewLat!, store.viewLon!, store.viewZoom ?? 6)
+      ? Live.early(store.viewLat!, store.viewLon!, store.viewZoom ?? 6, backup: store.backup)
       : null;
   offline = await data;
   speed.mark('airports');
   world = await extra;
   await world.loadIndex();
-  live = Live(offline);
+  live = Live(offline)..useBackup = store.backup;
   if (soon != null) live.ahead(soon);
   speed.mark('world');
   runApp(const SafeTravels());

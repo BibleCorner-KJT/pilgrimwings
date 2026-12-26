@@ -21,6 +21,7 @@ import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/screens/board.dart';
 import 'package:safe_travels/screens/spot.dart';
 import 'package:safe_travels/screens/way.dart';
+import 'package:safe_travels/cover.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
@@ -145,21 +146,43 @@ void main() {
     expect(from.map((e) => e.$1), contains('CYYZ'));
   });
 
-  test('a wide map is covered by several circles, a close one by one', () {
-    expect(Live.cover(const LatLon(45, 10), 100, 100).length, 1);
-    expect(Live.cover(const LatLon(45, 10), 1500, 1500).length, greaterThan(9));
-  });
-
-  test('no gaps on a wide screen, anywhere on earth', () {
-    for (final mid in const [LatLon(45, 10), LatLon(-33, 178), LatLon(62, -150), LatLon(2, 0)]) {
-      final c = Live.cover(mid, 700, 900);
+  test('no gaps on a wide screen, anywhere on earth, with few questions', () {
+    for (final (mid, most) in const [(LatLon(45, 10), 14), (LatLon(-33, 178), 14), (LatLon(62, -150), 14), (LatLon(2, 0), 14)]) {
+      final c = Cover([for (final a in offline.airports) if (a.size == 3) a.at]);
+      final want = c.screen(mid, 700, 900), asked = <LatLon>[];
+      for (int? k; (k = c.best(want, 1000, 90000, mid: mid, far: 1140)) != null;) {
+        asked.add(c.at(k!));
+        c.done(asked.last, 250, 9, 1000);
+        expect(asked.length, lessThan(40));
+      }
+      expect(asked.length, lessThanOrEqualTo(most));
+      expect(c.missing(want, 1000, 90000), 0);
       for (final n in [-700.0, -400.0, 0.0, 450.0, 700.0]) {
         for (final e in [-500.0, -300.0, 0.0, 350.0, 500.0]) {
           final p = destination(destination(mid, 0, n), 90, e);
-          final near = c.map((x) => distanceKm(x.mid, p) / 1.852).reduce((a, b) => a < b ? a : b);
-          expect(near, lessThan(255), reason: '${mid.lat} $n $e');
+          final near = asked.map((x) => distanceKm(x, p) / 1.852).reduce((a, b) => a < b ? a : b);
+          expect(near, lessThan(252), reason: '${mid.lat} $n $e');
         }
       }
+      // Moving on asks only for what is new.
+      final moved = c.screen(LatLon(mid.lat, wrapLon(mid.lon + 2)), 700, 900);
+      expect(c.missing(moved, 1000, 90000), lessThan(.45));
+      expect(c.missing(moved, 100000, 90000), greaterThan(.9));
+    }
+  });
+
+  test('the busiest sky is asked for first, and quiet sea waits longer', () {
+    final c = Cover([for (final a in offline.airports) if (a.size == 3) a.at]);
+    final want = c.screen(const LatLon(48, -20), 3000, 1500);
+    expect(c.at(c.best(want, 0, 90000)!).lon, greaterThan(-10));
+    c.done(const LatLon(40, -40), 250, 0, 0);
+    final k = c.nearest(const LatLon(40, -40));
+    expect(distanceKm(c.at(k), const LatLon(40, -40)), lessThan(170));
+    expect(c.missing(Int32List.fromList([k]), 200000, 90000), 0);
+    expect(c.missing(Int32List.fromList([k]), 280000, 90000), 1);
+    for (final p in const [LatLon(0, 180), LatLon(51, -179.9), LatLon(-78, 0), LatLon(82, 10)]) {
+      expect(distanceKm(c.at(c.nearest(p)), p), lessThan(170));
+      expect(c.within(p, 400), contains(c.nearest(p)));
     }
   });
 
@@ -210,12 +233,6 @@ void main() {
     expect(l.planes['a00001']!.geomFt, 36000);
     l.tidy(DateTime.now());
     expect(l.planes.keys, ['a00001', 'a00003']);
-  });
-
-  test('moving a wide map keeps most pieces', () {
-    final a = Live.cover(const LatLon(45, 10), 700, 900).map((c) => c.key).toSet();
-    final b = Live.cover(const LatLon(45, 13), 700, 900).map((c) => c.key).toSet();
-    expect(a.intersection(b).length, greaterThan(a.length ~/ 2));
   });
 
   test('airline colours stay visible on a dark and a light map', () {
@@ -509,10 +526,16 @@ void main() {
       if (lol.may(now, urgent: true)) { lol.spend(now); quick++; }
       if (fi.may(now, urgent: true)) { fi.spend(now); slow++; }
     }
-    expect(quick, inInclusiveRange(11, 13));
+    expect(quick, inInclusiveRange(10, 12));
     expect(slow, inInclusiveRange(8, 10));
-    expect(lol.may(now.add(const Duration(seconds: 20)), urgent: false), isFalse);
-    expect(lol.may(now.add(const Duration(seconds: 20)), urgent: true), isTrue);
+    // What is already on the map never costs the limited network anything.
+    expect(lol.may(now.add(const Duration(seconds: 90)), urgent: false), isFalse);
+    expect(lol.may(now.add(const Duration(seconds: 90)), urgent: false, alone: true), isTrue);
+    expect(lol.may(now.add(const Duration(seconds: 100)), urgent: true), isTrue);
+    // The last ones of the day are kept.
+    lol..left = 40..day = now.add(const Duration(hours: 3));
+    expect(lol.may(now.add(const Duration(seconds: 110)), urgent: true), isFalse);
+    lol.left = 400;
     lol.failed(TooMany(30));
     expect(lol.may(DateTime.now().add(const Duration(seconds: 28)), urgent: true), isFalse);
     expect(lol.may(DateTime.now().add(const Duration(seconds: 36)), urgent: true), isTrue);

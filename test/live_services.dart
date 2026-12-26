@@ -10,6 +10,7 @@ import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/live.dart';
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/road.dart';
+import 'package:safe_travels/speed.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,31 +37,31 @@ void main() {
           '${p.where((x) => l.routeOf(x)?.to.icao == a.icao).length}; '
           'weather ${w?.tempC} ${w?.sky} wind ${w?.windDir} ${w?.windKmh?.round()}');
     }
-    // How long until a wide view of Europe is full, both networks together.
-    final wide = Live(o), clock = Stopwatch()..start();
-    wide.watch(const LatLon(47, 8), 450, 900);
-    var first = 0;
-    while (wide.filling && clock.elapsed.inSeconds < 60) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      if (first == 0 && wide.planes.isNotEmpty) first = clock.elapsedMilliseconds;
-    }
-    print('wide view: first planes after $first ms, full after '
-        '${clock.elapsedMilliseconds} ms, ${wide.planes.length} planes');
-    for (final (name, w, h) in [('phone, country', 60.0, 120.0), ('phone, city', 8.0, 16.0)]) {
-      final x = Live(o), c = Stopwatch()..start();
-      x.watch(const LatLon(49, 2.5), w, h);
-      var f = 0;
-      while (x.filling && c.elapsed.inSeconds < 30) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        if (f == 0 && x.planes.isNotEmpty) f = c.elapsedMilliseconds;
+    // How long until a view is full: with both networks, and on a day when
+    // the limited one has nothing left. What was found after a longer while
+    // is taken as everything there is.
+    for (final spent in [if (Platform.environment['GITHUB_REF'] != 'refs/heads/main') ...[false, true]]) {
+      for (final (name, mid, w, h) in [
+        ('close', const LatLon(49, 2.5), 60.0, 120.0),
+        ('country', const LatLon(47, 8), 350.0, 700.0),
+        ('Europe', const LatLon(48, 8), 1000.0, 2000.0),
+        ('North America', const LatLon(40, -95), 1500.0, 3000.0),
+      ]) {
+        final x = Live(o), c = Stopwatch()..start(), at = <(int, int)>[];
+        if (spent) x.networks.first.restUntil = DateTime.now().add(const Duration(hours: 1));
+        x.watch(mid, w, h);
+        while (c.elapsed.inSeconds < (w > 900 ? 45 : 8)) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          at.add((c.elapsedMilliseconds, x.planes.length));
+        }
+        final all = x.planes.length;
+        String when(double part) => ((at.firstWhere((e) => e.$2 >= all * part).$1) / 1000).toStringAsFixed(1);
+        print('VIEW $name${spent ? ', one network' : ''}: first ${when(.01)} s, half ${when(.5)} s, most (80%) ${when(.8)} s, $all planes, problem ${x.problem}, left today ${x.networks.first.left}');
+        print('  last answers ${speed.answers.reversed.take(5).toList()}');
+        x.rest();
+        await Future<void>.delayed(Duration(seconds: spent ? 2 : 35));
       }
-      print('$name: first $f ms, full ${c.elapsedMilliseconds} ms, ${x.planes.length} planes');
-      x.rest();
-      await Future<void>.delayed(const Duration(seconds: 2));
     }
-    await Future<void>.delayed(const Duration(seconds: 45));
-    print('after 45 s more: ${wide.planes.length} planes, problem: ${wide.problem}');
-    wide.rest();
     final some = l.planes.values.firstWhere((x) => o.airlineOf(x.callsign) != null && x.reg.isNotEmpty);
     print('by callsign: ${(await l.byCallsign(some.callsign))?.hex == some.hex}');
     print('by registration: ${(await l.byReg(some.reg))?.hex == some.hex}');
@@ -97,5 +98,5 @@ void main() {
       w.rest();
     }
     expect(distanceKm(const LatLon(0, 0), const LatLon(0, 1)), greaterThan(100));
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }

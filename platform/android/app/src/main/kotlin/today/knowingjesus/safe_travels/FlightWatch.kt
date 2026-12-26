@@ -228,7 +228,8 @@ class FlightWatch : Service() {
         val urls = mutableListOf("https://api.adsb.lol/v2/${f.what}/${f.id}")
         if (backup) {
             val w = if (f.what == "reg") "registration" else f.what
-            urls += "https://opendata.adsb.fi/api/v2/$w/${f.id}"
+            // The other network allows only some hundred questions a day.
+            urls.add(0, "https://opendata.adsb.fi/api/v2/$w/${f.id}")
         }
         var answered = false
         for (u in urls) {
