@@ -18,6 +18,8 @@ import '../widgets.dart';
 import 'tower.dart';
 import 'voyage.dart';
 
+const _grout = Color(0xFFCCBFA8);
+
 
 /// Games that need no internet and can stop at any moment.
 class GamesScreen extends StatelessWidget {

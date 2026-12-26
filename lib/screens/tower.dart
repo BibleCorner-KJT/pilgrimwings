@@ -10,7 +10,6 @@ import 'package:flutter/scheduler.dart';
 
 import '../app.dart';
 import '../i18n.dart';
-import '../offline.dart';
 import '../sound.dart';
 import '../tower.dart';
 import '../widgets.dart';
