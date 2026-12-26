@@ -29,19 +29,13 @@ jobs:
           flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install -y --noninteractive b/*[0-9]-linux.flatpak
           O=$(flatpak info --show-origin $APP); echo "origin $O"
-          flatpak remote-modify --url=http://localhost:8123/safe-travels/repo/ "$O"
+          C=/var/lib/flatpak/repo/config
+          sed -i "s#^url=https://biblecorner-kjt.github.io/pilgrimwings/repo/#url=http://localhost:8123/safe-travels/repo/#" $C; grep -q localhost:8123 $C
           echo BEFORE; flatpak remotes -d | cut -c1-200
           flatpak update -y --noninteractive $APP
           echo AFTER; flatpak remotes -d | cut -c1-200
-          flatpak --version; ostree summary --repo=$R -v | grep -aiE "xa\.|redirect|gpg" | cut -c1-200 || true
-          C=/var/lib/flatpak/repo/config; sed -n '/safetravels/,$p' $C
-          flatpak update -y --noninteractive $APP; echo SECOND; sed -n '/safetravels/,$p' $C | grep url
-          flatpak remote-modify --update-metadata "$O" || true; echo METADATA; sed -n '/safetravels/,$p' $C | grep url
-          flatpak remote-modify --if-not-exists "$O" 2>/dev/null || true
-          # An older version, so that there is something to update.
-          git config --global --add safe.directory '*'
-          echo THIRD; flatpak update -y --appstream || true; sed -n '/safetravels/,$p' $C | grep url
-          L=$(ls /usr/lib*/libflatpak.so* /usr/libexec/flatpak-system-helper /usr/bin/flatpak 2>/dev/null); for x in $L; do echo $x; grep -aoE "xa\.[a-z.-]*(redirect|gpg)[a-z.-]*|[^\x00]{0,60}[Rr]edirect[^\x00]{0,60}" $x | sort -u | head; done
+          sed -n '/safetravels/,$p' $C | grep "^url="
+          grep -q "^url=$NEW" $C && echo MOVED_BY_ITSELF
       - name: Keep it
         run: |
           git config --global --add safe.directory '*'
