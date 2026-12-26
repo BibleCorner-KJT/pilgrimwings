@@ -1,0 +1,32 @@
+on: {push: {branches: [tiles-try]}}
+permissions: {contents: write}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q mapbox-vector-tile
+          curl -sv https://tiles.openfreemap.org/planet > tj.json 2> head.txt
+          U=$(jq -r '.tiles[0]' tj.json); mkdir -p t
+          python3 - "$U" <<'P'
+          import sys,math,urllib.request,json,collections,gzip
+          import mapbox_vector_tile as M
+          u=sys.argv[1]
+          def get(a):
+              r=urllib.request.urlopen(urllib.request.Request(a,headers={'User-Agent':'KJT PilgrimWings test','Accept-Encoding':'gzip'})); b=r.read(); return b,dict(r.headers)
+          o=open('info.txt','w')
+          for n,lat,lon in [('beirut',33.893,35.503),('jounieh',33.98,35.62),('athens',37.975,23.735),('montreal',45.51,-73.57),('cairo',30.045,31.235)]:
+              for z in (9,11,12,13,14):
+                  x=int((lon+180)/360*2**z); r=math.radians(lat); y=int((1-math.asinh(math.tan(r))/math.pi)/2*2**z)
+                  b,h=get(u.replace('{z}',str(z)).replace('{x}',str(x)).replace('{y}',str(y)))
+                  open(f't/{n}-{z}-{x}-{y}.pbf','wb').write(b)
+                  if z==9 and n=='beirut': print(h,file=o)
+                  d=M.decode(gzip.decompress(b) if b[:2]==b'\x1f\x8b' else b)
+                  print('\n##',n,z,x,y,len(b),file=o)
+                  for k,l in d.items():
+                      c=collections.Counter((f['geometry']['type'],f['properties'].get('class'),f['properties'].get('subclass')) for f in l['features'])
+                      print(k,l['extent'],len(l['features']),c.most_common(9),file=o)
+                      for f in [f for f in l['features'] if 'name' in f['properties']][:2]: print('    ',json.dumps({a:v for a,v in f['properties'].items() if a in('class','rank','name','name:latin','name:nonlatin','name_en','name_int','name:en','name:fr','name:ar','name:el','name:de','network','ref') },ensure_ascii=False),file=o)
+          P
+          git config user.name t; git config user.email t@t; git add -A; git commit -qm "tiles [skip ci]"; git push -q origin HEAD:tiles-done
