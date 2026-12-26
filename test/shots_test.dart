@@ -446,6 +446,29 @@ void main() {
   testWidgets('tower Iceland', (t) => shoot(t, '92-tower-kef', page: const TowerPlay(6, still: 30)));
   testWidgets('tower New York', (t) => shoot(t, '92-tower-jfk', page: const TowerPlay(7, still: 24)));
   testWidgets('tower wide', (t) => shoot(t, '92-tower-wide', page: const TowerPlay(1, still: 30), size: const Size(1100, 640)));
+  testWidgets('a tap opens an airfield, a finger leads a plane, and pause holds it', (t) async {
+    store.language = 'en';
+    store.games.remove('tower');
+    await t.binding.setSurfaceSize(const Size(420, 900));
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: const TowerScreen()));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Athens'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(TowerPlay), findsNothing);
+    await t.tap(find.text('Beirut'));
+    for (var i = 0; i < 90; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(TowerPlay), findsOneWidget);
+    expect(find.text('0/6'), findsOneWidget);
+    await t.tap(find.byIcon(Icons.pause_rounded));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Go on'), findsOneWidget);
+    await t.tap(find.text('Go on'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Go on'), findsNothing);
+    await t.binding.setSurfaceSize(null);
+  });
   testWidgets('tower won', (t) => shoot(t, '92-tower-end', page: const TowerPlay(0, still: 400)));
   testWidgets('chess', (t) async { await art(t); await shoot(t, '93-chess', page: ChessScreen(moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7e6'.split(' '))); });
   testWidgets('road, allowed?', (t) => shoot(t, '94-road-ask', page: const RoadScreen('MEA202 2026-12-29 Mum'), size: const Size(390, 900)));

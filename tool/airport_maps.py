@@ -6,14 +6,15 @@
 Taxiways, aprons and gates: Overture Maps (from OpenStreetMap). Terminal
 buildings, and the toilets, water, food, lounges and prayer rooms in them: two
 questions to OpenStreetMap's Overpass service; passport control, exits,
-parking and the like: one more for each. An airport whose
+parking and the like: small questions, some airports at a time. An airport whose
 new map lost much of its detail keeps the old one, and nothing at all is
 written when the new data looks incomplete.
 """
 import collections, datetime, gzip, json, math, pathlib, re, sys, time, urllib.parse, urllib.request
 
 import duckdb
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AIR = ROOT / 'assets/air'
@@ -70,7 +71,7 @@ def overture(found):
 SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 
 
-def overpass(q, least, tries=10):
+def overpass(q, least, tries=10, wait=30):
     for go in range(tries):
         try:
             r = urllib.request.Request(SERVERS[go % 2], headers=UA,
@@ -80,7 +81,7 @@ def overpass(q, least, tries=10):
                 return e
         except Exception as x:
             print('Overpass:', repr(x)[:120], flush=True)
-        time.sleep(30 + 15 * go)
+        time.sleep(wait + wait // 2 * go)
     return None
 
 
@@ -116,53 +117,75 @@ def places(found):
 # Where people pass and what is around the terminal. Not everybody draws these
 # in the same way, so each is looked for under every tag in use, and by name.
 WAYS = {
-    'pass': ('["barrier"="border_control"]', '["amenity"~"^(immigration|passport_control|border_control)$"]',
-             '["government"~"^(border_control|immigration)$"]', '["airport"~"immigration|passport"]',
-             '["aeroway"~"immigration|passport"]', '["name"~"^(Passport Control|Immigration|Border Control|UK Border)"]'),
-    'customs': ('["government"="customs"]', '["amenity"="customs"]', '["office"="customs"]', '["airport"="customs"]',
-                '["aeroway"="customs"]', '["name"~"^Customs"]'),
-    'check': ('["amenity"~"^security_(control|check|checkpoint)$"]', '["aeroway"~"security"]', '["airport"~"security"]',
-              '["barrier"~"^security"]', '["name"~"Security (Check|Control|Screening)"]', '["name"~"TSA"]'),
-    'bags': ('["amenity"~"^baggage_(claim|reclaim)$"]', '["aeroway"~"baggage_(claim|reclaim)"]', '["airport"~"baggage"]',
-             '["name"~"Bag(gage|s)? (Re)?[Cc]laim"]'),
-    'duty': ('["shop"="duty_free"]', '["duty_free"="yes"]', '["shop"]["name"~"[Dd]uty.?[Ff]ree"]'),
-    'exit': ('["entrance"~"^(yes|main|exit|entrance|entry)$"]',),
-    'park': ('["amenity"="parking"]["access"!~"^(private|no|employees|permit|delivery)$"]',),
+    'pass': {'barrier': 'border_control', 'amenity': 'immigration|passport_control|border_control',
+             'government': 'border_control|immigration', 'airport': '.*(immigration|passport).*',
+             'aeroway': '.*(immigration|passport).*', 'name': '(Passport Control|Immigration|Border Control|UK Border).*'},
+    'customs': {'government': 'customs', 'amenity': 'customs', 'office': 'customs', 'airport': 'customs', 'aeroway': 'customs', 'name': 'Customs.*'},
+    'check': {'amenity': 'security_(control|check|checkpoint)', 'aeroway': '.*security.*', 'airport': '.*security.*', 'barrier': 'security.*',
+              'name': '.*(Security (Check|Control|Screening)|TSA).*'},
+    'bags': {'amenity': 'baggage_(claim|reclaim)', 'aeroway': '.*baggage_(claim|reclaim).*', 'airport': '.*baggage.*',
+             'name': '.*Bag(gage|s)? ([Rr]e)?[Cc]laim.*'},
+    'duty': {'shop': 'duty_free', 'duty_free': 'yes', 'name': '.*[Dd]uty.?[Ff]ree.*'},
+    'exit': {'entrance': 'yes|main|exit|entrance|entry'},
+    'park': {'amenity': 'parking'},
 }
 
 
 def ways(found):
-    """The kinds that got an answer."""
-    came = set()
-    for kind, tags in WAYS.items():
-        far = {'exit': 4, 'park': 400}.get(kind, 15)
-        what = 'node' if kind == 'exit' else 'nwr'
-        q = ''.join(f'{what}(around.t:{far}){t};' for t in tags)
-        e = overpass(f'[out:json][timeout:280][maxsize:800000000];{TERMINAL}->.t;({q});out center tags qt;',
-                     {'exit': 3000, 'park': 2000, 'duty': 150}.get(kind, 20), 6)
+    """The airports that got an answer. Asked airport by airport: that is quick for the service."""
+    came, count, seen = set(), collections.Counter(), set()
+    halls = {}
+    for k, parts in found.items():
+        c = 111320 * math.cos(math.radians(airports[k][5]))
+        l = [Polygon([(lo * c, la * 111320) for la, lo in p[2]]).buffer(0) for p in parts if p[0] == 't' and len(p[2]) > 3]
+        if l:
+            halls[k] = (c, unary_union(l))
+    keys = sorted(halls)
+    ask = lambda b: (f'nwr["amenity"~"^(parking|immigration|passport_control|border_control|customs|security_control|security_check|security_checkpoint|baggage_claim|baggage_reclaim)$"]({b});'
+                     f'nwr["barrier"~"^(border_control|security.*)$"]({b});nwr["government"~"^(border_control|immigration|customs)$"]({b});'
+                     f'nwr["office"="customs"]({b});nwr["airport"]({b});nwr["aeroway"~"security|baggage|immigration|passport|customs"]({b});'
+                     f'nwr["shop"="duty_free"]({b});nwr["duty_free"="yes"]({b});node["entrance"~"^(yes|main|exit|entrance|entry)$"]({b});'
+                     f'nwr["name"~"Passport Control|Immigration|Border Control|UK Border|Customs|Security Check|Security Control|Security Screening|TSA|Bag.*[Cc]laim|[Dd]uty.?[Ff]ree"]({b});')
+    step = 40
+    for at in range(0, len(keys), step):
+        part = keys[at:at + step]
+        q = ''
+        for k in part:
+            c, hall = halls[k]
+            w, so, e, n = hall.buffer(400).bounds
+            q += ask(f'{so / 111320:.4f},{w / c:.4f},{n / 111320:.4f},{e / c:.4f}')
+        e = overpass(f'[out:json][timeout:120][maxsize:400000000];({q});out center tags qt;', 0, 4, 3)
         if e is None:
             continue
-        came.add(kind)
-        n = 0
+        came |= set(part)
         for x in e:
             t = x.get('tags', {})
             la, lo = (x.get('center') or x).get('lat'), (x.get('center') or x).get('lon')
-            if la is None or t.get('access') in ('private', 'no', 'employees') or not (a := near(la, lo)):
+            if la is None or (x['type'], x['id']) in seen or t.get('access') in ('private', 'no', 'employees', 'permit', 'delivery') or (a := near(la, lo)) not in halls:
                 continue
-            name = t.get('name:en') or t.get('name') or ''
-            if kind == 'park':
-                # Kerbs and corners for a few cars are not what a traveller looks for.
-                name = name or t.get('ref', '')
-                if not (name or t.get('parking') in ('multi-storey', 'underground', 'rooftop')) or t.get('parking') in ('street_side', 'lane'):
-                    continue
-            elif kind == 'exit':
-                name = t.get('ref', '') if len(t.get('ref', '')) < 5 else ''
-            elif kind != 'duty':
-                name = ''
+            seen.add((x['type'], x['id']))
+            c, hall = halls[a]
+            d = hall.distance(Point(lo * c, la * 111320))
             level = t.get('level', '')
-            found[a].append(['s', kind, [[la, lo]], name[:34], level if re.fullmatch(r'-?\d{1,2}', level) else ''])
-            n += 1
-        print(kind, len(e), 'found,', n, 'at our airports', flush=True)
+            for kind, tags in WAYS.items():
+                if d > {'exit': 5, 'park': 400}.get(kind, 20) or not any(re.fullmatch(v, t.get(g, '')) for g, v in tags.items()):
+                    continue
+                name = t.get('name:en') or t.get('name') or ''
+                if kind == 'park':
+                    # Kerbs and corners for a few cars are not what a traveller looks for.
+                    name = name or t.get('ref', '')
+                    if not (name or t.get('parking') in ('multi-storey', 'underground', 'rooftop')) or t.get('parking') in ('street_side', 'lane'):
+                        continue
+                elif kind == 'exit':
+                    name = t.get('ref', '') if len(t.get('ref', '')) < 5 else ''
+                elif kind != 'duty':
+                    name = ''
+                found[a].append(['s', kind, [[la, lo]], name[:34], level if re.fullmatch(r'-?\d{1,2}', level) else ''])
+                count[kind] += 1
+                break
+        print(at, len(e), dict(count), flush=True)
+        time.sleep(4)
+    print('ways', dict(count), 'at', len(came), 'of', len(keys), 'airports', flush=True)
     return came
 
 
@@ -233,18 +256,24 @@ def worth(k, c):
     return (c['t'] or (big and c['x'] >= 8)) and c['x'] >= 3 and (big or c['x'] + c['g'] >= 25)
 
 
-found = collections.defaultdict(list)
-release = overture(found)
-have = {'t': terminals(found), 's': places(found)}
-came = ways(found)
 old = set(json.load(open(AIR / 'index.json')))
 before = {k: json.loads(gzip.open(AIR / f'{k}.gz', 'rt').read()) for k in old}
-# When a question got no answer, what was known about it stays.
-for t, came in have.items():
-    for k in () if came else old:
-        found[k] += [p for p in before[k] if p[0] == t and (t != 's' or p[1] not in WAYS)]
-for k in old if len(came) < len(WAYS) else ():
-    found[k] += [p for p in before[k] if p[0] == 's' and p[1] in WAYS and p[1] not in came]
+found = collections.defaultdict(list)
+if '--ways' in sys.argv:
+    # Only what is around the way through the terminal; all else stays.
+    for k in old:
+        found[k] = [p for p in before[k] if not (p[0] == 's' and p[1] in WAYS)]
+    release = json.load(open(AIR / 'about.json'))['source']
+else:
+    release = overture(found)
+    have = {'t': terminals(found), 's': places(found)}
+    # When a question got no answer, what was known about it stays.
+    for t, came in have.items():
+        for k in () if came else old:
+            found[k] += [p for p in before[k] if p[0] == t and (t != 's' or p[1] not in WAYS)]
+came = ways(found)
+for k in old - came:
+    found[k] += [p for p in before[k] if p[0] == 's' and p[1] in WAYS]
 new, kept, changed = {}, [], []
 for k, parts in found.items():
     c = collections.Counter(p[0] for p in parts)

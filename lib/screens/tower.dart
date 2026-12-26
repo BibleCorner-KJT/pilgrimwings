@@ -418,7 +418,7 @@ class _TowerScreenState extends State<TowerScreen> {
         LayoutBuilder(builder: (_, b) {
           final n = b.maxWidth > 560 ? 3 : 2, w = (b.maxWidth - 12 * (n - 1)) / n;
           return Wrap(spacing: 12, runSpacing: 12, children: [
-            for (final (i, f) in airfields.indexed) SizedBox(width: w, child: _card(i, f)),
+            for (final (i, f) in airfields.indexed) SizedBox(width: w, child: MergeSemantics(child: Semantics(container: true, enabled: i == 0 || _stars(i - 1) > 0, child: _card(i, f)))),
           ]);
         }),
       ], action: const SoundButton());
