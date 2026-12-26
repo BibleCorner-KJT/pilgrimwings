@@ -14,21 +14,19 @@ def ask(host,path,gz=True):
             j=json.loads(raw); a=j.get('ac') or j.get('aircraft') or []; n=len(a)
         except Exception: pass
         keep={k.lower():v for k,v in r.getheaders() if any(x in k.lower() for x in('rate','retry','cache','encoding','cf-'))}
-        print(f'{host} {path[-40:]} {r.status} first {t1-t:.2f}s all {t2-t:.2f}s wire {len(b)} raw {len(raw)} planes {n} {keep}',flush=True)
+        global LAST; LAST=raw
+        print(f'{host} {path[:18]}..{path[-20:]} {r.status} first {t1-t:.2f}s all {t2-t:.2f}s wire {len(b)} raw {len(raw)} planes {n} {keep}',flush=True)
         if r.status!=200: print('   ',raw[:200])
         return n
     except Exception as e:
         print(host,path,'ERR',e,f'{time.time()-t:.2f}',flush=True); C.pop(host,None); return -1
-EU=[(51,0),(51,8),(45,3),(45,11),(39,-4),(39,3),(53,14),(39,23),(57,-4),(47,19),(60,10),(60,22),(41,29),(36,36)]
-print('# lol burst')
-for la,lo in EU: ask('api.adsb.lol',f'/v2/lat/{la}/lon/{lo}/dist/250'); time.sleep(.25)
-print('# fi one a second')
-t=time.time()
-for la,lo in EU:
-    s=time.time(); ask('opendata.adsb.fi',f'/api/v3/lat/{la}/lon/{lo}/dist/250'); time.sleep(max(0,1.1-(time.time()-s)))
-print('fi all',time.time()-t)
-print('# fi wider'); ask('opendata.adsb.fi','/api/v3/lat/50/lon/8/dist/400'); time.sleep(1.2)
-ask('opendata.adsb.fi','/api/v3/lat/51/lon/0/dist/60'); time.sleep(1.2)
-print('# lol wider / later'); time.sleep(20)
-for i in range(6): ask('api.adsb.lol','/v2/lat/50/lon/8/dist/250'); time.sleep(5)
-ask('api.adsb.lol','/v2/lat/50/lon/8/dist/1000')
+
+hexes=[]
+for la,lo in [(51,0),(51,8),(45,3),(40,-75),(34,-84)]:
+    ask('opendata.adsb.fi',f'/api/v3/lat/{la}/lon/{lo}/dist/250'); time.sleep(1.3)
+    j=json.loads(LAST); hexes+=[a['hex'] for a in (j.get('ac') or j.get('aircraft')) if a['hex'][0]!='~']
+hexes=list(dict.fromkeys(hexes)); print('known',len(hexes)); time.sleep(20)
+for kind,ver in [('icao','v2'),('hex','v2')]:
+    for n in (100,400,800):
+        r=ask('opendata.adsb.fi',f'/api/{ver}/{kind}/'+','.join(hexes[:n])); print('ASKED',kind,n,'GOT',r); time.sleep(1.3)
+r=ask('api.adsb.lol','/v2/hex/'+','.join(hexes[:800])); print('lol',r)
