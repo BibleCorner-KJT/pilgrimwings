@@ -62,6 +62,7 @@ import 'package:safe_travels/screens/seats.dart';
 import 'package:safe_travels/screens/share.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/widgets.dart';
+import 'package:safe_travels/wings.dart';
 import 'package:safe_travels/world.dart';
 import 'package:safe_travels/screens/facts.dart';
 import 'package:safe_travels/screens/lock.dart';
@@ -529,7 +530,32 @@ void main() {
     testWidgets('window $n', (t) => shoot(t, '45-window-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
         child: WindowView(Here(p, altM: high, kmh: 0, track: track), side, clouds: clouds, wing: n != 'low', when: DateTime.utc(2026, 12, 24, h)))))));
   }
-  for (final (n, p, z) in const [('galapagos', LatLon(-.7, -90.4), 7.0), ('madagascar', LatLon(-19, 46), 5.0), ('reef', LatLon(-18, 146), 5.2), ('lebanon', LatLon(33.5, 36), 6.4), ('usa', LatLon(39, -105), 4.4)]) {
+  for (final (k, side, h) in const [('A20N', Side.left, 11), ('B738', Side.right, 11), ('B38M', Side.right, 15), ('B789', Side.left, 11), ('A388', Side.right, 11), ('A359', Side.right, 11), ('B744', Side.left, 11), ('AT76', Side.right, 11), ('A320', Side.right, 11), ('A333', Side.right, 21), ('CRJ9', Side.right, 11)]) {
+    testWidgets('wing $k', (t) => shoot(t, '45-wing-$k', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(Here(const LatLon(45.2, 11.0), altM: 9500, kmh: 0, track: 100), side, clouds: .15, shape: wingOf(k), when: DateTime.utc(2026, 12, 24, h)))))));
+  }
+  for (final (n, p, track, h) in const [('day', LatLon(44.4, 8.2), 20.0, 11), ('dusk', LatLon(38.6, 22.0), 130.0, 15), ('night', LatLon(48.0, 1.0), 40.0, 21)]) {
+    testWidgets('cockpit $n', (t) => shoot(t, '45-cockpit-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(Here(p, altM: 9500, kmh: 0, track: track), Side.ahead, clouds: .15, goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, h)))))));
+  }
+  testWidgets('the ship turns with its wheel', (t) async {
+    await t.runAsync(() => Future.wait([Art.load(), Sea.load()]));
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: SailScreen(Sea.now!.legs[4])));
+    await t.pump(const Duration(milliseconds: 100));
+    final g = await t.startGesture(t.getCenter(find.byType(ShipWheel)) + const Offset(0, 70));
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(t.widget<ShipWheel>(find.byType(ShipWheel)).at, 2);
+    await g.moveBy(const Offset(50, -20));
+    await t.pump(const Duration(milliseconds: 50));
+    expect(t.widget<ShipWheel>(find.byType(ShipWheel)).at, 1);
+    await g.up();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(t.widget<ShipWheel>(find.byType(ShipWheel)).at, null);
+    await t.pumpWidget(const SizedBox());
+  });
+  for (final (n, p, z) in const [('galapagos', LatLon(-.7, -90.4), 7.0), ('madagascar', LatLon(-19, 46), 5.0), ('reef', LatLon(-18, 146), 5.2), ('lebanon', LatLon(33.5, 36), 6.4), ('usa', LatLon(39, -105), 4.4), ('ecuador', LatLon(-2.5, -80), 5.4), ('canaries', LatLon(28.3, -16), 6.6)]) {
     testWidgets('wonders $n', (t) => shoot(t, '27-wonders-$n', theme: 'colour', zoom: z, at0: p));
   }
   testWidgets('capitals', (t) => shoot(t, '27-capitals', zoom: 5.4, at0: const LatLon(47, 14)));

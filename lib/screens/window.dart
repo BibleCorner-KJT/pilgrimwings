@@ -14,6 +14,7 @@ import '../i18n.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
 import '../sky.dart';
+import '../wings.dart';
 import '../world.dart';
 import 'onboard.dart';
 import 'pilgrim.dart';
@@ -81,6 +82,9 @@ class _Land {
   final List<(String, _P, int)> scenery = [];
   final List<(Place, _P)> towns = [];
   final List<(Spot?, Holy?, String, _P)> sights = [];
+
+  /// The airports around, the large ones first.
+  final List<(String, LatLon)> ports = [];
   double sand = 0, snow = 0, wood = 0;
 
   _Land(this.mid, double reach, Facts? f) {
@@ -136,6 +140,11 @@ class _Land {
     sand = all < 4 ? (a > 15 && a < 31 ? .5 : .1) : sand / all;
     wood = all < 4 ? .3 : wood / all;
     snow = ((a - 60) / 9).clamp(0.0, 1.0);
+    for (final size in const [3, 2]) {
+      for (final a in offline.airports) {
+        if (a.size == size && a.iata.isNotEmpty && ports.length < 40 && (a.lat - mid.lat).abs() < 2.2 && distanceKm(a.at, mid) < 190) ports.add((a.code, a.at));
+      }
+    }
     for (final q in offline.places) {
       if (near(q.pos)) towns.add((q, _P.at(unproject(q.pos))));
     }
@@ -171,12 +180,21 @@ class WindowView extends StatefulWidget {
   /// Cloudiness from 0 to 1, or null when nobody knows.
   final double? clouds;
   final bool wing;
+
+  /// The wing of this kind of plane, and how many metres behind it one sits.
+  final WingShape shape;
+  final double behind;
   final Color? tail;
-  final VoidCallback? onTurn;
+
+  /// Where the flight goes, for the map of the pilot.
+  final Airport? goal;
+
+  /// A swipe: -1 to the left, 1 to the right.
+  final ValueChanged<int>? onTurn;
 
   /// For the test pictures.
   final DateTime? when;
-  const WindowView(this.here, this.side, {super.key, this.clouds, this.wing = true, this.tail, this.onTurn, this.when});
+  const WindowView(this.here, this.side, {super.key, this.clouds, this.wing = true, this.shape = const WingShape(35.8, 1.98, 6.1, 3.8, 1.6, .33, 27, .8, Tip.shark, [5.75], 2.5), this.behind = 3.5, this.tail, this.goal, this.onTurn, this.when});
   @override
   State<WindowView> createState() => _WindowViewState();
 }
@@ -187,14 +205,18 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
   late LatLon at = widget.here.at;
   late double high = _high(widget.here), track = widget.here.track ?? 0;
 
-  /// 0 looks to the left, 1 to the right; between them the head turns.
-  late double turned = widget.side == Side.right ? 1 : 0;
+  /// 0 looks to the left, a half to the front, 1 to the right.
+  late double turned = _turn;
+  double get _turn => switch (widget.side) { Side.right => 1, Side.ahead => .5, _ => 0 };
   DateTime _told = DateTime.now();
   Duration _last = Duration.zero;
   _Land? land;
   Facts? _facts;
   double time = 0;
   List<(Rect, Spot?, Holy?)> taps = [];
+
+  /// The wing as it was drawn last: no name is written behind it.
+  Path? shade;
 
   static double _high(Here h) => ((h.altM ?? 10600) / 1000).clamp(.35, 14.0);
 
@@ -238,8 +260,8 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
       final d = (x - track + 540) % 360 - 180;
       track = d.abs() > 60 ? x : (track + d * .05) % 360;
     }
-    final to = widget.side == Side.right ? 1.0 : 0.0;
-    turned += (to - turned).clamp(-dt * 1.7, dt * 1.7);
+    final to = _turn;
+    turned += (to - turned).clamp(-dt * 1.2, dt * 1.2);
     frame.value++;
   }
 
@@ -264,7 +286,7 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
       label: tr('The view out of the window'),
       child: GestureDetector(
           onTapUp: (d) => _tap(d.localPosition),
-          onHorizontalDragEnd: (d) => (d.primaryVelocity ?? 0).abs() > 120 ? widget.onTurn?.call() : null,
+          onHorizontalDragEnd: (d) => (d.primaryVelocity ?? 0).abs() > 120 ? widget.onTurn?.call((d.primaryVelocity ?? 0) > 0 ? -1 : 1) : null,
           child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _WindowPainter(this, MediaQuery.devicePixelRatioOf(context))))));
 }
 
@@ -284,6 +306,15 @@ class _WindowPainter extends CustomPainter {
     final t = s.widget.when ?? DateTime.now(), sunDir = lightOver(s.at, sunAt(t)), sun = sunDir.height;
     final day = ((sun + 4) / 12).clamp(0.0, 1.0), dusk = (1 - (sun - 1).abs() / 9).clamp(0.0, 1.0);
 
+    if ((s.turned - .5).abs() < .25) {
+      final glass = Rect.fromLTRB(0, 0, z.width, z.height * .56);
+      canvas.save();
+      canvas.clipRect(glass.inflate(12));
+      _scene(canvas, glass, t, sunDir, day, dusk);
+      canvas.restore();
+      _cockpit(canvas, z, glass, day, dusk);
+      return;
+    }
     canvas.save();
     canvas.clipRRect(round);
     _scene(canvas, hole, t, sunDir, day, dusk);
@@ -367,8 +398,8 @@ class _WindowPainter extends CustomPainter {
         final q = eye.spot(c), d = eye.far(c), w = (eye.focal * 1.6 / d).clamp(1.0, 14.0), a = (1 - day * 2) * (1 - d / 190).clamp(0.0, 1.0);
         if (!r.contains(q)) return;
         p
-          ..color = const Color(0xFFFFCE85).withValues(alpha: .16 * a)
-          ..strokeWidth = w * 1.8;
+          ..color = const Color(0xFFFFCE85).withValues(alpha: .1 * a)
+          ..strokeWidth = w * 1.25;
         canvas.drawPoints(ui.PointMode.points, [q], p);
         p
           ..color = const Color(0xFFFFE3AE).withValues(alpha: .85 * a)
@@ -383,7 +414,7 @@ class _WindowPainter extends CustomPainter {
         Paint()..shader = ui.Gradient.linear(Offset(0, line - 14), Offset(0, line + 60), [rim.withValues(alpha: 0), rim.withValues(alpha: .62), rim.withValues(alpha: 0)], const [0, .22, 1]));
     _clouds(canvas, eye, r, day, dusk, low);
     _names(canvas, eye, r, land);
-    if (s.widget.wing) _wing(canvas, r, day, dusk, ease);
+    if (s.widget.wing) _wing(canvas, r, eye, day, dusk, ease);
     // A little light on the glass.
     canvas.drawRect(r, Paint()..shader = ui.Gradient.linear(r.topLeft, r.center, const [Color(0x26FFFFFF), Color(0x00FFFFFF)]));
   }
@@ -589,6 +620,7 @@ class _WindowPainter extends CustomPainter {
     final taken = <Rect>[], taps = <(Rect, Spot?, Holy?)>[];
     final inside = Rect.fromLTRB(r.left + 14, e.horizon - 30, r.right - 14, r.bottom - 34);
     bool free(Rect q) {
+      if (s.widget.wing && s.turned != .5 && [q.centerLeft, q.center, q.centerRight, q.bottomLeft, q.bottomRight].any((p) => s.shade?.contains(p) ?? false)) return false;
       if (!inside.contains(q.centerLeft) || !inside.contains(q.centerRight) || taken.any(q.overlaps)) return false;
       taken.add(q.inflate(3));
       return true;
@@ -637,44 +669,256 @@ class _WindowPainter extends CustomPainter {
     s.taps = taps;
   }
 
-  /// The wing, seen from a seat behind it.
-  void _wing(Canvas canvas, Rect r, double day, double dusk, double ease) {
-    // It leaves the picture while the head turns from one side to the other.
-    final out = 4 * ease * (1 - ease), right = ease > .5, w = r.width;
+  /// The wing of this very kind of plane, built from its real measures and
+  /// seen from the seat. The front edge always points the way the plane flies.
+  void _wing(Canvas canvas, Rect r, _Eye e, double day, double dusk, double ease) {
+    // It leaves the picture while the head turns to the front.
+    final out = math.min(1.0, 5 * ease * (1 - ease)), right = ease > .5;
+    if (out > .97) return;
+    final x = s.widget.shape, q = (-9.5 - 2.5 * (s.high / 11)) * math.pi / 180, co = math.cos(q), si = math.sin(q);
+    // The eye: at the window, some metres behind the end of the wing, and
+    // higher than a low wing.
+    final ahead = x.root + (s.widget.behind - (x.high ? 3.6 : 0)).clamp(-x.root * .7, 16.0), over = x.high ? -1.15 : 1.55 + x.body * .22;
+    final bump = math.sin(s.time * 1.3) * .05 + math.sin(s.time * 3.1) * .02;
     canvas.save();
-    if (right) {
-      canvas.translate(r.center.dx * 2, 0);
-      canvas.scale(-1, 1);
+    canvas.translate((right ? -1 : 1) * out * r.width * 1.1, 0);
+    Offset? at(double side, double fore, double up) {
+      final a = side - x.body + .35, z = up - over, d = a * co + z * si;
+      if (d < .12) return null;
+      // Looking to the right the nose of the plane is on the left, and the other way round.
+      return Offset(e.mid.dx + (right ? -1 : 1) * (fore + ahead) / d * e.focal, e.mid.dy - (z * co - a * si) / d * e.focal);
     }
-    final shake = math.sin(s.time * 1.3) * 1.2 + math.sin(s.time * 3.1) * .5;
-    canvas.translate(-out * w * .9, out * 60 + shake);
+
+    double rise(double k) => x.rise(k) + bump * k * k * x.span / 12;
+    Offset? on(double k, double chord, [double up = 0]) => at(x.out(k), x.front(k) - x.depth(k) * chord, rise(k) + up);
     Color lit(Color c) => _mix(_mix(const Color(0xFF182338), c, .25 + .75 * day), const Color(0xFFFFB27A), dusk * .22);
-    // From the lower left, where the body of the plane is, to the tip.
-    final root = Offset(r.left - 6, r.bottom - r.height * .17), tip = Offset(r.left + w * .66, r.bottom - r.height * .385);
-    final wing = Path()
-      ..moveTo(root.dx, root.dy)
-      ..lineTo(tip.dx, tip.dy)
-      ..quadraticBezierTo(tip.dx + 9, tip.dy + 1, tip.dx + 11, tip.dy + 7)
-      ..lineTo(r.left + w * .47, r.bottom - r.height * .2)
-      ..lineTo(r.left - 6, r.bottom + r.height * .1)
+    void fill(List<Offset?> l, Color c) {
+      final p = [for (final o in l) if (o != null) o];
+      if (p.length > 2) canvas.drawPath(Path()..addPolygon(p, true), Paint()..color = lit(c));
+    }
+
+    void line(List<Offset?> l, Color c, double w) {
+      final p = [for (final o in l) if (o != null) o];
+      if (p.length > 1) canvas.drawPath(Path()..addPolygon(p, false), Paint()..style = PaintingStyle.stroke..strokeWidth = w..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round..color = lit(c));
+    }
+
+    final steps = [for (var i = 0; i <= 24; i++) .02 + .98 * i / 24];
+    final skin = x.high ? const Color(0xFFB4BEC7) : const Color(0xFFDCE3E9);
+    // Engines hang below and before the front edge.
+    for (final m in x.engines) {
+      final k = (m - x.body) / (x.span / 2 - x.body), t = x.thick, f = x.front(k), z = rise(k) - (x.high ? .1 : t * .62), len = x.high ? 2.2 : t * 1.15;
+      if (x.high) {
+        // A propeller that turns, before its engine.
+        fill([at(m - t / 2, f + len, z), at(m + t / 2, f + len, z), at(m + t / 2, f - x.depth(k) * .98, z - .15), at(m - t / 2, f - x.depth(k) * .98, z - .15)], const Color(0xFFE9EDF0));
+        final hub = at(m, f + len + .25, z), rim = at(m, f + len + .25, z + 1.95);
+        if (hub != null && rim != null) {
+          final h = (hub - rim).distance;
+          canvas.drawOval(Rect.fromCenter(center: hub, width: h * .5, height: h * 2), Paint()..color = const Color(0xFF39434C).withValues(alpha: .22));
+          for (var n = 0; n < 6; n++) {
+            final a = s.time * 23 + n * math.pi / 3;
+            canvas.drawLine(hub, hub + Offset(math.cos(a) * h * .25, math.sin(a) * h), Paint()..strokeWidth = 2..color = const Color(0xFF2B333A).withValues(alpha: .3));
+          }
+          canvas.drawCircle(hub, h * .09, Paint()..color = lit(const Color(0xFFD9DEE2)));
+        }
+        continue;
+      }
+      List<Offset?> ring(double fore, double size) => [for (var n = 0; n <= 14; n++) at(m + math.cos(n * math.pi / 7) * t / 2 * size, f + fore, z + math.sin(n * math.pi / 7) * t / 2 * size)];
+      for (var n = 0; n < 8; n++) {
+        final a = ring(-t * .6 + (len + t * .6) * n / 8, 1 - .1 * (1 - n / 8)), b = ring(-t * .6 + (len + t * .6) * (n + 1) / 8, 1 - .1 * (1 - (n + 1) / 8));
+        for (var g = 0; g < 7; g++) {
+          final shade = .5 + .5 * math.sin((g + .5) * math.pi / 7);
+          fill([a[g], a[g + 1], b[g + 1], b[g]], n == 7 ? const Color(0xFFC9D2D9) : Color.lerp(const Color(0xFF9FACB7), const Color(0xFFF7F9FA), shade)!);
+        }
+      }
+    }
+    // The skin in strips from the cabin to the tip: the front edge of bare
+    // metal, the box of the wing, and the flaps at the back.
+    for (var i = 0; i < 24; i++) {
+      final a = steps[i], b = steps[i + 1];
+      Color c(Color base, double d) => Color.lerp(base, const Color(0xFF93A2AF), d + .12 * (1 - b))!;
+      fill([on(a, 0), on(b, 0), on(b, .13), on(a, .13)], const Color(0xFFF6F8FA));
+      fill([on(a, .125), on(b, .125), on(b, .45), on(a, .45)], c(skin, .02));
+      fill([on(a, .445), on(b, .445), on(b, .73), on(a, .73)], c(skin, .14));
+      fill([on(a, .725), on(b, .725), on(b, 1), on(a, 1)], c(skin, .3));
+    }
+    const seam = Color(0xFF7C8D9B);
+    line([for (final k in steps) on(k, .13)], seam, .9);
+    line([for (final k in steps) on(k, .73)], seam, 1.5);
+    line([for (final k in steps) on(k, 1)], const Color(0xFF6B7C8A), 1.3);
+    line([for (final k in steps) on(k, 0)], const Color(0xFFFFFFFF), 2.4);
+    // Two flaps and the aileron; the spoilers before them.
+    for (final k in [x.bendAt * .97, x.bendAt + (1 - x.bendAt) * .56, .95]) {
+      line([on(k, .73), on(k, 1)], seam, 1.5);
+    }
+    if (!x.high) {
+      final from = x.bendAt * 1.06, to = x.bendAt + (1 - x.bendAt) * .54;
+      line([for (var n = 0; n <= 8; n++) on(from + (to - from) * n / 8, .58)], seam, .9);
+      for (var n = 0; n <= 5; n++) {
+        final k = from + (to - from) * n / 5;
+        line([on(k, .58), on(k, .72)], seam, .9);
+      }
+      // The small canoes under the flaps that carry them stick out behind.
+      for (final k in [x.bendAt * .62, x.bendAt + (1 - x.bendAt) * .16, x.bendAt + (1 - x.bendAt) * .42]) {
+        final m = x.out(k), f = x.front(k) - x.depth(k), z = rise(k), w = x.end * .13;
+        fill([at(m - w, f + .1, z), at(m + w, f + .1, z), at(m + w * .5, f - x.end * .24, z - .1), at(m, f - x.end * .33, z - .12), at(m - w * .5, f - x.end * .24, z - .1)], const Color(0xFFC3CDD5));
+      }
+    }
+    _tip(x, at, fill, line, rise(1));
+    final edge = [for (final k in steps) on(k, 0), for (final k in steps.reversed) on(k, 1)].whereType<Offset>().toList();
+    if (edge.length > 2) s.shade = Path()..addPolygon(edge, true);
+    final lamp = at(x.span / 2, x.front(1), rise(1));
+    if (lamp != null && day < .7) {
+      // Green on the right wing, red on the left one, and the white flash.
+      final col = right ? const Color(0xFF45F08A) : const Color(0xFFFF4B3E);
+      canvas.drawCircle(lamp, 9, Paint()..shader = ui.Gradient.radial(lamp, 9, [col, col.withValues(alpha: 0)]));
+      if ((s.time % 1.4) < .12) canvas.drawCircle(lamp, 24, Paint()..shader = ui.Gradient.radial(lamp, 24, const [Color(0xEEFFFFFF), Color(0x00FFFFFF)]));
+    }
+    canvas.restore();
+  }
+
+  void _tip(WingShape x, Offset? Function(double, double, double) at, void Function(List<Offset?>, Color) fill, void Function(List<Offset?>, Color, double) line, double z) {
+    final m = x.span / 2, f = x.front(1), c = x.end, col = s.widget.tail ?? const Color(0xFF2E6F9E);
+    // A blade: it rises by [h], leans out by [o] and is swept back by [b].
+    void blade(double h, double o, double b, double top, {double from = 0, double bow = .25}) {
+      final fore = <Offset?>[], aft = <Offset?>[];
+      for (var n = 0; n <= 10; n++) {
+        final k = n / 10, up = math.pow(k, 1 + bow * 3).toDouble(), side = 1 - math.pow(1 - k, 1 + bow * 3).toDouble();
+        fore.add(at(m + o * side, f - from * c - b * k, z + h * up));
+        aft.add(at(m + o * side, f - c - (b + from * c + top - c) * k, z + h * up));
+      }
+      fill([...fore, ...aft.reversed], col);
+      line(fore, const Color(0xFFFFFFFF), 1.6);
+    }
+
+    switch (x.tip) {
+      case Tip.none:
+        break;
+      case Tip.fence:
+        final h = x.span > 60 ? 1.2 : .75;
+        fill([at(m, f + .1, z), at(m, f - c * .55, z + h), at(m, f - c * 1.25, z + h * .85), at(m, f - c * 1.1, z), at(m, f - c * 1.25, z - h * .8), at(m, f - c * .6, z - h)], col);
+      case Tip.shark:
+        blade(2.35, .75, 1.7, .55, bow: .35);
+      case Tip.blended:
+        blade(x.span > 30 ? 2.4 : 1.5, .6, x.span > 30 ? 1.7 : 1.1, .55, bow: .28);
+      case Tip.split:
+        blade(-1.15, .7, 1.3, .35, from: .15, bow: .05);
+        blade(2.45, .85, 1.6, .45, bow: .15);
+      case Tip.canted:
+        blade(1.75, 1.0, 1.7, .9, bow: .02);
+      case Tip.raked:
+        blade(x.flex * .16, 2.6, 3.3, .35, bow: .02);
+      case Tip.bow:
+        blade(2.3, 2.0, 2.9, .45, bow: .45);
+    }
+  }
+
+  /// What the pilot sees: the glass in front, and the screens below it.
+  void _cockpit(Canvas canvas, Size z, Rect glass, double day, double dusk) {
+    final glow = 1 - day * .55;
+    Color c(int v) => _mix(const Color(0xFF0A0F14), Color(v), .32 + .68 * day);
+    // The frame of the glass: the roof, both sides and the post in the middle.
+    final frame = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & z);
+    final w = z.width, top = glass.top, low = glass.bottom, m = w / 2;
+    frame
+      ..addPolygon([Offset(w * .1, top + 12), Offset(m - 9, top + 6), Offset(m - 6, low), Offset(w * .03, low)], true)
+      ..addPolygon([Offset(w * .9, top + 12), Offset(m + 9, top + 6), Offset(m + 6, low), Offset(w * .97, low)], true)
+      ..addPolygon([Offset(0, top + 30), Offset(w * .065, top + 16), Offset(-2, low - 20)], true)
+      ..addPolygon([Offset(w, top + 30), Offset(w * .935, top + 16), Offset(w + 2, low - 20)], true);
+    canvas.drawPath(frame, Paint()..shader = ui.Gradient.linear(Offset(0, top), Offset(0, z.height), [c(0xFF6D7781), c(0xFF4B545D), c(0xFF343B43)], const [0, .55, 1]));
+    canvas.drawPath(frame, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.2..color = const Color(0xFF14191E));
+    // The black shade over the screens.
+    final hood = Path()
+      ..moveTo(-4, low + 20)
+      ..quadraticBezierTo(w * .22, low - 12, m, low - 8)
+      ..quadraticBezierTo(w * .78, low - 12, w + 4, low + 20)
+      ..lineTo(w + 4, low + 46)
+      ..lineTo(-4, low + 46)
       ..close();
-    canvas.drawPath(wing.shift(const Offset(2, 7)), Paint()..color = const Color(0x33000000));
-    canvas.drawPath(wing, Paint()..shader = ui.Gradient.linear(root, Offset(root.dx + 40, r.bottom + 40), [lit(const Color(0xFFF4F7F9)), lit(const Color(0xFFAFBDC8))]));
-    final seam = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.3..color = lit(const Color(0xFF8798A5)).withValues(alpha: .8);
-    canvas.drawPath(Path()..moveTo(root.dx, root.dy + r.height * .1)..lineTo(r.left + w * .56, r.bottom - r.height * .282), seam);
-    canvas.drawPath(Path()..moveTo(r.left + w * .2, r.bottom - r.height * .125)..lineTo(r.left + w * .26, r.bottom - r.height * .015)..moveTo(r.left + w * .4, r.bottom - r.height * .215)..lineTo(r.left + w * .45, r.bottom - r.height * .19), seam);
-    canvas.drawLine(root, tip, Paint()..strokeWidth = 3.2..strokeCap = StrokeCap.round..color = lit(const Color(0xFFFFFFFF)));
-    // The raised tip in the colour of the airline.
-    final fin = Path()
-      ..moveTo(tip.dx - 7, tip.dy + 2)
-      ..quadraticBezierTo(tip.dx + 8, tip.dy - 6, tip.dx + 13, tip.dy - r.height * .085)
-      ..lineTo(tip.dx + 24, tip.dy - r.height * .085)
-      ..quadraticBezierTo(tip.dx + 20, tip.dy - 2, tip.dx + 11, tip.dy + 8)
-      ..close();
-    canvas.drawPath(fin, Paint()..color = lit(s.widget.tail ?? const Color(0xFF2E6F9E)));
-    if (day < .6 && (s.time % 1.4) < .12) {
-      final p = tip + const Offset(12, 4);
-      canvas.drawCircle(p, 22, Paint()..shader = ui.Gradient.radial(p, 22, const [Color(0xEEFFFFFF), Color(0x00FFFFFF)]));
+    canvas.drawPath(hood, Paint()..shader = ui.Gradient.linear(Offset(0, low - 10), Offset(0, low + 44), [c(0xFF2B3138), c(0xFF171B20)]));
+    final h = s.widget.here, ft = s.high * 1000 / .3048;
+    final values = [(tr('Speed'), h.kmh == null ? '–' : speedText(h.kmh! / 1.852)), (tr('Heading'), '${(s.track.round() % 360).toString().padLeft(3, '0')}°'), (tr('Altitude'), altText(ft.round()))];
+    final cell = math.min(w * .3, 118.0);
+    for (final (i, (k, v)) in values.indexed) {
+      final r = Rect.fromCenter(center: Offset(m + (i - 1) * (cell + 4), low + 19), width: cell, height: 30);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)), Paint()..color = const Color(0xFF05080A));
+      _put(canvas, k, r.topCenter + const Offset(0, 6.5), 9.5, const Color(0xFF9DB0BC), cell - 6);
+      _put(canvas, v, r.bottomCenter - const Offset(0, 10), 14, const Color(0xFFFFC04D), cell - 6);
+    }
+    final size = math.min((w - 40) / 2, z.height - low - 60), y = low + 50 + size / 2;
+    final left = Rect.fromCenter(center: Offset(m - size / 2 - 8, y), width: size, height: size), right = Rect.fromCenter(center: Offset(m + size / 2 + 8, y), width: size, height: size);
+    for (final r in [left, right]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(r.inflate(5), const Radius.circular(9)), Paint()..color = const Color(0xFF12171C));
+      canvas.drawRRect(RRect.fromRectAndRadius(r.inflate(14), const Radius.circular(16)), Paint()..color = const Color(0xFF6FB8E8).withValues(alpha: .07 * glow));
+    }
+    _horizonGlass(canvas, left);
+    _mapGlass(canvas, right);
+  }
+
+  void _put(Canvas canvas, String t, Offset at, double size, Color c, double most) {
+    final p = TextPainter(
+        text: TextSpan(text: t, style: txt(size, w: 700, c: c, h: 1.1)), textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr, maxLines: 1, ellipsis: '…')
+      ..layout(maxWidth: math.max(10, most));
+    p.paint(canvas, at - Offset(p.width / 2, p.height / 2));
+  }
+
+  /// The artificial horizon.
+  void _horizonGlass(Canvas canvas, Rect r) {
+    final m = r.center + Offset(0, math.sin(s.time * .5) * 1.5);
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)));
+    canvas.save();
+    canvas.translate(m.dx, m.dy);
+    canvas.rotate(math.sin(s.time * .37) * .012);
+    canvas.drawRect(Rect.fromLTRB(-400, -400, 400, 4), Paint()..color = const Color(0xFF2F86C9));
+    canvas.drawRect(const Rect.fromLTRB(-400, 4, 400, 400), Paint()..color = const Color(0xFF8A5A2B));
+    final white = Paint()..color = Colors.white..strokeWidth = 1.6;
+    canvas.drawLine(const Offset(-400, 4), const Offset(400, 4), white);
+    for (final k in const [-2, -1, 1, 2]) {
+      final y = 4 - k * r.height * .15, l = k.isEven ? 20.0 : 12.0;
+      canvas.drawLine(Offset(-l, y), Offset(l, y), white);
+    }
+    canvas.restore();
+    final own = Paint()..color = const Color(0xFFFFD23F)..strokeWidth = 4..strokeCap = StrokeCap.round, k = r.width;
+    canvas.drawLine(r.center + Offset(-k * .3, 0), r.center + Offset(-k * .13, 0), own);
+    canvas.drawLine(r.center + Offset(k * .13, 0), r.center + Offset(k * .3, 0), own);
+    canvas.drawCircle(r.center, 3, own);
+    canvas.restore();
+  }
+
+  /// The map in front of the plane: its way, the airports and the towns.
+  void _mapGlass(Canvas canvas, Rect r) {
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)));
+    canvas.drawRect(r, Paint()..color = const Color(0xFF020507));
+    final own = Offset(r.center.dx, r.bottom - r.height * .2), far = r.height * .7, km = s.high > 5 ? 160.0 : 60.0;
+    Offset spot(LatLon p) => own + Offset.fromDirection((bearing(s.at, p) - s.track - 90) * math.pi / 180, distanceKm(s.at, p) / km * far);
+    final arc = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0xFFDDE6EC);
+    canvas.drawCircle(own, far, arc);
+    canvas.drawCircle(own, far / 2, arc..color = const Color(0x66DDE6EC));
+    for (var d = 0; d < 360; d += 30) {
+      final a = (d - s.track - 90) * math.pi / 180, u = Offset.fromDirection(a);
+      canvas.drawLine(own + u * far, own + u * (far - 5), arc..color = const Color(0xFFDDE6EC));
+      if (r.contains(own + u * (far - 12))) _put(canvas, d % 90 == 0 ? compass(d) : '${d ~/ 10}', own + u * (far - 12), 9, const Color(0xFFDDE6EC), 30);
+    }
+    if (s.widget.goal case final g?) {
+      final to = spot(g.at), a = (to - own).direction;
+      canvas.drawLine(own, (to - own).distance > 600 ? own + Offset.fromDirection(a, 600) : to, Paint()..strokeWidth = 2.4..color = const Color(0xFF4CF08A));
+    }
+    var n = 0;
+    final done = <Offset>[];
+    for (final (code, p) in s.ready().ports) {
+      final q = spot(p);
+      if (!r.deflate(6).contains(q) || n >= 7 || done.any((o) => (o.dx - q.dx).abs() < 24 && (o.dy - q.dy).abs() < 17)) continue;
+      n++;
+      done.add(q);
+      canvas.drawCircle(q, 3.2, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = const Color(0xFF56C8F2));
+      _put(canvas, code, q + const Offset(0, 10), 9, const Color(0xFF56C8F2), 40);
+    }
+    canvas.drawPath(Path()..moveTo(own.dx, own.dy - 8)..lineTo(own.dx + 6, own.dy + 7)..lineTo(own.dx - 6, own.dy + 7)..close(), Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = const Color(0xFFFFD23F));
+    if (s.widget.goal case final g?) {
+      _put(canvas, '${g.code}  ${distText(distanceKm(s.at, g.at))}', Offset(r.center.dx, r.bottom - 9), 11, const Color(0xFF4CF08A), r.width - 8);
     }
     canvas.restore();
   }

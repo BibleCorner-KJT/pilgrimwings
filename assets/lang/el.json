@@ -1092,7 +1092,6 @@
 "From the airports": "Από τα αεροδρόμια",
 "From {0} to {1}": "Από {0} προς {1}",
 "Gate, terminal, delay and baggage belt, as the airports publish them. This information costs money, so the app cannot give it to everybody. But you can have your own free key.": "Πύλη, τερματικός, καθυστέρηση και ιμάντας αποσκευών, όπως τα δημοσιεύουν τα αεροδρόμια. Αυτές οι πληροφορίες κοστίζουν, γι’ αυτό η εφαρμογή δεν μπορεί να τις δώσει σε όλους. Μπορείς όμως να έχεις το δικό σου δωρεάν κλειδί.",
-"Hold your finger where the ship should go. With the wind it is fast, against it slow.": "Κράτα το δάχτυλο εκεί που πρέπει να πάει το πλοίο. Με τον άνεμο τρέχει, κόντρα πάει αργά.",
 "Lands at {0}": "Προσγειώνεται στις {0}",
 "Leaves at {0}, on time": "Φεύγει στις {0}, στην ώρα της",
 "Leaves at {0}, {1} late": "Φεύγει στις {0}, {1} αργότερα",
@@ -1296,12 +1295,18 @@
 "Metal or a magnet is close": "Κάποιο μέταλλο ή μαγνήτης είναι κοντά",
 "Or line up with the sun, the moon or a plane": "Ή ευθυγραμμίστε με τον ήλιο, το φεγγάρι ή ένα αεροπλάνο",
 "Planes heard {0} s ago": "Τα αεροπλάνα ακούστηκαν πριν από {0} δ.",
-"Tap a waiting plane to let it take off when its runway is free. Small planes may use the short runway.": "Πατήστε ένα αεροπλάνο που περιμένει για να απογειωθεί όταν ο διάδρομός του είναι ελεύθερος. Τα μικρά αεροπλάνα μπορούν να χρησιμοποιούν τον κοντό διάδρομο.",
 "The runway was not free!": "Ο διάδρομος δεν ήταν ελεύθερος!",
 "The view out of the window": "Η θέα από το παράθυρο",
 "Turn the phone slowly in the shape of an 8 until the light is green.": "Κινήστε αργά το τηλέφωνο σε σχήμα 8 μέχρι το φως να γίνει πράσινο.",
 "Two runways cross here. Use one at a time. Helicopters land on the round H.": "Εδώ διασταυρώνονται δύο διάδρομοι. Χρησιμοποιείτε έναν κάθε φορά. Τα ελικόπτερα προσγειώνονται στο στρογγυλό H.",
 "What you can see": "Τι μπορείτε να δείτε",
 "{0} mph": "{0} mph",
-"{0} of {1} have taken off": "Απογειώθηκαν {0} από {1}"
+"{0} of {1} have taken off": "Απογειώθηκαν {0} από {1}",
+"Cockpit": "Πιλοτήριο",
+"What the pilot sees. Swipe to look to the sides.": "Ό,τι βλέπει ο πιλότος. Σύρετε για να κοιτάξετε στα πλάγια.",
+"The wing of this plane: {0}": "Το φτερό αυτού του αεροπλάνου: {0}",
+"Steering wheel": "Τιμόνι",
+"Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "Κρατήστε μια λαβή του τιμονιού ή το δάχτυλό σας εκεί που πρέπει να πάει το πλοίο. Με τον άνεμο πάει γρήγορα, κόντρα αργά.",
+"Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "Πατήστε ένα αεροπλάνο που περιμένει. Απογειώνεται μόνο του μόλις ελευθερωθεί ο διάδρομός του. Τα μικρά μπορούν να χρησιμοποιούν τον κοντό διάδρομο.",
+"Your plane": "Το αεροπλάνο σας"
 }

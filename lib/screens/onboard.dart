@@ -19,6 +19,7 @@ import '../pilgrim.dart';
 import '../seat_plans.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../wings.dart';
 import '../world.dart';
 import 'airport.dart';
 import 'family.dart';
@@ -175,6 +176,10 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
 
   /// Whether the seat is at the wing or behind it, so that one sees it.
   bool wing = true;
+  double behind = 3.5;
+
+  /// The kind of plane, chosen by hand when nobody tells it.
+  String model = '';
   Weather? sky;
   DateTime _asked = DateTime(2000), _skyAt = DateTime(2000);
 
@@ -196,7 +201,11 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       final plan = planFor(watcher.of(watcher.asFav(t))?.type ?? '', t.callsign);
       window = seatSide(t.seat, plan);
       final row = int.tryParse(RegExp(r'\d+').firstMatch(t.seat)?[0] ?? '');
-      if (row != null && plan != null) wing = row >= plan.wing.$1 - 1 && row <= plan.wing.$2 + 8;
+      if (row != null && plan != null) {
+        wing = row >= plan.wing.$1 - 1 && row <= plan.wing.$2 + 14;
+        behind = (row - plan.wing.$2) * .8;
+      }
+      model = watcher.of(watcher.asFav(t))?.type ?? '';
       if (t.who.isNotEmpty) {
         plane = watcher.of(watcher.asFav(t));
         other = plane != null;
@@ -416,6 +425,26 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
           ])));
 
   Side get _looks => window ?? Side.left;
+  static const _ways = [Side.left, Side.ahead, Side.right];
+  String get _type => other && plane != null ? plane!.type : model;
+
+  Future<void> _model() async {
+    final x = await showModalBottomSheet<String>(
+        context: context,
+        backgroundColor: pal.surface,
+        showDragHandle: true,
+        isScrollControlled: true,
+        constraints: BoxConstraints(maxWidth: 560, maxHeight: MediaQuery.sizeOf(context).height * .75),
+        builder: (c) => SafeArea(
+            child: ListView(shrinkWrap: true, children: [
+          for (final k in wingChoice)
+            ListTile(
+                title: Text(offline.typeName(k), style: txt(17, w: k == model ? 700 : 500)),
+                trailing: k == model ? Icon(Icons.check_rounded, color: pal.accent) : null,
+                onTap: () => Navigator.of(c).pop(k)),
+        ])));
+    if (x != null && mounted) setState(() => model = x);
+  }
 
   /// The height when nobody tells it: planes climb and come down slowly.
   Here _seen(Here h) {
@@ -443,12 +472,21 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                 child: WindowView(_seen(h), _looks,
                     clouds: _clouds,
                     wing: wing,
+                    shape: wingOf(_type),
+                    behind: behind,
+                    goal: to,
                     tail: other && plane != null ? planeColor(plane!.callsign, onDark: false) : null,
-                    onTurn: () => setState(() => window = _looks == Side.left ? Side.right : Side.left)))),
+                    onTurn: (d) => setState(() => window = _ways[(_ways.indexOf(_looks) + d).clamp(0, 2)])))),
         const SizedBox(height: 10),
-        Segments([tr('Left window'), tr('Right window')], _looks == Side.right ? 1 : 0, (i) => setState(() => window = i == 1 ? Side.right : Side.left)),
+        Segments([tr('Left window'), tr('Cockpit'), tr('Right window')], math.max(0, _ways.indexOf(_looks)), (i) => setState(() => window = _ways[i])),
         const SizedBox(height: 6),
-        Text(tr('A painting of what lies there. Swipe to look out of the other side, and tap a place for its story.'), style: txt(14, c: pal.muted)),
+        Text(_looks == Side.ahead
+            ? tr('What the pilot sees. Swipe to look to the sides.')
+            : tr('A painting of what lies there. Swipe to look out of the other side, and tap a place for its story.'), style: txt(14, c: pal.muted)),
+        if (wing && _looks != Side.ahead)
+          other
+              ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('The wing of this plane: {0}', [offline.typeName(_type)]), style: txt(14, w: 600)))
+              : _row(tr('Your plane'), model.isEmpty ? '' : offline.typeName(model), _model),
         const SizedBox(height: 14),
       ];
 

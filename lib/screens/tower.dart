@@ -519,7 +519,7 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
     _before = now;
     final x = t;
     if (x == null || paused || x.state != Shift.going) return;
-    dt = math.min(dt, .1) * (fast ? 2.2 : 1);
+    dt = math.min(dt, .1) * (fast ? 2 : .88);
     for (var k = (dt / .03).ceil(), n = k; k > 0; k--) {
       x.step(dt / n);
     }
@@ -638,7 +638,7 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
 
   String get _hint => switch (widget.at) {
         0 => tr('Touch a plane and draw its way to one end of the runway.'),
-        1 => tr('Tap a waiting plane to let it take off when its runway is free. Small planes may use the short runway.'),
+        1 => tr('Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.'),
         2 => tr('A red runway is not free. Touch a landing plane to send it around again.'),
         3 => tr('Ice! On a white runway planes need the whole length to stop.'),
         4 => tr('Two runways cross here. Use one at a time. Helicopters land on the round H.'),
@@ -898,7 +898,7 @@ class _SkyPainter extends CustomPainter {
   /// A plane that waits: a ring, and an arrow that shows where it wants to go.
   void _wait(Canvas c, Tower t, Mover m) {
     final a = .55 + .4 * math.sin(m.waits * 5), late = m.waits > 25;
-    final col = late ? const Color(0xFFFFB03A) : const Color(0xFF7CF0A6);
+    final col = m.cleared ? const Color(0xFF6CC8FF) : late ? const Color(0xFFFFB03A) : const Color(0xFF7CF0A6);
     c.drawCircle(m.pos, m.craft.size * .66, Paint()..color = col.withValues(alpha: .2 * a));
     c.drawCircle(m.pos, m.craft.size * .66, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.8..color = col.withValues(alpha: a));
     final (from, to) = Tower.ends(m.to!, m.fromB);

@@ -166,6 +166,9 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
   double scale = 1, turn = 0;
   Size size = Size.zero;
   bool left = false, fast = false;
+
+  /// The direction of the steering wheel, from 0 for east to 7, or null.
+  int? wheel;
   ui.Image? map;
   Rect region = Rect.zero;
   double _drawnAt = 0;
@@ -197,7 +200,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s != AppLifecycleState.resumed) finger = null;
+    if (s != AppLifecycleState.resumed) finger = wheel = null;
   }
 
   @override
@@ -216,7 +219,9 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     if (dt > .1) dt = .1;
     // A fast wind: everything goes more quickly, the ship, the waves and the storm.
     if (fast) dt *= 1.8;
-    if (finger case final f?) {
+    if (wheel case final d?) {
+      v.want = d * math.pi / 4;
+    } else if (finger case final f?) {
       final d = (f - size.center(Offset.zero)) / scale + centre - v.at;
       v.want = d.distance < 4 ? null : d.direction;
     } else {
@@ -280,7 +285,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
       _boost = 0;
       _creak = 3;
       _loud = -1;
-      finger = null;
+      finger = wheel = null;
       _before = Duration.zero;
     });
     ticker.start();
@@ -366,10 +371,16 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                 SquareButton(Icons.air_rounded, fast ? tr('Normal wind') : tr('Fast wind'), () => setState(() => fast = !fast), on: fast),
                 const SoundButton(),
               ]),
+          if (v.state == Sail.going)
+            Positioned(
+                right: 12, bottom: 14 + MediaQuery.paddingOf(context).bottom,
+                child: ShipWheel(wheel, (d) {
+                  if (d != wheel) setState(() => wheel = d);
+                })),
           Positioned(
               left: 16,
-              right: 16,
-              bottom: 20 + MediaQuery.paddingOf(context).bottom,
+              right: size.width < 700 ? 16 : 220,
+              bottom: (size.width < 700 ? 34 + ShipWheel.size : 20) + MediaQuery.paddingOf(context).bottom,
               child: ValueListenableBuilder(
                   valueListenable: frame,
                   builder: (_, __, ___) => v.state != Sail.going
@@ -380,7 +391,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                                 leg.storm
                                     ? tr('A storm! Follow the lightning to Malta.')
                                     : leg.number.isEven || _done().isEmpty
-                                        ? tr('Hold your finger where the ship should go. With the wind it is fast, against it slow.')
+                                        ? tr('Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.')
                                         : tr('Collect the three baskets of bread. Rocks hurt the ship, and dark clouds push it away.'),
                                 textAlign: TextAlign.center, style: txt(16, w: 600))),
                           if (leg.storm && v.cargo)
@@ -443,6 +454,81 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                                   ])),
                             ])))))));
   }
+}
+
+/// The steering wheel of a ship. Its eight handles are the eight directions;
+/// the ship sails that way while one is held. A finger may slide around.
+class ShipWheel extends StatelessWidget {
+  final int? at;
+  final ValueChanged<int?> turn;
+  const ShipWheel(this.at, this.turn, {super.key});
+  static const size = 176.0;
+
+  void _to(Offset p) {
+    final d = p - const Offset(size / 2, size / 2);
+    turn(d.distance < 17 ? null : ((d.direction / (math.pi / 4)).round() + 8) % 8);
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      label: tr('Steering wheel'),
+      child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (e) => _to(e.localPosition),
+          onPointerMove: (e) => _to(e.localPosition),
+          onPointerUp: (_) => turn(null),
+          onPointerCancel: (_) => turn(null),
+          child: RepaintBoundary(child: CustomPaint(size: const Size.square(size), painter: _WheelPainter(at, lang)))));
+}
+
+class _WheelPainter extends CustomPainter {
+  final int? at;
+  final String language;
+  _WheelPainter(this.at, this.language);
+
+  /// The letters of the directions, as sailors of each language write them.
+  List<String> get _points => switch (language) {
+        'es' || 'it' => const ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'],
+        'fr' => const ['E', 'SE', 'S', 'SO', 'O', 'NO', 'N', 'NE'],
+        'de' => const ['O', 'SO', 'S', 'SW', 'W', 'NW', 'N', 'NO'],
+        'ar' => const ['ق', 'ج ق', 'ج', 'ج غ', 'غ', 'ش غ', 'ش', 'ش ق'],
+        'el' => const ['Α', 'ΝΑ', 'Ν', 'ΝΔ', 'Δ', 'ΒΔ', 'Β', 'ΒΑ'],
+        _ => const ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'],
+      };
+
+  @override
+  void paint(Canvas c, Size z) {
+    final m = z.center(Offset.zero), r = z.width / 2, rim = r * .56;
+    const wood = Color(0xFF9A5F2E), dark = Color(0xFF5E3717), light = Color(0xFFC98A4B);
+    c.drawCircle(m, r, Paint()..color = const Color(0x40101820));
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4, u = Offset.fromDirection(a), on = i == at;
+      c.drawLine(m, m + u * (r * .7), Paint()..strokeWidth = 9..color = dark);
+      c.drawLine(m, m + u * (r * .7), Paint()..strokeWidth = 5.5..color = wood);
+      // The handle is the button, large enough for a thumb.
+      final p = m + u * (r * .8), b = on ? 20.0 : 18.0;
+      c.drawCircle(p + const Offset(0, 1.5), b + 1.5, Paint()..color = dark);
+      c.drawCircle(p, b, Paint()..shader = ui.Gradient.radial(p - Offset(b * .3, b * .4), b * 1.6, on ? const [Color(0xFFFFE9A8), Color(0xFFE0A42A)] : const [light, wood]));
+      final t = TextPainter(
+          text: TextSpan(text: _points[i],
+              style: txt(i.isEven ? 16 : 12.5, w: 800, c: on ? const Color(0xFF3A2208) : Colors.white, h: 1)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      t.paint(c, p - Offset(t.width / 2, t.height / 2));
+    }
+    c.drawCircle(m, rim, Paint()..style = PaintingStyle.stroke..strokeWidth = 15..color = dark);
+    c.drawCircle(m, rim, Paint()..style = PaintingStyle.stroke..strokeWidth = 11..color = wood);
+    c.drawCircle(m, rim + 2.5, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = light);
+    for (var i = 0; i < 16; i++) {
+      c.drawCircle(m + Offset.fromDirection((i + .5) * math.pi / 8, rim), 1.6, Paint()..color = const Color(0xFFF2C14E));
+    }
+    c.drawCircle(m, 17, Paint()..color = dark);
+    c.drawCircle(m, 14.5, Paint()..shader = ui.Gradient.radial(m - const Offset(4, 5), 20, const [Color(0xFFFFE08A), Color(0xFFB87A1C)]));
+    c.drawCircle(m, 4.5, Paint()..color = dark);
+  }
+
+  @override
+  bool shouldRepaint(_WheelPainter o) => o.at != at || o.language != language;
 }
 
 class _SeaPainter extends CustomPainter {
@@ -566,7 +652,7 @@ class _SeaPainter extends CustomPainter {
 
   /// The wind, and an arrow to the harbour while it cannot be seen.
   void _guide(Canvas c, Size z, double k) {
-    final v = s.v, m = Offset(z.width - 46, z.height - (z.width < 700 ? 190 : 60));
+    final v = s.v, m = Offset(46, z.height - 52);
     c.drawCircle(m, 30, Paint()..color = pal.surface.withValues(alpha: .85));
     c.save();
     c.translate(m.dx, m.dy);

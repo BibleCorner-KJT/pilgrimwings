@@ -82,36 +82,36 @@ class Airfield {
 /// ones and are no maps of them.
 const airfields = [
   Airfield('BEY', Ground.sea, [Strip(Offset(150, 520), Offset(250, 260)), Strip(Offset(108, 480), Offset(108, 262), opens: 3)],
-      Rect.fromLTWH(282, 360, 40, 130), 6, 11, 7, [0, 1, 0, 0]),
+      Rect.fromLTWH(282, 360, 40, 130), 6, 13.4, 9.1, [0, 1, 0, 0]),
   Airfield('ATH', Ground.green,
       [Strip(Offset(125, 540), Offset(125, 250)), Strip(Offset(300, 520), Offset(300, 360), small: true), Strip(Offset(366, 560), Offset(366, 270), opens: 4)],
-      Rect.fromLTWH(192, 330, 46, 150), 8, 9.5, 6, [2, 3, 0, 0],
+      Rect.fromLTWH(192, 330, 46, 150), 8, 11.6, 7.8, [2, 3, 0, 0],
       out: 3),
   Airfield('CAI', Ground.desert,
       [Strip(Offset(90, 330), Offset(330, 270)), Strip(Offset(90, 470), Offset(330, 530)), Strip(Offset(84, 580), Offset(322, 640), opens: 4)],
-      Rect.fromLTWH(140, 378, 140, 42), 9, 9, 5.6, [0, 3, 2, 0],
+      Rect.fromLTWH(140, 378, 140, 42), 9, 11, 7.3, [0, 3, 2, 0],
       out: 4, dangers: [Danger.truck]),
   Airfield('YUL', Ground.snow,
       [Strip(Offset(120, 560), Offset(230, 260)), Strip(Offset(316, 520), Offset(350, 380), small: true), Strip(Offset(52, 520), Offset(158, 232), opens: 4)],
-      Rect.fromLTWH(232, 420, 44, 130), 10, 9, 5.4, [3, 3, 1, 0],
+      Rect.fromLTWH(232, 420, 44, 130), 10, 11, 7, [3, 3, 1, 0],
       out: 4, dangers: [Danger.ice]),
   Airfield('SYD', Ground.sea,
       [Strip(Offset(196, 570), Offset(168, 240)), Strip.pad(Offset(350, 250)), Strip(Offset(112, 330), Offset(300, 304), opens: 5), Strip(Offset(122, 640), Offset(108, 400), opens: 2)],
-      Rect.fromLTWH(246, 376, 44, 140), 10, 9, 6, [0, 3, 1, 2],
+      Rect.fromLTWH(246, 376, 44, 140), 10, 11, 7.8, [0, 3, 1, 2],
       out: 4),
   Airfield('LHR', Ground.green,
       [Strip(Offset(75, 290), Offset(345, 290)), Strip(Offset(345, 500), Offset(75, 500)), Strip(Offset(95, 190), Offset(325, 190), opens: 5)],
-      Rect.fromLTWH(120, 372, 180, 46), 13, 7.6, 4.5, [0, 4, 3, 0],
+      Rect.fromLTWH(120, 372, 180, 46), 13, 9.3, 5.9, [0, 4, 3, 0],
       rain: true, out: 6, dangers: [Danger.birds, Danger.truck]),
   Airfield('KEF', Ground.snow, [
     Strip(Offset(130, 560), Offset(130, 230)), Strip(Offset(300, 340), Offset(345, 490), small: true), Strip.pad(Offset(300, 600)),
     Strip(Offset(70, 306), Offset(330, 246), opens: 4),
-  ], Rect.fromLTWH(196, 360, 44, 130), 12, 7.8, 4.7, [3, 3, 1, 2],
+  ], Rect.fromLTWH(196, 360, 44, 130), 12, 9.5, 6.1, [3, 3, 1, 2],
       night: true, out: 5, dangers: [Danger.ice, Danger.truck]),
   Airfield('JFK', Ground.sea, [
     Strip(Offset(100, 306), Offset(330, 246)), Strip(Offset(330, 560), Offset(104, 510)), Strip.pad(Offset(350, 400)),
     Strip(Offset(100, 206), Offset(326, 148), opens: 4), Strip(Offset(110, 612), Offset(326, 660), opens: 8),
-  ], Rect.fromLTWH(130, 372, 150, 48), 15, 7.2, 4.2, [0, 4, 3, 2],
+  ], Rect.fromLTWH(130, 372, 150, 48), 15, 8.8, 5.5, [0, 4, 3, 2],
       night: true, storms: 2, out: 8, dangers: [Danger.birds, Danger.truck]),
 ];
 
@@ -139,11 +139,14 @@ class Mover {
   /// Seconds that it has been waiting for its take-off.
   double waits = 0;
 
+  /// It may go, and does so by itself as soon as its runway is free.
+  bool cleared = false;
+
   /// 1 in the air, 0 on the ground; how far along the strip; how visible.
   double height = 1, along = 0, shown = 1, spin = 0;
   Mover(this.craft, this.look, this.colour, this.pos, this.course) : nose = course;
 
-  double get reach => craft.size * .33;
+  double get reach => craft.size * .3;
 }
 
 enum Shift { going, won, close }
@@ -177,7 +180,7 @@ class Tower {
   final List<(Offset, double)> puffs = [];
   final List<Offset> storms = [];
   final Set<(Mover, Mover)> near = {};
-  double time = 0, _next = 1, _nextOut = 7, _nextBlock = 16;
+  double time = 0, _next = 1, _nextOut = 7, _nextBlock = 26;
   int landed = 0, departed = 0, scares = 0, touches = 0, calls = 0, opened = 0, alarms = 0;
   Shift state = Shift.going;
   (Offset, Offset)? met;
@@ -201,7 +204,7 @@ class Tower {
   }
 
   static const stormSize = 44.0;
-  int get stars => state != Shift.won ? 0 : scares == 0 ? 3 : scares < 3 ? 2 : 1;
+  int get stars => state != Shift.won ? 0 : scares == 0 ? 3 : scares < 4 ? 2 : 1;
 
   /// Where a strip begins for one that lands there from [fromB].
   static (Offset, Offset) ends(Strip s, bool fromB) => fromB ? (s.b, s.a) : (s.a, s.b);
@@ -308,9 +311,16 @@ class Tower {
     movers.add(m);
   }
 
-  /// Lets a waiting plane go.
+  /// Whether a plane may roll now without meeting anybody.
+  bool free(Strip s, [Mover? but]) =>
+      !blocks.any((b) => b.strip == s && b.what != Danger.ice) &&
+      !movers.any((o) => o != but && o.to != null && (o.to == s || o.to!.crosses(s)) && (_rolls(o) || o.state == Flying.air && _until(o) < 9));
+
+  /// Lets a waiting plane go: at once, or as soon as its runway is free.
   void depart(Mover m) {
     if (m.state != Flying.ready) return;
+    m.cleared = true;
+    if (!free(m.to!, m)) return;
     m
       ..state = Flying.takeoff
       ..along = 0
@@ -436,7 +446,7 @@ class Tower {
     _next -= dt;
     final up = [for (final m in movers) if (m.state == Flying.air) m].length + coming.length;
     if (_next <= 0 || up == 0 && _next > 2.5) {
-      if (landed + up < f.goal + (departed < f.out ? 1 : 3) && up < 9) _call();
+      if (landed + up < f.goal + (departed < f.out ? 1 : 3) && up < 6) _call();
       final k = (landed / f.goal).clamp(0.0, 1.0);
       _next = (f.slow + (f.fast - f.slow) * k) * (.85 + .3 * _r.nextDouble());
     }
@@ -449,7 +459,7 @@ class Tower {
     }
     _nextBlock -= dt;
     if (_nextBlock <= 0) {
-      _nextBlock = 17 + 9 * _r.nextDouble();
+      _nextBlock = 26 + 12 * _r.nextDouble();
       _block();
     }
     for (final b in blocks) {
@@ -490,6 +500,7 @@ class Tower {
           _roll(m, dt);
         case Flying.ready:
           m.waits += dt;
+          if (m.cleared) depart(m);
           m.nose = _turn(m.nose, (ends(m.to!, m.fromB).$1 - m.pos).direction, 1.6 * dt);
         case Flying.takeoff:
           _start(m, dt);
@@ -643,7 +654,7 @@ class Tower {
           state = Shift.close;
           met = (l[i].pos, l[j].pos);
         }
-        if (d > r + 26) continue;
+        if (d > r + 20) continue;
         now.add((l[i], l[j]));
         l[i].warned = l[j].warned = true;
         if (!near.contains((l[i], l[j]))) scares++;

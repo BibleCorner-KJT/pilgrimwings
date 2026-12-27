@@ -1092,7 +1092,6 @@
 "From the airports": "De la part des aéroports",
 "From {0} to {1}": "De {0} à {1}",
 "Gate, terminal, delay and baggage belt, as the airports publish them. This information costs money, so the app cannot give it to everybody. But you can have your own free key.": "Porte, terminal, retard et tapis à bagages, tels que les aéroports les publient. Ces informations coûtent de l’argent, l’appli ne peut donc pas les offrir à tous. Mais vous pouvez avoir votre propre clé gratuite.",
-"Hold your finger where the ship should go. With the wind it is fast, against it slow.": "Gardez le doigt là où le navire doit aller. Avec le vent il est rapide, contre lui il est lent.",
 "Lands at {0}": "Atterrit à {0}",
 "Leaves at {0}, on time": "Part à {0}, à l’heure",
 "Leaves at {0}, {1} late": "Part à {0}, {1} de retard",
@@ -1296,12 +1295,18 @@
 "Metal or a magnet is close": "Du métal ou un aimant est proche",
 "Or line up with the sun, the moon or a plane": "Ou alignez avec le soleil, la lune ou un avion",
 "Planes heard {0} s ago": "Avions entendus il y a {0} s",
-"Tap a waiting plane to let it take off when its runway is free. Small planes may use the short runway.": "Touchez un avion qui attend pour le faire décoller quand sa piste est libre. Les petits avions peuvent utiliser la piste courte.",
 "The runway was not free!": "La piste n'était pas libre !",
 "The view out of the window": "La vue par le hublot",
 "Turn the phone slowly in the shape of an 8 until the light is green.": "Tournez lentement le téléphone en forme de 8 jusqu'à ce que le voyant soit vert.",
 "Two runways cross here. Use one at a time. Helicopters land on the round H.": "Deux pistes se croisent ici. Utilisez-les l'une après l'autre. Les hélicoptères se posent sur le H rond.",
 "What you can see": "Ce que vous pouvez voir",
 "{0} mph": "{0} mph",
-"{0} of {1} have taken off": "{0} sur {1} ont décollé"
+"{0} of {1} have taken off": "{0} sur {1} ont décollé",
+"Cockpit": "Cockpit",
+"What the pilot sees. Swipe to look to the sides.": "Ce que voit le pilote. Glissez pour regarder sur les côtés.",
+"The wing of this plane: {0}": "L'aile de cet avion : {0}",
+"Steering wheel": "Gouvernail",
+"Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "Tenez une poignée de la barre, ou le doigt là où le bateau doit aller. Avec le vent il est rapide, contre lui il est lent.",
+"Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "Touchez un avion qui attend. Il décolle tout seul dès que sa piste est libre. Les petits avions peuvent utiliser la piste courte.",
+"Your plane": "Votre avion"
 }

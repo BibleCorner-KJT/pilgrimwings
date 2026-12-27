@@ -1092,7 +1092,6 @@
 "From the airports": "De los aeropuertos",
 "From {0} to {1}": "De {0} a {1}",
 "Gate, terminal, delay and baggage belt, as the airports publish them. This information costs money, so the app cannot give it to everybody. But you can have your own free key.": "Puerta, terminal, retraso y cinta de equipaje, como los publican los aeropuertos. Esta información cuesta dinero, así que la app no puede dársela a todos. Pero puedes tener tu propia clave gratuita.",
-"Hold your finger where the ship should go. With the wind it is fast, against it slow.": "Mantén el dedo donde debe ir el barco. Con el viento es rápido, contra él es lento.",
 "Lands at {0}": "Aterriza a las {0}",
 "Leaves at {0}, on time": "Sale a las {0}, a tiempo",
 "Leaves at {0}, {1} late": "Sale a las {0}, {1} tarde",
@@ -1296,12 +1295,18 @@
 "Metal or a magnet is close": "Hay metal o un imán cerca",
 "Or line up with the sun, the moon or a plane": "O alinea con el sol, la luna o un avión",
 "Planes heard {0} s ago": "Aviones oídos hace {0} s",
-"Tap a waiting plane to let it take off when its runway is free. Small planes may use the short runway.": "Toca un avión que espera para que despegue cuando su pista esté libre. Los aviones pequeños pueden usar la pista corta.",
 "The runway was not free!": "¡La pista no estaba libre!",
 "The view out of the window": "La vista por la ventanilla",
 "Turn the phone slowly in the shape of an 8 until the light is green.": "Mueve el teléfono despacio en forma de 8 hasta que la luz esté verde.",
 "Two runways cross here. Use one at a time. Helicopters land on the round H.": "Aquí se cruzan dos pistas. Usa una cada vez. Los helicópteros aterrizan en la H redonda.",
 "What you can see": "Lo que puedes ver",
 "{0} mph": "{0} mph",
-"{0} of {1} have taken off": "{0} de {1} han despegado"
+"{0} of {1} have taken off": "{0} de {1} han despegado",
+"Cockpit": "Cabina",
+"What the pilot sees. Swipe to look to the sides.": "Lo que ve el piloto. Desliza para mirar a los lados.",
+"The wing of this plane: {0}": "El ala de este avión: {0}",
+"Steering wheel": "Timón",
+"Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "Mantén pulsada una cabilla del timón, o el dedo donde deba ir el barco. Con el viento va rápido, contra él despacio.",
+"Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "Toca un avión que espera. Despega solo en cuanto su pista está libre. Los aviones pequeños pueden usar la pista corta.",
+"Your plane": "Tu avión"
 }

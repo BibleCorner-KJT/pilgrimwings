@@ -51,6 +51,7 @@ import 'package:safe_travels/screens/history.dart';
 import 'package:safe_travels/screens/onboard.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/trips.dart';
+import 'package:safe_travels/wings.dart';
 import 'package:safe_travels/world.dart';
 import 'package:flutter/material.dart' hide Step;
 import 'package:safe_travels/names.dart';
@@ -576,6 +577,24 @@ void main() {
     a.update(at(50.03), DateTime.now());
     expect(distanceKm(before, a.atTime(DateTime.now())), lessThan(.2));
     expect(distanceKm(a.atTime(DateTime.now().add(const Duration(seconds: 3))), destination(const LatLon(50.03, 10), 0, 450 * 1.852 * 3 / 3600)), lessThan(.2));
+  });
+
+  test('every wing leads forward, and fits its plane', () {
+    for (final e in wingsByType.entries) {
+      final w = e.value;
+      expect(offline.types.containsKey(e.key) || offline.shapes.isNotEmpty, true);
+      expect(w.front(1), lessThanOrEqualTo(0), reason: e.key);
+      expect(w.root, greaterThanOrEqualTo(w.end), reason: e.key);
+      expect(w.engines.every((m) => m > w.body && m < w.span / 2), true, reason: e.key);
+    }
+    expect(wingOf('B38M').tip, Tip.split);
+    expect(wingOf('A20N').tip, Tip.shark);
+    expect(wingOf('B789').tip, Tip.raked);
+    expect(wingOf('B744').engines.length, 2);
+    for (final k in wingChoice) {
+      expect(wingsByType.containsKey(k), true, reason: k);
+      expect(offline.typeName(k), isNot(k), reason: k);
+    }
   });
 
   test('the light of the compass', () {
@@ -1632,6 +1651,13 @@ void main() {
     y.movers.add(m);
     y.step(1);
     expect(m.state, Flying.ready);
+    // Asked while another plane lands there, it waits, and goes afterwards.
+    final other = Mover(Craft.jet, 0, 0, g.strips.first.a, 0);
+    other..state = Flying.landing..height = 0..along = 60..to = g.strips.first;
+    y.movers.add(other);
+    y.depart(m);
+    expect(m.state, Flying.ready);
+    expect(m.cleared, true);
     y.depart(m);
     for (var k = 0; k < 30 * 20 && m.state != Flying.gone; k++) {
       y.step(1 / 30);

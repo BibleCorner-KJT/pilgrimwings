@@ -1092,7 +1092,6 @@
 "From the airports": "من المطارات",
 "From {0} to {1}": "من {0} إلى {1}",
 "Gate, terminal, delay and baggage belt, as the airports publish them. This information costs money, so the app cannot give it to everybody. But you can have your own free key.": "البوابة والمبنى والتأخير وسير الأمتعة كما تنشرها المطارات. هذه المعلومات تكلّف مالًا، فلا يستطيع التطبيق أن يعطيها للجميع. لكن يمكنك أن تحصل على مفتاحك المجاني الخاص.",
-"Hold your finger where the ship should go. With the wind it is fast, against it slow.": "ضع إصبعك حيث يجب أن تذهب السفينة. مع الريح تسرع، وعكسها تبطئ.",
 "Lands at {0}": "تهبط عند {0}",
 "Leaves at {0}, on time": "تقلع عند {0}، في موعدها",
 "Leaves at {0}, {1} late": "تقلع عند {0}، متأخرة {1}",
@@ -1296,12 +1295,18 @@
 "Metal or a magnet is close": "يوجد معدن أو مغناطيس قريب",
 "Or line up with the sun, the moon or a plane": "أو اضبطها على الشمس أو القمر أو طائرة",
 "Planes heard {0} s ago": "سُمعت الطائرات قبل {0} ث",
-"Tap a waiting plane to let it take off when its runway is free. Small planes may use the short runway.": "المس طائرة منتظرة لتقلع عندما يكون مدرجها خاليًا. ويمكن للطائرات الصغيرة استعمال المدرج القصير.",
 "The runway was not free!": "لم يكن المدرج خاليًا!",
 "The view out of the window": "المنظر من النافذة",
 "Turn the phone slowly in the shape of an 8 until the light is green.": "حرّك الهاتف ببطء على شكل الرقم 8 حتى يصبح الضوء أخضر.",
 "Two runways cross here. Use one at a time. Helicopters land on the round H.": "يتقاطع هنا مدرجان. استعمل واحدًا في كل مرة. والمروحيات تهبط على دائرة H.",
 "What you can see": "ما يمكنك رؤيته",
 "{0} mph": "{0} mph",
-"{0} of {1} have taken off": "أقلعت {0} من {1}"
+"{0} of {1} have taken off": "أقلعت {0} من {1}",
+"Cockpit": "قمرة القيادة",
+"What the pilot sees. Swipe to look to the sides.": "ما يراه الطيار. اسحب لتنظر إلى الجانبين.",
+"The wing of this plane: {0}": "جناح هذه الطائرة: {0}",
+"Steering wheel": "دفة السفينة",
+"Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "اضغط باستمرار على مقبض الدفة، أو ضع إصبعك حيث يجب أن تذهب السفينة. مع الريح تسرع، وضدها تبطئ.",
+"Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "المس طائرة منتظرة. ستقلع وحدها حالما يخلو مدرجها. ويمكن للطائرات الصغيرة استعمال المدرج القصير.",
+"Your plane": "طائرتك"
 }
