@@ -1,0 +1,204 @@
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+12 116 {'duty': 2, 'pass': 1, 'customs': 1, 'exit': 4, 'park': 8}
+24 36 {'duty': 2, 'pass': 1, 'customs': 1, 'exit': 4, 'park': 8}
+36 164 {'duty': 2, 'pass': 1, 'customs': 2, 'exit': 15, 'park': 31}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+48 429 {'duty': 12, 'pass': 15, 'customs': 5, 'exit': 92, 'park': 104, 'check': 4, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+60 24 {'duty': 12, 'pass': 15, 'customs': 5, 'exit': 92, 'park': 104, 'check': 4, 'bags': 2}
+72 33 {'duty': 12, 'pass': 15, 'customs': 5, 'exit': 92, 'park': 104, 'check': 4, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+84 30 {'duty': 12, 'pass': 15, 'customs': 5, 'exit': 92, 'park': 104, 'check': 4, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+96 347 {'duty': 17, 'pass': 18, 'customs': 5, 'exit': 109, 'park': 115, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+108 63 {'duty': 18, 'pass': 18, 'customs': 5, 'exit': 117, 'park': 115, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+120 33 {'duty': 18, 'pass': 18, 'customs': 5, 'exit': 117, 'park': 115, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+132 33 {'duty': 18, 'pass': 18, 'customs': 5, 'exit': 117, 'park': 115, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+144 66 {'duty': 18, 'pass': 18, 'customs': 5, 'exit': 117, 'park': 115, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+156 93 {'duty': 18, 'pass': 18, 'customs': 6, 'exit': 123, 'park': 124, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+168 42 {'duty': 18, 'pass': 18, 'customs': 6, 'exit': 123, 'park': 124, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+180 102 {'duty': 19, 'pass': 19, 'customs': 6, 'exit': 141, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+192 97 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 155, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+204 36 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 155, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+216 31 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 155, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+228 30 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 155, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+240 49 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 155, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+252 113 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 155, 'park': 133, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+264 193 {'duty': 20, 'pass': 21, 'customs': 6, 'exit': 165, 'park': 143, 'check': 5, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+276 172 {'duty': 21, 'pass': 21, 'customs': 7, 'exit': 177, 'park': 149, 'check': 6, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+288 52 {'duty': 21, 'pass': 21, 'customs': 8, 'exit': 183, 'park': 154, 'check': 6, 'bags': 2}
+300 179 {'duty': 21, 'pass': 21, 'customs': 9, 'exit': 202, 'park': 160, 'check': 6, 'bags': 2}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+312 254 {'duty': 26, 'pass': 21, 'customs': 9, 'exit': 211, 'park': 184, 'check': 7, 'bags': 3}
+324 316 {'duty': 27, 'pass': 21, 'customs': 9, 'exit': 215, 'park': 197, 'check': 7, 'bags': 3}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+336 196 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 239, 'park': 224, 'check': 7, 'bags': 3}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+348 26 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 239, 'park': 224, 'check': 7, 'bags': 3}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+360 56 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 239, 'park': 224, 'check': 7, 'bags': 3}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+372 65 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 239, 'park': 224, 'check': 7, 'bags': 3}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+384 72 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 239, 'park': 224, 'check': 7, 'bags': 3}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+396 301 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 239, 'park': 227, 'check': 7, 'bags': 3}
+408 219 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 257, 'park': 250, 'check': 8, 'bags': 7}
+420 189 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 271, 'park': 265, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+432 82 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 271, 'park': 265, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+444 82 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 271, 'park': 265, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+456 57 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 271, 'park': 265, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: TimeoutError('The read operation timed out')
+468 46 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 275, 'park': 267, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+480 158 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 282, 'park': 279, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+492 42 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 284, 'park': 280, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+504 83 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 284, 'park': 280, 'check': 9, 'bags': 7}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+516 115 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 311, 'park': 303, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+528 45 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 311, 'park': 303, 'check': 9, 'bags': 8}
+540 52 {'duty': 28, 'pass': 21, 'customs': 10, 'exit': 314, 'park': 303, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+552 77 {'duty': 28, 'pass': 21, 'customs': 11, 'exit': 326, 'park': 308, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+564 18 {'duty': 28, 'pass': 21, 'customs': 11, 'exit': 326, 'park': 308, 'check': 9, 'bags': 8}
+576 11 {'duty': 28, 'pass': 21, 'customs': 11, 'exit': 326, 'park': 308, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+588 38 {'duty': 28, 'pass': 21, 'customs': 11, 'exit': 326, 'park': 308, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+600 81 {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 332, 'park': 321, 'check': 9, 'bags': 8}
+612 39 {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 334, 'park': 323, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+624 43 {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 334, 'park': 323, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+636 39 {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 334, 'park': 323, 'check': 9, 'bags': 8}
+646 19 {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 334, 'park': 323, 'check': 9, 'bags': 8}
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+Overpass: <HTTPError 504: 'Gateway Timeout'>
+652 16 {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 334, 'park': 323, 'check': 9, 'bags': 8}
+ways {'duty': 28, 'pass': 22, 'customs': 11, 'exit': 334, 'park': 323, 'check': 9, 'bags': 8} at 652 of 1030 airports
+kinds {'exit': 4820, 'park': 3303, 'taxi': 331, 'food': 5497, 'cash': 1505, 'wc': 3131, 'lounge': 232, 'duty': 621, 'help': 150, 'water': 959, 'customs': 84, 'pray': 78, 'train': 190, 'check': 259, 'bags': 174, 'pass': 218, 'shower': 8}
+1991 airports, 19881 gates, 21560 places inside; 0 new, 128 changed, 0 kept as they were []
