@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import '../app.dart';
+import '../cockpit.dart';
 import '../facts.dart';
 import '../geo.dart';
 import '../i18n.dart';
@@ -184,6 +187,9 @@ class WindowView extends StatefulWidget {
   /// The wing of this kind of plane, and how many metres behind it one sits.
   final WingShape shape;
   final double behind;
+
+  /// The cockpit of this kind of plane.
+  final Cockpit? pit;
   final Color? tail;
 
   /// Where the flight goes, for the map of the pilot.
@@ -192,9 +198,10 @@ class WindowView extends StatefulWidget {
   /// A swipe: -1 to the left, 1 to the right.
   final ValueChanged<int>? onTurn;
 
-  /// For the test pictures.
+  /// For the test pictures: the hour, and where the pilot looks.
   final DateTime? when;
-  const WindowView(this.here, this.side, {super.key, this.clouds, this.wing = true, this.shape = const WingShape(35.8, 1.98, 6.1, 3.8, 1.6, .33, 27, .8, Tip.shark, [5.75], 2.5), this.behind = 3.5, this.tail, this.goal, this.onTurn, this.when});
+  final (double, double) look;
+  const WindowView(this.here, this.side, {super.key, this.clouds, this.wing = true, this.shape = const WingShape(35.8, 1.98, 6.1, 3.8, 1.6, .33, 27, .8, Tip.shark, [5.75], 2.5), this.behind = 3.5, this.tail, this.goal, this.onTurn, this.when, this.look = (0, 0), this.pit});
   @override
   State<WindowView> createState() => _WindowViewState();
 }
@@ -208,6 +215,13 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
   /// 0 looks to the left, a half to the front, 1 to the right.
   late double turned = _turn;
   double get _turn => switch (widget.side) { Side.right => 1, Side.ahead => .5, _ => 0 };
+
+  /// Where the pilot looks: degrees to the right of the nose, and up.
+  late double yaw = widget.look.$1, tilt = widget.look.$2;
+  double _spin = 0, _nod = 0;
+  bool _held = false, _home = false;
+  static const farSide = 112.0, farUp = 48.0, farDown = -38.0;
+  bool get _pilot => widget.side == Side.ahead;
   DateTime _told = DateTime.now();
   Duration _last = Duration.zero;
   _Land? land;
@@ -225,16 +239,69 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
     super.initState();
     _facts = Facts.now(() { if (mounted) { _facts = Facts.now(() {}); land = null; } });
     _tick.start();
+    HardwareKeyboard.instance.addHandler(_key);
   }
 
   @override
   void didUpdateWidget(WindowView o) {
     super.didUpdateWidget(o);
     if (!identical(o.here, widget.here)) _told = DateTime.now();
+    if (o.side != widget.side) yaw = tilt = _spin = _nod = 0;
+  }
+
+  /// Faint stars, spread over the whole sky, worked out once a minute.
+  List<Vec> _faint = const [];
+  int _minute = -1;
+  List<Vec> faint(DateTime t) {
+    final now = t.millisecondsSinceEpoch ~/ 60000;
+    if (now != _minute) {
+      _minute = now;
+      final rnd = math.Random(4);
+      _faint = [for (var i = 0; i < 700; i++) lightOver(at, starOver(rnd.nextDouble() * 24, math.asin(rnd.nextDouble() * 2 - 1) * 180 / math.pi, t))];
+    }
+    return _faint;
+  }
+
+  static final _arrows = {LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown};
+
+  /// In the cockpit the arrow keys turn the head, and Home looks ahead.
+  bool _key(KeyEvent e) {
+    if (!mounted || !_pilot || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    if (e.logicalKey == LogicalKeyboardKey.home && e is KeyDownEvent) _home = true;
+    return _arrows.contains(e.logicalKey) || e.logicalKey == LogicalKeyboardKey.home;
+  }
+
+  void _lookAround(double dt) {
+    if (!_pilot) return;
+    final down = HardwareKeyboard.instance.logicalKeysPressed;
+    double axis(LogicalKeyboardKey a, LogicalKeyboardKey b) => (down.contains(b) ? 1.0 : 0) - (down.contains(a) ? 1.0 : 0);
+    final x = axis(LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight), y = axis(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowUp);
+    if (x != 0 || y != 0) {
+      _home = false;
+      _spin += (x * 75 - _spin) * math.min(1, dt * 9);
+      _nod += (y * 45 - _nod) * math.min(1, dt * 9);
+    }
+    if (_home) {
+      // Back to the front, quickly and softly.
+      yaw -= yaw * math.min(1, dt * 7);
+      tilt -= tilt * math.min(1, dt * 7);
+      _spin = _nod = 0;
+      if (yaw.abs() < .2 && tilt.abs() < .2) {
+        yaw = tilt = 0;
+        _home = false;
+      }
+      return;
+    }
+    if (_held) return;
+    yaw = (yaw + _spin * dt).clamp(-farSide, farSide);
+    tilt = (tilt + _nod * dt).clamp(farDown, farUp);
+    if (x == 0) _spin *= math.exp(-dt * 5);
+    if (y == 0) _nod *= math.exp(-dt * 5);
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
     _tick.dispose();
     frame.dispose();
     super.dispose();
@@ -261,6 +328,7 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
       track = d.abs() > 60 ? x : (track + d * .05) % 360;
     }
     final to = _turn;
+    _lookAround(dt);
     turned += (to - turned).clamp(-dt * 1.2, dt * 1.2);
     frame.value++;
   }
@@ -286,7 +354,32 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
       label: tr('The view out of the window'),
       child: GestureDetector(
           onTapUp: (d) => _tap(d.localPosition),
-          onHorizontalDragEnd: (d) => (d.primaryVelocity ?? 0).abs() > 120 ? widget.onTurn?.call((d.primaryVelocity ?? 0) > 0 ? -1 : 1) : null,
+          onDoubleTap: _pilot ? () => _home = true : null,
+          onPanStart: _pilot
+              ? (_) {
+                  _held = true;
+                  _home = false;
+                  _spin = _nod = 0;
+                }
+              : null,
+          // The world is taken with the finger, so the head turns the other way.
+          onPanUpdate: _pilot
+              ? (d) {
+                  final k = 57.3 / _WindowPainter.lens(context.size ?? const Size(340, 400));
+                  yaw = (yaw - d.delta.dx * k).clamp(-farSide, farSide);
+                  tilt = (tilt + d.delta.dy * k).clamp(farDown, farUp);
+                }
+              : null,
+          onPanEnd: _pilot
+              ? (d) {
+                  final k = 57.3 / _WindowPainter.lens(context.size ?? const Size(340, 400));
+                  _held = false;
+                  _spin = (-d.velocity.pixelsPerSecond.dx * k).clamp(-160.0, 160.0);
+                  _nod = (d.velocity.pixelsPerSecond.dy * k).clamp(-90.0, 90.0);
+                }
+              : null,
+          onPanCancel: _pilot ? () => _held = false : null,
+          onHorizontalDragEnd: _pilot ? null : (d) => (d.primaryVelocity ?? 0).abs() > 120 ? widget.onTurn?.call((d.primaryVelocity ?? 0) > 0 ? -1 : 1) : null,
           child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _WindowPainter(this, MediaQuery.devicePixelRatioOf(context))))));
 }
 
@@ -304,15 +397,14 @@ class _WindowPainter extends CustomPainter {
     final hole = Rect.fromCenter(center: z.center(Offset.zero), width: wide ? z.width - 44 : math.min(z.width - 44, z.height * .86), height: z.height - 40);
     final round = RRect.fromRectAndRadius(hole, Radius.circular(math.min(hole.width, hole.height) * .34));
     final t = s.widget.when ?? DateTime.now(), sunDir = lightOver(s.at, sunAt(t)), sun = sunDir.height;
-    final day = ((sun + 4) / 12).clamp(0.0, 1.0), dusk = (1 - (sun - 1).abs() / 9).clamp(0.0, 1.0);
+    final (:day, :dusk, air: _, stars: _) = lightAt(sun);
 
     if ((s.turned - .5).abs() < .25) {
-      final glass = Rect.fromLTRB(0, 0, z.width, z.height * .56);
       canvas.save();
-      canvas.clipRect(glass.inflate(12));
-      _scene(canvas, glass, t, sunDir, day, dusk);
+      canvas.clipRect(Offset.zero & z);
+      _scene(canvas, Offset.zero & z, t, sunDir, day, dusk, pilot: true);
+      _cockpit(canvas, z, day);
       canvas.restore();
-      _cockpit(canvas, z, glass, day, dusk);
       return;
     }
     canvas.save();
@@ -322,39 +414,57 @@ class _WindowPainter extends CustomPainter {
     _frame(canvas, z, round, day);
   }
 
-  void _scene(Canvas canvas, Rect r, DateTime t, Vec sunDir, double day, double dusk) {
-    final ease = s.turned * s.turned * (3 - 2 * s.turned);
-    final eye = _Eye(s.at, s.high, s.track - 90 + 180 * ease, -9.5 - 2.5 * (s.high / 11), r.longestSide * .72, r.center);
-    final line = eye.horizon, low = 1 - (s.high / 11).clamp(0.0, 1.0);
-    final gaze = Gaze.to((s.track - 90 + 180 * ease) % 360, -9.5 - 2.5 * (s.high / 11));
-    Offset? star(Vec v) => gaze.spot(v, r.center, eye.focal);
+  /// The eye of the pilot: how strongly it draws near, and where straight
+  /// ahead is on the screen.
+  static double lens(Size z) => math.max(z.width, z.height) * (z.width > z.height * 1.25 ? .62 : .64);
+  static Offset front(Size z) => Offset(z.width / 2, z.height * (z.width > z.height * 1.25 ? .38 : .44));
 
+  void _scene(Canvas canvas, Rect r, DateTime t, Vec sunDir, double day, double dusk, {bool pilot = false}) {
+    final ease = s.turned * s.turned * (3 - 2 * s.turned);
+    final way = pilot ? s.track + s.yaw : s.track - 90 + 180 * ease, pitch = pilot ? s.tilt : -9.5 - 2.5 * (s.high / 11), mid0 = pilot ? front(r.size) : r.center;
+    final eye = _Eye(s.at, s.high, way, pitch, pilot ? lens(r.size) : r.longestSide * .72, mid0);
+    final line = eye.horizon, low = 1 - (s.high / 11).clamp(0.0, 1.0);
+    final gaze = Gaze.to(way % 360, pitch);
+    Offset? star(Vec v) => gaze.spot(v, mid0, eye.focal);
+
+    // Sunset is only on the side of the sun; from high up one sees it longer.
+    final (:air, stars: clear, day: _, dusk: _) = lightAt(sunDir.height);
+    final aside = Vec.at(way % 360, 0), below = math.acos(earthKm / (earthKm + s.high)) * 180 / math.pi;
+    final flat = math.max(.05, math.sqrt(sunDir.e * sunDir.e + sunDir.n * sunDir.n));
+    final warm = dusk * (.12 + .88 * math.pow((1 + (aside.e * sunDir.e + aside.n * sunDir.n) / flat) / 2, 1.6));
     // The sky: darker high up, light at the edge of the earth.
-    final top = _mix(_mix(const Color(0xFF040A1C), const Color(0xFF1E5E9E), day), const Color(0xFF274A86), dusk * .5);
-    final mid = _mix(_mix(const Color(0xFF0B1A38), const Color(0xFF6FB4DC), day), const Color(0xFFC08A78), dusk * .35);
-    final rim = _mix(_mix(const Color(0xFF1B3050), const Color(0xFFE6F1F2), day), const Color(0xFFFFB067), dusk * .9);
-    canvas.drawRect(Rect.fromLTRB(r.left, r.top, r.right, line + 2),
-        Paint()..shader = ui.Gradient.linear(Offset(0, r.top), Offset(0, line), [top, mid, rim], const [0, .62, 1]));
-    if (day < .5) {
+    final top = _mix(_mix(const Color(0xFF040A1C), const Color(0xFF1E5E9E), air), const Color(0xFF274A86), dusk * .5);
+    final mid = _mix(_mix(const Color(0xFF0B1A38), const Color(0xFF6FB4DC), air), const Color(0xFFC08A78), warm * .4);
+    final rim = _mix(_mix(const Color(0xFF1B3050), const Color(0xFFE6F1F2), air), const Color(0xFFFFB067), warm * .9);
+    // Looking down, the edge of the sky lies above the picture.
+    final roof = math.min(r.top, line - 160);
+    canvas.drawRect(Rect.fromLTRB(r.left, roof, r.right, line + 2),
+        Paint()..shader = ui.Gradient.linear(Offset(0, roof), Offset(0, line), [top, mid, rim], const [0, .62, 1]));
+    if (clear > 0) {
       for (final (i, x) in stars.indexed) {
-        final d = lightOver(s.at, starOver(x.$2, x.$3, t)), p = d.height < 0 ? null : star(d);
+        final d = lightOver(s.at, starOver(x.$2, x.$3, t)), p = d.height < -below ? null : star(d);
         if (p == null || !r.contains(p) || p.dy > line) continue;
-        canvas.drawCircle(p, (2.6 - x.$4 * .5).clamp(.8, 3.2), Paint()..color = Colors.white.withValues(alpha: (1 - day * 2) * (.8 + .2 * math.sin(s.time * 3 + i))));
+        canvas.drawCircle(p, (2.6 - x.$4 * .5).clamp(.8, 3.2), Paint()..color = Colors.white.withValues(alpha: clear * (.8 + .2 * math.sin(s.time * 3 + i))));
       }
-      final rnd = math.Random(4);
-      for (var i = 0; i < 90; i++) {
-        final p = Offset(r.left + r.width * rnd.nextDouble(), r.top + (line - r.top) * rnd.nextDouble());
-        canvas.drawCircle(p, .7, Paint()..color = Colors.white.withValues(alpha: (1 - day * 2) * .45));
-      }
-      final moon = lightOver(s.at, moonOver(t));
-      if (moon.height > 0) {
-        if (star(moon) case final p? when r.inflate(20).contains(p)) {
-          canvas.drawCircle(p, 34, Paint()..shader = ui.Gradient.radial(p, 34, const [Color(0x55E6EEFF), Color(0x00E6EEFF)]));
-          canvas.drawCircle(p, 13, Paint()..color = const Color(0xFFF4F1E2));
-        }
+      // The faint stars stay in their place when the head turns.
+      final faint = Paint()..color = Colors.white.withValues(alpha: clear * .45);
+      for (final v in s.faint(t)) {
+        final p = v.height < -below ? null : star(v);
+        if (p != null && r.contains(p) && p.dy < line) canvas.drawCircle(p, .7, faint);
       }
     }
-    final sunAtScreen = sunDir.height > -3 ? star(sunDir) : null;
+    if (dusk > 0) {
+      // The glow over the place where the sun goes down or comes up.
+      final az = math.atan2(sunDir.e, sunDir.n) * 180 / math.pi;
+      if (star(Vec.at(az, math.max(-below, sunDir.height))) case final p?) {
+        canvas.drawCircle(p, eye.focal * .9, Paint()..shader = ui.Gradient.radial(p, eye.focal * .9, [const Color(0xFFFF9A52).withValues(alpha: .6 * dusk), const Color(0x00FF9A52)]));
+      }
+    }
+    final moon = lightOver(s.at, moonOver(t));
+    if (moon.height > -below) {
+      if (star(moon) case final p? when r.inflate(20).contains(p)) _moon(canvas, p, moonLit(t), moon, sunDir, gaze, eye.focal, mid0, air);
+    }
+    final sunAtScreen = sunDir.height > -below - .8 ? star(sunDir) : null;
     if (sunAtScreen case final p?) {
       canvas.drawCircle(p, 170, Paint()..shader = ui.Gradient.radial(p, 170, [_mix(const Color(0xDDFFF3CF), const Color(0xDDFFB45E), dusk), const Color(0x00FFE1A0)]));
       canvas.drawCircle(p, 17, Paint()..color = _mix(const Color(0xFFFFFDF2), const Color(0xFFFFD08A), dusk));
@@ -364,7 +474,7 @@ class _WindowPainter extends CustomPainter {
     Color lit(Color c) => _mix(_mix(_mix(c, const Color(0xFF0C1838), .74), c, day), const Color(0xFFE88A4E), dusk * .16);
     final seaNear = lit(const Color(0xFF1C6A8C)), seaFar = _mix(lit(const Color(0xFF5FA9BE)), rim, .45);
     final ground = Rect.fromLTRB(r.left, line, r.right, r.bottom + 1);
-    canvas.drawRect(ground, Paint()..shader = ui.Gradient.linear(Offset(0, line), Offset(0, r.bottom), [seaFar, _mix(seaFar, seaNear, .7), seaNear], const [0, .3, 1]));
+    canvas.drawRect(ground, Paint()..shader = ui.Gradient.linear(Offset(0, line), Offset(0, math.max(line + 80, r.bottom)), [seaFar, _mix(seaFar, seaNear, .7), seaNear], const [0, .3, 1]));
     if (sunAtScreen case final p? when day > .1) {
       canvas.drawRect(ground, Paint()..shader = ui.Gradient.linear(Offset(p.dx - 120, 0), Offset(p.dx + 120, 0),
           [const Color(0x00FFF2C8), _mix(const Color(0x50FFF6DC), const Color(0x80FFC27A), dusk), const Color(0x00FFF2C8)], const [0, .5, 1]));
@@ -379,9 +489,9 @@ class _WindowPainter extends CustomPainter {
     for (final (w, a) in const [(9.0, .2), (4.5, .4)]) {
       canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round..strokeWidth = w..color = const Color(0xFFA9E4DC).withValues(alpha: a * (.15 + .85 * day)));
     }
-    final soil = Paint()..shader = ui.Gradient.linear(Offset(0, line), Offset(0, r.bottom), [far, _mix(far, near, .75), near], const [0, .3, 1]);
+    final soil = Paint()..shader = ui.Gradient.linear(Offset(0, line), Offset(0, math.max(line + 80, r.bottom)), [far, _mix(far, near, .75), near], const [0, .3, 1]);
     canvas.drawPath(path, soil);
-    canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.4..strokeJoin = StrokeJoin.round..shader = ui.Gradient.linear(Offset(0, line), Offset(0, r.bottom),
+    canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.4..strokeJoin = StrokeJoin.round..shader = ui.Gradient.linear(Offset(0, line), Offset(0, math.max(line + 80, r.bottom)),
         [far, _mix(far, lit(const Color(0xFFEBD9A8)), .8), lit(const Color(0xFFF1DFAE))], const [0, .3, 1]));
     canvas.save();
     canvas.clipPath(path);
@@ -414,9 +524,31 @@ class _WindowPainter extends CustomPainter {
         Paint()..shader = ui.Gradient.linear(Offset(0, line - 14), Offset(0, line + 60), [rim.withValues(alpha: 0), rim.withValues(alpha: .62), rim.withValues(alpha: 0)], const [0, .22, 1]));
     _clouds(canvas, eye, r, day, dusk, low);
     _names(canvas, eye, r, land);
-    if (s.widget.wing) _wing(canvas, r, eye, day, dusk, ease);
+    if (s.widget.wing && !pilot) _wing(canvas, r, eye, day, dusk, ease);
     // A little light on the glass.
     canvas.drawRect(r, Paint()..shader = ui.Gradient.linear(r.topLeft, r.center, const [Color(0x26FFFFFF), Color(0x00FFFFFF)]));
+  }
+
+  /// The moon as it is today: the bright side looks to the sun.
+  void _moon(Canvas canvas, Offset p, double lit, Vec moon, Vec sunDir, Gaze gaze, double focal, Offset mid, double air) {
+    // A small step on the sky from the moon to the sun gives the direction.
+    final e = moon.e * .97 + sunDir.e * .03, n = moon.n * .97 + sunDir.n * .03, u = moon.u * .97 + sunDir.u * .03;
+    final q = gaze.spot(Vec(e, n, u), mid, focal), turn = q == null ? 0.0 : (q - p).direction;
+    const size = 13.0;
+    final seen = 1 - .55 * air;
+    canvas.drawCircle(p, 34, Paint()..shader = ui.Gradient.radial(p, 34, [const Color(0xFFE6EEFF).withValues(alpha: .34 * lit * (1 - air)), const Color(0x00E6EEFF)]));
+    if (air < .5) canvas.drawCircle(p, size, Paint()..color = const Color(0xFF2A3350).withValues(alpha: 1 - 2 * air));
+    canvas.save();
+    canvas.translate(p.dx, p.dy);
+    canvas.rotate(turn);
+    final k = 1 - 2 * lit, path = Path()..moveTo(0, -size);
+    path.arcToPoint(const Offset(0, size), radius: const Radius.circular(size));
+    for (var i = 1; i <= 16; i++) {
+      final a = math.pi * i / 16;
+      path.lineTo(k * size * math.sin(a), size * math.cos(a));
+    }
+    canvas.drawPath(path..close(), Paint()..color = const Color(0xFFF4F1E2).withValues(alpha: seen));
+    canvas.restore();
   }
 
   Path _path(List<List<_P>> l, _Eye e) {
@@ -812,48 +944,395 @@ class _WindowPainter extends CustomPainter {
     }
   }
 
-  /// What the pilot sees: the glass in front, and the screens below it.
-  void _cockpit(Canvas canvas, Size z, Rect glass, double day, double dusk) {
+  /// A direction in the cockpit: degrees to the right of the nose, and up.
+  static _P _at(double side, double up) {
+    final a = side * math.pi / 180, h = up * math.pi / 180;
+    return _P(math.sin(a) * math.cos(h), math.cos(a) * math.cos(h), math.sin(h));
+  }
+
+  /// The cockpit around the pilot. It stands still while the head turns: glass
+  /// in front and at both sides, the roof with its switches, the side desks,
+  /// and the screens in front.
+  void _cockpit(Canvas canvas, Size z, double day) {
+    final f = lens(z), m0 = front(z), a = s.yaw * math.pi / 180, p = s.tilt * math.pi / 180;
+    final right = _P(math.cos(a), -math.sin(a), 0), ahead = _P(math.sin(a) * math.cos(p), math.cos(a) * math.cos(p), math.sin(p)), up = _P(-math.sin(a) * math.sin(p), -math.cos(a) * math.sin(p), math.cos(p));
     final glow = 1 - day * .55;
     Color c(int v) => _mix(const Color(0xFF0A0F14), Color(v), .32 + .68 * day);
-    // The frame of the glass: the roof, both sides and the post in the middle.
+    // A shape given by directions, with its edges following the round of the
+    // view, and without what lies behind the head.
+    Path shape(List<(double, double)> l) {
+      final out = <_P>[];
+      for (var i = 0; i < l.length; i++) {
+        final u = l[i], v = l[(i + 1) % l.length], n = math.max(1, ((v.$1 - u.$1).abs() / 6).ceil());
+        for (var k = 0; k < n; k++) {
+          out.add(_at(u.$1 + (v.$1 - u.$1) * k / n, u.$2 + (v.$2 - u.$2) * k / n));
+        }
+      }
+      final cut = _Land._cut(out, ahead, .12);
+      if (cut.length < 3) return Path();
+      return Path()
+        ..addPolygon([for (final d in cut) m0 + Offset(d.dot(right) / d.dot(ahead) * f, -d.dot(up) / d.dot(ahead) * f)], true);
+    }
+
+    List<(double, double)> flip(List<(double, double)> l) => [for (final (x, y) in l) (-x, y)];
+    final pit = s.widget.pit ?? cockpitOf(null);
+    // Large glass comes first: what lies outside matters more than the walls.
+    final panes = switch (pit.panes) {
+      Panes.six => const [
+          [(1.6, 35.0), (32.0, 33.5), (38.5, -17.0), (1.2, -17.0)],
+          [(36.0, 33.0), (67.0, 31.0), (75.5, -22.0), (42.5, -20.0)],
+          [(71.5, 30.5), (92.0, 26.0), (113.0, -6.0), (110.0, -19.0), (80.0, -22.5)],
+        ],
+      Panes.four => const [
+          [(1.6, 35.0), (41.0, 33.5), (50.5, -19.0), (1.2, -17.0)],
+          [(45.5, 33.5), (88.0, 29.0), (110.0, -3.0), (105.0, -21.0), (55.0, -22.5)],
+        ],
+      Panes.one => const [
+          [(54.0, 34.0), (100.0, 31.0), (106.0, -30.0), (58.0, -26.0)],
+        ],
+    };
+    final glass = [
+      for (final q in panes) ...[shape(q), shape(flip(q))],
+      if (pit.panes == Panes.one) shape(const [(-47, 34), (47, 34), (52, -17), (-52, -17)]),
+      if (pit.brows)
+        for (final q in const [[(26.0, 46.0), (40.0, 44.0), (41.0, 38.0), (26.0, 39.0)], [(45.0, 43.5), (60.0, 41.0), (61.0, 35.5), (45.0, 37.5)]]) ...[shape(q), shape(flip(q))],
+    ];
     final frame = Path()
       ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & z);
-    final w = z.width, top = glass.top, low = glass.bottom, m = w / 2;
-    frame
-      ..addPolygon([Offset(w * .1, top + 12), Offset(m - 9, top + 6), Offset(m - 6, low), Offset(w * .03, low)], true)
-      ..addPolygon([Offset(w * .9, top + 12), Offset(m + 9, top + 6), Offset(m + 6, low), Offset(w * .97, low)], true)
-      ..addPolygon([Offset(0, top + 30), Offset(w * .065, top + 16), Offset(-2, low - 20)], true)
-      ..addPolygon([Offset(w, top + 30), Offset(w * .935, top + 16), Offset(w + 2, low - 20)], true);
-    canvas.drawPath(frame, Paint()..shader = ui.Gradient.linear(Offset(0, top), Offset(0, z.height), [c(0xFF6D7781), c(0xFF4B545D), c(0xFF343B43)], const [0, .55, 1]));
-    canvas.drawPath(frame, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.2..color = const Color(0xFF14191E));
+      ..addRect((Offset.zero & z).inflate(4));
+    for (final g in glass) {
+      frame.addPath(g, Offset.zero);
+    }
+    final wall = Color(pit.wall);
+    Color wallAt(double k) => _mix(const Color(0xFF0A0F14), k > 1 ? _mix(wall, Colors.white, k - 1) : _mix(Colors.black, wall, k), .2 + .8 * day);
+    final level = m0.dy + f * math.tan(p.clamp(-1.2, 1.2));
+    canvas.drawPath(frame, Paint()..shader = ui.Gradient.linear(Offset(0, level - f * .9), Offset(0, level + f * .9), [wallAt(.75), wallAt(1.08), wallAt(.72), wallAt(.42)], const [0, .28, .55, 1]));
+    if (pit.mask) {
+      canvas.save();
+      canvas.clipPath(frame);
+      for (final g in glass) {
+        canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 34..strokeJoin = StrokeJoin.round..color = c(0xFF23292F));
+      }
+      canvas.restore();
+    }
+    for (final g in glass) {
+      canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 7..strokeJoin = StrokeJoin.round..color = c(0xFF3A434B));
+      canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..strokeJoin = StrokeJoin.round..color = const Color(0xFF11161B));
+    }
+    // The roof with its rows of switches.
+    canvas.drawPath(shape(const [(-18, 40), (18, 40), (25, 76), (-25, 76)]), Paint()..color = _mix(wallAt(.5), c(0xFF2A3138), .5));
+    for (var row = 0; row < 6; row++) {
+      for (var n = 0; n < 7; n++) {
+        final x = -15.6 + n * 5.2, y = 43.0 + row * 5.2, on = (row * 5 + n * 3) % 7;
+        canvas.drawPath(shape([(x - 1.7, y - 1.6), (x + 1.7, y - 1.6), (x + 1.7, y + 1.6), (x - 1.7, y + 1.6)]),
+            Paint()..color = on == 0 ? const Color(0xFF63D98C).withValues(alpha: .55 + .4 * glow) : on == 3 ? const Color(0xFFFFC04D).withValues(alpha: .5 + .4 * glow) : c(0xFF59646E));
+      }
+    }
+    // The desks at both sides, with the stick and a shelf for maps.
+    for (final side in const [1.0, -1.0]) {
+      Path desk(List<(double, double)> l) => shape(side > 0 ? l : flip(l));
+      canvas.drawPath(desk(const [(47, -31), (112, -28), (118, -62), (50, -58)]), Paint()..color = wallAt(.5));
+      canvas.drawPath(desk(const [(47, -31), (112, -28), (112, -30), (47, -33.5)]), Paint()..color = wallAt(.85));
+      canvas.drawPath(desk(const [(76, -34), (98, -33), (99, -47), (77, -48)]), Paint()..color = c(0xFFE9E4D6));
+      for (final y in const [-37.0, -40.0, -43.0]) {
+        canvas.drawPath(desk([(79, y), (95, y + .6), (95, y - .1), (79, y - .7)]), Paint()..color = c(0xFF9AA3AA));
+      }
+      if (pit.grip == Grip.stick) {
+        canvas.drawPath(desk(const [(56, -45), (66, -45), (67, -51), (55, -51)]), Paint()..color = c(0xFF1C2227));
+        canvas.drawPath(desk(const [(59, -28), (63.5, -28), (63, -47), (59, -47)]), Paint()..color = c(0xFF15191D));
+        canvas.drawPath(desk(const [(58.4, -26.5), (64.2, -26.5), (63.8, -33), (58.8, -33)]), Paint()..color = c(0xFF2F373E));
+        canvas.drawPath(desk(const [(60.2, -27.6), (62.2, -27.6), (62.2, -29.2), (60.2, -29.2)]), Paint()..color = const Color(0xFFE5533D));
+      } else if (pit.grip != Grip.bar) {
+        // The small wheel that steers on the ground.
+        canvas.drawPath(desk(const [(57, -36), (66, -36), (68, -39), (66, -42), (57, -42), (55, -39)]), Paint()..color = c(0xFF1C2227));
+        canvas.drawPath(desk(const [(59.5, -37.6), (63.5, -37.6), (64, -39), (63.5, -40.4), (59.5, -40.4), (59, -39)]), Paint()..color = wallAt(.7));
+      }
+    }
+    _board(canvas, z, glow, c, pit);
+  }
+
+  /// The board with the screens stands like a wall before the pilot; turning
+  /// the head shows it from the side.
+  void _board(Canvas canvas, Size z, double glow, Color Function(int) c, Cockpit pit) {
+    final f = lens(z), m0 = front(z), a = s.yaw * math.pi / 180, p = s.tilt * math.pi / 180;
+    final sa = math.sin(a), ca = math.cos(a), sp = math.sin(p), cp = math.cos(p);
+    (double, double, double) at(double x, double y) {
+      final u = (x - m0.dx) / f, v = -(y - m0.dy) / f;
+      final cx = u * ca - sa, cz = u * sa * cp + ca * cp + v * sp, cy = -u * sa * sp - ca * sp + v * cp;
+      return (m0.dx * cz + f * cx, m0.dy * cz - f * cy, cz);
+    }
+
+    bool before(Rect r) => [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight].every((o) => at(o.dx, o.dy).$3 > .06);
+    // Wide enough for the whole cockpit, whatever the screen.
+    final m = m0.dx, half = f * .95, w0 = m - half, w1 = m + half, low = m0.dy + f * .30;
+    if (!before(Rect.fromLTRB(m - f * .1, low, m + f * .1, low + 10))) return;
+    final (ox, oy, ow) = at(0, 0);
+    final (xx, xy, xw) = at(1, 0);
+    final (yx, yy, yw) = at(0, 1);
+    canvas.save();
+    canvas.transform(Float64List.fromList([xx - ox, xy - oy, 0, xw - ow, yx - ox, yy - oy, 0, yw - ow, 0, 0, 1, 0, ox, oy, 0, ow]));
+    // Only what is before the head, also when it is turned far.
+    final t = s.yaw.abs() < 20 ? double.infinity : f * math.tan((83 - s.yaw.abs()) * math.pi / 180);
+    final (left0, right0) = (s.yaw > 0 ? math.max(w0, m - t) : w0, s.yaw < 0 ? math.min(w1, m + t) : w1);
+    canvas.clipRect(Rect.fromLTRB(left0, low - 30, right0, low + f * 1.5));
+    canvas.drawRect(Rect.fromLTRB(left0, low + 20, right0, low + f * 1.5), Paint()..shader = ui.Gradient.linear(Offset(0, low + 20), Offset(0, low + f), [c(pit.panel), _mix(c(pit.panel), Colors.black, .5)]));
     // The black shade over the screens.
-    final hood = Path()
-      ..moveTo(-4, low + 20)
-      ..quadraticBezierTo(w * .22, low - 12, m, low - 8)
-      ..quadraticBezierTo(w * .78, low - 12, w + 4, low + 20)
-      ..lineTo(w + 4, low + 46)
-      ..lineTo(-4, low + 46)
+    final hood = Path()..moveTo(left0, low + 46);
+    for (var i = 0; i <= 24; i++) {
+      final x = left0 + (right0 - left0) * i / 24, k = (x - m) / half;
+      hood.lineTo(x, low - 9 + 26 * k * k);
+    }
+    hood
+      ..lineTo(right0, low + 46)
       ..close();
     canvas.drawPath(hood, Paint()..shader = ui.Gradient.linear(Offset(0, low - 10), Offset(0, low + 44), [c(0xFF2B3138), c(0xFF171B20)]));
+    final w = math.min(z.width, f * 1.5);
     final h = s.widget.here, ft = s.high * 1000 / .3048;
     final values = [(tr('Speed'), h.kmh == null ? '–' : speedText(h.kmh! / 1.852)), (tr('Heading'), '${(s.track.round() % 360).toString().padLeft(3, '0')}°'), (tr('Altitude'), altText(ft.round()))];
     final cell = math.min(w * .3, 118.0);
     for (final (i, (k, v)) in values.indexed) {
       final r = Rect.fromCenter(center: Offset(m + (i - 1) * (cell + 4), low + 19), width: cell, height: 30);
+      if (!before(r)) continue;
       canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)), Paint()..color = const Color(0xFF05080A));
       _put(canvas, k, r.topCenter + const Offset(0, 6.5), 9.5, const Color(0xFF9DB0BC), cell - 6);
-      _put(canvas, v, r.bottomCenter - const Offset(0, 10), 14, const Color(0xFFFFC04D), cell - 6);
+      _put(canvas, v, r.bottomCenter - const Offset(0, 10), 14, pit.amber ? const Color(0xFFFFC04D) : const Color(0xFFF3F7FA), cell - 6);
     }
-    final size = math.min((w - 40) / 2, z.height - low - 60), y = low + 50 + size / 2;
-    final left = Rect.fromCenter(center: Offset(m - size / 2 - 8, y), width: size, height: size), right = Rect.fromCenter(center: Offset(m + size / 2 + 8, y), width: size, height: size);
-    for (final r in [left, right]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(r.inflate(5), const Radius.circular(9)), Paint()..color = const Color(0xFF12171C));
-      canvas.drawRRect(RRect.fromRectAndRadius(r.inflate(14), const Radius.circular(16)), Paint()..color = const Color(0xFF6FB8E8).withValues(alpha: .07 * glow));
+    final t0 = low + 38;
+    bool shown(Rect r) => before(r) && r.right > left0 && r.left < right0;
+    Rect area(double x0, double x1, double y0, double y1) => Rect.fromLTRB(m + x0 * f, t0 + y0 * f, m + x1 * f, t0 + y1 * f);
+
+    /// A screen with one or two pictures, given by letters: h horizon, n map,
+    /// e engines, s systems.
+    void screen(double x0, double x1, double y0, double y1, String kind) {
+      final r = area(x0, x1, y0, y1);
+      if (!shown(r)) return;
+      canvas.drawRRect(RRect.fromRectAndRadius(r.inflate(9), const Radius.circular(12)), Paint()..color = const Color(0xFF6FB8E8).withValues(alpha: .09 * glow));
+      canvas.drawRRect(RRect.fromRectAndRadius(r.inflate(3), const Radius.circular(6)), Paint()..color = const Color(0xFF12171C));
+      canvas.drawRect(r, Paint()..color = const Color(0xFF020507));
+      final part = r.width / kind.length;
+      for (var i = 0; i < kind.length; i++) {
+        final q = Rect.fromLTWH(r.left + i * part, r.top, part, r.height).deflate(kind.length > 1 ? 1 : 0);
+        switch (kind[i]) {
+          case 'h':
+            _horizonGlass(canvas, q);
+          case 'n':
+            _mapGlass(canvas, q);
+          case 'e':
+            _engineGlass(canvas, q, pit.levers.clamp(1, 4));
+          default:
+            _systemGlass(canvas, q);
+        }
+      }
     }
-    _horizonGlass(canvas, left);
-    _mapGlass(canvas, right);
+
+    void both(double x0, double x1, double y0, double y1, String kind) {
+      screen(-x1, -x0, y0, y1, kind.split('').reversed.join());
+      screen(x0, x1, y0, y1, kind);
+    }
+
+    void dial(double x, double y, double size, double k, [bool level = false]) {
+      final r = area(x - size, x + size, y - size, y + size);
+      if (!shown(r)) return;
+      final o = r.center, q = r.width / 2;
+      canvas.drawCircle(o, q + 2, Paint()..color = c(0xFF2A3036));
+      canvas.drawCircle(o, q, Paint()..color = const Color(0xFF07090B));
+      if (level) {
+        canvas.save();
+        canvas.clipPath(Path()..addOval(r.deflate(1.5)));
+        _horizonGlass(canvas, r);
+        canvas.restore();
+        return;
+      }
+      // The numbers of round dials are lit from inside at night.
+      final ink = Paint()..color = _mix(const Color(0xFFE9EEF0), const Color(0xFFFFE2AE), glow - .45)..strokeWidth = 1;
+      for (var i = 0; i < 9; i++) {
+        final u = Offset.fromDirection(math.pi * (.75 + 1.5 * i / 8));
+        canvas.drawLine(o + u * (q * .78), o + u * (q * .94), ink);
+      }
+      final way = Offset.fromDirection(math.pi * (.75 + 1.5 * (k + .008 * math.sin(s.time * 1.3 + x * 40 + y * 17))));
+      canvas.drawLine(o - way * (q * .16), o + way * (q * .72), ink..strokeWidth = 1.8..strokeCap = StrokeCap.round);
+      canvas.drawCircle(o, q * .1, ink);
+    }
+
+    void dials(double x, double y, double size, double k) {
+      dial(-x, y, size, k);
+      dial(x, y, size, k);
+    }
+
+    switch (pit.board) {
+      case Board.airbus:
+        screen(-.11, .11, 0, .22, 'e');
+        screen(-.11, .11, .25, .47, 's');
+        both(.14, .38, 0, .24, 'n');
+        both(.405, .645, 0, .24, 'h');
+      case Board.boeing:
+        screen(-.115, .115, 0, .23, 'e');
+        screen(-.115, .115, .27, .49, 's');
+        both(.145, .38, 0, .235, 'n');
+        both(.405, .64, 0, .235, 'h');
+      case Board.eight:
+        screen(-.095, .095, 0, .24, 'e');
+        screen(-.095, .095, .265, .49, 's');
+        both(.12, .3, .265, .49, 's');
+        both(.12, .33, 0, .24, 'n');
+        both(.355, .565, 0, .24, 'h');
+      case Board.giant:
+        screen(-.165, .165, 0, .225, 'es');
+        screen(-.165, .165, .25, .475, 'ss');
+        both(.19, .62, 0, .235, 'nh');
+        both(.645, .9, 0, .235, 's');
+      case Board.broad:
+        both(.012, .325, 0, .23, 'en');
+        both(.35, .665, 0, .23, 'hs');
+        screen(-.155, .155, .26, .47, 'ss');
+      case Board.four:
+        both(.012, .325, 0, .23, 'en');
+        both(.35, .665, 0, .23, 'hs');
+      case Board.five:
+        screen(-.095, .095, 0, .24, 'e');
+        both(.12, .31, 0, .24, 'n');
+        both(.335, .525, 0, .24, 'h');
+      case Board.row:
+        screen(-.165, -.01, 0, .21, 'e');
+        screen(.01, .165, 0, .21, 's');
+        both(.19, .35, 0, .21, 'n');
+        both(.375, .535, 0, .21, 'h');
+      case Board.mixed:
+        screen(-.085, .085, 0, .145, 'e');
+        screen(-.085, .085, .17, .315, 's');
+        both(.29, .43, 0, .14, 'h');
+        both(.29, .43, .165, .305, 'n');
+        for (final (n, y) in const [(0, .065), (1, .2)]) {
+          dials(.225, y, .048, .3 + n * .25);
+          dials(.5, y, .048, .65 - n * .2);
+          dials(.145, y, .024, .5);
+        }
+        dials(.605, .065, .04, .4);
+      case Board.dials:
+        for (var n = 0; n < 2; n++) {
+          for (var y = 0; y < 4; y++) {
+            dial(-.04 + n * .08, .036 + y * .08, .034, .72 - y * .11);
+          }
+        }
+        for (final d in const [-1.0, 1.0]) {
+          dial(d * .33, .07, .07, 0, true);
+          dial(d * .33, .225, .07, .5);
+        }
+        for (final (n, y) in const [(0, .065), (1, .2)]) {
+          dials(.2, y, .05, .35 + n * .2);
+          dials(.46, y, .05, .6 - n * .2);
+          dials(.575, y, .038, .3 + n * .3);
+        }
+      case Board.small:
+        for (var n = 0; n < 6; n++) {
+          dial(-.44 + (n % 3) * .165, .085 + (n ~/ 3) * .17, .075, .3 + n * .08, n == 1);
+        }
+        screen(.03, .21, .0, .09, 's');
+        screen(.03, .21, .11, .2, 'n');
+        for (var n = 0; n < 4; n++) {
+          dial(.3 + (n % 2) * .13, .07 + (n ~/ 2) * .14, .055, .35 + n * .12);
+        }
+    }
+
+    // Between the pilots: the levers of the engines.
+    final low1 = pit.board == Board.small ? .33 : .54, desk = area(-.17, .17, low1, low1 + .8);
+    if (shown(desk)) {
+      if (pit.board == Board.small) {
+        for (final (x, v) in const [(-.03, 0xFF15191D), (.05, 0xFFC23B2E)]) {
+          final o = Offset(m + x * f, t0 + low1 * f);
+          canvas.drawCircle(o, .032 * f, Paint()..color = c(0xFF2A3036));
+          canvas.drawCircle(o, .024 * f, Paint()..color = c(v));
+        }
+      } else {
+        canvas.drawRRect(RRect.fromRectAndRadius(desk, Radius.circular(.03 * f)), Paint()..color = _mix(c(pit.panel), Colors.white, .08));
+        canvas.drawRRect(RRect.fromRectAndRadius(desk.deflate(.02 * f), Radius.circular(.02 * f)), Paint()..color = _mix(c(pit.panel), Colors.black, .45));
+        final all = pit.levers + (pit.props ? 2 : 0), step = all > 2 ? .062 : .075;
+        for (var n = 0; n < all; n++) {
+          final x = m + (n - (all - 1) / 2) * step * f, y = t0 + (low1 + .09) * f, fuel = n >= pit.levers;
+          canvas.drawLine(Offset(x, y - .03 * f), Offset(x, y + .2 * f), Paint()..strokeWidth = .012 * f..color = const Color(0xFF07090B));
+          canvas.drawLine(Offset(x, y + .05 * f), Offset(x, y + .16 * f), Paint()..strokeWidth = .022 * f..color = c(0xFF8E979E));
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, y + .045 * f), width: .05 * f, height: .045 * f), Radius.circular(.012 * f)),
+              Paint()..color = c(fuel ? 0xFFC23B2E : pit.grip == Grip.stick ? 0xFF2B3238 : 0xFFDDE1E2));
+        }
+        // The small keyboards behind them.
+        for (final d in const [-1.0, 1.0]) {
+          for (var k = 0; k < 12; k++) {
+            canvas.drawRect(area(d * .08 + (k % 4 - 2) * .032 + .004, d * .08 + (k % 4 - 1) * .032 - .004, low1 + .36 + (k ~/ 4) * .035, low1 + .385 + (k ~/ 4) * .035), Paint()..color = c(0xFF7E888F));
+          }
+        }
+      }
+    }
+
+    // What the pilots hold, or the table that folds out in its place.
+    for (final d in const [-1.0, 1.0]) {
+      if (pit.grip == Grip.stick) {
+        if (!shown(d < 0 ? area(-.66, -.33, .3, .52) : area(.33, .66, .3, .52))) continue;
+        Offset q(double x, double y) => Offset(m + d * x * f, t0 + y * f);
+        canvas.drawPath(Path()..addPolygon([q(.36, .3), q(.63, .3), q(.66, .47), q(.33, .47)], true), Paint()..color = _mix(c(pit.panel), Colors.white, .22));
+        canvas.drawPath(Path()..addPolygon([q(.33, .47), q(.66, .47), q(.66, .49), q(.33, .49)], true), Paint()..color = _mix(c(pit.panel), Colors.black, .35));
+        canvas.drawPath(Path()..addPolygon([q(.44, .32), q(.55, .32), q(.565, .45), q(.43, .45)], true), Paint()..color = c(0xFFE9E4D6));
+        continue;
+      }
+      final x = pit.grip == Grip.bar ? .31 : .42, y = pit.grip == Grip.bar ? .36 : .37;
+      if (!shown(d < 0 ? area(-x - .16, -x + .16, y - .1, y + .12) : area(x - .16, x + .16, y - .1, y + .12))) continue;
+      Offset q(double a, double b) => Offset(m + (d * x + a) * f, t0 + (y + b) * f);
+      final bar = Path(), dark = c(0xFF22282D);
+      for (final e in const [-1.0, 1.0]) {
+        switch (pit.grip) {
+          case Grip.horn:
+            bar
+              ..moveTo(q(0, .0).dx, q(0, .0).dy)
+              ..quadraticBezierTo(q(e * .06, -.1).dx, q(e * .06, -.1).dy, q(e * .115, -.05).dx, q(e * .115, -.05).dy)
+              ..quadraticBezierTo(q(e * .15, -.01).dx, q(e * .15, -.01).dy, q(e * .14, .07).dx, q(e * .14, .07).dy);
+          case Grip.bar:
+            bar
+              ..moveTo(q(0, .0).dx, q(0, .0).dy)
+              ..lineTo(q(e * .1, .0).dx, q(e * .1, .0).dy)
+              ..lineTo(q(e * .12, -.075).dx, q(e * .12, -.075).dy);
+          default:
+            bar
+              ..moveTo(q(0, .02).dx, q(0, .02).dy)
+              ..quadraticBezierTo(q(e * .1, .05).dx, q(e * .1, .05).dy, q(e * .135, .0).dx, q(e * .135, .0).dy)
+              ..lineTo(q(e * .115, -.085).dx, q(e * .115, -.085).dy);
+        }
+      }
+      if (pit.grip != Grip.bar) canvas.drawLine(q(0, .02), q(0, .9), Paint()..strokeWidth = .05 * f..color = c(0xFF4A5259));
+      final line = Paint()..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+      canvas.drawPath(bar, line..strokeWidth = .042 * f..color = _mix(dark, Colors.white, .16));
+      canvas.drawPath(bar, line..strokeWidth = .032 * f..color = dark);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: q(0, .012), width: .085 * f, height: .055 * f), Radius.circular(.014 * f)), Paint()..color = _mix(dark, Colors.white, .1));
+    }
+    canvas.restore();
+  }
+
+  /// How hard every engine works.
+  void _engineGlass(Canvas canvas, Rect r, int count) {
+    final cols = count == 1 ? 1 : 2, rows = count > 2 ? 2 : 1, q = math.min(r.width / cols, r.height * .74 / rows) * .38;
+    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = math.max(1.6, q * .16);
+    for (var n = 0; n < count; n++) {
+      final o = Offset(r.left + r.width * (n % cols + .5) / cols, r.top + r.height * .74 * (n ~/ cols + .54) / rows), k = .72 + .01 * math.sin(s.time * 1.7 + n);
+      final box = Rect.fromCircle(center: o, radius: q);
+      canvas.drawArc(box, math.pi * .75, math.pi * 1.5, false, ring..color = const Color(0xFF33404A));
+      canvas.drawArc(box, math.pi * .75, math.pi * 1.5 * k, false, ring..color = const Color(0xFF4CF08A));
+      if (q > 11) _put(canvas, '${(k * 100).round()}', o, math.min(11, q * .7), Colors.white, q * 2);
+    }
+    for (var i = 0; i < 2; i++) {
+      final y = r.bottom - r.height * (.07 + .09 * i);
+      canvas.drawLine(Offset(r.left + r.width * .14, y), Offset(r.left + r.width * (.7 - i * .2), y), Paint()..strokeWidth = 2..color = i == 0 ? const Color(0xFF56C8F2) : const Color(0xFF4CF08A));
+    }
+  }
+
+  /// The plane from above, with its tanks.
+  void _systemGlass(Canvas canvas, Rect r) {
+    final o = r.center, k = math.min(r.width, r.height) * .4, p = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.3..strokeJoin = StrokeJoin.round..color = const Color(0xFFB9C7D0);
+    Offset q(double x, double y) => o + Offset(x * k, y * k);
+    canvas.drawPath(Path()..addPolygon([
+      q(0, -1), q(.1, -.8), q(.1, -.25), q(.95, .25), q(.95, .4), q(.1, .15), q(.08, .7), q(.35, .9), q(.35, 1), //
+      q(-.35, 1), q(-.35, .9), q(-.08, .7), q(-.1, .15), q(-.95, .4), q(-.95, .25), q(-.1, -.25), q(-.1, -.8),
+    ], true), p);
+    for (final d in const [-1.0, 1.0]) {
+      canvas.drawLine(q(d * .28, .0), q(d * .62, .21), Paint()..strokeWidth = math.max(2, k * .11)..color = const Color(0xFF4CF08A));
+    }
   }
 
   void _put(Canvas canvas, String t, Offset at, double size, Color c, double most) {
@@ -876,14 +1355,14 @@ class _WindowPainter extends CustomPainter {
     final white = Paint()..color = Colors.white..strokeWidth = 1.6;
     canvas.drawLine(const Offset(-400, 4), const Offset(400, 4), white);
     for (final k in const [-2, -1, 1, 2]) {
-      final y = 4 - k * r.height * .15, l = k.isEven ? 20.0 : 12.0;
+      final y = 4 - k * r.height * .15, l = r.width * (k.isEven ? .13 : .08);
       canvas.drawLine(Offset(-l, y), Offset(l, y), white);
     }
     canvas.restore();
-    final own = Paint()..color = const Color(0xFFFFD23F)..strokeWidth = 4..strokeCap = StrokeCap.round, k = r.width;
+    final own = Paint()..color = const Color(0xFFFFD23F)..strokeWidth = (r.width * .035).clamp(2.0, 4.0)..strokeCap = StrokeCap.round, k = r.width;
     canvas.drawLine(r.center + Offset(-k * .3, 0), r.center + Offset(-k * .13, 0), own);
     canvas.drawLine(r.center + Offset(k * .13, 0), r.center + Offset(k * .3, 0), own);
-    canvas.drawCircle(r.center, 3, own);
+    canvas.drawCircle(r.center, (r.width * .025).clamp(1.4, 3.0), own);
     canvas.restore();
   }
 
@@ -900,7 +1379,7 @@ class _WindowPainter extends CustomPainter {
     for (var d = 0; d < 360; d += 30) {
       final a = (d - s.track - 90) * math.pi / 180, u = Offset.fromDirection(a);
       canvas.drawLine(own + u * far, own + u * (far - 5), arc..color = const Color(0xFFDDE6EC));
-      if (r.contains(own + u * (far - 12))) _put(canvas, d % 90 == 0 ? compass(d) : '${d ~/ 10}', own + u * (far - 12), 9, const Color(0xFFDDE6EC), 30);
+      if ((r.width > 90 || d % 90 == 0) && r.contains(own + u * (far - 12))) _put(canvas, d % 90 == 0 ? compass(d) : '${d ~/ 10}', own + u * (far - 12), 9, const Color(0xFFDDE6EC), 30);
     }
     if (s.widget.goal case final g?) {
       final to = spot(g.at), a = (to - own).direction;
@@ -910,7 +1389,7 @@ class _WindowPainter extends CustomPainter {
     final done = <Offset>[];
     for (final (code, p) in s.ready().ports) {
       final q = spot(p);
-      if (!r.deflate(6).contains(q) || n >= 7 || done.any((o) => (o.dx - q.dx).abs() < 24 && (o.dy - q.dy).abs() < 17)) continue;
+      if (!r.deflate(6).contains(q) || (r.width < 100 && (q.dy < r.top + 18 || (q - own).distance < 12 || q.dy > r.bottom - 16)) || n >= r.width ~/ 22 || done.any((o) => (o.dx - q.dx).abs() < 24 && (o.dy - q.dy).abs() < 17)) continue;
       n++;
       done.add(q);
       canvas.drawCircle(q, 3.2, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = const Color(0xFF56C8F2));
@@ -918,7 +1397,7 @@ class _WindowPainter extends CustomPainter {
     }
     canvas.drawPath(Path()..moveTo(own.dx, own.dy - 8)..lineTo(own.dx + 6, own.dy + 7)..lineTo(own.dx - 6, own.dy + 7)..close(), Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = const Color(0xFFFFD23F));
     if (s.widget.goal case final g?) {
-      _put(canvas, '${g.code}  ${distText(distanceKm(s.at, g.at))}', Offset(r.center.dx, r.bottom - 9), 11, const Color(0xFF4CF08A), r.width - 8);
+      _put(canvas, r.width < 100 ? g.code : '${g.code}  ${distText(distanceKm(s.at, g.at))}', r.width < 100 ? Offset(r.left + 13, r.bottom - 7) : Offset(r.center.dx, r.bottom - 9), r.width < 100 ? 9 : 11, const Color(0xFF4CF08A), r.width - 8);
     }
     canvas.restore();
   }

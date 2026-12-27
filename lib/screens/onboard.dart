@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../cockpit.dart';
 import '../i18n.dart';
 import '../app.dart';
 import '../facts.dart';
@@ -473,6 +474,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                     clouds: _clouds,
                     wing: wing,
                     shape: wingOf(_type),
+                    pit: cockpitOf(_type),
                     behind: behind,
                     goal: to,
                     tail: other && plane != null ? planeColor(plane!.callsign, onDark: false) : null,
@@ -481,11 +483,13 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         Segments([tr('Left window'), tr('Cockpit'), tr('Right window')], math.max(0, _ways.indexOf(_looks)), (i) => setState(() => window = _ways[i])),
         const SizedBox(height: 6),
         Text(_looks == Side.ahead
-            ? tr('What the pilot sees. Swipe to look to the sides.')
+            ? Platform.isAndroid
+                ? tr('What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.')
+                : tr('What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.')
             : tr('A painting of what lies there. Swipe to look out of the other side, and tap a place for its story.'), style: txt(14, c: pal.muted)),
-        if (wing && _looks != Side.ahead)
+        if (wing || _looks == Side.ahead)
           other
-              ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('The wing of this plane: {0}', [offline.typeName(_type)]), style: txt(14, w: 600)))
+              ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr(_looks == Side.ahead ? 'The cockpit of this plane: {0}' : 'The wing of this plane: {0}', [offline.typeName(_type)]), style: txt(14, w: 600)))
               : _row(tr('Your plane'), model.isEmpty ? '' : offline.typeName(model), _model),
         const SizedBox(height: 14),
       ];

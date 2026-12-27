@@ -1303,10 +1303,12 @@
 "{0} mph": "{0} mph",
 "{0} of {1} have taken off": "أقلعت {0} من {1}",
 "Cockpit": "قمرة القيادة",
-"What the pilot sees. Swipe to look to the sides.": "ما يراه الطيار. اسحب لتنظر إلى الجانبين.",
 "The wing of this plane: {0}": "جناح هذه الطائرة: {0}",
 "Steering wheel": "دفة السفينة",
 "Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "اضغط باستمرار على مقبض الدفة، أو ضع إصبعك حيث يجب أن تذهب السفينة. مع الريح تسرع، وضدها تبطئ.",
 "Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "المس طائرة منتظرة. ستقلع وحدها حالما يخلو مدرجها. ويمكن للطائرات الصغيرة استعمال المدرج القصير.",
-"Your plane": "طائرتك"
+"Your plane": "طائرتك",
+"What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.": "ما يراه الطيار. حرّك إصبعك لتنظر حولك. المس مرتين لتنظر إلى الأمام من جديد.",
+"What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.": "ما يراه الطيار. اسحب بالفأرة أو استعمل مفاتيح الأسهم لتنظر حولك. انقر مرتين لتنظر إلى الأمام من جديد.",
+"The cockpit of this plane: {0}": "قمرة قيادة هذه الطائرة: {0}"
 }

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:safe_travels/cockpit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
 import 'package:safe_travels/app.dart';
@@ -1875,5 +1876,18 @@ void main() {
     expect([b.lat, b.lon], [45.53, -73.61]);
     expect(Roads.question(b, const LatLon(45.47, -73.74), 'car').path, Roads.question(const LatLon(45.53254, -73.61127), const LatLon(45.47, -73.74), 'car').path);
     expect(Store().streets, isFalse);
+  });
+
+  test('every plane with a wing has a cockpit, and the hours of light are right', () {
+    expect(cockpits.keys.toSet(), wingsByType.keys.toSet());
+    double sun(LatLon p, int h, int m) => lightOver(p, sunAt(DateTime.utc(2026, 12, 24, h, m))).height;
+    // Sunset in Beirut 14:36, in London 15:55, in New York 21:33; sunrise in Sydney 18:43 (all UTC).
+    for (final (p, h, m) in const [(LatLon(33.89, 35.50), 14, 36), (LatLon(51.51, -.13), 15, 55), (LatLon(40.71, -74.01), 21, 33), (LatLon(-33.87, 151.21), 18, 43)]) {
+      expect(sun(p, h, m), closeTo(-.83, .6), reason: '$p');
+    }
+    expect(lightAt(20), (day: 1.0, air: 1.0, dusk: 0.0, stars: 0.0));
+    expect(lightAt(-20), (day: 0.0, air: 0.0, dusk: 0.0, stars: 1.0));
+    expect(lightAt(-.8).dusk, greaterThan(.9));
+    expect(lightAt(-.8).stars, 0);
   });
 }

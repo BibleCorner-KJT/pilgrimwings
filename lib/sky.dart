@@ -127,6 +127,16 @@ double slant(LatLon me, LatLon p, double altM) {
 /// A light so far away that it only matters above which place it stands.
 Vec lightOver(LatLon me, LatLon below) => Vec.at(bearing(me, below), 90 - distanceKm(me, below) / earthKm / _r);
 
+/// The light at a height of the sun in degrees: on the ground, in the air, the
+/// colour of sunset, and how clearly the stars are seen. After sunset the sky
+/// stays bright for a while, and it is night when the sun is 11 degrees down.
+({double day, double air, double dusk, double stars}) lightAt(double sun) => (
+      day: ((sun + 6) / 10).clamp(0.0, 1.0),
+      air: ((sun + 11) / 13).clamp(0.0, 1.0),
+      dusk: (1 - (sun + 1).abs() / 8).clamp(0.0, 1.0),
+      stars: ((-sun - 5) / 6).clamp(0.0, 1.0),
+    );
+
 double _days(DateTime t) => t.toUtc().difference(DateTime.utc(2000, 1, 1, 12)).inSeconds / 86400;
 
 /// The place above which a star stands.

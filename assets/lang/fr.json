@@ -1303,10 +1303,12 @@
 "{0} mph": "{0} mph",
 "{0} of {1} have taken off": "{0} sur {1} ont décollé",
 "Cockpit": "Cockpit",
-"What the pilot sees. Swipe to look to the sides.": "Ce que voit le pilote. Glissez pour regarder sur les côtés.",
 "The wing of this plane: {0}": "L'aile de cet avion : {0}",
 "Steering wheel": "Gouvernail",
 "Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "Tenez une poignée de la barre, ou le doigt là où le bateau doit aller. Avec le vent il est rapide, contre lui il est lent.",
 "Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "Touchez un avion qui attend. Il décolle tout seul dès que sa piste est libre. Les petits avions peuvent utiliser la piste courte.",
-"Your plane": "Votre avion"
+"Your plane": "Votre avion",
+"What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.": "Ce que voit le pilote. Glissez le doigt pour regarder autour de vous. Touchez deux fois pour regarder de nouveau devant.",
+"What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.": "Ce que voit le pilote. Glissez avec la souris, ou utilisez les flèches, pour regarder autour de vous. Double-cliquez pour regarder de nouveau devant.",
+"The cockpit of this plane: {0}": "Le poste de pilotage de cet avion : {0}"
 }

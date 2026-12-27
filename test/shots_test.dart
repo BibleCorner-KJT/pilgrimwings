@@ -62,6 +62,7 @@ import 'package:safe_travels/screens/seats.dart';
 import 'package:safe_travels/screens/share.dart';
 import 'package:safe_travels/screens/trips.dart';
 import 'package:safe_travels/widgets.dart';
+import 'package:safe_travels/cockpit.dart';
 import 'package:safe_travels/wings.dart';
 import 'package:safe_travels/world.dart';
 import 'package:safe_travels/screens/facts.dart';
@@ -538,6 +539,59 @@ void main() {
     testWidgets('cockpit $n', (t) => shoot(t, '45-cockpit-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
         child: WindowView(Here(p, altM: 9500, kmh: 0, track: track), Side.ahead, clouds: .15, goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, h)))))));
   }
+  for (final k in const ['A20N', 'B738', 'B789', 'A359', 'A388', 'E190', 'B763', 'B733', 'AT76', 'C172', 'B38M', 'CRJ9']) {
+    testWidgets('pit $k', (t) => shoot(t, '46-pit-$k', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, pit: cockpitOf(k), goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));
+  }
+  for (final k in const ['A20N', 'B744', 'B789', 'E190', 'AT75', 'B763']) {
+    testWidgets('pit down $k', (t) => shoot(t, '46-pit-down-$k', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, look: const (0, -30), pit: cockpitOf(k), goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));
+  }
+  // Over Athens on 24 December the sun goes down at 15:10 UTC, in the south-west.
+  for (final (n, h, m, way) in const [('noon', 10, 20, 180.0), ('before', 14, 20, 230.0), ('sunset', 15, 10, 238.0), ('behind', 15, 10, 58.0), ('after', 15, 50, 238.0), ('night', 18, 30, 90.0), ('dawn', 5, 15, 118.0)]) {
+    testWidgets('hour $n', (t) => shoot(t, '47-hour-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(Here(const LatLon(37.6, 23.2), altM: 9500, kmh: 0, track: way), Side.ahead, clouds: .1, pit: cockpitOf('B738'), when: DateTime.utc(2026, 12, 24, h, m)))))));
+  }
+  for (final (n, look) in const [('right', (38.0, -4.0)), ('far', (82.0, -6.0)), ('left', (-60.0, -14.0)), ('up', (0.0, 34.0)), ('down', (-12.0, -28.0))]) {
+    testWidgets('cockpit look $n', (t) => shoot(t, '45-cockpit-look-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, look: look, goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));
+  }
+  testWidgets('cockpit wide', (t) => shoot(t, '45-cockpit-wide', size: const Size(1100, 640), page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 460, width: 760,
+      child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, look: const (22, -3), goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));
+  testWidgets('the pilot looks around by finger and by keys', (t) async {
+    store.language = 'en';
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: Scaffold(body: ListView(children: const [
+      SizedBox(height: 400, child: WindowView(Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead)), SizedBox(height: 900)
+    ]))));
+    Future<void> wait(int n) async {
+      for (var i = 0; i < n; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    double yaw() => (t.state(find.byType(WindowView)) as dynamic).yaw as double;
+    double tilt() => (t.state(find.byType(WindowView)) as dynamic).tilt as double;
+    await wait(3);
+    await t.timedDrag(find.byType(WindowView), const Offset(-160, 0), const Duration(milliseconds: 600));
+    await wait(20);
+    expect(yaw(), greaterThan(15));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+    await wait(40);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+    expect(yaw(), lessThan(-20));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+    await wait(10);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+    expect(tilt(), greaterThan(4));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await wait(120);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    expect(yaw(), 112);
+    await t.sendKeyEvent(LogicalKeyboardKey.home);
+    await wait(60);
+    expect(yaw(), 0);
+    await t.pumpWidget(const SizedBox());
+  });
   testWidgets('the ship turns with its wheel', (t) async {
     await t.runAsync(() => Future.wait([Art.load(), Sea.load()]));
     await t.pumpWidget(MaterialApp(navigatorKey: nav, home: SailScreen(Sea.now!.legs[4])));

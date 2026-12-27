@@ -1303,10 +1303,12 @@
 "{0} mph": "{0} mph",
 "{0} of {1} have taken off": "Απογειώθηκαν {0} από {1}",
 "Cockpit": "Πιλοτήριο",
-"What the pilot sees. Swipe to look to the sides.": "Ό,τι βλέπει ο πιλότος. Σύρετε για να κοιτάξετε στα πλάγια.",
 "The wing of this plane: {0}": "Το φτερό αυτού του αεροπλάνου: {0}",
 "Steering wheel": "Τιμόνι",
 "Hold a handle of the wheel, or your finger where the ship should go. With the wind it is fast, against it slow.": "Κρατήστε μια λαβή του τιμονιού ή το δάχτυλό σας εκεί που πρέπει να πάει το πλοίο. Με τον άνεμο πάει γρήγορα, κόντρα αργά.",
 "Tap a waiting plane. It takes off by itself as soon as its runway is free. Small planes may use the short runway.": "Πατήστε ένα αεροπλάνο που περιμένει. Απογειώνεται μόνο του μόλις ελευθερωθεί ο διάδρομός του. Τα μικρά μπορούν να χρησιμοποιούν τον κοντό διάδρομο.",
-"Your plane": "Το αεροπλάνο σας"
+"Your plane": "Το αεροπλάνο σας",
+"What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.": "Ό,τι βλέπει ο πιλότος. Σύρετε το δάχτυλο για να κοιτάξετε γύρω. Πατήστε δύο φορές για να κοιτάξετε ξανά μπροστά.",
+"What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.": "Ό,τι βλέπει ο πιλότος. Σύρετε με το ποντίκι ή χρησιμοποιήστε τα βέλη για να κοιτάξετε γύρω. Κάντε διπλό κλικ για να κοιτάξετε ξανά μπροστά.",
+"The cockpit of this plane: {0}": "Το πιλοτήριο αυτού του αεροπλάνου: {0}"
 }
