@@ -26,14 +26,16 @@ def put(have, name):
     return {'url': base + name, 'sha256': hashlib.sha256((out / name).read_bytes()).hexdigest()}
 
 
-apk = put(f'safe-travels-{v}.apk', 'safe-travels-android.apk')
+# Every file has the name of the app. The same files stay under their first
+# names too, because older versions and links use those.
+files = {}
+for have, kind, end in ((f'safe-travels-{v}.apk', 'android', 'apk'), (f'safe-travels-{v}-linux.flatpak', 'linux', 'flatpak'),
+                        (f'safe-travels-{v}-linux-arm.flatpak', 'linux-arm', 'flatpak')):
+    put(have, f'safe-travels-{kind}.{end}')
+    files[kind] = put(have, f'KJT-PilgrimWings-{kind}.{end}')
+apk, pc, arm = files['android'], files['linux'], files['linux-arm']
 if apk['sha256'] != info['sha256']:
     sys.exit('The APK is not the one in version.json')
-# The same file once more under the name of the app, for the download on the
-# website. The first name stays, because older versions and links use it.
-put(f'safe-travels-{v}.apk', 'KJT-PilgrimWings-android.apk')
-pc = put(f'safe-travels-{v}-linux.flatpak', 'safe-travels-linux.flatpak')
-arm = put(f'safe-travels-{v}-linux-arm.flatpak', 'safe-travels-linux-arm.flatpak')
 shutil.copyfile(root / 'flatpak/icon-512.png', out / 'icon.png')
 latest = {
     'icon': base + 'icon.png',
