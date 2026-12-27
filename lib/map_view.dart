@@ -549,12 +549,13 @@ class BasePainter extends CustomPainter {
     final out = <Airport, Place>{};
     for (final q in offline.places) {
       // These have no airport of their own close by, so their star stands alone.
-      if (!q.capital || const {'Jerusalem', 'Monaco', 'San Marino', 'Vaduz', 'Vatican City', 'Andorra'}.contains(q.name)) continue;
+      if (!q.capital || const {'Jerusalem', 'Nicosia', 'Monaco', 'San Marino', 'Vaduz', 'Vatican City', 'Andorra'}.contains(q.name)) continue;
       final at = unproject(q.pos);
       Airport? best;
       var cost = double.infinity;
       for (final a in offline.airports) {
-        if (a.size < 2 || (a.lat - at.lat).abs() > .7) continue;
+        // Marka is the small airport of Amman.
+        if (a.size < 2 || (a.lat - at.lat).abs() > .7 || a.iata == 'ADJ') continue;
         final d = distanceKm(a.at, at);
         if (d > 65) continue;
         final x = d + (world.hubs.contains(a.icao) ? 0 : 100) + (3 - a.size) * 200;
@@ -897,15 +898,30 @@ class BasePainter extends CustomPainter {
     final icons = <(int, Offset, double)>[];
     cam.spots = [];
     // The capitals keep their place, whatever stands beside them.
-    final held = <Airport>{};
+    final held = <Airport>{}, named = <Place>{};
+    bool name(Place q, Offset c, double y) {
+      final t = _label(q.name, _capitalStyle, ratio), r = Rect.fromLTWH(c.dx - t.width / 2, c.dy + y, t.width, t.height);
+      if (taken.any(r.overlaps)) return false;
+      taken.add(r);
+      return named.add(q);
+    }
+
     if (!plain && z >= 4.4) {
-      for (final h in world.hubs) {
-        final a = offline.airport(h);
-        if (a == null || !isHub(a) || capitalOf(a) == null) continue;
+      final holy = offline.places.where((q) => q.name == 'Jerusalem').firstOrNull;
+      if (holy != null && z >= 5.4) {
+        final c = cam.toScreen(holy.pos);
+        if (area.contains(c)) {
+          taken.add(Rect.fromCircle(center: c, radius: 8));
+          name(holy, c, 9);
+        }
+      }
+      for (final a in _capitals.keys) {
+        if (!showsAirport(a, z)) continue;
         final c = cam.toScreen(a.pos);
         if (area.contains(c)) {
           held.add(a);
           taken.add(Rect.fromLTWH(c.dx - 9, c.dy - 9, 50, 18));
+          if (z >= 5 && (cam.toScreen(capitalOf(a)!.pos) - c).distance < 24) name(capitalOf(a)!, c, 11);
         }
       }
     }
@@ -949,7 +965,7 @@ class BasePainter extends CustomPainter {
             starred.add(cap);
             _star(canvas, c, hub ? 9 : 8);
             final n = _label(cap.name, _capitalStyle, ratio), o = c + Offset(-n.width / 2, 11);
-            if (free(o & n.size)) n.paint(canvas, o);
+            if (named.contains(cap) || free(o & n.size)) n.paint(canvas, o);
           } else {
             canvas.drawCircle(c, hub ? 4 : 2.6, dot);
           }
@@ -987,7 +1003,7 @@ class BasePainter extends CustomPainter {
         if (!area.contains(c)) continue;
         final t = _label(q.name, capitals ? _capitalStyle : city, ratio), y = capitals ? 8.0 : 5.0;
         final r = Rect.fromLTRB(c.dx - t.width / 2 - 3, c.dy - (capitals ? 8 : 3), c.dx + t.width / 2 + 3, c.dy + y + t.height);
-        if (!free(r)) continue;
+        if (!named.contains(q) && !free(r)) continue;
         t.paint(canvas, Offset(c.dx - t.width / 2, c.dy + y));
         if (capitals) {
           _star(canvas, c, 8);
@@ -1051,7 +1067,8 @@ class BasePainter extends CustomPainter {
         final c = room;
         icons.add((q.icon, c, s));
         cam.spots.add((q, c));
-        if (z < 5.2) continue;
+        // Beside the star of Jerusalem there is no room for a second name.
+        if (z < 5.2 || z < 8 && q.name == 'Church of the Holy Sepulchre') continue;
         final f = Facts.now(() => mapRedraw.value++);
         final t = _label(spotName(q, f), TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.ink, fontVariations: const [FontVariation('wght', 650)]), ratio);
         final o = c + Offset(-t.width / 2, s / 2 + 1);

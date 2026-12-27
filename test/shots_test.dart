@@ -578,7 +578,7 @@ void main() {
     expect(find.text('Go on'), findsNothing);
     await t.binding.setSurfaceSize(null);
   });
-  testWidgets('tower won', (t) => shoot(t, '92-tower-end', page: const TowerPlay(0, still: 400)));
+  testWidgets('tower won', (t) => shoot(t, '92-tower-end', page: const TowerPlay(2, still: 700)));
   testWidgets('chess', (t) async { await art(t); await shoot(t, '93-chess', page: ChessScreen(moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 f6d5 g5f7 e8f7 d1f3 f7e6'.split(' '))); });
   testWidgets('road, allowed?', (t) => shoot(t, '94-road-ask', page: const RoadScreen('MEA202 2026-12-29 Mum'), size: const Size(390, 900)));
   for (final (n, at, close, names, l) in [
