@@ -172,7 +172,21 @@
 "Salto Ángel|La plus haute chute d'eau du monde, 979 mètres. Elle porte le nom du pilote Jimmie Angel, qui la survola en 1933.",
 "Montagnes Rocheuses, Banff|Le premier parc national du Canada, aux lacs d'un bleu de pierre précieuse. Cette couleur vient de la fine poussière des glaciers.",
 "Château d'Édimbourg|Il se dresse sur un ancien volcan. Un canon y tire à treize heures presque chaque jour.",
-"Château de Prague|Le plus grand château ancien du monde, avec une cathédrale dans ses murs."
+"Château de Prague|Le plus grand château ancien du monde, avec une cathédrale dans ses murs.",
+"Îles Galápagos|Des îles volcaniques à 1 000 kilomètres de la côte de l'Équateur. Tortues géantes, iguanes marins et fous à pieds bleus y vivent sans craindre l'homme.",
+"Grande Barrière de corail|Le plus grand récif de corail du monde : plus de 2 300 kilomètres de long, où vivent plus de 1 500 espèces de poissons.",
+"Allée des Baobabs|Ces arbres gardent l'eau dans leur tronc épais. Sur les huit espèces de baobabs, six ne poussent qu'à Madagascar.",
+"Grand Canyon|Le fleuve Colorado coule au fond. Le canyon mesure 446 kilomètres de long et dépasse par endroits 1 800 mètres de profondeur.",
+"Forêt amazonienne|La plus grande forêt tropicale du monde. Son fleuve transporte plus d'eau que tout autre.",
+"Mer Morte|Le rivage le plus bas du monde, à plus de 430 mètres sous le niveau de la mer. L'eau est si salée qu'on y flotte. La Bible l'appelle la mer Salée.",
+"Baie d'Along|Environ 1 600 îles de calcaire sortent de l'eau verte. Le nom signifie dragon qui descend.",
+"Cappadoce|Les premiers chrétiens ont creusé des églises et des villes entières dans cette roche tendre. Saint Basile le Grand venait d'ici.",
+"Socotra|Le dragonnier de Socotra ne pousse à l'état sauvage que sur cette île. Sa sève rouge se vendait comme remède et comme teinture.",
+"Serengeti|Chaque année, plus d'un million de gnous parcourent ici un grand cercle en suivant la pluie.",
+"Aurores boréales, Tromsø|De minuscules particules du soleil font briller l'air à environ 100 kilomètres d'altitude. On les voit le mieux par les nuits claires d'hiver.",
+"Chaussée des Géants|Environ 40 000 colonnes de pierre, la plupart à six côtés. Elles se sont formées quand la lave a refroidi.",
+"Grand Trou bleu, Belize|Une grotte engloutie au large du Belize, large d'environ 300 mètres et profonde de 125 mètres.",
+"Old Faithful, Yellowstone|Old Faithful projette de l'eau chaude jusqu'à 55 mètres de haut, environ toutes les heures et demie."
 ],
 "name": {
 "bear": "Ours brun",
@@ -243,7 +257,13 @@
 "hibiscus": "Hibiscus",
 "castle": "Châteaux",
 "orange": "Oranges",
-"cocoa": "Cacao"
+"cocoa": "Cacao",
+"tortoise": "Tortue géante",
+"iguana": "Iguane marin",
+"booby": "Fou à pieds bleus",
+"lemur": "Maki catta",
+"chameleon": "Caméléon",
+"clownfish": "Poisson-clown"
 },
 "wild": {
 "bear": "L'ours brun mange des baies, des racines et du poisson, et dort une grande partie de l'hiver.",
@@ -286,7 +306,13 @@
 "turtle": "Les tortues reviennent pondre sur la plage où elles sont nées.",
 "whale": "Les baleines chantent. Certains chants voyagent sur des centaines de kilomètres.",
 "wolf": "Les loups vivent en famille, et les parents guident.",
-"zebra": "Chaque zèbre a son propre dessin. Les rayures semblent éloigner les mouches."
+"zebra": "Chaque zèbre a son propre dessin. Les rayures semblent éloigner les mouches.",
+"tortoise": "Elle peut peser plus de 200 kilos et vivre plus de 100 ans.",
+"iguana": "Le seul lézard qui se nourrit dans la mer. Il rejette le sel en éternuant.",
+"booby": "Les mâles lèvent leurs pieds bleus dans une danse lente. Plus ils sont bleus, mieux c'est.",
+"lemur": "Il ne vit en liberté qu'à Madagascar et s'assoit au soleil du matin pour se réchauffer.",
+"chameleon": "Ses yeux regardent dans deux directions à la fois, et sa langue peut être plus longue que son corps.",
+"clownfish": "Il vit en sécurité entre les bras urticants des anémones de mer."
 },
 "type": {
 "A388": "Le plus grand avion de passagers jamais construit, avec deux étages complets. Le dernier a été terminé en 2021.",
@@ -381,202 +407,20 @@
 "Voler dans la Bible|Bien avant le premier avion, un psaume parlait des ailes de l'aurore, et Isaïe d'ailes comme celles des aigles."
 ],
 "way": {
-"pack": [
-[
-"Les apôtres voyageaient plus léger.",
-"Luc 9:3",
-"Et il leur dit: Ne prenez rien pour la route, ni bâton, ni sac, ni pain, ni argent, et n'ayez pas deux vêtements.",
-"Ils furent envoyés les mains vides, pour apprendre dans quelles mains ils étaient. Que pourriez-vous laisser à la maison ?"
-],
-[
-"Encore de la place ? Emportez de la bonté.",
-"Colossiens 3:12",
-"Ayez donc, comme les élus de Dieu, ses saints et ses bien-aimés, des entrailles de miséricorde. Revêtez-vous de bonté, d'humilité, de douceur, de patience.",
-"Elle ne pèse rien, passe tous les contrôles, et quelqu'un en aura besoin en chemin."
-]
-],
-"night": [
-[
-"Vous avez fait le plan. Maintenant, dormez.",
-"Proverbes 16:9",
-"Le cœur de l'homme médite sa voie, mais c'est Yahweh qui dirige ses pas.",
-"Vous avez fait votre part. La route n'a jamais été entre vos mains, et c'est une bonne nouvelle."
-],
-[
-"Mettez deux réveils. Puis cessez de vous inquiéter.",
-"Matthieu 6:34",
-"Ne vous mettez donc pas en souci pour le lendemain; car le lendemain aura soin de ce qui le concerne. A chaque jour suffit sa peine.",
-"L'inquiétude n'a jamais fait partir un avion à l'heure. Demain est déjà en de bonnes mains."
-]
-],
-"pass": [
-[
-"Tout passeport expire. Une citoyenneté, non.",
-"Philippiens 3:20",
-"Mais nous, nous sommes citoyens des cieux; et c'est de là que nous attendons notre Sauveur, le Seigneur Jésus-Christ.",
-"Nous traversons bien des pays, et nous sommes chez nous dans un seul."
-],
-[
-"Votre nom est dans ce document. Il y a un livre meilleur.",
-"Luc 10:20",
-"Toutefois, ne vous réjouissez pas de ce que les esprits vous sont assujettis; mais réjouissez-vous de ce que vos noms sont écrits dans les cieux.",
-"À chaque frontière, on cherche notre nom. Le Christ dit à ses amis de se réjouir d'une autre liste."
-]
-],
-"home": [
-[
-"Clés, téléphone, passeport, bénédiction.",
-"Psaume 121:8",
-"L'Éternel veillera sur ton départ comme sur ton arrivée. Dès maintenant et à toujours.",
-"Arrêtez-vous à la porte, le temps d'un souffle. Chaque départ peut commencer par une prière, chaque retour finir par un merci."
-],
-[
-"Serrez-les deux fois dans vos bras. Il y a le temps.",
-"Nombres 6:24",
-"Que Yahweh te bénisse et te garde!",
-"Bien avant les aéroports, on se bénissait avant la route. On le peut encore, en quelques mots, à la porte."
-]
-],
-"port": [
-[
-"Eux scannent le sac. Dieu voit le cœur.",
-"1 Samuel 16:7",
-"L'homme regarde le visage, mais Yahweh regarde le cœur.",
-"La machine voit ce que portent nos mains. Ce que nous portons au-dedans est déjà connu, et nous sommes aimés quand même."
-],
-[
-"Ôter ses chaussures ? On l'a demandé à Moïse aussi.",
-"Exode 3:5",
-"Dieu dit: N'approche pas d'ici, ôte tes sandales de tes pieds, car le lieu sur lequel tu te tiens est une terre sainte.",
-"Il était devant un buisson qui brûlait sans se consumer. Tout lieu peut devenir une terre sainte, même une longue file."
-]
-],
-"desk": [
-[
-"Certains fardeaux se déposent pour de bon.",
-"Matthieu 11:28",
-"Venez à moi, vous tous qui êtes fatigués et chargés, et je vous soulagerai.",
-"La valise vous revient à l'arrivée. Ce que vous donnez au Christ, vous n'avez pas à le reprendre."
-],
-[
-"La limite est de 23 kilos. Le souci pèse plus.",
-"1 Pierre 5:7",
-"Et déchargez-vous sur lui de tous vos soucis, parce qu'il a soin de vous.",
-"Il y a Quelqu'un qui vous en décharge, sans supplément."
-]
-],
-"board": [
-[
-"Soyez aimable avec le siège d'à côté. On ne sait jamais.",
-"Hébreux 13:2",
-"N'oubliez pas l'hospitalité; c'est en la pratiquant que quelques-uns ont logé des anges sans le savoir.",
-"Abraham accueillit trois voyageurs et ne comprit que plus tard qui était venu. Un sourire est une petite hospitalité."
-],
-[
-"Les derniers seront les premiers. Mais pas à cette porte.",
-"Matthieu 20:16",
-"Ainsi les derniers seront les premiers, et les premiers seront les derniers.",
-"Laissez passer quelqu'un aujourd'hui. Le siège reste le même, et le cœur s'allège."
-]
-],
-"close": [
-[
-"Certaines portes se ferment. Venez tôt.",
-"Matthieu 25:10",
-"Mais pendant qu'elles allaient en acheter, l'époux vint; celles qui étaient prêtes entrèrent avec lui dans la salle des noces, et la porte fut fermée.",
-"Dix vierges voulaient venir, cinq étaient prêtes. Il est bon d'être prêt pour un avion, et meilleur de l'être pour l'Époux."
-],
-[
-"Regardez l'heure, pas seulement les boutiques.",
-"Éphésiens 5:16",
-"Rachetez le temps; car les jours sont mauvais.",
-"Le temps est la seule chose que la boutique hors taxes ne vend pas. Donnez-en un peu à ce qui dure."
-]
-],
-"late": [
-[
-"Personne n'aime ce verset dans un aéroport.",
-"Psaume 27:14",
-"Mets ton espoir en l'Éternel! Demeure ferme; que ton coeur se fortifie. Oui, mets ton espoir en l'Éternel!",
-"Attendre n'est pas du temps vide. Parmi les prières les plus profondes, beaucoup sont nées de l'attente."
-],
-[
-"L'avion est en retard. Vous pouvez être la personne calme.",
-"Jacques 1:19",
-"Vous le savez, mes frères bien-aimés, il faut que tout homme soit prompt à écouter, lent à parler, lent à se mettre en colère.",
-"La personne au comptoir n'y est pour rien. Un mot doux peut changer toute une file."
-]
-],
-"off": [
-[
-"Même ici, une main vous tient.",
-"Psaume 139:9-10",
-"Si je prenais les ailes de l'aurore. Et si j'allais demeurer à l'extrémité de la mer, Là même, ta main me conduirait. Ta main droite me saisirait!",
-"Le psaume fut écrit bien avant que quiconque vole, et il connaissait déjà les ailes de l'aurore."
-],
-[
-"Moteurs bruyants, cœur en paix.",
-"Psaume 46:10",
-"Arrêtez, dit-il, et sachez que c'est moi qui suis Dieu. Je domine sur les nations, je domine sur la terre!",
-"Vous n'avez rien à faire pendant les prochaines minutes. Recevez-les comme un cadeau."
-]
-],
-"up": [
-[
-"La plus belle vue du jour. Levez les yeux de l'écran.",
-"Psaume 19:1",
-"Les cieux racontent la gloire de Dieu, Et le firmament proclame l'oeuvre de ses mains.",
-"Rois et prophètes n'ont jamais vu le monde d'ici. Vous, aujourd'hui, si."
-],
-[
-"D'ici, les frontières disparaissent.",
-"Psaume 24:1",
-"La terre est à l'Éternel, et tout ce qu'elle contient. Ainsi que le monde et ceux qui l'habitent.",
-"Les fleuves et les montagnes ignorent les lignes de nos cartes. Tout est à Lui, et tous ceux qui y vivent aussi."
-]
-],
-"change": [
-[
-"Nouvelle porte, même Berger.",
-"Psaume 23:4",
-"Même quand je marcherais dans la vallée de l'ombre de la mort, Je ne craindrais aucun mal! Car tu es avec moi: C'est ton bâton et ta houlette qui me consolent.",
-"Les panneaux changent, la langue change, l'écran change. Celui qui marche à côté de vous ne change pas."
-],
-[
-"Un long couloir ? D'autres ont marché plus loin dans la foi.",
-"Isaïe 40:31",
-"Mais ceux qui se confient en Yahweh renouvellent leurs forces; ils élèveront leur vol comme les aigles; ils courront et ne se fatigueront point; ils marcheront et ne se lasseront point.",
-"On peut courir, on peut aussi marcher. La promesse vaut pour les deux."
-]
-],
-"land": [
-[
-"Vous êtes arrivé. Dites merci.",
-"Psaume 107:30",
-"Ils se réjouissent de ce qu'elles sont calmées. Et Dieu les conduit au port qu'ils désiraient.",
-"À Dieu, et aussi à l'équipage à la porte. Cela coûte un mot."
-],
-[
-"Dix sont arrivés. Un a dit merci.",
-"Luc 17:17",
-"Alors Jésus prit la parole et dit: Les dix n'ont-ils pas été guéris? Et les neuf autres, où sont-ils?",
-"Dix furent guéris, un seul revint. On demande facilement en montant, on oublie facilement en descendant."
-]
-],
-"bags": [
-[
-"Tous les bagages n'arrivent pas. L'essentiel est déjà là.",
-"Matthieu 6:20",
-"Mais amassez-vous des trésors dans le ciel, où ni les vers ni la rouille ne détruisent, et où les voleurs ne percent ni ne dérobent.",
-"Les choses se perdent, se déchirent, se volent. Gardez votre trésor là où aucune compagnie ne peut le perdre."
-],
-[
-"S'il est perdu, ce n'était qu'une valise.",
-"Luc 12:15",
-"Puis il leur dit: Gardez-vous avec soin de toute avarice; car, fût-il dans l'abondance, la vie d'un homme ne dépend pas de ce qu'il possède.",
-"Une vie ne se mesure pas à ce qu'elle porte. Vous êtes là, et cela vaut plus."
-]
-]
+"pack": [["Les apôtres voyageaient plus léger.", "Luc 9:3", "Et il leur dit: Ne prenez rien pour la route, ni bâton, ni sac, ni pain, ni argent, et n'ayez pas deux vêtements.", "Ils furent envoyés les mains vides, pour apprendre dans quelles mains ils étaient. Que pourriez-vous laisser à la maison ?"], ["Encore de la place ? Emportez de la bonté.", "Colossiens 3:12", "Ayez donc, comme les élus de Dieu, ses saints et ses bien-aimés, des entrailles de miséricorde. Revêtez-vous de bonté, d'humilité, de douceur, de patience.", "Elle ne pèse rien, passe tous les contrôles, et quelqu'un en aura besoin en chemin."]],
+"night": [["Vous avez fait le plan. Maintenant, dormez.", "Proverbes 16:9", "Le cœur de l'homme médite sa voie, mais c'est Yahweh qui dirige ses pas.", "Vous avez fait votre part. La route n'a jamais été entre vos mains, et c'est une bonne nouvelle."], ["Mettez deux réveils. Puis cessez de vous inquiéter.", "Matthieu 6:34", "Ne vous mettez donc pas en souci pour le lendemain; car le lendemain aura soin de ce qui le concerne. A chaque jour suffit sa peine.", "L'inquiétude n'a jamais fait partir un avion à l'heure. Demain est déjà en de bonnes mains."]],
+"pass": [["Tout passeport expire. Une citoyenneté, non.", "Philippiens 3:20", "Mais nous, nous sommes citoyens des cieux; et c'est de là que nous attendons notre Sauveur, le Seigneur Jésus-Christ.", "Nous traversons bien des pays, et nous sommes chez nous dans un seul."], ["Votre nom est dans ce document. Il y a un livre meilleur.", "Luc 10:20", "Toutefois, ne vous réjouissez pas de ce que les esprits vous sont assujettis; mais réjouissez-vous de ce que vos noms sont écrits dans les cieux.", "À chaque frontière, on cherche notre nom. Le Christ dit à ses amis de se réjouir d'une autre liste."]],
+"home": [["Clés, téléphone, passeport, bénédiction.", "Psaume 121:8", "L'Éternel veillera sur ton départ comme sur ton arrivée. Dès maintenant et à toujours.", "Arrêtez-vous à la porte, le temps d'un souffle. Chaque départ peut commencer par une prière, chaque retour finir par un merci."], ["Serrez-les deux fois dans vos bras. Il y a le temps.", "Nombres 6:24", "Que Yahweh te bénisse et te garde!", "Bien avant les aéroports, on se bénissait avant la route. On le peut encore, en quelques mots, à la porte."]],
+"port": [["Eux scannent le sac. Dieu voit le cœur.", "1 Samuel 16:7", "L'homme regarde le visage, mais Yahweh regarde le cœur.", "La machine voit ce que portent nos mains. Ce que nous portons au-dedans est déjà connu, et nous sommes aimés quand même."], ["Ôter ses chaussures ? On l'a demandé à Moïse aussi.", "Exode 3:5", "Dieu dit: N'approche pas d'ici, ôte tes sandales de tes pieds, car le lieu sur lequel tu te tiens est une terre sainte.", "Il était devant un buisson qui brûlait sans se consumer. Tout lieu peut devenir une terre sainte, même une longue file."]],
+"desk": [["Certains fardeaux se déposent pour de bon.", "Matthieu 11:28", "Venez à moi, vous tous qui êtes fatigués et chargés, et je vous soulagerai.", "La valise vous revient à l'arrivée. Ce que vous donnez au Christ, vous n'avez pas à le reprendre."], ["La limite est de 23 kilos. Le souci pèse plus.", "1 Pierre 5:7", "Et déchargez-vous sur lui de tous vos soucis, parce qu'il a soin de vous.", "Il y a Quelqu'un qui vous en décharge, sans supplément."]],
+"board": [["Soyez aimable avec le siège d'à côté. On ne sait jamais.", "Hébreux 13:2", "N'oubliez pas l'hospitalité; c'est en la pratiquant que quelques-uns ont logé des anges sans le savoir.", "Abraham accueillit trois voyageurs et ne comprit que plus tard qui était venu. Un sourire est une petite hospitalité."], ["Les derniers seront les premiers. Mais pas à cette porte.", "Matthieu 20:16", "Ainsi les derniers seront les premiers, et les premiers seront les derniers.", "Laissez passer quelqu'un aujourd'hui. Le siège reste le même, et le cœur s'allège."]],
+"close": [["Certaines portes se ferment. Venez tôt.", "Matthieu 25:10", "Mais pendant qu'elles allaient en acheter, l'époux vint; celles qui étaient prêtes entrèrent avec lui dans la salle des noces, et la porte fut fermée.", "Dix vierges voulaient venir, cinq étaient prêtes. Il est bon d'être prêt pour un avion, et meilleur de l'être pour l'Époux."], ["Regardez l'heure, pas seulement les boutiques.", "Éphésiens 5:16", "Rachetez le temps; car les jours sont mauvais.", "Le temps est la seule chose que la boutique hors taxes ne vend pas. Donnez-en un peu à ce qui dure."]],
+"late": [["Personne n'aime ce verset dans un aéroport.", "Psaume 27:14", "Mets ton espoir en l'Éternel! Demeure ferme; que ton coeur se fortifie. Oui, mets ton espoir en l'Éternel!", "Attendre n'est pas du temps vide. Parmi les prières les plus profondes, beaucoup sont nées de l'attente."], ["L'avion est en retard. Vous pouvez être la personne calme.", "Jacques 1:19", "Vous le savez, mes frères bien-aimés, il faut que tout homme soit prompt à écouter, lent à parler, lent à se mettre en colère.", "La personne au comptoir n'y est pour rien. Un mot doux peut changer toute une file."]],
+"off": [["Même ici, une main vous tient.", "Psaume 139:9-10", "Si je prenais les ailes de l'aurore. Et si j'allais demeurer à l'extrémité de la mer, Là même, ta main me conduirait. Ta main droite me saisirait!", "Le psaume fut écrit bien avant que quiconque vole, et il connaissait déjà les ailes de l'aurore."], ["Moteurs bruyants, cœur en paix.", "Psaume 46:10", "Arrêtez, dit-il, et sachez que c'est moi qui suis Dieu. Je domine sur les nations, je domine sur la terre!", "Vous n'avez rien à faire pendant les prochaines minutes. Recevez-les comme un cadeau."]],
+"up": [["La plus belle vue du jour. Levez les yeux de l'écran.", "Psaume 19:1", "Les cieux racontent la gloire de Dieu, Et le firmament proclame l'oeuvre de ses mains.", "Rois et prophètes n'ont jamais vu le monde d'ici. Vous, aujourd'hui, si."], ["D'ici, les frontières disparaissent.", "Psaume 24:1", "La terre est à l'Éternel, et tout ce qu'elle contient. Ainsi que le monde et ceux qui l'habitent.", "Les fleuves et les montagnes ignorent les lignes de nos cartes. Tout est à Lui, et tous ceux qui y vivent aussi."]],
+"change": [["Nouvelle porte, même Berger.", "Psaume 23:4", "Même quand je marcherais dans la vallée de l'ombre de la mort, Je ne craindrais aucun mal! Car tu es avec moi: C'est ton bâton et ta houlette qui me consolent.", "Les panneaux changent, la langue change, l'écran change. Celui qui marche à côté de vous ne change pas."], ["Un long couloir ? D'autres ont marché plus loin dans la foi.", "Isaïe 40:31", "Mais ceux qui se confient en Yahweh renouvellent leurs forces; ils élèveront leur vol comme les aigles; ils courront et ne se fatigueront point; ils marcheront et ne se lasseront point.", "On peut courir, on peut aussi marcher. La promesse vaut pour les deux."]],
+"land": [["Vous êtes arrivé. Dites merci.", "Psaume 107:30", "Ils se réjouissent de ce qu'elles sont calmées. Et Dieu les conduit au port qu'ils désiraient.", "À Dieu, et aussi à l'équipage à la porte. Cela coûte un mot."], ["Dix sont arrivés. Un a dit merci.", "Luc 17:17", "Alors Jésus prit la parole et dit: Les dix n'ont-ils pas été guéris? Et les neuf autres, où sont-ils?", "Dix furent guéris, un seul revint. On demande facilement en montant, on oublie facilement en descendant."]],
+"bags": [["Tous les bagages n'arrivent pas. L'essentiel est déjà là.", "Matthieu 6:20", "Mais amassez-vous des trésors dans le ciel, où ni les vers ni la rouille ne détruisent, et où les voleurs ne percent ni ne dérobent.", "Les choses se perdent, se déchirent, se volent. Gardez votre trésor là où aucune compagnie ne peut le perdre."], ["S'il est perdu, ce n'était qu'une valise.", "Luc 12:15", "Puis il leur dit: Gardez-vous avec soin de toute avarice; car, fût-il dans l'abondance, la vie d'un homme ne dépend pas de ce qu'il possède.", "Une vie ne se mesure pas à ce qu'elle porte. Vous êtes là, et cela vaut plus."]]
 },
 "pray": {
 "pack": "Seigneur, apprends-moi à porter peu et à donner beaucoup.",

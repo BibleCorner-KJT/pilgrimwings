@@ -31,6 +31,10 @@ class Sky(private val a: Activity, private val textures: TextureRegistry) : Even
     private var out: EventChannel.EventSink? = null
     private var sure = 3f
 
+    /** How strong the magnetism is here, smoothed, and how strong the earth alone would be, in microtesla. */
+    private var felt = 0.0
+    private var earth = 0.0
+
     /** How far the picture on the screen is turned from the way the phone was built. */
     @Suppress("DEPRECATION")
     private fun rotation(): Int = a.windowManager.defaultDisplay.rotation * 90
@@ -51,7 +55,11 @@ class Sky(private val a: Activity, private val textures: TextureRegistry) : Even
     }
 
     override fun onSensorChanged(e: SensorEvent) {
-        if (e.sensor.type == Sensor.TYPE_MAGNETIC_FIELD) return
+        if (e.sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
+            val s = Math.sqrt((e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]).toDouble())
+            felt = if (felt == 0.0) s else felt + (s - felt) * .12
+            return
+        }
         val m = FloatArray(9)
         // Some phones send a fifth number that older versions of Android refuse.
         SensorManager.getRotationMatrixFromVector(m, e.values.copyOf(minOf(4, e.values.size)))
@@ -64,7 +72,15 @@ class Sky(private val a: Activity, private val textures: TextureRegistry) : Even
         }
         // The fifth number, where a phone gives it, is how far north may be off.
         val off = if (e.values.size > 4 && e.values[4] > 0f) Math.toDegrees(e.values[4].toDouble()) else -1.0
-        out?.success(DoubleArray(11) { if (it < 9) r[it].toDouble() else if (it == 9) sure.toDouble() else off })
+        out?.success(DoubleArray(12) {
+            when {
+                it < 9 -> r[it].toDouble()
+                it == 9 -> sure.toDouble()
+                it == 10 -> off
+                // Iron, a car or the magnet of a case make it much stronger or weaker than the earth.
+                else -> if (felt > 0 && earth > 0) felt / earth else -1.0
+            }
+        })
     }
 
     override fun onAccuracyChanged(s: Sensor, how: Int) {
@@ -72,8 +88,11 @@ class Sky(private val a: Activity, private val textures: TextureRegistry) : Even
     }
 
     /** From the compass needle to true north, worked out on the phone. */
-    fun north(lat: Double, lon: Double): Double =
-        GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, System.currentTimeMillis()).declination.toDouble()
+    fun north(lat: Double, lon: Double): Double {
+        val g = GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, System.currentTimeMillis())
+        earth = g.fieldStrength / 1000.0
+        return g.declination.toDouble()
+    }
 
     private var camera: CameraDevice? = null
     private var picture: TextureRegistry.SurfaceProducer? = null

@@ -49,7 +49,10 @@ class SkyScreen extends StatefulWidget {
 
   /// The compass direction to look at first.
   final double? toward;
-  const SkyScreen({super.key, this.plane, this.when, this.from, this.toward});
+
+  /// For the test pictures: what the light of the compass says.
+  final (Needle, bool)? lamp;
+  const SkyScreen({super.key, this.plane, this.when, this.from, this.toward, this.lamp});
   @override
   State<SkyScreen> createState() => _SkyScreenState();
 }
@@ -61,7 +64,16 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
   Timer? _ask, _search;
   late LatLon me = widget.from ?? mainCamera.centre;
   bool mine = false, searching = false;
-  double needle = 0, byHand = 0, sure = 3, off = -1;
+  double needle = 0, byHand = 0, sure = 3, off = -1, pull = -1;
+
+  /// What the light says, once it has said the same for a moment, and whether
+  /// iron is near. After lining up the compass counts as good for a while.
+  (Needle, bool) light = (Needle.good, false);
+  (Needle, bool) _next = (Needle.good, false);
+  DateTime _nextAt = DateTime(2000), _lined = DateTime(2000);
+
+  /// The help for the compass was closed by hand.
+  bool _helped = false;
 
   /// How high the person stands, in metres above the sea.
   double myM = 0;
@@ -97,8 +109,15 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
       gaze = phone ? gaze.steady(g) : g;
       sure = m[9];
       if (m.length > 10) off = m[10];
+      if (m.length > 11) pull = m[11];
+      _judge();
       if (!phone && mounted) setState(() => phone = true);
     }, onError: (_) {});
+    if (widget.lamp case final x?) {
+      phone = true;
+      light = x;
+      off = x.$2 ? -1 : 18;
+    }
     _moved();
     _tick.start();
     live.hold = true;
@@ -116,6 +135,20 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     if (l == null || !mounted) return;
     if (l.length > 2 && !mine) _stand(LatLon(l[0], l[1]), l[2]);
     unawaited(_locate());
+  }
+
+  void _judge() {
+    final t = DateTime.now();
+    final x = needleState(sure: sure, off: off, pull: pull, lined: t.difference(_lined).inMinutes < 10);
+    if (x != _next) {
+      _next = x;
+      _nextAt = t;
+    }
+    if (x == light || !mounted || t.difference(_nextAt).inMilliseconds < 900) return;
+    setState(() {
+      if (x.$1 == Needle.good) _helped = false;
+      light = x;
+    });
   }
 
   void _stand(LatLon p, double alt) {
@@ -164,7 +197,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
   /// unanswered question is asked again after a second, not after ten.
   Future<void> _around() async {
     final t = DateTime.now(), fresh = _answered != null && _fails == 0;
-    if (_busy || widget.when != null || t.difference(_asked).inMilliseconds < (_rounds > 1 && fresh ? 4000 : 1000)) return;
+    if (_busy || widget.when != null || t.difference(_asked).inMilliseconds < (_rounds > 1 && fresh ? 3000 : 800)) return;
     _busy = true;
     final from = me;
     double r(double v) => (v * 10).round() / 10;
@@ -242,7 +275,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
   void _draw() {
     if (!mounted) return;
     final t = DateTime.now();
-    if (t.difference(_sorted).inMilliseconds > 250) {
+    if (t.difference(_sorted).inMilliseconds > 60) {
       _sorted = t;
       _sort();
     }
@@ -375,6 +408,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     setState(() {
       byHand = (byHand + hit.$2 + 540) % 360 - 180;
       lining = false;
+      _lined = DateTime.now();
     });
     say(tr('Lined up with {0}', [hit.$1]));
   }
@@ -464,6 +498,8 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
                   SquareButton(Icons.filter_center_focus_rounded, tr('Line up'), () => setState(() => lining = !lining), on: lining),
                 ],
               ])),
+          if (phone)
+            PositionedDirectional(start: 14, top: side.top + 72, child: _lamp()),
           Positioned(left: 14, right: 14, bottom: 14, child: _below()),
         ]);
       }));
@@ -489,6 +525,56 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
                 ])),
               ]))));
 
+  static const _lamps = {Needle.good: Color(0xFF3FBF6F), Needle.unsure: Color(0xFFF0A030), Needle.wrong: Color(0xFFE5533D)};
+
+  String get _lampText => switch (light.$1) {
+        Needle.good => tr('Compass good'),
+        _ when !light.$2 && off > 5 => tr('Compass about {0}° off', [off.round()]),
+        Needle.unsure => tr('Compass unsure'),
+        Needle.wrong => tr('Compass wrong'),
+      };
+
+  /// The light of the compass: a colour, a sign and words.
+  Widget _lamp() => Material(
+      color: pal.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => light.$1 == Needle.good ? lining = !lining : _helped = !_helped),
+          child: Container(
+              constraints: const BoxConstraints(minHeight: 44, maxWidth: 230),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                    width: 24, height: 24,
+                    decoration: BoxDecoration(color: _lamps[light.$1], shape: BoxShape.circle),
+                    child: Icon(switch (light.$1) { Needle.good => Icons.check_rounded, Needle.unsure => Icons.question_mark_rounded, _ => Icons.priority_high_rounded },
+                        size: 17, color: Colors.white)),
+                const SizedBox(width: 9),
+                Flexible(child: Text(_lampText, style: txt(14, w: 700, h: 1.2))),
+              ]))));
+
+  /// Shows how to put the compass right.
+  Widget _mend() => Row(children: [
+        SizedBox(width: 104, height: 84, child: CustomPaint(painter: _EightPainter(frame, light.$2))),
+        const SizedBox(width: 14),
+        Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(light.$2 ? tr('Metal or a magnet is close') : tr('Draw an 8 in the air'), style: txt(17, w: 700, h: 1.2)),
+          const SizedBox(height: 3),
+          Text(
+              light.$2
+                  ? tr('Go away from metal, a car or a magnetic case. Then draw an 8 with the phone.')
+                  : tr('Turn the phone slowly in the shape of an 8 until the light is green.'),
+              style: txt(14, c: pal.muted)),
+          TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 44)),
+              onPressed: () => setState(() => lining = true),
+              child: Text(tr('Or line up with the sun, the moon or a plane'), style: txt(14, w: 700, c: pal.accent))),
+        ])),
+        IconButton(tooltip: tr('Close'), onPressed: () => setState(() => _helped = true), icon: Icon(Icons.close_rounded, color: pal.muted)),
+      ]);
+
   Widget _below() {
     final a = chosen, s = seen.where((x) => x.a == a).firstOrNull;
     return Center(
@@ -499,7 +585,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
                 borderRadius: BorderRadius.circular(20),
                 child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: lining ? _lineCard() : a != null ? _plane(a, s) : _sum()))));
+                    child: lining ? _lineCard() : a != null ? _plane(a, s) : phone && light.$1 != Needle.good && !_helped ? _mend() : _sum()))));
   }
 
   Widget _plane(Aircraft a, _Seen? s) {
@@ -548,16 +634,99 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
                 ? note
                 : phone && !mine && !searching
                     ? tr('This is the sky over {0}. Tap Use my location above for your own.', [offline.cityNear(me) ?? tr('the middle of your map')])
-                    : phone && off > 20
-                        ? tr('The compass may be {0} degrees off. Tap Line up to correct it.', [off.round()])
-                : phone && sure < 2
-                    ? tr('The compass is not sure. Move the phone in the shape of an 8.')
                     : phone
                         ? tr('Hold the phone up and turn around. If a plane stands beside its place, tap Line up.')
                         : tr('Drag to look around. Tap a plane to see where it goes.'),
             style: txt(14, c: note.isNotEmpty ? pal.accent : pal.muted)),
+        if (widget.when == null) const _Heard(),
         if (camera != null) Text(tr('The camera picture stays on this screen. It is never saved or sent.'), style: txt(13, c: pal.muted)),
       ]);
+}
+
+/// How long ago the planes were heard, so that a pause is never a riddle.
+class _Heard extends StatefulWidget {
+  const _Heard();
+  @override
+  State<_Heard> createState() => _HeardState();
+}
+
+class _HeardState extends State<_Heard> {
+  late final Timer _t = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+  @override
+  void initState() {
+    super.initState();
+    _t;
+  }
+
+  @override
+  void dispose() {
+    _t.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final at = live.lastUpdate;
+    if (at == null) return const SizedBox.shrink();
+    final s = math.max(0, DateTime.now().difference(at).inSeconds);
+    return Text(s > 900 ? tr('No answer yet. Trying again.') : tr('Planes heard {0} s ago', [s]), style: txt(13, w: 600, c: s > 15 ? pal.accent : pal.muted));
+  }
+}
+
+/// A phone that draws an 8, or moves away from a magnet.
+class _EightPainter extends CustomPainter {
+  final ValueNotifier<int> frame;
+  final bool magnet;
+  static final _w = Stopwatch()..start();
+  _EightPainter(this.frame, this.magnet) : super(repaint: frame);
+
+  @override
+  void paint(Canvas c, Size z) {
+    final t = _w.elapsedMilliseconds / 1000, m = z.center(Offset.zero);
+    Offset at(double a) {
+      final d = 1 + math.sin(a) * math.sin(a);
+      return m + Offset(z.width * .4 * math.cos(a) / d, z.height * .95 * math.sin(a) * math.cos(a) / d);
+    }
+
+    final way = Path();
+    for (var i = 0; i <= 60; i++) {
+      final p = at(i * math.pi / 30);
+      i == 0 ? way.moveTo(p.dx, p.dy) : way.lineTo(p.dx, p.dy);
+    }
+    c.drawPath(way, Paint()..style = PaintingStyle.stroke..strokeWidth = 7..color = pal.accent.withValues(alpha: .18));
+    final a = t * 2.1, tail = Path();
+    for (var i = 0; i <= 14; i++) {
+      final p = at(a - i * .07);
+      i == 0 ? tail.moveTo(p.dx, p.dy) : tail.lineTo(p.dx, p.dy);
+    }
+    c.drawPath(tail, Paint()..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeWidth = 7..color = pal.accent.withValues(alpha: .6));
+    final p = at(a);
+    c.save();
+    c.translate(p.dx, p.dy);
+    c.rotate(math.sin(a) * .7);
+    final body = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 21, height: 36), const Radius.circular(5));
+    c.drawRRect(body, Paint()..color = pal.ink);
+    c.drawRRect(body.deflate(2.6), Paint()..color = const Color(0xFF2C6E9B));
+    paintCompass(c, 6.5);
+    c.restore();
+    if (magnet) {
+      // A horseshoe magnet in the corner, with its pull.
+      final q = Offset(z.width - 15, 15);
+      c.drawArc(Rect.fromCircle(center: q, radius: 9), math.pi, math.pi, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 6..color = const Color(0xFFD0402E));
+      for (final x in const [-9.0, 9.0]) {
+        c.drawLine(q + Offset(x, 0), q + Offset(x, 5), Paint()..strokeWidth = 6..color = const Color(0xFFD0402E));
+        c.drawLine(q + Offset(x, 5), q + Offset(x, 9), Paint()..strokeWidth = 6..color = const Color(0xFFDDE3E8));
+      }
+    }
+  }
+
+  static void paintCompass(Canvas c, double r) {
+    c.drawPath(Path()..moveTo(0, -r)..lineTo(r * .42, 0)..lineTo(-r * .42, 0)..close(), Paint()..color = const Color(0xFFFF6A4D));
+    c.drawPath(Path()..moveTo(0, r)..lineTo(r * .42, 0)..lineTo(-r * .42, 0)..close(), Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_EightPainter o) => o.magnet != magnet;
 }
 
 String _name(Aircraft a) =>

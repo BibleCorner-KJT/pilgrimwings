@@ -206,6 +206,19 @@ class FieldPainter {
           for (final k in const [.2, .8])
             (s.a + (s.b - s.a) * k, t.apron(s.a + (s.b - s.a) * k)),
     ];
+    if (f.out > 0) {
+      // Where planes wait for their take-off.
+      for (final s in f.strips) {
+        if (s.pad) continue;
+        for (final b in const [false, true]) {
+          final hold = t.holdAt(s, b), turn = t.turnAt(s, b);
+          ways
+            ..add((Tower.ends(s, b).$1, hold))
+            ..add((hold, turn))
+            ..add((turn, t.apron(turn)));
+        }
+      }
+    }
     for (final (a, b) in ways) {
       c.drawLine(a, b, taxi);
     }
@@ -474,7 +487,7 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
   Duration _before = Duration.zero;
   bool fast = false, paused = false;
   final Map<int, Mover> fingers = {};
-  int _touches = 0, _calls = 0, _scares = 0;
+  int _touches = 0, _calls = 0, _scares = 0, _opened = 0, _alarms = 0;
   double _loud = -1;
 
   Airfield get _of => airfields[widget.at];
@@ -528,7 +541,10 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
   void _hear(Tower x) {
     if (x.touches > _touches) Sound.play('tyre', volume: .7, vary: .12, gap: 200);
     if (x.calls > _calls) Sound.play('call', volume: .7, vary: .04, gap: 400);
-    if (x.scares > _scares) Sound.play('alarm', gap: 900);
+    if (x.scares > _scares || x.alarms > _alarms) Sound.play('alarm', gap: 900);
+    if (x.opened > _opened) Sound.play('bell', volume: .7);
+    _opened = x.opened;
+    _alarms = x.alarms;
     _touches = x.touches;
     _calls = x.calls;
     _scares = x.scares;
@@ -554,7 +570,7 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
   void _again() => setState(() {
         t = Tower(f, view);
         paused = false;
-        _touches = _calls = _scares = 0;
+        _touches = _calls = _scares = _opened = _alarms = 0;
         _loud = -1;
       });
 
@@ -591,6 +607,11 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
     if (paused || t == null || t!.state != Shift.going) return;
     final m = t!.at(_in(e.localPosition), math.max(34, 34 / scale));
     if (m == null) return;
+    if (m.state == Flying.ready) {
+      t!.depart(m);
+      Sound.play('tick', pitch: 1.4);
+      return;
+    }
     t!.begin(m);
     fingers[e.pointer] = m;
     Sound.play('tick', volume: .5);
@@ -617,8 +638,11 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
 
   String get _hint => switch (widget.at) {
         0 => tr('Touch a plane and draw its way to one end of the runway.'),
-        1 => tr('Small planes may use the short runway. Large ones need the long one.'),
-        4 => tr('Helicopters land on the round H.'),
+        1 => tr('Tap a waiting plane to let it take off when its runway is free. Small planes may use the short runway.'),
+        2 => tr('A red runway is not free. Touch a landing plane to send it around again.'),
+        3 => tr('Ice! On a white runway planes need the whole length to stop.'),
+        4 => tr('Two runways cross here. Use one at a time. Helicopters land on the round H.'),
+        5 => tr('Birds and trucks can get onto a runway. Use another one until they are gone.'),
         7 => tr('Planes lose their way in the storm clouds. Lead them around.'),
         _ => tr('Two planes must never come too close.'),
       };
@@ -645,11 +669,17 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
                 title: offline.airport(_of.airport)?.place ?? '',
                 start: () => x.time < 5,
                 score: () => Semantics(
-                    label: tr('{0} of {1} have landed', [x.landed, f.goal]),
+                    label: [tr('{0} of {1} have landed', [math.min(x.landed, f.goal), f.goal]), if (f.out > 0) tr('{0} of {1} have taken off', [x.departed, f.out])].join(', '),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.flight_land_rounded, size: 18, color: pal.accent),
                       const SizedBox(width: 6),
-                      Text('${x.landed}/${f.goal}', textDirection: TextDirection.ltr, style: figure(16)),
+                      Text('${math.min(x.landed, f.goal)}/${f.goal}', textDirection: TextDirection.ltr, style: figure(16)),
+                      if (f.out > 0) ...[
+                        const SizedBox(width: 10),
+                        Icon(Icons.flight_takeoff_rounded, size: 18, color: pal.accent),
+                        const SizedBox(width: 6),
+                        Text('${x.departed}/${f.out}', textDirection: TextDirection.ltr, style: figure(16)),
+                      ],
                     ])),
                 buttons: [
                   SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
@@ -708,7 +738,7 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
       if (won) ...[
         Center(child: StarRow(x.stars, size: 42)),
         const SizedBox(height: 12),
-        Text(tr('Everybody is safely on the ground.'), textAlign: TextAlign.center, style: txt(23, w: 700, h: 1.2)),
+        Text(tr(f.out > 0 ? 'Every flight is safe.' : 'Everybody is safely on the ground.'), textAlign: TextAlign.center, style: txt(23, w: 700, h: 1.2)),
         const SizedBox(height: 8),
         Text(
             x.scares == 0
@@ -721,9 +751,9 @@ class _TowerPlayState extends State<TowerPlay> with SingleTickerProviderStateMix
           BigButton(tr('Next: {0}', [offline.airport(airfields[next].airport)?.place ?? '']),
               () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => TowerPlay(next))), icon: Icons.arrow_forward_rounded),
       ] else ...[
-        Text(tr('Too close!'), textAlign: TextAlign.center, style: txt(26, w: 700)),
+        Text(tr(x.onRunway ? 'The runway was not free!' : 'Too close!'), textAlign: TextAlign.center, style: txt(26, w: 700)),
         const SizedBox(height: 8),
-        Text(tr('Both pilots turned away in time, and nobody is hurt. {0} of {1} had landed.', [x.landed, f.goal]),
+        Text(tr(x.onRunway ? 'Everybody braked in time, and nobody is hurt. {0} of {1} had landed.' : 'Both pilots turned away in time, and nobody is hurt. {0} of {1} had landed.', [math.min(x.landed, f.goal), f.goal]),
             textAlign: TextAlign.center, style: txt(16, c: pal.muted)),
         const SizedBox(height: 18),
         BigButton('Try again', _again, icon: Icons.replay_rounded),
@@ -747,11 +777,12 @@ class _SkyPainter extends CustomPainter {
     c.scale(s.scale);
     c.translate(-v.left, -v.top);
     if (f.airport == 'KEF') _aurora(c, v, t.time);
+    _strips(c, t);
     // The strips that fit the plane under the finger.
     for (final m in s.fingers.values) {
       final a = .45 + .3 * math.sin(t.time * 6);
       for (final q in f.strips) {
-        if (!q.takes(m.craft)) continue;
+        if (!t.fits(q, m.craft)) continue;
         final p = Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = const Color(0xFF7CF0A6).withValues(alpha: a);
         if (q.pad) {
           c.drawCircle(q.a, 27, p);
@@ -787,10 +818,14 @@ class _SkyPainter extends CustomPainter {
         c.drawCircle(m.pos, m.craft.size * .72, Paint()..color = const Color(0xFFFF6A3D).withValues(alpha: a * .28));
         c.drawCircle(m.pos, m.craft.size * .72, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.6..color = const Color(0xFFFF6A3D).withValues(alpha: a));
       }
+      if (m.state == Flying.ready) _wait(c, t, m);
       paintMover(c, m, night: f.night);
     }
+    for (final b in t.blocks) {
+      if (b.what != Danger.ice) _blockade(c, t, b);
+    }
     if (t.met case (final a, final b)?) {
-      c.drawCircle((a.pos + b.pos) / 2, 48, Paint()..style = PaintingStyle.stroke..strokeWidth = 4..color = const Color(0xFFFF6A3D));
+      c.drawCircle((a + b) / 2, 48, Paint()..style = PaintingStyle.stroke..strokeWidth = 4..color = const Color(0xFFFF6A3D));
     }
     for (final (i, p) in t.storms.indexed) {
       _cloud(c, p, Tower.stormSize, i, const Color(0xFF3A4453), .92);
@@ -814,6 +849,102 @@ class _SkyPainter extends CustomPainter {
           Paint()..color = const Color(0xFFFFD24D).withValues(alpha: a));
     }
     c.restore();
+  }
+
+  /// Closed runways, ice, and the red light on a runway that is not free.
+  void _strips(Canvas c, Tower t) {
+    for (final s in _field.strips) {
+      if (s.pad) continue;
+      final l = s.length, w = s.small ? 17.0 : 25.0;
+      c.save();
+      c.translate(s.a.dx, s.a.dy);
+      c.rotate((s.b - s.a).direction);
+      final all = Rect.fromLTRB(-9, -w / 2, l + 9, w / 2);
+      if (!t.isOpen(s)) {
+        c.drawRect(all, Paint()..color = const Color(0x66101820));
+        final x = Paint()..color = const Color(0xFFF2C14E)..strokeWidth = 4..strokeCap = StrokeCap.round;
+        for (final k in const [.14, .5, .86]) {
+          c.drawLine(Offset(l * k - 7, -7), Offset(l * k + 7, 7), x);
+          c.drawLine(Offset(l * k - 7, 7), Offset(l * k + 7, -7), x);
+        }
+      }
+      if (t.openedAt[s] case final at? when t.time - at < 3.5) {
+        final a = .5 + .5 * math.sin((t.time - at) * 9);
+        c.drawRRect(RRect.fromRectAndRadius(all.inflate(5), const Radius.circular(6)), Paint()..style = PaintingStyle.stroke..strokeWidth = 4..color = const Color(0xFF7CF0A6).withValues(alpha: a));
+      }
+      for (final b in t.blocks) {
+        if (b.strip != s || b.what != Danger.ice) continue;
+        final a = b.part;
+        c.drawRRect(RRect.fromRectAndRadius(all.deflate(1), const Radius.circular(5)),
+            Paint()..shader = ui.Gradient.linear(Offset(0, -w / 2), Offset(0, w / 2), [const Color(0xFFF4FBFF).withValues(alpha: .86 * a), const Color(0xFFA9DBF2).withValues(alpha: .8 * a), const Color(0xFFE9F7FF).withValues(alpha: .86 * a)], const [0, .5, 1]));
+        for (var i = 0; i < 9; i++) {
+          final p = Offset(l * (i + .5) / 9, (i % 3 - 1) * w * .27), r = 3.4 * (.5 + .5 * math.sin(t.time * 3 + i * 1.9).abs());
+          final q = Paint()..color = Colors.white.withValues(alpha: a)..strokeWidth = 1.3;
+          c.drawLine(p - Offset(r, 0), p + Offset(r, 0), q);
+          c.drawLine(p - Offset(0, r), p + Offset(0, r), q);
+        }
+      }
+      if (t.danger.contains(s)) {
+        final a = .35 + .3 * math.sin(t.time * 12);
+        c.drawRect(all, Paint()..color = const Color(0xFFE8321F).withValues(alpha: a));
+        c.drawRRect(RRect.fromRectAndRadius(all.inflate(4), const Radius.circular(5)), Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = const Color(0xFFFF5A3D).withValues(alpha: a + .3));
+      }
+      c.restore();
+    }
+  }
+
+  Airfield get _field => s.f;
+
+  /// A plane that waits: a ring, and an arrow that shows where it wants to go.
+  void _wait(Canvas c, Tower t, Mover m) {
+    final a = .55 + .4 * math.sin(m.waits * 5), late = m.waits > 25;
+    final col = late ? const Color(0xFFFFB03A) : const Color(0xFF7CF0A6);
+    c.drawCircle(m.pos, m.craft.size * .66, Paint()..color = col.withValues(alpha: .2 * a));
+    c.drawCircle(m.pos, m.craft.size * .66, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.8..color = col.withValues(alpha: a));
+    final (from, to) = Tower.ends(m.to!, m.fromB);
+    final u = (to - from) / (to - from).distance, side = Offset(-u.dy, u.dx);
+    for (var i = 0; i < 3; i++) {
+      final p = from + u * (26.0 + 15 * i + (m.waits * 14) % 15);
+      c.drawPath(Path()..moveTo((p - u * 5 + side * 6).dx, (p - u * 5 + side * 6).dy)..lineTo(p.dx, p.dy)..lineTo((p - u * 5 - side * 6).dx, (p - u * 5 - side * 6).dy),
+          Paint()..style = PaintingStyle.stroke..strokeWidth = 3..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..color = col.withValues(alpha: a));
+    }
+  }
+
+  /// A truck or a flock of birds.
+  void _blockade(Canvas c, Tower t, Block b) {
+    final u = (b.strip.b - b.strip.a) / b.strip.length;
+    var n = Offset(-u.dy, u.dx);
+    final mid = _field.terminal.center - b.on;
+    if (n.dx * mid.dx + n.dy * mid.dy < 0) n = -n;
+    if (b.what == Danger.truck) {
+      final out = b.t > Block.comes, p = b.on + n * (46 * (1 - b.part)) + (out ? Offset.zero : -u * (12 * (1 - b.part)));
+      c.save();
+      c.translate(p.dx, p.dy);
+      c.rotate(b.part < 1 ? (out ? n.direction : (-n).direction) : u.direction);
+      final alpha = (b.part * 4).clamp(0.0, 1.0);
+      Paint fill(Color k) => Paint()..color = k.withValues(alpha: k.a * alpha);
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-10, -4, 14, 9), const Radius.circular(3)), fill(const Color(0x55000000)));
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-12, -6.5, 12, 6.5), const Radius.circular(3)), fill(const Color(0xFFF2B21E)));
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(4, -5.5, 11, 5.5), const Radius.circular(2)), fill(const Color(0xFF35505E)));
+      c.drawRect(const Rect.fromLTRB(-10, -4.5, 1, 4.5), fill(const Color(0xFFE09A12)));
+      c.restore();
+      if ((t.time * 2.4) % 1 < .5) {
+        c.drawCircle(p, 15, Paint()..shader = ui.Gradient.radial(p, 15, [const Color(0xFFFF8A1E).withValues(alpha: .75 * alpha), const Color(0x00FF8A1E)]));
+      }
+      return;
+    }
+    // Birds sit on the runway, and fly up when somebody comes.
+    final gone = b.t > Block.comes + b.stays, up = 1 - b.part;
+    for (var i = 0; i < 9; i++) {
+      final home = b.on + Offset(math.cos(i * 2.4) * (4 + i * 1.9), math.sin(i * 2.4) * (4 + i * 1.5));
+      final p = home + (gone ? Offset(60, -80) : const Offset(-70, -60)) * up + Offset(math.sin(t.time * 2 + i) * 1.6, 0);
+      final flap = up > .02 ? math.sin(t.time * 16 + i) * 3.4 : math.sin(t.time * 2.5 + i * 2) * .5 + 1.6, a = (1.25 - up).clamp(0.0, 1.0);
+      c.drawCircle(p + Offset(1.5 + up * 9, 2 + up * 12), 2, Paint()..color = Color.fromRGBO(0, 0, 0, .25 * a));
+      c.drawPath(
+          Path()..moveTo(p.dx - 5.5, p.dy - flap)..quadraticBezierTo(p.dx - 2, p.dy - 1, p.dx, p.dy + 1)..quadraticBezierTo(p.dx + 2, p.dy - 1, p.dx + 5.5, p.dy - flap),
+          Paint()..style = PaintingStyle.stroke..strokeWidth = 2.6..strokeCap = StrokeCap.round..color = const Color(0xFFFFFFFF).withValues(alpha: a));
+      c.drawCircle(p + const Offset(0, .5), 1.7, Paint()..color = const Color(0xFF3B4650).withValues(alpha: a));
+    }
   }
 
   void _cloud(Canvas c, Offset p, double r, int seed, Color col, double alpha) {

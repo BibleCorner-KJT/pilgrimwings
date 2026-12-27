@@ -32,6 +32,7 @@ import 'package:safe_travels/mixer.dart';
 import 'package:safe_travels/sound.dart';
 import 'package:safe_travels/version.dart';
 import 'package:safe_travels/i18n.dart';
+import 'package:safe_travels/islands.dart';
 import 'package:safe_travels/journey.dart';
 import 'package:safe_travels/people.dart';
 import 'package:safe_travels/share_trip.dart';
@@ -539,6 +540,69 @@ void main() {
     lol.failed(TooMany(30));
     expect(lol.may(DateTime.now().add(const Duration(seconds: 28)), urgent: true), isFalse);
     expect(lol.may(DateTime.now().add(const Duration(seconds: 36)), urgent: true), isTrue);
+  });
+
+  test('one bad moment never stops the planes for long', () {
+    PlaneNetwork net(String n) => PlaneNetwork(n, (a, b, c) => '', (a, b) => '');
+    final fi = net('adsb.fi'), sent = DateTime.now().subtract(const Duration(seconds: 3));
+    // Six questions were out when the line went dead: together one fault.
+    for (var i = 0; i < 6; i++) {
+      fi.failed(const SocketException('gone'), sent.add(Duration(milliseconds: 400 * i)));
+    }
+    expect(fi.may(DateTime.now().add(const Duration(milliseconds: 1300)), urgent: false), isTrue);
+    // Even a long fault pauses for eight seconds at most.
+    for (var i = 0; i < 9; i++) {
+      fi.failed(const SocketException('gone'));
+    }
+    expect(fi.may(DateTime.now().add(const Duration(milliseconds: 8500)), urgent: false), isTrue);
+    // The first answer ends the pause at once.
+    fi.fine();
+    expect(fi.may(DateTime.now(), urgent: false), isTrue);
+    // While one is quiet the limited one helps, a few times and then slowly.
+    final lol = net('adsb.lol');
+    var now = DateTime.now(), n = 0;
+    for (var i = 0; i < 600; i++) {
+      now = now.add(const Duration(seconds: 1));
+      if (lol.may(now, urgent: false, stuck: true)) { lol.spend(now); n++; }
+    }
+    expect(n, inInclusiveRange(10, 18));
+  });
+
+  test('planes glide to their new place and never jump', () {
+    final a = Aircraft('abc'), t = DateTime.now();
+    Map<String, dynamic> at(double lat) => {'lat': lat, 'lon': 10.0, 'gs': 450, 'track': 0, 'alt_baro': 36000, 'seen_pos': 0};
+    a.update(at(50), t.subtract(const Duration(seconds: 10)));
+    final before = a.atTime(DateTime.now());
+    a.update(at(50.03), DateTime.now());
+    expect(distanceKm(before, a.atTime(DateTime.now())), lessThan(.2));
+    expect(distanceKm(a.atTime(DateTime.now().add(const Duration(seconds: 3))), destination(const LatLon(50.03, 10), 0, 450 * 1.852 * 3 / 3600)), lessThan(.2));
+  });
+
+  test('the light of the compass', () {
+    expect(needleState(sure: 3), (Needle.good, false));
+    expect(needleState(sure: 1), (Needle.unsure, false));
+    expect(needleState(sure: 0), (Needle.wrong, false));
+    expect(needleState(sure: 3, off: 20), (Needle.unsure, false));
+    expect(needleState(sure: 3, off: 40), (Needle.wrong, false));
+    expect(needleState(sure: 3, pull: 2.5), (Needle.wrong, true));
+    expect(needleState(sure: 3, pull: 1.5), (Needle.unsure, true));
+    expect(needleState(sure: 1, off: 20, lined: true), (Needle.good, false));
+    expect(needleState(sure: 3, pull: 2.5, lined: true).$1, Needle.wrong);
+  });
+
+  test('capitals have a star, and islands their name', () {
+    final caps = [for (final q in offline.places) if (q.capital) q.name];
+    expect(caps, containsAll(['Beirut', 'London', 'Ottawa', 'Athens', 'Canberra', 'Cairo']));
+    expect(caps, isNot(contains('New York')));
+    expect(caps.length, greaterThan(190));
+    final gps = offline.airport('GPS')!;
+    expect(BasePainter.nameOnMap(gps, 6), 'Galápagos');
+    expect(BasePainter.nameOnMap(gps, 10), 'Galápagos  GPS');
+    expect(BasePainter.nameOnMap(offline.airport('LHR')!, 6), 'LHR');
+    expect(BasePainter.capitalOf(offline.airport('BEY')!)?.name, 'Beirut');
+    for (final k in islands.keys) {
+      expect(offline.airport(k), isNotNull, reason: k);
+    }
   });
 
   test('one version number everywhere', () {
@@ -1513,7 +1577,7 @@ void main() {
         }
         // ignore: avoid_print
         print('tower ${f.airport} ${f == f0 ? 'tall' : 'wide'}: won $won of 12, best $best of ${f.goal}');
-        if (i < 2) expect(won, greaterThan(0), reason: f.airport);
+        if (i < 3) expect(won, greaterThan(0), reason: f.airport);
       }
     }
     // Left alone, planes stay above the field, and two of them end the round without harm.
@@ -1526,11 +1590,53 @@ void main() {
     }
     expect(t.state, Shift.close);
     expect(t.stars, 0);
+    expect(t.onRunway, false);
     for (final c in Craft.values) {
       for (final x in c.shapes) {
         expect(offline.shapes[x], isNotNull, reason: x);
       }
     }
+  });
+
+  test('control tower: runways open, can be blocked, and planes can go around', () {
+    const sky = Rect.fromLTWH(0, 0, 420, 780);
+    final f = airfields.first, t = Tower(f, sky, 1);
+    expect(t.isOpen(f.strips[0]), true);
+    expect(t.isOpen(f.strips[1]), false);
+    Mover plane(Strip s, bool b, double back) {
+      final (a, e) = Tower.ends(s, b);
+      final u = (e - a) / s.length;
+      return Mover(Craft.jet, 0, 0, a - u * back, u.direction)..inside = true..way = [a]..to = s..fromB = b;
+    }
+
+    // Two planes that land on one runway from both ends.
+    t.movers.addAll([plane(f.strips[0], false, 30), plane(f.strips[0], true, 32)]);
+    for (var k = 0; k < 30 * 30 && t.state == Shift.going; k++) {
+      t.step(1 / 30);
+    }
+    expect(t.state, Shift.close);
+    expect(t.onRunway, true);
+    expect(t.alarms, greaterThan(0));
+    // The same, but one is sent around in time.
+    final x = Tower(f, sky, 1), one = plane(f.strips[0], false, 20), two = plane(f.strips[0], true, 60);
+    x.movers.addAll([one, two]);
+    for (var k = 0; k < 30 * 8 && x.state == Shift.going; k++) {
+      x.step(1 / 30);
+      if (two.state == Flying.landing) x.begin(two);
+    }
+    expect(two.state, Flying.air);
+    expect(x.landed, 1);
+    // A plane that waits takes off when it is asked to, and not before.
+    final g = airfields[1], y = Tower(g, sky, 2), m = Mover(Craft.jet, 0, 0, Offset.zero, 0);
+    m..state = Flying.ready..height = 0..to = g.strips.first..pos = y.holdAt(g.strips.first, false);
+    y.movers.add(m);
+    y.step(1);
+    expect(m.state, Flying.ready);
+    y.depart(m);
+    for (var k = 0; k < 30 * 20 && m.state != Flying.gone; k++) {
+      y.step(1 / 30);
+    }
+    expect(y.departed, 1);
   });
 
   test('places in airports: a name, a sign and a colour for each, and gates in order', () {
@@ -1553,6 +1659,9 @@ void main() {
   test('every way of Saint Paul can be sailed', () async {
     final sea = await Sea.load();
     expect(sea.legs.length, 19);
+    for (final l in sea.legs) {
+      expect(Sea.cities.containsKey(l.to), true, reason: l.to);
+    }
     for (final l in sea.legs) {
       final v = Voyage(sea, l);
       expect(sea.isLand(l.a) || sea.isLand(l.b), false, reason: l.to);

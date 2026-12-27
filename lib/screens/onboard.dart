@@ -12,6 +12,7 @@ import '../app.dart';
 import '../facts.dart';
 import '../geo.dart';
 import '../live.dart';
+import '../airline_colors.dart';
 import '../map_view.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
@@ -25,6 +26,7 @@ import 'find.dart';
 import 'lists.dart';
 import 'map_screen.dart';
 import 'way.dart';
+import 'window.dart';
 import 'spot.dart';
 import 'pilgrim.dart';
 import 'trips.dart';
@@ -170,6 +172,9 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   Airport? from, to;
   DateTime? off;
   Side? window;
+
+  /// Whether the seat is at the wing or behind it, so that one sees it.
+  bool wing = true;
   Weather? sky;
   DateTime _asked = DateTime(2000), _skyAt = DateTime(2000);
 
@@ -188,7 +193,10 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       final d = departure(t);
       // A plane is usually off the ground a quarter of an hour after its gate time.
       if (d != null) off = d.add(const Duration(minutes: 15));
-      window = seatSide(t.seat, planFor(watcher.of(watcher.asFav(t))?.type ?? '', t.callsign));
+      final plan = planFor(watcher.of(watcher.asFav(t))?.type ?? '', t.callsign);
+      window = seatSide(t.seat, plan);
+      final row = int.tryParse(RegExp(r'\d+').firstMatch(t.seat)?[0] ?? '');
+      if (row != null && plan != null) wing = row >= plan.wing.$1 - 1 && row <= plan.wing.$2 + 8;
       if (t.who.isNotEmpty) {
         plane = watcher.of(watcher.asFav(t));
         other = plane != null;
@@ -407,6 +415,43 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
             if (s.spot != null || s.holy != null) Icon(Icons.chevron_right_rounded, color: pal.muted),
           ])));
 
+  Side get _looks => window ?? Side.left;
+
+  /// The height when nobody tells it: planes climb and come down slowly.
+  Here _seen(Here h) {
+    if (h.altM != null && h.track != null) return h;
+    final a = from, b = to;
+    final d = math.min(a == null ? 300.0 : distanceKm(a.at, h.at), b == null ? 300.0 : distanceKm(b.at, h.at));
+    return Here(h.at, altM: h.altM ?? (d * 58).clamp(500.0, 10600.0), kmh: h.kmh ?? 780, track: h.track ?? (b == null ? 90 : bearing(h.at, b.at)), measured: h.measured);
+  }
+
+  double? get _clouds => switch (sky?.sky) {
+        null || '' => null,
+        'clear' => .05,
+        'some cloud' => .35,
+        'cloudy' => .65,
+        _ => .95,
+      };
+
+  /// The painted window, and which one it is.
+  List<Widget> _pane(Here h) => [
+        const SizedBox(height: 4),
+        ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: SizedBox(
+                height: MediaQuery.sizeOf(context).width > 700 ? 460 : 400,
+                child: WindowView(_seen(h), _looks,
+                    clouds: _clouds,
+                    wing: wing,
+                    tail: other && plane != null ? planeColor(plane!.callsign, onDark: false) : null,
+                    onTurn: () => setState(() => window = _looks == Side.left ? Side.right : Side.left)))),
+        const SizedBox(height: 10),
+        Segments([tr('Left window'), tr('Right window')], _looks == Side.right ? 1 : 0, (i) => setState(() => window = i == 1 ? Side.right : Side.left)),
+        const SizedBox(height: 6),
+        Text(tr('A painting of what lies there. Swipe to look out of the other side, and tap a place for its story.'), style: txt(14, c: pal.muted)),
+        const SizedBox(height: 14),
+      ];
+
   List<Widget> _window(Here h) {
     final f = Facts.now(() { if (mounted) setState(() {}); });
     final all = outside(h, f), high = sunHeight(h.at, DateTime.now());
@@ -415,7 +460,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     final emblem = world.emblems.where((e) => e.name == land).firstOrNull;
     final grey = const {'cloudy', 'overcast', 'fog', 'mist', 'rain', 'snow', 'storm'}.any((s) => (sky?.sky ?? '').contains(s));
     return [
-      const Heading('Out of the window'),
+      const Heading('What you can see'),
       Wrap(spacing: 8, runSpacing: 8, children: [
         Chip2('Both sides', window == null, () => setState(() => window = null)),
         Chip2('Left window', window == Side.left, () => setState(() => window = Side.left)),
@@ -496,6 +541,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
           Text(tr('Works without internet, also in flight mode.'), style: txt(16, c: pal.muted)),
           const SizedBox(height: 12),
         ],
+        if (h != null) ..._pane(h),
         ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: SizedBox(

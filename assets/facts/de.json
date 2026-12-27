@@ -172,7 +172,21 @@
 "Salto Ángel|Der höchste Wasserfall der Welt, 979 Meter. Er heißt nach dem Piloten Jimmie Angel, der 1933 darüberflog.",
 "Rocky Mountains, Banff|Kanadas erster Nationalpark, mit Seen blau wie Edelsteine. Die Farbe kommt vom feinen Staub der Gletscher.",
 "Edinburgh Castle|Es steht auf einem alten Vulkan. Fast jeden Tag wird dort um ein Uhr eine Kanone abgefeuert.",
-"Prager Burg|Die größte alte Burg der Welt, mit einem Dom in ihren Mauern."
+"Prager Burg|Die größte alte Burg der Welt, mit einem Dom in ihren Mauern.",
+"Galápagos-Inseln|Vulkaninseln, 1.000 Kilometer vor der Küste Ecuadors. Riesenschildkröten, Meerechsen und Blaufußtölpel leben hier ohne Angst vor Menschen.",
+"Großes Barriereriff|Das größte Korallenriff der Erde: über 2.300 Kilometer lang und Heimat von mehr als 1.500 Fischarten.",
+"Allee der Baobabs|Diese Bäume speichern Wasser in ihren dicken Stämmen. Von den acht Baobab-Arten wachsen sechs nur auf Madagaskar.",
+"Grand Canyon|Unten fließt der Colorado. Die Schlucht ist 446 Kilometer lang und stellenweise über 1.800 Meter tief.",
+"Amazonas-Regenwald|Der größte Regenwald der Erde. Sein Fluss führt mehr Wasser als jeder andere.",
+"Totes Meer|Das tiefste Ufer der Erde, mehr als 430 Meter unter dem Meeresspiegel. Das Wasser ist so salzig, dass man darin schwebt. Die Bibel nennt es das Salzmeer.",
+"Halong-Bucht|Etwa 1.600 Kalksteininseln ragen aus dem grünen Wasser. Der Name bedeutet herabsteigender Drache.",
+"Kappadokien|Frühe Christen schlugen Kirchen und ganze Städte in diesen weichen Fels. Der heilige Basilius der Große stammte von hier.",
+"Sokotra|Der Drachenblutbaum wächst wild nur auf dieser Insel. Sein roter Saft wurde als Medizin und Farbe verkauft.",
+"Serengeti|Jedes Jahr ziehen hier mehr als eine Million Gnus in einem großen Kreis dem Regen nach.",
+"Nordlichter, Tromsø|Winzige Teilchen von der Sonne bringen die Luft in etwa 100 Kilometern Höhe zum Leuchten. Am besten sieht man sie in klaren Winternächten.",
+"Giant's Causeway|Etwa 40.000 Säulen aus Stein, die meisten mit sechs Seiten. Sie entstanden, als Lava abkühlte.",
+"Großes Blaues Loch, Belize|Eine versunkene Höhle im Meer vor Belize, etwa 300 Meter breit und 125 Meter tief.",
+"Old Faithful, Yellowstone|Old Faithful schleudert heißes Wasser bis zu 55 Meter hoch, etwa alle anderthalb Stunden."
 ],
 "name": {
 "bear": "Braunbär",
@@ -243,7 +257,13 @@
 "hibiscus": "Hibiskus",
 "castle": "Burgen",
 "orange": "Orangen",
-"cocoa": "Kakao"
+"cocoa": "Kakao",
+"tortoise": "Riesenschildkröte",
+"iguana": "Meerechse",
+"booby": "Blaufußtölpel",
+"lemur": "Katta",
+"chameleon": "Chamäleon",
+"clownfish": "Clownfisch"
 },
 "wild": {
 "bear": "Der Braunbär frisst Beeren, Wurzeln und Fische und verschläft den größten Teil des Winters.",
@@ -286,7 +306,13 @@
 "turtle": "Schildkröten kommen zum Eierlegen an den Strand zurück, an dem sie geschlüpft sind.",
 "whale": "Wale singen. Manche Lieder reichen Hunderte Kilometer durchs Meer.",
 "wolf": "Wölfe leben als Familie, und die Eltern führen.",
-"zebra": "Jedes Zebra hat sein eigenes Muster. Die Streifen scheinen Fliegen fernzuhalten."
+"zebra": "Jedes Zebra hat sein eigenes Muster. Die Streifen scheinen Fliegen fernzuhalten.",
+"tortoise": "Sie kann über 200 Kilogramm wiegen und mehr als 100 Jahre alt werden.",
+"iguana": "Die einzige Echse, die im Meer frisst. Das Salz niest sie wieder aus.",
+"booby": "Die Männchen heben ihre blauen Füße in einem langsamen Tanz. Je blauer, desto besser.",
+"lemur": "Er lebt wild nur auf Madagaskar und setzt sich morgens zum Wärmen in die Sonne.",
+"chameleon": "Seine Augen schauen in zwei Richtungen zugleich, und seine Zunge kann länger sein als sein Körper.",
+"clownfish": "Er lebt sicher zwischen den nesselnden Armen der Seeanemonen."
 },
 "type": {
 "A388": "Das größte Passagierflugzeug, das je gebaut wurde, mit zwei ganzen Stockwerken. Das letzte wurde 2021 fertig.",
@@ -381,202 +407,20 @@
 "Fliegen in der Bibel|Lange vor dem ersten Flugzeug sprach ein Psalm von den Flügeln der Morgenröte und Jesaja von Flügeln wie Adler."
 ],
 "way": {
-"pack": [
-[
-"Die Apostel reisten leichter.",
-"Lukas 9,3",
-"Und sprach zu ihnen: Ihr sollt nichts mit euch nehmen auf den Weg, weder Stab noch Tasche noch Brot noch Geld; es soll auch einer nicht zwei Röcke haben.",
-"Sie wurden mit leeren Händen gesandt, um zu lernen, in wessen Händen sie waren. Was könnten Sie zu Hause lassen?"
-],
-[
-"Noch Platz? Packen Sie etwas Güte ein.",
-"Kolosser 3,12",
-"So ziehet nun an, als die Auserwählten Gottes, Heiligen und Geliebten, herzliches Erbarmen, Freundlichkeit, Demut, Sanftmut, Geduld.",
-"Sie wiegt nichts, kommt durch jede Kontrolle, und unterwegs wird jemand sie brauchen."
-]
-],
-"night": [
-[
-"Der Plan steht. Jetzt schlafen Sie.",
-"Sprüche 16,9",
-"Des Menschen Herz erdenkt sich seinen Weg; aber der HERR allein gibt, daß er fortgehe.",
-"Sie haben Ihren Teil getan. Der Weg lag nie in Ihren Händen, und das ist eine gute Nachricht."
-],
-[
-"Stellen Sie zwei Wecker. Dann hören Sie auf, sich zu sorgen.",
-"Matthäus 6,34",
-"Darum sorgt nicht für den andern Morgen; denn der morgende Tag wird für das Seine sorgen. Es ist genug, daß ein jeglicher Tag seine eigene Plage habe.",
-"Sorge hat noch nie ein Flugzeug pünktlich gemacht. Das Morgen ist schon in guten Händen."
-]
-],
-"pass": [
-[
-"Jeder Pass läuft ab. Eine Bürgerschaft nicht.",
-"Philipper 3,20",
-"Unser Wandel aber ist im Himmel, von dannen wir auch warten des Heilands Jesu Christi, des HERRN.",
-"Wir reisen durch viele Länder, und in einem sind wir zu Hause."
-],
-[
-"Ihr Name steht in diesem Dokument. Es gibt ein besseres Buch.",
-"Lukas 10,20",
-"Doch darin freuet euch nicht, daß euch die Geister untertan sind. Freuet euch aber, daß eure Namen im Himmel geschrieben sind.",
-"An jeder Grenze sucht jemand unseren Namen. Christus sagt Seinen Freunden, sie sollen sich über eine andere Liste freuen."
-]
-],
-"home": [
-[
-"Schlüssel, Handy, Pass, Segen.",
-"Psalm 121,8",
-"Der HERR behüte deinen Ausgang und Eingang von nun an bis in Ewigkeit.",
-"Bleiben Sie an der Tür kurz stehen. Jeder Aufbruch kann mit einem Gebet beginnen und jede Heimkehr mit einem Dank enden."
-],
-[
-"Umarmen Sie sie zweimal. Die Zeit reicht.",
-"4. Mose 6,24",
-"Der HERR segne dich und behüte dich.",
-"Lange vor den Flughäfen segnete man einander vor einer Reise. Das geht noch immer, mit ein paar Worten an der Tür."
-]
-],
-"port": [
-[
-"Die Kontrolle sieht die Tasche. Gott sieht das Herz.",
-"1. Samuel 16,7",
-"Ein Mensch sieht, was vor Augen ist; der HERR aber sieht das Herz an.",
-"Die Maschine sieht, was wir in den Händen tragen. Was wir innen tragen, ist längst bekannt, und wir sind trotzdem geliebt."
-],
-[
-"Schuhe aus? Mose wurde auch darum gebeten.",
-"2. Mose 3,5",
-"Er sprach: Tritt nicht herzu, zieh deine Schuhe aus von deinen Füßen; denn der Ort, darauf du stehst, ist ein heilig Land!",
-"Er stand vor einem Busch, der brannte und nicht verbrannte. Jeder Ort kann heiliger Boden sein, auch eine lange Schlange."
-]
-],
-"desk": [
-[
-"Manche Last gibt man für immer ab.",
-"Matthäus 11,28",
-"Kommet her zu mir alle, die ihr mühselig und beladen seid; ich will euch erquicken.",
-"Der Koffer kommt nach der Landung zurück. Was Sie Christus geben, müssen Sie nicht wieder abholen."
-],
-[
-"Die Grenze sind 23 Kilo. Sorge wiegt mehr.",
-"1. Petrus 5,7",
-"Alle Sorge werfet auf ihn; denn er sorgt für euch.",
-"Es gibt Einen, der sie Ihnen abnimmt, ohne Aufpreis."
-]
-],
-"board": [
-[
-"Seien Sie freundlich zum Nachbarsitz. Man weiß nie.",
-"Hebräer 13,2",
-"Gastfrei zu sein vergesset nicht; denn dadurch haben etliche ohne ihr Wissen Engel beherbergt.",
-"Abraham nahm drei Wanderer auf und verstand erst danach, wer gekommen war. Ein Lächeln ist kleine Gastfreundschaft."
-],
-[
-"Die Letzten werden die Ersten sein. Nur nicht an diesem Gate.",
-"Matthäus 20,16",
-"Also werden die Letzten die Ersten und die Ersten die Letzten sein. Denn viele sind berufen, aber wenige auserwählt.",
-"Lassen Sie heute jemanden vor. Der Sitz ist derselbe, und das Herz ist leichter."
-]
-],
-"close": [
-[
-"Manche Türen gehen zu. Kommen Sie früh.",
-"Matthäus 25,10",
-"Und da sie hingingen, zu kaufen, kam der Bräutigam; und die bereit waren, gingen mit ihm hinein zur Hochzeit, und die Tür ward verschlossen.",
-"Zehn Jungfrauen wollten mit, und fünf waren bereit. Es ist gut, für ein Flugzeug bereit zu sein, und besser für den Bräutigam."
-],
-[
-"Schauen Sie auf die Uhr, nicht nur auf die Läden.",
-"Epheser 5,16",
-"Und kaufet die Zeit aus; denn es ist böse Zeit.",
-"Zeit ist das Einzige, was es im Duty-free nicht gibt. Schenken Sie etwas davon dem, was bleibt."
-]
-],
-"late": [
-[
-"Niemand mag diesen Vers am Flughafen.",
-"Psalm 27,14",
-"Harre des HERRN! Sei getrost und unverzagt und harre des HERRN!",
-"Warten ist keine leere Zeit. Viele der tiefsten Gebete kamen von Menschen, die warten mussten."
-],
-[
-"Das Flugzeug ist spät. Sie können der ruhige Mensch sein.",
-"Jakobus 1,19",
-"Darum, liebe Brüder, ein jeglicher Mensch sei schnell, zu hören, langsam aber, zu reden, und langsam zum Zorn.",
-"Wer am Schalter steht, hat es nicht aufgehalten. Ein gutes Wort kann eine ganze Schlange verändern."
-]
-],
-"off": [
-[
-"Auch hier werden Sie gehalten.",
-"Psalm 139,9-10",
-"Nähme ich Flügel der Morgenröte und bliebe am äußersten Meer, so würde mich doch deine Hand daselbst führen und deine Rechte mich halten.",
-"Der Psalm entstand, lange bevor jemand flog, und kannte schon die Flügel der Morgenröte."
-],
-[
-"Laute Triebwerke, stilles Herz.",
-"Psalm 46,11",
-"Seid stille und erkennet, daß ich GOTT bin. Ich will Ehre einlegen unter den Heiden; ich will Ehre einlegen auf Erden.",
-"In den nächsten Minuten müssen Sie nichts tun. Nehmen Sie sie als Geschenk."
-]
-],
-"up": [
-[
-"Der beste Ausblick des Tages. Schauen Sie vom Bildschirm auf.",
-"Psalm 19,2",
-"Die Himmel erzählen die Ehre Gottes, und die Feste verkündigt seiner Hände Werk.",
-"Könige und Propheten haben die Welt nie von hier gesehen. Sie sehen sie heute."
-],
-[
-"Von hier oben verschwinden die Grenzen.",
-"Psalm 24,1",
-"Die Erde ist des HERRN und was darinnen ist, der Erdboden und was darauf wohnt.",
-"Flüsse und Berge kennen die Linien unserer Karten nicht. Alles ist Sein, auch die Menschen, die dort leben."
-]
-],
-"change": [
-[
-"Neues Gate, derselbe Hirte.",
-"Psalm 23,4",
-"Und ob ich schon wanderte im finstern Tal, fürchte ich kein Unglück; denn du bist bei mir, dein Stecken und dein Stab trösten mich.",
-"Die Schilder ändern sich, die Sprache, die Anzeige. Wer neben Ihnen geht, ändert sich nicht."
-],
-[
-"Ein langer Gang? Andere gingen im Glauben weiter.",
-"Jesaja 40,31",
-"Aber die auf den HERRN harren, kriegen neue Kraft, daß sie auffahren mit Flügeln wie Adler, daß sie laufen und nicht matt werden, daß sie wandeln und nicht müde werden.",
-"Laufen ist erlaubt und Gehen auch. Die Verheißung gilt für beides."
-]
-],
-"land": [
-[
-"Angekommen. Sagen Sie Danke.",
-"Psalm 107,30",
-"Und sie froh wurden, daß es still geworden war und er sie zu Lande brachte nach ihrem Wunsch.",
-"Gott, und auch der Besatzung an der Tür. Es kostet ein Wort."
-],
-[
-"Zehn kamen an. Einer sagte Danke.",
-"Lukas 17,17",
-"Jesus aber antwortete und sprach: Sind ihrer nicht zehn rein geworden? Wo sind aber die neun?",
-"Zehn wurden geheilt, und einer kam zurück. Leicht bittet man auf dem Weg nach oben und vergisst auf dem Weg nach unten."
-]
-],
-"bags": [
-[
-"Nicht jeder Koffer kommt an. Das Wichtige ist schon da.",
-"Matthäus 6,20",
-"Sammelt euch aber Schätze im Himmel, da sie weder Motten noch Rost fressen und da die Diebe nicht nachgraben noch stehlen.",
-"Dinge gehen verloren, zerbrechen, werden gestohlen. Bewahren Sie Ihren Schatz dort, wo keine Airline ihn verlieren kann."
-],
-[
-"Wenn er weg ist: Es war nur ein Koffer.",
-"Lukas 12,15",
-"Und er sprach zu ihnen: Sehet zu und hütet euch vor dem Geiz; denn niemand lebt davon, daß er viele Güter hat.",
-"Ein Leben misst sich nicht an dem, was es trägt. Sie sind hier, und das ist mehr wert."
-]
-]
+"pack": [["Die Apostel reisten leichter.", "Lukas 9,3", "Und sprach zu ihnen: Ihr sollt nichts mit euch nehmen auf den Weg, weder Stab noch Tasche noch Brot noch Geld; es soll auch einer nicht zwei Röcke haben.", "Sie wurden mit leeren Händen gesandt, um zu lernen, in wessen Händen sie waren. Was könnten Sie zu Hause lassen?"], ["Noch Platz? Packen Sie etwas Güte ein.", "Kolosser 3,12", "So ziehet nun an, als die Auserwählten Gottes, Heiligen und Geliebten, herzliches Erbarmen, Freundlichkeit, Demut, Sanftmut, Geduld.", "Sie wiegt nichts, kommt durch jede Kontrolle, und unterwegs wird jemand sie brauchen."]],
+"night": [["Der Plan steht. Jetzt schlafen Sie.", "Sprüche 16,9", "Des Menschen Herz erdenkt sich seinen Weg; aber der HERR allein gibt, daß er fortgehe.", "Sie haben Ihren Teil getan. Der Weg lag nie in Ihren Händen, und das ist eine gute Nachricht."], ["Stellen Sie zwei Wecker. Dann hören Sie auf, sich zu sorgen.", "Matthäus 6,34", "Darum sorgt nicht für den andern Morgen; denn der morgende Tag wird für das Seine sorgen. Es ist genug, daß ein jeglicher Tag seine eigene Plage habe.", "Sorge hat noch nie ein Flugzeug pünktlich gemacht. Das Morgen ist schon in guten Händen."]],
+"pass": [["Jeder Pass läuft ab. Eine Bürgerschaft nicht.", "Philipper 3,20", "Unser Wandel aber ist im Himmel, von dannen wir auch warten des Heilands Jesu Christi, des HERRN.", "Wir reisen durch viele Länder, und in einem sind wir zu Hause."], ["Ihr Name steht in diesem Dokument. Es gibt ein besseres Buch.", "Lukas 10,20", "Doch darin freuet euch nicht, daß euch die Geister untertan sind. Freuet euch aber, daß eure Namen im Himmel geschrieben sind.", "An jeder Grenze sucht jemand unseren Namen. Christus sagt Seinen Freunden, sie sollen sich über eine andere Liste freuen."]],
+"home": [["Schlüssel, Handy, Pass, Segen.", "Psalm 121,8", "Der HERR behüte deinen Ausgang und Eingang von nun an bis in Ewigkeit.", "Bleiben Sie an der Tür kurz stehen. Jeder Aufbruch kann mit einem Gebet beginnen und jede Heimkehr mit einem Dank enden."], ["Umarmen Sie sie zweimal. Die Zeit reicht.", "4. Mose 6,24", "Der HERR segne dich und behüte dich.", "Lange vor den Flughäfen segnete man einander vor einer Reise. Das geht noch immer, mit ein paar Worten an der Tür."]],
+"port": [["Die Kontrolle sieht die Tasche. Gott sieht das Herz.", "1. Samuel 16,7", "Ein Mensch sieht, was vor Augen ist; der HERR aber sieht das Herz an.", "Die Maschine sieht, was wir in den Händen tragen. Was wir innen tragen, ist längst bekannt, und wir sind trotzdem geliebt."], ["Schuhe aus? Mose wurde auch darum gebeten.", "2. Mose 3,5", "Er sprach: Tritt nicht herzu, zieh deine Schuhe aus von deinen Füßen; denn der Ort, darauf du stehst, ist ein heilig Land!", "Er stand vor einem Busch, der brannte und nicht verbrannte. Jeder Ort kann heiliger Boden sein, auch eine lange Schlange."]],
+"desk": [["Manche Last gibt man für immer ab.", "Matthäus 11,28", "Kommet her zu mir alle, die ihr mühselig und beladen seid; ich will euch erquicken.", "Der Koffer kommt nach der Landung zurück. Was Sie Christus geben, müssen Sie nicht wieder abholen."], ["Die Grenze sind 23 Kilo. Sorge wiegt mehr.", "1. Petrus 5,7", "Alle Sorge werfet auf ihn; denn er sorgt für euch.", "Es gibt Einen, der sie Ihnen abnimmt, ohne Aufpreis."]],
+"board": [["Seien Sie freundlich zum Nachbarsitz. Man weiß nie.", "Hebräer 13,2", "Gastfrei zu sein vergesset nicht; denn dadurch haben etliche ohne ihr Wissen Engel beherbergt.", "Abraham nahm drei Wanderer auf und verstand erst danach, wer gekommen war. Ein Lächeln ist kleine Gastfreundschaft."], ["Die Letzten werden die Ersten sein. Nur nicht an diesem Gate.", "Matthäus 20,16", "Also werden die Letzten die Ersten und die Ersten die Letzten sein. Denn viele sind berufen, aber wenige auserwählt.", "Lassen Sie heute jemanden vor. Der Sitz ist derselbe, und das Herz ist leichter."]],
+"close": [["Manche Türen gehen zu. Kommen Sie früh.", "Matthäus 25,10", "Und da sie hingingen, zu kaufen, kam der Bräutigam; und die bereit waren, gingen mit ihm hinein zur Hochzeit, und die Tür ward verschlossen.", "Zehn Jungfrauen wollten mit, und fünf waren bereit. Es ist gut, für ein Flugzeug bereit zu sein, und besser für den Bräutigam."], ["Schauen Sie auf die Uhr, nicht nur auf die Läden.", "Epheser 5,16", "Und kaufet die Zeit aus; denn es ist böse Zeit.", "Zeit ist das Einzige, was es im Duty-free nicht gibt. Schenken Sie etwas davon dem, was bleibt."]],
+"late": [["Niemand mag diesen Vers am Flughafen.", "Psalm 27,14", "Harre des HERRN! Sei getrost und unverzagt und harre des HERRN!", "Warten ist keine leere Zeit. Viele der tiefsten Gebete kamen von Menschen, die warten mussten."], ["Das Flugzeug ist spät. Sie können der ruhige Mensch sein.", "Jakobus 1,19", "Darum, liebe Brüder, ein jeglicher Mensch sei schnell, zu hören, langsam aber, zu reden, und langsam zum Zorn.", "Wer am Schalter steht, hat es nicht aufgehalten. Ein gutes Wort kann eine ganze Schlange verändern."]],
+"off": [["Auch hier werden Sie gehalten.", "Psalm 139,9-10", "Nähme ich Flügel der Morgenröte und bliebe am äußersten Meer, so würde mich doch deine Hand daselbst führen und deine Rechte mich halten.", "Der Psalm entstand, lange bevor jemand flog, und kannte schon die Flügel der Morgenröte."], ["Laute Triebwerke, stilles Herz.", "Psalm 46,11", "Seid stille und erkennet, daß ich GOTT bin. Ich will Ehre einlegen unter den Heiden; ich will Ehre einlegen auf Erden.", "In den nächsten Minuten müssen Sie nichts tun. Nehmen Sie sie als Geschenk."]],
+"up": [["Der beste Ausblick des Tages. Schauen Sie vom Bildschirm auf.", "Psalm 19,2", "Die Himmel erzählen die Ehre Gottes, und die Feste verkündigt seiner Hände Werk.", "Könige und Propheten haben die Welt nie von hier gesehen. Sie sehen sie heute."], ["Von hier oben verschwinden die Grenzen.", "Psalm 24,1", "Die Erde ist des HERRN und was darinnen ist, der Erdboden und was darauf wohnt.", "Flüsse und Berge kennen die Linien unserer Karten nicht. Alles ist Sein, auch die Menschen, die dort leben."]],
+"change": [["Neues Gate, derselbe Hirte.", "Psalm 23,4", "Und ob ich schon wanderte im finstern Tal, fürchte ich kein Unglück; denn du bist bei mir, dein Stecken und dein Stab trösten mich.", "Die Schilder ändern sich, die Sprache, die Anzeige. Wer neben Ihnen geht, ändert sich nicht."], ["Ein langer Gang? Andere gingen im Glauben weiter.", "Jesaja 40,31", "Aber die auf den HERRN harren, kriegen neue Kraft, daß sie auffahren mit Flügeln wie Adler, daß sie laufen und nicht matt werden, daß sie wandeln und nicht müde werden.", "Laufen ist erlaubt und Gehen auch. Die Verheißung gilt für beides."]],
+"land": [["Angekommen. Sagen Sie Danke.", "Psalm 107,30", "Und sie froh wurden, daß es still geworden war und er sie zu Lande brachte nach ihrem Wunsch.", "Gott, und auch der Besatzung an der Tür. Es kostet ein Wort."], ["Zehn kamen an. Einer sagte Danke.", "Lukas 17,17", "Jesus aber antwortete und sprach: Sind ihrer nicht zehn rein geworden? Wo sind aber die neun?", "Zehn wurden geheilt, und einer kam zurück. Leicht bittet man auf dem Weg nach oben und vergisst auf dem Weg nach unten."]],
+"bags": [["Nicht jeder Koffer kommt an. Das Wichtige ist schon da.", "Matthäus 6,20", "Sammelt euch aber Schätze im Himmel, da sie weder Motten noch Rost fressen und da die Diebe nicht nachgraben noch stehlen.", "Dinge gehen verloren, zerbrechen, werden gestohlen. Bewahren Sie Ihren Schatz dort, wo keine Airline ihn verlieren kann."], ["Wenn er weg ist: Es war nur ein Koffer.", "Lukas 12,15", "Und er sprach zu ihnen: Sehet zu und hütet euch vor dem Geiz; denn niemand lebt davon, daß er viele Güter hat.", "Ein Leben misst sich nicht an dem, was es trägt. Sie sind hier, und das ist mehr wert."]]
 },
 "pray": {
 "pack": "Herr, lehre mich, wenig zu tragen und viel zu geben.",

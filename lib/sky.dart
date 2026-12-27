@@ -98,6 +98,23 @@ Vec towards(LatLon me, double myM, LatLon p, double altM) {
   return best;
 }
 
+/// How far the compass can be trusted.
+enum Needle { good, unsure, wrong }
+
+/// What the phone itself says about its compass, and what the magnetism
+/// around it tells. [sure] runs from 0 to 3, [off] is the likely error in
+/// degrees, [pull] how strong the magnetism is against that of the earth
+/// alone; both are below zero when they are not known. True in the second
+/// place means that iron or a magnet is near.
+(Needle, bool) needleState({required double sure, double off = -1, double pull = -1, bool lined = false}) {
+  if (pull > 0 && (pull < .55 || pull > 1.7)) return (Needle.wrong, true);
+  if (lined) return (Needle.good, false);
+  if (sure < 1 || off > 28) return (Needle.wrong, false);
+  if (pull > 0 && (pull < .72 || pull > 1.4)) return (Needle.unsure, true);
+  if (sure < 2 || off > 14) return (Needle.unsure, false);
+  return (Needle.good, false);
+}
+
 /// How high a plane is taken to be when it does not say: fast ones fly high.
 double guessedM(double? speedKt) => (speedKt ?? 0) > 300 ? 10000 : (speedKt ?? 0) > 160 ? 3000 : 900;
 

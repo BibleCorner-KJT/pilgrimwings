@@ -11,7 +11,9 @@ import 'package:flutter/scheduler.dart';
 import 'i18n.dart';
 import 'app.dart';
 import 'geo.dart';
+import 'facts.dart';
 import 'ground.dart';
+import 'islands.dart';
 import 'live.dart';
 import 'looks.dart';
 import 'offline.dart';
@@ -534,7 +536,60 @@ class BasePainter extends CustomPainter {
   final bool plain;
 
   static bool isHub(Airport a) => store.layers.contains('hubs') && world.hubs.contains(a.icao);
-  static bool showsLandmark(Spot s, double z) => z >= (s.rank == 1 ? 3.9 : 5.6);
+  static bool showsLandmark(Spot s, double z) => z >= (s.rank == 1 ? 3.2 : 5);
+
+  /// How the map calls an airport: by its code, or by the name of its island.
+  static String nameOnMap(Airport a, double z) => switch (islands[a.iata]) {
+        final n? => z < 9 ? n : '$n  ${a.code}',
+        _ => a.code,
+      };
+
+  /// The main airport of every capital, which then carries its star.
+  static final Map<Airport, Place> _capitals = () {
+    final out = <Airport, Place>{};
+    for (final q in offline.places) {
+      // These have no airport of their own close by, so their star stands alone.
+      if (!q.capital || const {'Jerusalem', 'Monaco', 'San Marino', 'Vaduz', 'Vatican City', 'Andorra'}.contains(q.name)) continue;
+      final at = unproject(q.pos);
+      Airport? best;
+      var cost = double.infinity;
+      for (final a in offline.airports) {
+        if (a.size < 2 || (a.lat - at.lat).abs() > .7) continue;
+        final d = distanceKm(a.at, at);
+        if (d > 65) continue;
+        final x = d + (world.hubs.contains(a.icao) ? 0 : 100) + (3 - a.size) * 200;
+        if (x < cost) {
+          cost = x;
+          best = a;
+        }
+      }
+      // Rome comes before the Vatican, which has no airport of its own.
+      if (best != null) out.putIfAbsent(best, () => q);
+    }
+    return out;
+  }();
+  static Place? capitalOf(Airport a) => _capitals[a];
+
+  static final Path _starShape = () {
+    final p = Path();
+    for (var i = 0; i < 10; i++) {
+      final o = Offset.fromDirection(-math.pi / 2 + i * math.pi / 5, i.isEven ? 1 : .46);
+      i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
+    }
+    return p..close();
+  }();
+
+  /// The star of a capital city.
+  void _star(Canvas canvas, Offset c, double r) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(r);
+    canvas.drawPath(_starShape, Paint()..style = PaintingStyle.stroke..strokeWidth = 4.4 / r..strokeJoin = StrokeJoin.round..color = p.sea);
+    canvas.drawPath(_starShape, Paint()..color = p.brightness == Brightness.dark ? const Color(0xFFFFD257) : const Color(0xFFB4540A));
+    canvas.restore();
+  }
+
+  TextStyle get _capitalStyle => TextStyle(fontFamily: wordFont, fontSize: 13.5, color: p.ink, fontVariations: const [FontVariation('wght', 750)]);
   static bool showsHoly(Holy h, double z) => z >= const [0, 4, 5.2, 6.4, 7.6][h.rank];
   static bool showsAirport(Airport a, double z) =>
       isHub(a) ? z >= 3.2 : a.size == 3 ? z >= 5 : a.size == 2 ? z >= 7.5 : z >= 9;
@@ -841,6 +896,19 @@ class BasePainter extends CustomPainter {
     final dot = Paint()..color = p.accent;
     final icons = <(int, Offset, double)>[];
     cam.spots = [];
+    // The capitals keep their place, whatever stands beside them.
+    final held = <Airport>{};
+    if (!plain && z >= 4.4) {
+      for (final h in world.hubs) {
+        final a = offline.airport(h);
+        if (a == null || !isHub(a) || capitalOf(a) == null) continue;
+        final c = cam.toScreen(a.pos);
+        if (area.contains(c)) {
+          held.add(a);
+          taken.add(Rect.fromLTWH(c.dx - 9, c.dy - 9, 50, 18));
+        }
+      }
+    }
     if (!plain) _landmarks(canvas, area, z, free, icons);
     final code = TextStyle(fontFamily: 'B612', fontSize: z >= 9 ? 13 : 11, color: p.muted);
     var osm = false;
@@ -853,6 +921,7 @@ class BasePainter extends CustomPainter {
         _groundNames(canvas, a, z, free);
       }
     }
+    final starred = <Place>{};
     if (z >= 3) {
       final byHub = z < 5
           ? [for (final h in world.hubs) if (offline.airport(h) case final a?) a]
@@ -864,15 +933,27 @@ class BasePainter extends CustomPainter {
         if (z >= 10.5 && !world.mapped.contains(a.icao)) _runways(canvas, a, z);
         final hub = isHub(a);
         final wx = !plain && store.layers.contains('weather') ? live.knownWeather(a) : null;
+        final said = nameOnMap(a, z), plainCode = said == a.code;
+        final style = plainCode ? code : TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.muted, fontVariations: const [FontVariation('wght', 650)]);
         final t = _label(
             wx?.tempC == null
-                ? a.code
-                : '${a.code}  ${tempText(wx!.tempC!)}',
-            hub ? code.copyWith(color: p.ink, fontWeight: FontWeight.w700) : code,
+                ? said
+                : '$said  ${tempText(wx!.tempC!)}',
+            hub ? style.copyWith(color: p.ink, fontWeight: FontWeight.w700) : style,
             ratio);
-        if (free(Rect.fromLTWH(c.dx - 4, c.dy - 8, t.width + 14, 18))) {
-          canvas.drawCircle(c, hub ? 4 : 2.6, dot);
-          if (hub) {
+        // Close to its capital an airport carries the star, not a circle.
+        final cap = plain ? null : capitalOf(a);
+        final star = cap != null && (cam.toScreen(cap.pos) - c).distance < 24;
+        if (held.contains(a) || free(Rect.fromLTWH(c.dx - 4, c.dy - 8, t.width + 14, 18))) {
+          if (star) {
+            starred.add(cap);
+            _star(canvas, c, hub ? 9 : 8);
+            final n = _label(cap.name, _capitalStyle, ratio), o = c + Offset(-n.width / 2, 11);
+            if (free(o & n.size)) n.paint(canvas, o);
+          } else {
+            canvas.drawCircle(c, hub ? 4 : 2.6, dot);
+          }
+          if (hub && !star) {
             canvas.drawCircle(
                 c,
                 6.6,
@@ -895,15 +976,28 @@ class BasePainter extends CustomPainter {
         fontSize: 12.5,
         color: p.muted.withValues(alpha: .8),
         fontVariations: const [FontVariation('wght', 500)]);
-    for (final q in offline.places) {
-      if (q.rank > most) break;
-      final c = cam.toScreen(q.pos);
-      if (!area.contains(c)) continue;
-      final t = _label(q.name, city, ratio);
-      final r = Rect.fromLTWH(c.dx - t.width / 2 - 3, c.dy + 6, t.width + 6, t.height);
-      if (free(r)) t.paint(canvas, Offset(c.dx - t.width / 2, c.dy + 6));
+    // Capitals first, with a star and a bold name; then the other cities,
+    // with a small circle.
+    for (final capitals in const [true, false]) {
+      if (plain && capitals) continue;
+      for (final q in offline.places) {
+        if (q.rank > (capitals ? most + 2 : most)) break;
+        if ((q.capital && !plain) != capitals || starred.contains(q)) continue;
+        final c = cam.toScreen(q.pos);
+        if (!area.contains(c)) continue;
+        final t = _label(q.name, capitals ? _capitalStyle : city, ratio), y = capitals ? 8.0 : 5.0;
+        final r = Rect.fromLTRB(c.dx - t.width / 2 - 3, c.dy - (capitals ? 8 : 3), c.dx + t.width / 2 + 3, c.dy + y + t.height);
+        if (!free(r)) continue;
+        t.paint(canvas, Offset(c.dx - t.width / 2, c.dy + y));
+        if (capitals) {
+          _star(canvas, c, 8);
+        } else {
+          canvas.drawCircle(c, 2.6, Paint()..color = p.sea);
+          canvas.drawCircle(c, 2.6, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = p.muted);
+        }
+      }
     }
-    if (!plain && store.layers.contains('wildlife') && z >= 3.3 && z < 8.5) {
+    if (!plain && store.layers.contains('wildlife') && z >= 3.3 && z < 10.5) {
       for (final s in world.wildlife) {
         final c = cam.toScreen(s.pos);
         if (area.contains(c) && free(Rect.fromCenter(center: c, width: 30, height: 30))) {
@@ -940,14 +1034,28 @@ class BasePainter extends CustomPainter {
       }
     }
     if (store.layers.contains('landmarks')) {
-      final s = (24 + (z - 4) * 5).clamp(24.0, 46.0);
+      final s = (30 + (z - 3.2) * 6.5).clamp(30.0, 60.0);
       for (final q in world.landmarks) {
         if (!showsLandmark(q, z)) continue;
         // A little beside the spot, so the airport or city stays readable.
-        final c = cam.toScreen(q.pos) + Offset(0, -s * .8);
-        if (!area.contains(c) || !free(Rect.fromCenter(center: c, width: s, height: s))) continue;
+        final at = cam.toScreen(q.pos);
+        if (!area.contains(at)) continue;
+        // Above it, or where there is room: a wonder is never left out for a code.
+        Offset? room;
+        for (final o in const [Offset(0, -.8), Offset(-.9, -.1), Offset(.9, -.1), Offset(0, .85), Offset(-.75, -.75), Offset(.75, -.75)]) {
+          if (!free(Rect.fromCenter(center: at + o * s, width: s, height: s))) continue;
+          room = at + o * s;
+          break;
+        }
+        if (room == null) continue;
+        final c = room;
         icons.add((q.icon, c, s));
         cam.spots.add((q, c));
+        if (z < 5.2) continue;
+        final f = Facts.now(() => mapRedraw.value++);
+        final t = _label(spotName(q, f), TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.ink, fontVariations: const [FontVariation('wght', 650)]), ratio);
+        final o = c + Offset(-t.width / 2, s / 2 + 1);
+        if (free(o & t.size)) t.paint(canvas, o);
       }
     }
     if (z < 2.4 || z > 7) return;

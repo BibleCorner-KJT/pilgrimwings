@@ -53,7 +53,10 @@ class Place {
   final String name;
   final Offset pos;
   final int rank;
-  Place(this.name, this.pos, this.rank);
+
+  /// The capital of a country.
+  final bool capital;
+  Place(this.name, this.pos, this.rank, {this.capital = false});
 }
 
 /// One aircraft outline, seen from above with the nose pointing up.
@@ -88,6 +91,23 @@ class MapTier {
       }
     }
     return MapTier._(d, n, kinds, closed, start);
+  }
+
+  /// The same outlines as places on the whole map, from 0 to 1.
+  List<List<Offset>> rings(int i, int j, int kind) {
+    var o = _start[(j * n + i) * kinds + kind];
+    final out = <List<Offset>>[], count = _d.getUint32(o, Endian.little);
+    o += 4;
+    for (var r = 0; r < count; r++) {
+      final c = _d.getUint32(o, Endian.little);
+      o += 4;
+      out.add([
+        for (var q = 0; q < c; q++)
+          Offset((i + (_d.getUint16(o + q * 4, Endian.little) - 2000) / 60000) / n, (j + (_d.getUint16(o + q * 4 + 2, Endian.little) - 2000) / 60000) / n)
+      ]);
+      o += c * 4;
+    }
+    return out;
   }
 
   /// kind: 0 land, 1 lakes, 2 shores, 3 borders.
@@ -161,7 +181,7 @@ class Offline {
         ty.map((k, v) => MapEntry(k, v as List)),
         [
           for (final p in pl)
-            Place(p[0], project((p[1] as num).toDouble(), (p[2] as num).toDouble()),
+            Place(p[0], project((p[1] as num).toDouble(), (p[2] as num).toDouble()), capital: (p as List).length > 4,
                 (p[3] as num).toInt())
         ],
         shapes,

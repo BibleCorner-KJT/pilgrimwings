@@ -172,7 +172,21 @@
 "The highest waterfall in the world, 979 metres. It is named after the pilot Jimmie Angel, who flew over it in 1933.",
 "Canada's first national park, with lakes as blue as gems. The colour comes from fine dust made by the glaciers.",
 "It stands on an old volcano. A gun is fired there at one o'clock almost every day.",
-"The largest ancient castle in the world, with a cathedral inside its walls."
+"The largest ancient castle in the world, with a cathedral inside its walls.",
+"Volcanic islands 1,000 kilometres off the coast of Ecuador. Giant tortoises, marine iguanas and blue-footed boobies live here without fear of people.",
+"The largest coral reef on earth: more than 2,300 kilometres long, and the home of over 1,500 kinds of fish.",
+"These trees keep water in their thick trunks. Of the eight kinds of baobab, six grow only on Madagascar.",
+"The Colorado River runs at the bottom. The canyon is 446 kilometres long and in places more than 1,800 metres deep.",
+"The largest rainforest on earth. Its river carries more water than any other.",
+"The lowest shore on earth, more than 430 metres below the sea. The water is so salty that people float. The Bible calls it the salt sea.",
+"About 1,600 islands of limestone rise out of the green water. The name means descending dragon.",
+"Early Christians carved churches and whole towns into this soft rock. Saint Basil the Great came from here.",
+"The dragon's blood tree grows wild only on this island. Its red sap was sold as medicine and as dye.",
+"Every year more than a million wildebeest walk in a great circle here and follow the rain.",
+"Tiny particles from the sun make the air glow, about 100 kilometres up. The lights are seen best on clear winter nights.",
+"About 40,000 columns of stone, most of them with six sides. They were made when lava cooled.",
+"A sunken cave in the sea off Belize, about 300 metres wide and 125 metres deep.",
+"Old Faithful throws hot water up to 55 metres high, about every hour and a half."
 ],
 "name": {
 "bear": "Brown bear",
@@ -243,7 +257,13 @@
 "hibiscus": "Hibiscus",
 "castle": "Castles",
 "orange": "Oranges",
-"cocoa": "Cocoa"
+"cocoa": "Cocoa",
+"tortoise": "Giant tortoise",
+"iguana": "Marine iguana",
+"booby": "Blue-footed booby",
+"lemur": "Ring-tailed lemur",
+"chameleon": "Chameleon",
+"clownfish": "Clownfish"
 },
 "wild": {
 "bear": "Brown bears eat berries, roots and fish, and sleep through most of the winter.",
@@ -286,7 +306,13 @@
 "turtle": "Turtles come back to the beach where they hatched to lay their own eggs.",
 "whale": "Whales sing. Some songs travel hundreds of kilometres through the sea.",
 "wolf": "Wolves live in families, and the parents lead.",
-"zebra": "Every zebra has its own pattern. The stripes seem to keep flies away."
+"zebra": "Every zebra has its own pattern. The stripes seem to keep flies away.",
+"tortoise": "It can weigh over 200 kilograms and live for more than 100 years.",
+"iguana": "The only lizard that feeds in the sea. It sneezes out the salt.",
+"booby": "The males lift their blue feet in a slow dance. The bluer the feet, the better.",
+"lemur": "It lives wild only on Madagascar and sits in the morning sun to get warm.",
+"chameleon": "Its eyes look in two directions at once, and its tongue can be longer than its body.",
+"clownfish": "It lives safely between the stinging arms of sea anemones."
 },
 "type": {
 "A388": "The largest passenger plane ever built, with two full floors. The last one was finished in 2021.",
@@ -381,202 +407,20 @@
 "Flying in the Bible|Long before the first plane, a psalm spoke of the wings of the morning, and Isaiah of wings as eagles."
 ],
 "way": {
-"pack": [
-[
-"The apostles packed lighter.",
-"Luke 9:3",
-"And he said unto them, Take nothing for your journey, neither staves, nor scrip, neither bread, neither money; neither have two coats apiece.",
-"They were sent with empty hands, so that they would learn whose hands they were in. What could you leave at home?"
-],
-[
-"Room left over? Pack some kindness.",
-"Colossians 3:12",
-"Put on therefore, as the elect of God, holy and beloved, bowels of mercies, kindness, humbleness of mind, meekness, longsuffering.",
-"It weighs nothing, it passes every security check, and somebody on the way will need it."
-]
-],
-"night": [
-[
-"You made the plan. Now sleep.",
-"Proverbs 16:9",
-"A man’s heart deviseth his way: but the LORD directeth his steps.",
-"You have done your part. The road itself was never in your hands, and that is good news."
-],
-[
-"Set two alarms. Then stop worrying.",
-"Matthew 6:34",
-"Take therefore no thought for the morrow: for the morrow shall take thought for the things of itself. Sufficient unto the day is the evil thereof.",
-"Worry never made a plane leave on time. Tomorrow is already in good hands."
-]
-],
-"pass": [
-[
-"Every passport expires. One citizenship does not.",
-"Philippians 3:20",
-"For our conversation is in heaven; from whence also we look for the Saviour, the Lord Jesus Christ.",
-"We travel through many countries, and we are at home in one."
-],
-[
-"Your name is in this document. There is a better book.",
-"Luke 10:20",
-"Notwithstanding in this rejoice not, that the spirits are subject unto you; but rather rejoice, because your names are written in heaven.",
-"At every border somebody looks for our name. Christ tells His friends to be glad about another list."
-]
-],
-"home": [
-[
-"Keys, phone, passport, blessing.",
-"Psalm 121:8",
-"The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.",
-"Stop at the door for one breath. Every going out can begin with a prayer, and every coming in can end with thanks."
-],
-[
-"Hug them twice. There is time.",
-"Numbers 6:24",
-"The LORD bless thee, and keep thee.",
-"Long before airports, people blessed each other before a journey. You still can, with a few words at the door."
-]
-],
-"port": [
-[
-"They scan the bag. God sees the heart.",
-"1 Samuel 16:7",
-"For the LORD seeth not as man seeth; for man looketh on the outward appearance, but the LORD looketh on the heart.",
-"The machine sees what we carry in our hands. What we carry inside is known already, and we are loved all the same."
-],
-[
-"Shoes off? Moses was asked too.",
-"Exodus 3:5",
-"And he said, Draw not nigh hither: put off thy shoes from off thy feet, for the place whereon thou standest is holy ground.",
-"He stood before a bush that burned and was not consumed. Any place can become holy ground, even a long queue."
-]
-],
-"desk": [
-[
-"Some loads you can put down for good.",
-"Matthew 11:28",
-"Come unto me, all ye that labour and are heavy laden, and I will give you rest.",
-"The suitcase comes back to you at the other end. What you give to Christ, you need not collect again."
-],
-[
-"The limit is 23 kilos. Worry weighs more.",
-"1 Peter 5:7",
-"Casting all your care upon him; for he careth for you.",
-"There is One who takes it from you, at no extra charge."
-]
-],
-"board": [
-[
-"Be kind to the person in the next seat. You never know.",
-"Hebrews 13:2",
-"Be not forgetful to entertain strangers: for thereby some have entertained angels unawares.",
-"Abraham welcomed three travellers and only later understood who had come. A smile is a small hospitality."
-],
-[
-"The last shall be first. Just not at this gate.",
-"Matthew 20:16",
-"So the last shall be first, and the first last: for many be called, but few chosen.",
-"Let somebody go ahead of you today. The seat stays the same, and the heart gets lighter."
-]
-],
-"close": [
-[
-"Some doors do close. Be early.",
-"Matthew 25:10",
-"And while they went to buy, the bridegroom came; and they that were ready went in with him to the marriage: and the door was shut.",
-"Ten virgins meant to come, and five were ready. It is good to be ready for a plane, and better to be ready for the Bridegroom."
-],
-[
-"Watch the clock, not only the shops.",
-"Ephesians 5:16",
-"Redeeming the time, because the days are evil.",
-"Time is the one thing that duty free does not sell. Give a little of it to something that lasts."
-]
-],
-"late": [
-[
-"Nobody likes this verse at an airport.",
-"Psalm 27:14",
-"Wait on the LORD: be of good courage, and he shall strengthen thine heart: wait, I say, on the LORD.",
-"Waiting is not empty time. Some of the deepest prayers were said by people who had to wait."
-],
-[
-"The plane is late. You can be the calm one.",
-"James 1:19",
-"Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath.",
-"The person at the desk did not delay it. One gentle word can change a whole queue."
-]
-],
-"off": [
-[
-"Even here, you are held.",
-"Psalm 139:9-10",
-"If I take the wings of the morning, and dwell in the uttermost parts of the sea; Even there shall thy hand lead me, and thy right hand shall hold me.",
-"The psalm was written long before anybody flew, and it already knew the wings of the morning."
-],
-[
-"Engines loud, heart quiet.",
-"Psalm 46:10",
-"Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.",
-"There is nothing you must do for the next minutes. Take them as a gift."
-]
-],
-"up": [
-[
-"Best view of the day. Look up from the screen.",
-"Psalm 19:1",
-"The heavens declare the glory of God; and the firmament sheweth his handywork.",
-"Kings and prophets never saw the world from here. You can, today."
-],
-[
-"From up here, the borders disappear.",
-"Psalm 24:1",
-"The earth is the LORD’s, and the fulness thereof; the world, and they that dwell therein.",
-"Rivers and mountains do not know the lines on our maps. It all belongs to Him, and so does everyone who lives there."
-]
-],
-"change": [
-[
-"New gate, same Shepherd.",
-"Psalm 23:4",
-"Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.",
-"The signs change, the language changes, the screen changes. The One who walks beside you does not."
-],
-[
-"A long corridor? People have walked further in faith.",
-"Isaiah 40:31",
-"But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.",
-"Running is allowed, and so is walking. The promise is for both."
-]
-],
-"land": [
-[
-"You made it. Say thank you.",
-"Psalm 107:30",
-"Then are they glad because they be quiet; so he bringeth them unto their desired haven.",
-"To God, and also to the crew at the door. It costs one word."
-],
-[
-"Ten arrived. One said thank you.",
-"Luke 17:17",
-"And Jesus answering said, Were there not ten cleansed? but where are the nine?",
-"Ten were healed and one came back. It is easy to ask on the way up and to forget on the way down."
-]
-],
-"bags": [
-[
-"Not every bag arrives. What matters already did.",
-"Matthew 6:20",
-"But lay up for yourselves treasures in heaven, where neither moth nor rust doth corrupt, and where thieves do not break through nor steal.",
-"Things get lost, torn and stolen. Keep your treasure where no airline can lose it."
-],
-[
-"If it is lost, it was only a suitcase.",
-"Luke 12:15",
-"And he said unto them, Take heed, and beware of covetousness: for a man’s life consisteth not in the abundance of the things which he possesseth.",
-"A life is not measured by what it carries. You are here, and that is worth more."
-]
-]
+"pack": [["The apostles packed lighter.", "Luke 9:3", "And he said unto them, Take nothing for your journey, neither staves, nor scrip, neither bread, neither money; neither have two coats apiece.", "They were sent with empty hands, so that they would learn whose hands they were in. What could you leave at home?"], ["Room left over? Pack some kindness.", "Colossians 3:12", "Put on therefore, as the elect of God, holy and beloved, bowels of mercies, kindness, humbleness of mind, meekness, longsuffering.", "It weighs nothing, it passes every security check, and somebody on the way will need it."]],
+"night": [["You made the plan. Now sleep.", "Proverbs 16:9", "A man’s heart deviseth his way: but the LORD directeth his steps.", "You have done your part. The road itself was never in your hands, and that is good news."], ["Set two alarms. Then stop worrying.", "Matthew 6:34", "Take therefore no thought for the morrow: for the morrow shall take thought for the things of itself. Sufficient unto the day is the evil thereof.", "Worry never made a plane leave on time. Tomorrow is already in good hands."]],
+"pass": [["Every passport expires. One citizenship does not.", "Philippians 3:20", "For our conversation is in heaven; from whence also we look for the Saviour, the Lord Jesus Christ.", "We travel through many countries, and we are at home in one."], ["Your name is in this document. There is a better book.", "Luke 10:20", "Notwithstanding in this rejoice not, that the spirits are subject unto you; but rather rejoice, because your names are written in heaven.", "At every border somebody looks for our name. Christ tells His friends to be glad about another list."]],
+"home": [["Keys, phone, passport, blessing.", "Psalm 121:8", "The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.", "Stop at the door for one breath. Every going out can begin with a prayer, and every coming in can end with thanks."], ["Hug them twice. There is time.", "Numbers 6:24", "The LORD bless thee, and keep thee.", "Long before airports, people blessed each other before a journey. You still can, with a few words at the door."]],
+"port": [["They scan the bag. God sees the heart.", "1 Samuel 16:7", "For the LORD seeth not as man seeth; for man looketh on the outward appearance, but the LORD looketh on the heart.", "The machine sees what we carry in our hands. What we carry inside is known already, and we are loved all the same."], ["Shoes off? Moses was asked too.", "Exodus 3:5", "And he said, Draw not nigh hither: put off thy shoes from off thy feet, for the place whereon thou standest is holy ground.", "He stood before a bush that burned and was not consumed. Any place can become holy ground, even a long queue."]],
+"desk": [["Some loads you can put down for good.", "Matthew 11:28", "Come unto me, all ye that labour and are heavy laden, and I will give you rest.", "The suitcase comes back to you at the other end. What you give to Christ, you need not collect again."], ["The limit is 23 kilos. Worry weighs more.", "1 Peter 5:7", "Casting all your care upon him; for he careth for you.", "There is One who takes it from you, at no extra charge."]],
+"board": [["Be kind to the person in the next seat. You never know.", "Hebrews 13:2", "Be not forgetful to entertain strangers: for thereby some have entertained angels unawares.", "Abraham welcomed three travellers and only later understood who had come. A smile is a small hospitality."], ["The last shall be first. Just not at this gate.", "Matthew 20:16", "So the last shall be first, and the first last: for many be called, but few chosen.", "Let somebody go ahead of you today. The seat stays the same, and the heart gets lighter."]],
+"close": [["Some doors do close. Be early.", "Matthew 25:10", "And while they went to buy, the bridegroom came; and they that were ready went in with him to the marriage: and the door was shut.", "Ten virgins meant to come, and five were ready. It is good to be ready for a plane, and better to be ready for the Bridegroom."], ["Watch the clock, not only the shops.", "Ephesians 5:16", "Redeeming the time, because the days are evil.", "Time is the one thing that duty free does not sell. Give a little of it to something that lasts."]],
+"late": [["Nobody likes this verse at an airport.", "Psalm 27:14", "Wait on the LORD: be of good courage, and he shall strengthen thine heart: wait, I say, on the LORD.", "Waiting is not empty time. Some of the deepest prayers were said by people who had to wait."], ["The plane is late. You can be the calm one.", "James 1:19", "Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath.", "The person at the desk did not delay it. One gentle word can change a whole queue."]],
+"off": [["Even here, you are held.", "Psalm 139:9-10", "If I take the wings of the morning, and dwell in the uttermost parts of the sea; Even there shall thy hand lead me, and thy right hand shall hold me.", "The psalm was written long before anybody flew, and it already knew the wings of the morning."], ["Engines loud, heart quiet.", "Psalm 46:10", "Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.", "There is nothing you must do for the next minutes. Take them as a gift."]],
+"up": [["Best view of the day. Look up from the screen.", "Psalm 19:1", "The heavens declare the glory of God; and the firmament sheweth his handywork.", "Kings and prophets never saw the world from here. You can, today."], ["From up here, the borders disappear.", "Psalm 24:1", "The earth is the LORD’s, and the fulness thereof; the world, and they that dwell therein.", "Rivers and mountains do not know the lines on our maps. It all belongs to Him, and so does everyone who lives there."]],
+"change": [["New gate, same Shepherd.", "Psalm 23:4", "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.", "The signs change, the language changes, the screen changes. The One who walks beside you does not."], ["A long corridor? People have walked further in faith.", "Isaiah 40:31", "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.", "Running is allowed, and so is walking. The promise is for both."]],
+"land": [["You made it. Say thank you.", "Psalm 107:30", "Then are they glad because they be quiet; so he bringeth them unto their desired haven.", "To God, and also to the crew at the door. It costs one word."], ["Ten arrived. One said thank you.", "Luke 17:17", "And Jesus answering said, Were there not ten cleansed? but where are the nine?", "Ten were healed and one came back. It is easy to ask on the way up and to forget on the way down."]],
+"bags": [["Not every bag arrives. What matters already did.", "Matthew 6:20", "But lay up for yourselves treasures in heaven, where neither moth nor rust doth corrupt, and where thieves do not break through nor steal.", "Things get lost, torn and stolen. Keep your treasure where no airline can lose it."], ["If it is lost, it was only a suitcase.", "Luke 12:15", "And he said unto them, Take heed, and beware of covetousness: for a man’s life consisteth not in the abundance of the things which he possesseth.", "A life is not measured by what it carries. You are here, and that is worth more."]]
 },
 "pray": {
 "pack": "Lord, teach me to carry little and to give much.",

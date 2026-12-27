@@ -29,6 +29,9 @@ def put(have, name):
 apk = put(f'safe-travels-{v}.apk', 'safe-travels-android.apk')
 if apk['sha256'] != info['sha256']:
     sys.exit('The APK is not the one in version.json')
+# The same file once more under the name of the app, for the download on the
+# website. The first name stays, because older versions and links use it.
+put(f'safe-travels-{v}.apk', 'KJT-PilgrimWings-android.apk')
 pc = put(f'safe-travels-{v}-linux.flatpak', 'safe-travels-linux.flatpak')
 arm = put(f'safe-travels-{v}-linux-arm.flatpak', 'safe-travels-linux-arm.flatpak')
 shutil.copyfile(root / 'flatpak/icon-512.png', out / 'icon.png')

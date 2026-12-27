@@ -34,6 +34,16 @@ void paintHarbour(Canvas c, Art a, String name, Rect to) {
   c.drawImageRect(a.harbours, from, to, Paint()..filterQuality = FilterQuality.medium);
 }
 
+/// A city with its own landmark; [foot] is where it touches the ground.
+void paintCity(Canvas c, Art a, String name, Offset foot, double s, {double alpha = 1}) {
+  final i = Sea.cities.keys.toList().indexOf(name);
+  if (i < 0) return;
+  c.drawImageRect(a.cities, Rect.fromLTWH(i % 6 * 192.0 + 1, i ~/ 6 * 192.0 + 1, 190, 190), Rect.fromLTWH(foot.dx - s / 2, foot.dy - s * .88, s, s),
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..color = Color.fromRGBO(0, 0, 0, alpha));
+}
+
 /// One of the twelve pieces that stand or swim on the map.
 void _piece(Canvas c, Art a, int i, Offset p, double s, {double turn = 0, bool flip = false, double alpha = 1}) {
   c.save();
@@ -155,7 +165,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
   Offset centre = Offset.zero;
   double scale = 1, turn = 0;
   Size size = Size.zero;
-  bool left = false;
+  bool left = false, fast = false;
   ui.Image? map;
   Rect region = Rect.zero;
   double _drawnAt = 0;
@@ -204,6 +214,8 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
     var dt = (t - _before).inMicroseconds / 1e6;
     _before = t;
     if (dt > .1) dt = .1;
+    // A fast wind: everything goes more quickly, the ship, the waves and the storm.
+    if (fast) dt *= 1.8;
     if (finger case final f?) {
       final d = (f - size.center(Offset.zero)) / scale + centre - v.at;
       v.want = d.distance < 4 ? null : d.direction;
@@ -351,6 +363,7 @@ class _SailScreenState extends State<SailScreen> with SingleTickerProviderStateM
                   ])),
               buttons: [
                 SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
+                SquareButton(Icons.air_rounded, fast ? tr('Normal wind') : tr('Fast wind'), () => setState(() => fast = !fast), on: fast),
                 const SoundButton(),
               ]),
           Positioned(
@@ -473,18 +486,35 @@ class _SeaPainter extends CustomPainter {
       }
     }
     final big = v.leg.view * .125;
+    void name(String text, Offset at, double size, [double alpha = 1]) {
+      final tp = TextPainter(
+          text: TextSpan(text: text, style: txt(size / k, w: 700, c: Colors.white.withValues(alpha: alpha)).copyWith(shadows: [Shadow(color: Colors.black87, blurRadius: 5 / k)])),
+          textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr)
+        ..layout();
+      tp.paint(c, at + Offset(-tp.width / 2, 0));
+    }
+
+    // The other cities along the way, each with what it is known for.
+    final shown = <Offset>[];
+    for (final (n, p) in [...s.sea.sights]..sort((x, y) => x.$2.dy.compareTo(y.$2.dy))) {
+      if (n == v.leg.from || n == v.leg.to || !view.inflate(big).contains(p)) continue;
+      if ((p - v.leg.a).distance < big * 1.4 || (p - v.leg.b).distance < big * 1.4) continue;
+      if (shown.any((o) => (o - p).distance < big)) continue;
+      shown.add(p);
+      paintCity(c, s.art, n, p, big * 1.15);
+      name(n == 'Alexandria' ? tr('Alexandria') : HolyWay.stop(n), p + Offset(0, big * .06), 13, .92);
+    }
     // Harbours: where it began, and where it goes.
-    for (final (p, name, goal) in [(v.leg.a, v.leg.from, false), (v.leg.b, v.leg.to, true)]) {
+    for (final (p, harbour, goal) in [(v.leg.a, v.leg.from, false), (v.leg.b, v.leg.to, true)]) {
       if (goal) {
         final r = (t * .6) % 1;
         c.drawCircle(p, 8 + 12 * r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = _gold.withValues(alpha: 1 - r));
       }
-      _piece(c, s.art, 10, p - Offset(0, big * .3), big * .9);
-      final tp = TextPainter(
-          text: TextSpan(text: HolyWay.stop(name), style: txt(15 / k, w: 700, c: Colors.white).copyWith(shadows: [Shadow(color: Colors.black87, blurRadius: 5 / k)])),
-          textDirection: lang == 'ar' ? TextDirection.rtl : TextDirection.ltr)
-        ..layout();
-      tp.paint(c, p + Offset(-tp.width / 2, 7));
+      // The harbour lies at the shore; its city stands on the land behind it.
+      final town = s.sea.sights.where((x) => x.$1 == harbour).firstOrNull?.$2;
+      final foot = town == null ? p : p + (town - p) * math.min(1, big * .5 / math.max(.1, (town - p).distance));
+      town == null ? _piece(c, s.art, 10, p - Offset(0, big * .3), big * .9) : paintCity(c, s.art, harbour, foot, big * 1.5);
+      name(HolyWay.stop(harbour), Offset(p.dx, math.max(p.dy + 6, foot.dy + big * .1)), 15);
     }
     for (final (i, f) in v.leg.food.indexed) {
       if (v.eaten.contains(i)) continue;

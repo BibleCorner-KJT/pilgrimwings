@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/// Airports of islands. Hardly anybody knows their codes, so the map writes
+/// the name of the island: Galápagos, and not only GPS.
+const islands = <String, String>{
+  'GPS': 'Galápagos', 'SCY': 'San Cristóbal', 'IBB': 'Isabela', 'IPC': 'Easter Island', 'PDL': 'São Miguel', 'TER': 'Terceira',
+  'HOR': 'Faial', 'PIX': 'Pico', 'SMA': 'Santa Maria', 'FLW': 'Flores', 'CVU': 'Corvo', 'SJZ': 'São Jorge', 'GRW': 'Graciosa',
+  'FNC': 'Madeira', 'PXO': 'Porto Santo', 'TFS': 'Tenerife South', 'TFN': 'Tenerife North', 'LPA': 'Gran Canaria', 'ACE': 'Lanzarote',
+  'FUE': 'Fuerteventura', 'SPC': 'La Palma', 'VDE': 'El Hierro', 'GMZ': 'La Gomera', 'PMI': 'Mallorca', 'IBZ': 'Ibiza', 'MAH': 'Menorca',
+  'RHO': 'Rhodes', 'KGS': 'Kos', 'CFU': 'Corfu', 'HER': 'Crete, Heraklion', 'CHQ': 'Crete, Chania', 'JSH': 'Crete, Sitia',
+  'JTR': 'Santorini', 'JMK': 'Mykonos', 'ZTH': 'Zakynthos', 'EFL': 'Kefalonia', 'SMI': 'Samos', 'MJT': 'Lesbos', 'JKH': 'Chios',
+  'LXS': 'Lemnos', 'JSI': 'Skiathos', 'SKU': 'Skyros', 'JNX': 'Naxos', 'PAS': 'Paros', 'MLO': 'Milos', 'KIT': 'Kythira',
+  'AOK': 'Karpathos', 'JTY': 'Astypalaia', 'JIK': 'Ikaria', 'KZS': 'Kastellorizo', 'LRS': 'Leros', 'JKL': 'Kalymnos', 'JSY': 'Syros',
+  'KSJ': 'Kasos', 'LCA': 'Cyprus, Larnaca', 'PFO': 'Cyprus, Paphos', 'MLA': 'Malta', 'LMP': 'Lampedusa', 'PNL': 'Pantelleria',
+  'OLB': 'Sardinia, Olbia', 'CAG': 'Sardinia, Cagliari', 'AHO': 'Sardinia, Alghero', 'AJA': 'Corsica, Ajaccio', 'BIA': 'Corsica, Bastia',
+  'FSC': 'Corsica, Figari', 'CLY': 'Corsica, Calvi', 'DJE': 'Djerba', 'JER': 'Jersey', 'GCI': 'Guernsey', 'IOM': 'Isle of Man',
+  'SYY': 'Stornoway', 'BEB': 'Benbecula', 'KOI': 'Orkney', 'LSI': 'Shetland', 'TRE': 'Tiree', 'ILY': 'Islay', 'BRR': 'Barra',
+  'FAE': 'Faroe Islands', 'LYR': 'Svalbard', 'RNN': 'Bornholm', 'VBY': 'Gotland', 'SID': 'Sal', 'BVC': 'Boa Vista',
+  'RAI': 'Santiago, Praia', 'VXE': 'São Vicente', 'TMS': 'São Tomé', 'PCP': 'Príncipe', 'SSG': 'Bioko', 'HLE': 'Saint Helena',
+  'ASI': 'Ascension', 'MRU': 'Mauritius', 'RRG': 'Rodrigues', 'RUN': 'Réunion', 'SEZ': 'Mahé, Seychelles', 'PRI': 'Praslin',
+  'DZA': 'Mayotte', 'HAH': 'Comoros', 'NOS': 'Nosy Be', 'ZNZ': 'Zanzibar', 'PMA': 'Pemba', 'SCT': 'Socotra', 'MLE': 'Malé, Maldives',
+  'GAN': 'Addu, Maldives', 'XCH': 'Christmas Island', 'CCK': 'Cocos Islands', 'IXZ': 'Andaman Islands', 'HKT': 'Phuket', 'USM': 'Ko Samui',
+  'LGK': 'Langkawi', 'PEN': 'Penang', 'PQC': 'Phú Quốc', 'DPS': 'Bali', 'LOP': 'Lombok', 'LBJ': 'Komodo, Flores', 'BTH': 'Batam',
+  'CEB': 'Cebu', 'MPH': 'Boracay', 'KLO': 'Kalibo', 'PPS': 'Palawan', 'TAG': 'Bohol', 'IAO': 'Siargao', 'CJU': 'Jeju', 'OKA': 'Okinawa',
+  'ISG': 'Ishigaki', 'MMY': 'Miyako', 'HAC': 'Hachijō', 'ASJ': 'Amami', 'TSJ': 'Tsushima', 'KNH': 'Kinmen', 'MZG': 'Penghu',
+  'HAK': 'Hainan, Haikou', 'SYX': 'Hainan, Sanya', 'GUM': 'Guam', 'SPN': 'Saipan', 'ROR': 'Palau', 'YAP': 'Yap', 'TKK': 'Chuuk',
+  'PNI': 'Pohnpei', 'KSA': 'Kosrae', 'MAJ': 'Majuro', 'KWA': 'Kwajalein', 'TRW': 'Tarawa', 'CXI': 'Kiritimati', 'INU': 'Nauru',
+  'FUN': 'Tuvalu', 'APW': 'Samoa', 'PPG': 'American Samoa', 'TBU': 'Tonga', 'VAV': 'Vava‘u', 'IUE': 'Niue', 'RAR': 'Rarotonga',
+  'AIT': 'Aitutaki', 'PPT': 'Tahiti', 'BOB': 'Bora Bora', 'MOZ': 'Moorea', 'RFP': 'Raiatea', 'HUH': 'Huahine', 'RGI': 'Rangiroa',
+  'FAV': 'Fakarava', 'NHV': 'Nuku Hiva', 'AUQ': 'Hiva Oa', 'GMR': 'Gambier', 'NAN': 'Fiji, Nadi', 'SUV': 'Fiji, Suva', 'VLI': 'Vanuatu',
+  'HIR': 'Guadalcanal', 'NOU': 'New Caledonia', 'WLS': 'Wallis', 'NLK': 'Norfolk Island', 'LDH': 'Lord Howe Island',
+  'CHT': 'Chatham Islands', 'HTI': 'Hamilton Island', 'HNL': 'O‘ahu', 'OGG': 'Maui', 'KOA': 'Hawai‘i, Kona', 'ITO': 'Hawai‘i, Hilo',
+  'LIH': 'Kaua‘i', 'LNY': 'Lāna‘i', 'MKK': 'Moloka‘i', 'MDY': 'Midway', 'ADK': 'Adak', 'ADQ': 'Kodiak', 'BDA': 'Bermuda',
+  'NAS': 'Nassau, Bahamas', 'FPO': 'Grand Bahama', 'PLS': 'Turks and Caicos', 'GCM': 'Grand Cayman', 'CYB': 'Cayman Brac',
+  'MBJ': 'Jamaica, Montego Bay', 'KIN': 'Jamaica, Kingston', 'SJU': 'Puerto Rico', 'STT': 'Saint Thomas', 'STX': 'Saint Croix',
+  'EIS': 'Tortola', 'AXA': 'Anguilla', 'SXM': 'Saint Martin', 'SBH': 'Saint Barthélemy', 'SAB': 'Saba', 'EUX': 'Saint Eustatius',
+  'SKB': 'Saint Kitts', 'NEV': 'Nevis', 'ANU': 'Antigua', 'PTP': 'Guadeloupe', 'DOM': 'Dominica', 'FDF': 'Martinique',
+  'UVF': 'Saint Lucia', 'SLU': 'Saint Lucia, Castries', 'SVD': 'Saint Vincent', 'BGI': 'Barbados', 'GND': 'Grenada', 'POS': 'Trinidad',
+  'TAB': 'Tobago', 'AUA': 'Aruba', 'CUR': 'Curaçao', 'BON': 'Bonaire', 'ADZ': 'San Andrés', 'RTB': 'Roatán', 'CZM': 'Cozumel',
+  'PMV': 'Margarita', 'FEN': 'Fernando de Noronha', 'FSP': 'Saint-Pierre', 'MPN': 'Falkland Islands', 'YZP': 'Haida Gwaii',
+};

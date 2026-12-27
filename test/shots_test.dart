@@ -31,6 +31,8 @@ import 'package:safe_travels/official.dart';
 import 'package:safe_travels/quiet.dart';
 import 'package:safe_travels/screens/tower.dart';
 import 'package:safe_travels/screens/voyage.dart';
+import 'package:safe_travels/screens/window.dart';
+import 'package:safe_travels/sky.dart';
 import 'package:safe_travels/voyage.dart';
 import 'package:safe_travels/screens/gate.dart';
 import 'package:safe_travels/screens/road.dart';
@@ -379,7 +381,7 @@ void main() {
     // Two hours after the take-off of a flight to Beirut.
     final z = DateTime.now().toUtc().subtract(const Duration(minutes: 135));
     String p(int n) => '$n'.padLeft(2, '0');
-    await shoot(t, '45-onboard', size: const Size(390, 1500), theme: 'colour', page: OnboardScreen(
+    await shoot(t, '45-onboard', size: const Size(390, 2100), theme: 'colour', page: OnboardScreen(
         trip: Trip('MEA202', '${z.year}-${p(z.month)}-${p(z.day)}', '${p(z.hour)}:${p(z.minute)}', '', 'EGLL', 'OLBA')));
   });
   testWidgets('history', (t) => shoot(t, '46-history', at: 3, before: () => pastTrips.value = true, size: const Size(390, 1300)));
@@ -497,7 +499,7 @@ void main() {
         for (final n in ['Syria', 'China', 'Ghana']) SpotCard(world.emblems.firstWhere((s) => s.name == n)), SpotCard(world.landmarks[24])]))), size: const Size(390, 1300)));
   testWidgets('facts', (t) => shoot(t, '81-facts', page: const CoolFacts(), size: const Size(390, 1500)));
   testWidgets('pin', (t) => shoot(t, '82-pin', page: Scaffold(body: Center(child: PinPad('Type your PIN', (_) async {}, finger: () {})))));
-  testWidgets('on board, somebody else', (t) => shoot(t, '83-other', page: Builder(builder: (_) => OnboardScreen(plane: live.planes.values.firstWhere((a) => a.callsign == 'AFR1204'))), size: const Size(390, 1900)));
+  testWidgets('on board, somebody else', (t) => shoot(t, '83-other', page: Builder(builder: (_) => OnboardScreen(plane: live.planes.values.firstWhere((a) => a.callsign == 'AFR1204'))), size: const Size(390, 2400)));
   testWidgets('large map', (t) => shoot(t, '84-big', page: BigMap(MapCamera(const LatLon(41, 14), 5.2), 'My history')));
   testWidgets('a step explained', (t) => shoot(t, '85-way', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [
         WayLine('pack'), WayLine('port'), WayLine('board'), WayLine('off'), WayLine('up'), PrayFor()]))));
@@ -515,6 +517,23 @@ void main() {
   testWidgets('mosaic', (t) async { await art(t); await shoot(t, '91-mosaic', page: MosaicScreen(Art.now!.mosaics[5], done: .6)); });
   testWidgets('mosaic finished', (t) async { await art(t); await shoot(t, '91-mosaic-done', page: MosaicScreen(Art.now!.mosaics[4], done: 1)); });
   testWidgets('tower list', (t) => shoot(t, '92-towers', page: const TowerScreen(), size: const Size(390, 1150)));
+  for (final (n, l) in const [('eight', (Needle.unsure, false)), ('metal', (Needle.wrong, true)), ('good', (Needle.good, false))]) {
+    testWidgets('compass $n', (t) => shoot(t, '90-compass-$n', before: busySky, theme: n == 'metal' ? 'light' : 'dark',
+        page: SkyScreen(from: const LatLon(33.89, 35.5), when: DateTime.utc(2026, 12, 24, 10, 5), lamp: l)));
+  }
+  for (final (n, p, track, side, h, clouds, high) in const [
+    ('lebanon', LatLon(33.7, 34.9), 10.0, Side.right, 10, .15, 6500.0), ('alps', LatLon(45.6, 7.0), 100.0, Side.left, 11, .3, 10600.0),
+    ('athens-dusk', LatLon(37.3, 23.6), 60.0, Side.left, 15, .1, 8000.0), ('paris-night', LatLon(48.2, 2.6), 280.0, Side.right, 21, .1, 9000.0),
+    ('cairo', LatLon(29.4, 30.7), 80.0, Side.left, 9, .0, 9500.0), ('low', LatLon(43.55, 7.3), 250.0, Side.right, 12, .3, 1500.0), ('grey', LatLon(51.0, 4.0), 90.0, Side.left, 12, .95, 10000.0),
+  ]) {
+    testWidgets('window $n', (t) => shoot(t, '45-window-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(Here(p, altM: high, kmh: 0, track: track), side, clouds: clouds, wing: n != 'low', when: DateTime.utc(2026, 12, 24, h)))))));
+  }
+  for (final (n, p, z) in const [('galapagos', LatLon(-.7, -90.4), 7.0), ('madagascar', LatLon(-19, 46), 5.0), ('reef', LatLon(-18, 146), 5.2), ('lebanon', LatLon(33.5, 36), 6.4), ('usa', LatLon(39, -105), 4.4)]) {
+    testWidgets('wonders $n', (t) => shoot(t, '27-wonders-$n', theme: 'colour', zoom: z, at0: p));
+  }
+  testWidgets('capitals', (t) => shoot(t, '27-capitals', zoom: 5.4, at0: const LatLon(47, 14)));
+  testWidgets('tower danger', (t) => shoot(t, '92-tower-danger', page: const TowerPlay(5, still: 55)));
   testWidgets('tower Beirut', (t) => shoot(t, '92-tower-bey', page: const TowerPlay(0, still: 26)));
   testWidgets('tower buttons', (t) => shoot(t, '92-tower-buttons', page: const TowerPlay(0, still: 26), after: () async { await t.tap(find.byIcon(Icons.more_horiz_rounded)); await t.pump(); await t.pump(const Duration(milliseconds: 400)); }));
   testWidgets('tower Athens', (t) => shoot(t, '92-tower-ath', page: const TowerPlay(1, still: 30)));

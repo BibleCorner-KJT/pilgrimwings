@@ -20,6 +20,18 @@ class Sea {
   final List<(Offset, int)> deco;
   Sea(this.x0, this.y1, this.w, this.h, this.res, this._land, this.coasts, this.legs, this.deco);
 
+  /// A city stands on the map with what it was known for in the days of Paul.
+  static const cities = <String, (double, double)>{
+    'Salamis': (33.9, 35.18), 'Attalia': (30.7, 36.89), 'Seleucia': (35.93, 36.12), 'Neapolis': (24.41, 40.94), 'Athens': (23.73, 37.97),
+    'Ephesus': (27.34, 37.95), 'Caesarea': (34.89, 32.5), 'Troas': (26.16, 39.75), 'Miletus': (27.28, 37.53), 'Patara': (29.32, 36.27),
+    'Tyre': (35.2, 33.27), 'Sidon': (35.37, 33.56), 'Myra': (29.99, 36.25), 'Fair Havens': (24.8, 34.94), 'Malta': (14.4, 35.94),
+    'Syracuse': (15.28, 37.08), 'Rhegium': (15.65, 38.11), 'Puteoli': (14.12, 40.83), 'Rhodes': (28.2, 36.4), 'Alexandria': (29.9, 31.19),
+    'Jerusalem': (35.23, 31.78), 'Rome': (12.49, 41.89), 'Corinth': (22.88, 37.91), 'Philippi': (24.29, 41.01), 'Antioch': (36.16, 36.2), 'Paphos': (32.42, 34.77),
+  };
+  late final List<(String, Offset)> sights = [
+    for (final MapEntry(key: k, value: (lon, lat)) in cities.entries) (k, Offset((lon - x0) * 100 * squeeze, (y1 - lat) * 100))
+  ];
+
   static const squeeze = 0.8039;
   static Sea? now;
   static Future<Sea>? _all;
@@ -64,7 +76,7 @@ class Leg {
 
   /// The great storm of Acts 27.
   bool get storm => from == 'Fair Havens';
-  double get speed => length / (length * .07).clamp(22, 58);
+  double get speed => length / (length * .05).clamp(15.5, 41);
 
   /// How much of the sea is seen across the short side of the screen.
   double get view => (length * .85).clamp(190, 400);
@@ -166,14 +178,14 @@ class Voyage {
     if (want case final w?) {
       // A ship turns; it does not jump.
       final d = math.atan2(math.sin(w - heading), math.cos(w - heading));
-      heading += d.clamp(-2.6 * dt, 2.6 * dt);
+      heading += d.clamp(-3.3 * dt, 3.3 * dt);
       final v = leg.speed * pull(heading) * (boost > 0 ? 1.5 : 1) * (leg.storm ? cargo ? .82 : 1.12 : 1);
       go = Offset.fromDirection(heading, v);
     }
     if (inCloud || leg.storm && want != null) {
       go += Offset.fromDirection(wind, leg.speed * (inCloud ? .5 : .18));
     }
-    speed += (go - speed) * (1 - math.exp(-3.2 * dt));
+    speed += (go - speed) * (1 - math.exp(-4 * dt));
     final to = at + speed * dt;
     if (sea.isLand(to)) {
       // Along the shore, if there is a way along it.

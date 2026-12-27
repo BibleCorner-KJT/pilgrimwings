@@ -172,7 +172,21 @@
 "Salto Ángel|La cascada más alta del mundo, 979 metros. Lleva el nombre del piloto Jimmie Angel, que la sobrevoló en 1933.",
 "Montañas Rocosas, Banff|El primer parque nacional de Canadá, con lagos azules como joyas. El color viene del polvo fino de los glaciares.",
 "Castillo de Edimburgo|Se alza sobre un antiguo volcán. Casi todos los días disparan allí un cañón a la una.",
-"Castillo de Praga|El mayor castillo antiguo del mundo, con una catedral dentro de sus muros."
+"Castillo de Praga|El mayor castillo antiguo del mundo, con una catedral dentro de sus muros.",
+"Islas Galápagos|Islas volcánicas a 1000 kilómetros de la costa de Ecuador. Tortugas gigantes, iguanas marinas y piqueros de patas azules viven aquí sin miedo a la gente.",
+"Gran Barrera de Coral|El arrecife de coral más grande del mundo: más de 2300 kilómetros de largo y hogar de más de 1500 especies de peces.",
+"Avenida de los Baobabs|Estos árboles guardan agua en sus gruesos troncos. De las ocho especies de baobab, seis crecen solo en Madagascar.",
+"Gran Cañón|El río Colorado corre por el fondo. El cañón mide 446 kilómetros de largo y en algunos lugares más de 1800 metros de profundidad.",
+"Selva amazónica|La selva tropical más grande del mundo. Su río lleva más agua que ningún otro.",
+"Mar Muerto|La orilla más baja del mundo, a más de 430 metros bajo el nivel del mar. El agua es tan salada que la gente flota. La Biblia lo llama el mar salado.",
+"Bahía de Ha Long|Unas 1600 islas de piedra caliza se alzan del agua verde. El nombre significa dragón que desciende.",
+"Capadocia|Los primeros cristianos tallaron iglesias y ciudades enteras en esta roca blanda. San Basilio el Grande era de aquí.",
+"Socotra|El árbol de la sangre de dragón crece silvestre solo en esta isla. Su savia roja se vendía como medicina y tinte.",
+"Serengueti|Cada año más de un millón de ñus recorren aquí un gran círculo siguiendo la lluvia.",
+"Auroras boreales, Tromsø|Diminutas partículas del sol hacen brillar el aire a unos 100 kilómetros de altura. Se ven mejor en las noches claras de invierno.",
+"Calzada del Gigante|Unas 40 000 columnas de piedra, la mayoría de seis lados. Se formaron al enfriarse la lava.",
+"Gran Agujero Azul, Belice|Una cueva hundida en el mar frente a Belice, de unos 300 metros de ancho y 125 de profundidad.",
+"Old Faithful, Yellowstone|Old Faithful lanza agua caliente hasta 55 metros de altura, más o menos cada hora y media."
 ],
 "name": {
 "bear": "Oso pardo",
@@ -243,7 +257,13 @@
 "hibiscus": "Hibisco",
 "castle": "Castillos",
 "orange": "Naranjas",
-"cocoa": "Cacao"
+"cocoa": "Cacao",
+"tortoise": "Tortuga gigante",
+"iguana": "Iguana marina",
+"booby": "Piquero de patas azules",
+"lemur": "Lémur de cola anillada",
+"chameleon": "Camaleón",
+"clownfish": "Pez payaso"
 },
 "wild": {
 "bear": "El oso pardo come bayas, raíces y peces, y duerme casi todo el invierno.",
@@ -286,7 +306,13 @@
 "turtle": "Las tortugas vuelven a poner sus huevos a la playa donde nacieron.",
 "whale": "Las ballenas cantan. Algunos cantos viajan cientos de kilómetros por el mar.",
 "wolf": "Los lobos viven en familia, y guían los padres.",
-"zebra": "Cada cebra tiene su propio dibujo. Las rayas parecen alejar a las moscas."
+"zebra": "Cada cebra tiene su propio dibujo. Las rayas parecen alejar a las moscas.",
+"tortoise": "Puede pesar más de 200 kilos y vivir más de 100 años.",
+"iguana": "El único lagarto que se alimenta en el mar. Expulsa la sal estornudando.",
+"booby": "Los machos levantan sus patas azules en una danza lenta. Cuanto más azules, mejor.",
+"lemur": "Solo vive en libertad en Madagascar y se sienta al sol de la mañana para calentarse.",
+"chameleon": "Sus ojos miran en dos direcciones a la vez y su lengua puede ser más larga que su cuerpo.",
+"clownfish": "Vive seguro entre los brazos urticantes de las anémonas."
 },
 "type": {
 "A388": "El mayor avión de pasajeros jamás construido, con dos pisos completos. El último se terminó en 2021.",
@@ -381,202 +407,20 @@
 "Volar en la Biblia|Mucho antes del primer avión, un salmo habló de las alas del alba, e Isaías de alas como de águilas."
 ],
 "way": {
-"pack": [
-[
-"Los apóstoles viajaban más ligeros.",
-"Lucas 9:3",
-"Y les dice: No toméis nada para el camino, ni báculo, ni alforja, ni pan, ni dinero; ni tengáis dos vestidos cada uno.",
-"Fueron enviados con las manos vacías, para aprender en qué manos estaban. ¿Qué podrías dejar en casa?"
-],
-[
-"¿Queda sitio? Mete un poco de bondad.",
-"Colosenses 3:12",
-"Vestíos pues, como escogidos de Dios, santos y amados, de entrañas de misericordia, de benignidad, de humildad, de mansedumbre, de tolerancia.",
-"No pesa nada, pasa todos los controles, y alguien la necesitará por el camino."
-]
-],
-"night": [
-[
-"Ya hiciste el plan. Ahora duerme.",
-"Proverbios 16:9",
-"El corazón del hombre piensa su camino: mas Jehová endereza sus pasos.",
-"Has hecho tu parte. El camino nunca estuvo en tus manos, y esa es una buena noticia."
-],
-[
-"Pon dos alarmas. Luego deja de preocuparte.",
-"Mateo 6:34",
-"Así que, no os congojéis por el día de mañana; que el día de mañana traerá su fatiga: basta al día su afán.",
-"La preocupación nunca hizo salir a tiempo un avión. El mañana ya está en buenas manos."
-]
-],
-"pass": [
-[
-"Todo pasaporte caduca. Hay una ciudadanía que no.",
-"Filipenses 3:20",
-"Mas nuestra vivienda es en los cielos; de donde también esperamos al Salvador, al Señor Jesucristo.",
-"Viajamos por muchos países, y en uno solo estamos en casa."
-],
-[
-"Tu nombre está en este documento. Hay un libro mejor.",
-"Lucas 10:20",
-"Mas no os gocéis de esto, que los espíritus se os sujetan; antes gozaos de que vuestros nombres están escritos en los cielos.",
-"En cada frontera alguien busca nuestro nombre. Cristo dice a sus amigos que se alegren por otra lista."
-]
-],
-"home": [
-[
-"Llaves, teléfono, pasaporte, bendición.",
-"Salmo 121:8",
-"Jehová guardará tu salida y tu entrada, desde ahora y para siempre.",
-"Párate en la puerta un momento. Cada salida puede empezar con una oración y cada regreso acabar con un gracias."
-],
-[
-"Abrázalos dos veces. Hay tiempo.",
-"Números 6:24",
-"Jehová te bendiga, y te guarde.",
-"Mucho antes de los aeropuertos, la gente se bendecía antes de un viaje. Aún puedes, con unas palabras en la puerta."
-]
-],
-"port": [
-[
-"Ellos escanean la maleta. Dios ve el corazón.",
-"1 Samuel 16:7",
-"Jehová mira no lo que el hombre mira; pues que el hombre mira lo que está delante de sus ojos, mas Jehová mira el corazón.",
-"La máquina ve lo que llevamos en las manos. Lo que llevamos dentro ya se conoce, y aun así somos amados."
-],
-[
-"¿Fuera los zapatos? A Moisés también se lo pidieron.",
-"Éxodo 3:5",
-"Y dijo: No te llegues acá: quita tus zapatos de tus pies, porque el lugar en que tú estás, tierra santa es.",
-"Estaba ante una zarza que ardía sin consumirse. Cualquier lugar puede ser tierra santa, hasta una larga cola."
-]
-],
-"desk": [
-[
-"Algunas cargas se sueltan para siempre.",
-"Mateo 11:28",
-"Venid á mí todos los que estáis trabajados y cargados, que yo os haré descansar.",
-"La maleta vuelve a ti al llegar. Lo que le das a Cristo no tienes que recogerlo."
-],
-[
-"El límite son 23 kilos. La preocupación pesa más.",
-"1 Pedro 5:7",
-"Echando toda vuestra solicitud en él, porque él tiene cuidado de vosotros.",
-"Hay Alguien que te la quita, sin recargo."
-]
-],
-"board": [
-[
-"Sé amable con el asiento de al lado. Nunca se sabe.",
-"Hebreos 13:2",
-"No olvidéis la hospitalidad, porque por ésta algunos, sin saberlo, hospedaron ángeles.",
-"Abraham acogió a tres viajeros y solo después entendió quién había venido. Una sonrisa es una pequeña hospitalidad."
-],
-[
-"Los últimos serán los primeros. Pero no en esta puerta.",
-"Mateo 20:16",
-"Así los primeros serán postreros, y los postreros primeros: porque muchos son llamados, mas pocos escogidos.",
-"Deja pasar hoy a alguien. El asiento es el mismo, y el corazón pesa menos."
-]
-],
-"close": [
-[
-"Algunas puertas se cierran. Llega pronto.",
-"Mateo 25:10",
-"Y mientras que ellas iban á comprar, vino el esposo; y las que estaban apercibidas, entraron con él á las bodas; y se cerró la puerta.",
-"Diez vírgenes querían ir, y cinco estaban listas. Es bueno estar listo para un avión, y mejor para el Esposo."
-],
-[
-"Mira el reloj, no solo las tiendas.",
-"Efesios 5:16",
-"Redimiendo el tiempo, porque los días son malos.",
-"El tiempo es lo único que no vende el duty free. Dale un poco a algo que dure."
-]
-],
-"late": [
-[
-"A nadie le gusta este versículo en un aeropuerto.",
-"Salmo 27:14",
-"Aguarda á Jehová; esfuérzate, y aliéntese tu corazón: sí, espera á Jehová.",
-"Esperar no es tiempo vacío. Muchas de las oraciones más hondas las dijo gente que tuvo que esperar."
-],
-[
-"El avión va tarde. Tú puedes ser la persona tranquila.",
-"Santiago 1:19",
-"Por esto, mis amados hermanos, todo hombre sea pronto para oir, tardío para hablar, tardío para airarse.",
-"Quien está en el mostrador no lo retrasó. Una palabra amable puede cambiar toda una cola."
-]
-],
-"off": [
-[
-"Incluso aquí, alguien te sostiene.",
-"Salmo 139:9-10",
-"Si tomare las alas del alba, y habitare en el extremo de la mar, Aun allí me guiará tu mano, y me asirá tu diestra.",
-"El salmo se escribió mucho antes de que nadie volara, y ya conocía las alas del alba."
-],
-[
-"Motores ruidosos, corazón en calma.",
-"Salmo 46:10",
-"Estad quietos, y conoced que yo soy Dios: ensalzado he de ser entre las gentes, ensalzado seré en la tierra.",
-"No tienes nada que hacer en los próximos minutos. Tómalos como un regalo."
-]
-],
-"up": [
-[
-"La mejor vista del día. Levanta los ojos de la pantalla.",
-"Salmo 19:1",
-"Los cielos cuentan la gloria de Dios, y la expansión denuncia la obra de sus manos.",
-"Reyes y profetas nunca vieron el mundo desde aquí. Tú, hoy, sí."
-],
-[
-"Desde aquí arriba desaparecen las fronteras.",
-"Salmo 24:1",
-"De Jehová es la tierra y su plenitud; el mundo, y los que en él habitan.",
-"Los ríos y las montañas no conocen las líneas de nuestros mapas. Todo es Suyo, y también quienes viven allí."
-]
-],
-"change": [
-[
-"Puerta nueva, el mismo Pastor.",
-"Salmo 23:4",
-"Aunque ande en valle de sombra de muerte, no temeré mal alguno; porque tú estarás conmigo: tu vara y tu cayado me infundirán aliento.",
-"Cambian los letreros, cambia el idioma, cambia la pantalla. Quien camina a tu lado no cambia."
-],
-[
-"¿Un pasillo largo? Otros caminaron más lejos en la fe.",
-"Isaías 40:31",
-"Mas los que esperan á Jehová tendrán nuevas fuerzas; levantarán las alas como águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.",
-"Se puede correr y se puede caminar. La promesa vale para las dos cosas."
-]
-],
-"land": [
-[
-"Llegaste. Di gracias.",
-"Salmo 107:30",
-"Alégranse luego porque se reposaron; y él los guía al puerto que deseaban.",
-"A Dios, y también a la tripulación en la puerta. Cuesta una palabra."
-],
-[
-"Llegaron diez. Uno dio las gracias.",
-"Lucas 17:17",
-"Y respondiendo Jesús, dijo: ¿No son diez los que fueron limpios? ¿Y los nueve dónde están?",
-"Diez fueron sanados y uno volvió. Es fácil pedir al subir y olvidar al bajar."
-]
-],
-"bags": [
-[
-"No todas las maletas llegan. Lo importante ya llegó.",
-"Mateo 6:20",
-"Mas haceos tesoros en el cielo, donde ni polilla ni orín corrompe, y donde ladrones no minan ni hurtan.",
-"Las cosas se pierden, se rompen y se roban. Guarda tu tesoro donde ninguna aerolínea pueda perderlo."
-],
-[
-"Si se perdió, era solo una maleta.",
-"Lucas 12:15",
-"Y díjoles: Mirad, y guardaos de toda avaricia; porque la vida del hombre no consiste en la abundancia de los bienes que posee.",
-"Una vida no se mide por lo que lleva. Estás aquí, y eso vale más."
-]
-]
+"pack": [["Los apóstoles viajaban más ligeros.", "Lucas 9:3", "Y les dice: No toméis nada para el camino, ni báculo, ni alforja, ni pan, ni dinero; ni tengáis dos vestidos cada uno.", "Fueron enviados con las manos vacías, para aprender en qué manos estaban. ¿Qué podrías dejar en casa?"], ["¿Queda sitio? Mete un poco de bondad.", "Colosenses 3:12", "Vestíos pues, como escogidos de Dios, santos y amados, de entrañas de misericordia, de benignidad, de humildad, de mansedumbre, de tolerancia.", "No pesa nada, pasa todos los controles, y alguien la necesitará por el camino."]],
+"night": [["Ya hiciste el plan. Ahora duerme.", "Proverbios 16:9", "El corazón del hombre piensa su camino: mas Jehová endereza sus pasos.", "Has hecho tu parte. El camino nunca estuvo en tus manos, y esa es una buena noticia."], ["Pon dos alarmas. Luego deja de preocuparte.", "Mateo 6:34", "Así que, no os congojéis por el día de mañana; que el día de mañana traerá su fatiga: basta al día su afán.", "La preocupación nunca hizo salir a tiempo un avión. El mañana ya está en buenas manos."]],
+"pass": [["Todo pasaporte caduca. Hay una ciudadanía que no.", "Filipenses 3:20", "Mas nuestra vivienda es en los cielos; de donde también esperamos al Salvador, al Señor Jesucristo.", "Viajamos por muchos países, y en uno solo estamos en casa."], ["Tu nombre está en este documento. Hay un libro mejor.", "Lucas 10:20", "Mas no os gocéis de esto, que los espíritus se os sujetan; antes gozaos de que vuestros nombres están escritos en los cielos.", "En cada frontera alguien busca nuestro nombre. Cristo dice a sus amigos que se alegren por otra lista."]],
+"home": [["Llaves, teléfono, pasaporte, bendición.", "Salmo 121:8", "Jehová guardará tu salida y tu entrada, desde ahora y para siempre.", "Párate en la puerta un momento. Cada salida puede empezar con una oración y cada regreso acabar con un gracias."], ["Abrázalos dos veces. Hay tiempo.", "Números 6:24", "Jehová te bendiga, y te guarde.", "Mucho antes de los aeropuertos, la gente se bendecía antes de un viaje. Aún puedes, con unas palabras en la puerta."]],
+"port": [["Ellos escanean la maleta. Dios ve el corazón.", "1 Samuel 16:7", "Jehová mira no lo que el hombre mira; pues que el hombre mira lo que está delante de sus ojos, mas Jehová mira el corazón.", "La máquina ve lo que llevamos en las manos. Lo que llevamos dentro ya se conoce, y aun así somos amados."], ["¿Fuera los zapatos? A Moisés también se lo pidieron.", "Éxodo 3:5", "Y dijo: No te llegues acá: quita tus zapatos de tus pies, porque el lugar en que tú estás, tierra santa es.", "Estaba ante una zarza que ardía sin consumirse. Cualquier lugar puede ser tierra santa, hasta una larga cola."]],
+"desk": [["Algunas cargas se sueltan para siempre.", "Mateo 11:28", "Venid á mí todos los que estáis trabajados y cargados, que yo os haré descansar.", "La maleta vuelve a ti al llegar. Lo que le das a Cristo no tienes que recogerlo."], ["El límite son 23 kilos. La preocupación pesa más.", "1 Pedro 5:7", "Echando toda vuestra solicitud en él, porque él tiene cuidado de vosotros.", "Hay Alguien que te la quita, sin recargo."]],
+"board": [["Sé amable con el asiento de al lado. Nunca se sabe.", "Hebreos 13:2", "No olvidéis la hospitalidad, porque por ésta algunos, sin saberlo, hospedaron ángeles.", "Abraham acogió a tres viajeros y solo después entendió quién había venido. Una sonrisa es una pequeña hospitalidad."], ["Los últimos serán los primeros. Pero no en esta puerta.", "Mateo 20:16", "Así los primeros serán postreros, y los postreros primeros: porque muchos son llamados, mas pocos escogidos.", "Deja pasar hoy a alguien. El asiento es el mismo, y el corazón pesa menos."]],
+"close": [["Algunas puertas se cierran. Llega pronto.", "Mateo 25:10", "Y mientras que ellas iban á comprar, vino el esposo; y las que estaban apercibidas, entraron con él á las bodas; y se cerró la puerta.", "Diez vírgenes querían ir, y cinco estaban listas. Es bueno estar listo para un avión, y mejor para el Esposo."], ["Mira el reloj, no solo las tiendas.", "Efesios 5:16", "Redimiendo el tiempo, porque los días son malos.", "El tiempo es lo único que no vende el duty free. Dale un poco a algo que dure."]],
+"late": [["A nadie le gusta este versículo en un aeropuerto.", "Salmo 27:14", "Aguarda á Jehová; esfuérzate, y aliéntese tu corazón: sí, espera á Jehová.", "Esperar no es tiempo vacío. Muchas de las oraciones más hondas las dijo gente que tuvo que esperar."], ["El avión va tarde. Tú puedes ser la persona tranquila.", "Santiago 1:19", "Por esto, mis amados hermanos, todo hombre sea pronto para oir, tardío para hablar, tardío para airarse.", "Quien está en el mostrador no lo retrasó. Una palabra amable puede cambiar toda una cola."]],
+"off": [["Incluso aquí, alguien te sostiene.", "Salmo 139:9-10", "Si tomare las alas del alba, y habitare en el extremo de la mar, Aun allí me guiará tu mano, y me asirá tu diestra.", "El salmo se escribió mucho antes de que nadie volara, y ya conocía las alas del alba."], ["Motores ruidosos, corazón en calma.", "Salmo 46:10", "Estad quietos, y conoced que yo soy Dios: ensalzado he de ser entre las gentes, ensalzado seré en la tierra.", "No tienes nada que hacer en los próximos minutos. Tómalos como un regalo."]],
+"up": [["La mejor vista del día. Levanta los ojos de la pantalla.", "Salmo 19:1", "Los cielos cuentan la gloria de Dios, y la expansión denuncia la obra de sus manos.", "Reyes y profetas nunca vieron el mundo desde aquí. Tú, hoy, sí."], ["Desde aquí arriba desaparecen las fronteras.", "Salmo 24:1", "De Jehová es la tierra y su plenitud; el mundo, y los que en él habitan.", "Los ríos y las montañas no conocen las líneas de nuestros mapas. Todo es Suyo, y también quienes viven allí."]],
+"change": [["Puerta nueva, el mismo Pastor.", "Salmo 23:4", "Aunque ande en valle de sombra de muerte, no temeré mal alguno; porque tú estarás conmigo: tu vara y tu cayado me infundirán aliento.", "Cambian los letreros, cambia el idioma, cambia la pantalla. Quien camina a tu lado no cambia."], ["¿Un pasillo largo? Otros caminaron más lejos en la fe.", "Isaías 40:31", "Mas los que esperan á Jehová tendrán nuevas fuerzas; levantarán las alas como águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.", "Se puede correr y se puede caminar. La promesa vale para las dos cosas."]],
+"land": [["Llegaste. Di gracias.", "Salmo 107:30", "Alégranse luego porque se reposaron; y él los guía al puerto que deseaban.", "A Dios, y también a la tripulación en la puerta. Cuesta una palabra."], ["Llegaron diez. Uno dio las gracias.", "Lucas 17:17", "Y respondiendo Jesús, dijo: ¿No son diez los que fueron limpios? ¿Y los nueve dónde están?", "Diez fueron sanados y uno volvió. Es fácil pedir al subir y olvidar al bajar."]],
+"bags": [["No todas las maletas llegan. Lo importante ya llegó.", "Mateo 6:20", "Mas haceos tesoros en el cielo, donde ni polilla ni orín corrompe, y donde ladrones no minan ni hurtan.", "Las cosas se pierden, se rompen y se roban. Guarda tu tesoro donde ninguna aerolínea pueda perderlo."], ["Si se perdió, era solo una maleta.", "Lucas 12:15", "Y díjoles: Mirad, y guardaos de toda avaricia; porque la vida del hombre no consiste en la abundancia de los bienes que posee.", "Una vida no se mide por lo que lleva. Estás aquí, y eso vale más."]]
 },
 "pray": {
 "pack": "Señor, enséñame a llevar poco y a dar mucho.",
