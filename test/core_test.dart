@@ -1985,7 +1985,7 @@ void main() {
     expect(m.stops[w.legs.last.towards].name, 'Honoré-Beaugrand');
     expect(w.minutes, inInclusiveRange(25, 60));
     // From the middle of the city to the airport, without help.
-    for (final (n, from, port) in const [('London', "King's Cross St Pancras", 'LHR'), ('Athens', 'Syntagma', 'ATH'), ('Vancouver', 'Waterfront', 'YVR'), ('Paris', 'Châtelet - Les Halles', 'CDG'), ('Seoul', 'Seoul Station', 'ICN')]) {
+    for (final (n, from, port) in const [('Montreal', 'Berri-UQAM', 'YUL'), ('London', "King's Cross St Pancras", 'LHR'), ('Athens', 'Syntagma', 'ATH'), ('Vancouver', 'Waterfront', 'YVR'), ('Paris', 'Châtelet - Les Halles', 'CDG'), ('Seoul', 'Seoul Station', 'ICN')]) {
       final c = await city(n), to = c.atAirport(offline.airport(port)!.at).stops;
       expect(to, isNotEmpty, reason: '$n: no train at $port');
       final from0 = [for (var i = 0; i < c.stops.length; i++) if (c.stops[i].fits(plainStop(from).substring(0, 6))) i];

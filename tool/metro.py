@@ -251,6 +251,15 @@ def city(name, cc, la, lo, half, ports, bus):
             ref = refs.pop() if len(refs) == 1 else ref
         colour = NAMED.get(colour.lower(), colour if colour.startswith('#') or not re.fullmatch(r'[0-9a-fA-F]{6}', colour) else '#' + colour)
         out.append({'r': ref[:24], 'n': (min(names, key=len) if names else '')[:46], 'c': colour.lower() if colour.startswith('#') else '', 'm': mode, 'p': paths})
+    # Airport buses that the map lacks, looked up by hand (name, then stops on the way).
+    for r, sts in {'Montreal': [('747', [('Berri-UQAM', 45.5153, -73.5610), ('Lionel-Groulx', 45.4829, -73.5796), ('Aéroport Montréal-Trudeau', 45.4577, -73.7497)])]}.get(name, []):
+        if not any(l['r'] == r for l in out):
+            seq = [min((i for i in range(len(stations)) if km(stations[i][2], (y, x)) < .5), key=lambda i: km(stations[i][2], (y, x)), default=None) for _, y, x in sts]
+            for k, (n, y, x) in enumerate(sts):
+                if seq[k] is None:
+                    stations.append([n, '', (y, x)])
+                    seq[k] = len(stations) - 1
+            out.append({'r': r, 'n': f'Bus {r}', 'c': '', 'm': 'b', 'p': [seq]})
     # Trains only where they matter: at the airport or with many stops in the city.
     port = [i for i, s in enumerate(stations) if any(km((airports[p][5], airports[p][6]), s[2]) < 2.6 for p in ports)]
     out = [l for l in out if l['m'] != 't' or any(i in port for p in l['p'] for i in p) or max(map(len, l['p'])) >= 6]
