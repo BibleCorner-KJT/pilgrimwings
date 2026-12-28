@@ -106,6 +106,9 @@ class Trip {
       Trip(callsign, day ?? this.day, dep ?? this.dep, arr ?? this.arr, from, to,
           who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
           seat: seat ?? this.seat, home: home ?? this.home, ref: ref ?? this.ref);
+  Trip renamed(String callsign) => Trip(callsign, day, dep, arr, from, to,
+      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, ref: ref);
+
   /// The same flight on the same day, whoever sits in it.
   bool together(Trip o) => callsign == o.callsign && day == o.day && from == o.from && to == o.to;
   Trip withGates({String? gate, String? gateIn}) => copy(gate: gate, gateIn: gateIn);
@@ -334,8 +337,8 @@ class Native {
   }
 
   /// Printed words in a picture, read by Tesseract inside the app.
-  static Future<String> words(Uint8List png, String data) async =>
-      await _ch.invokeMethod<String>('words', {'png': png, 'data': data}) ?? '';
+  static Future<String> words(Uint8List png, String data, int mode) async =>
+      await _ch.invokeMethod<String>('words', {'png': png, 'data': data, 'mode': mode}) ?? '';
 
   /// Files or a text that another app shared with PilgrimWings, once.
   static Future<List<Uint8List>> shared() async => !Platform.isAndroid

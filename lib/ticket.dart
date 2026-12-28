@@ -17,9 +17,11 @@ import 'package:zxing_lib/zxing.dart';
 
 import 'app.dart';
 import 'offline.dart';
+import 'scan.dart';
 import 'share_trip.dart';
 import 'store.dart';
 import 'names.dart';
+import 'world.dart';
 
 /// Reading tickets and boarding passes. Everything happens on the device, and
 /// only the flight and its booking reference are kept: never the name or the file.
@@ -165,9 +167,12 @@ List<(int, DateTime)> _dates(String t, DateTime now, Vague? vague) {
   for (final m in RegExp(r'(20\d{2})-(\d{2})-(\d{2})').allMatches(t)) {
     add(m.start, int.parse(m[3]!), int.parse(m[2]!), m[1]);
   }
-  for (final m in RegExp(r'(?<![\d/.])(\d{1,2})[/.](\d{1,2})[/.](20\d{2}|\d{2})(?!\d)').allMatches(t)) {
+  final short = RegExp(r'(?<![\d/.])(\d{1,2})[/.](\d{1,2})[/.](20\d{2}|\d{2})(?!\d)').allMatches(t).toList();
+  // 8/14/2015 tells that this ticket writes the month first everywhere.
+  final monthFirst = short.any((m) => int.parse(m[2]!) > 12) && !short.any((m) => int.parse(m[1]!) > 12);
+  for (final m in short) {
     final a = int.parse(m[1]!), b = int.parse(m[2]!);
-    b > 12 ? add(m.start, b, a, m[3]) : add(m.start, a, b, m[3]);
+    b > 12 || monthFirst ? add(m.start, b, a, m[3]) : add(m.start, a, b, m[3]);
   }
   // The day of printing says nothing about the year of the trip.
   final sure = [
@@ -316,9 +321,9 @@ const _gone = {'WG': 'SWG', 'C6': 'CJA', 'CU': 'CUB', 'AZ': 'ITY', 'TV': 'TVF', 
 const _notNames = {'flight', 'economy', 'business', 'terminal', 'gate', 'seat', 'total', 'group', 'zone', 'basic', 'premium', 'first', 'classic'};
 
 final _refText = RegExp(
-    r'(?:CONFIRMATION(?: (?:NUMBER|CODE|NO\.?))?|BOOKING (?:REFERENCE|CODE|REF\.?|NUMBER)|RESERVATION (?:CODE|NUMBER)|(?:RECORD )?LOCATOR|AIRLINE REFERENCE|PNR|YOUR BOOKING|'
+    r'(?:CONFIRMATION(?: (?:NUMBER|CODE|NO\.?))?|BOOKING (?:REFERENCE|CODE|REF\.?|NUMBER)(?: NO\.?)?|RESERVATION (?:CODE|NUMBER|ID)|(?:RECORD )?LOCATOR|AIRLINE REFERENCE|PNR(?: NUMBER| NO\.?)?|YOUR BOOKING|'
     r'LOCALIZADOR|CÓDIGO DE RESERVA|RÉFÉRENCE(?: DE)?(?: LA)? (?:RÉSERVATION|DOSSIER)|CODICE (?:DI )?PRENOTAZIONE|BUCHUNGSCODE|BUCHUNGSNUMMER|REZERVASYON NO|'
-    r'ΚΩΔΙΚΌΣ ΚΡΆΤΗΣΗΣ|ΚΩΔΙΚΟΣ ΚΡΑΤΗΣΗΣ|رقم الحجز|رمز الحجز)(?: ?\((?:PNR|[A-Z ]{2,12})\))?[ :#]{1,4}(?:[A-Z0-9]{2}/)?(?!BOOKING|NUMBER|FLIGHT|STATUS|PLEASE|TICKET|EMAILS?\b|DETAILS|SUMMARY|RECEIPT|DOSSIER|CONFIRM|THANK|TRAVEL|AIRLINE|[0-9]+(?![A-Z0-9]))([A-Z0-9]{6,7})(?![A-Z0-9])');
+    r'ΚΩΔΙΚΌΣ ΚΡΆΤΗΣΗΣ|ΚΩΔΙΚΟΣ ΚΡΑΤΗΣΗΣ|رقم الحجز|رمز الحجز)(?: ?\((?:PNR|[A-Z ]{2,12})\))?[ :#]{1,4}(?:[A-Z0-9]{2}/)?(?!BOOKING|NUMBER|FLIGHT|STATUS|PLEASE|TICKET|EMAILS?\b|DETAILS|SUMMARY|RECEIPT|DOSSIER|CONFIRM|THANK|TRAVEL|AIRLINE|[0-9]+(?![A-Z0-9]))([A-Z0-9]{6,7}|[A-Z0-9] (?=[A-Z]*[0-9])[A-Z0-9]{5})(?![A-Z0-9])');
 
 List<(int, String)> _refs(String t) {
   // "AMADEUS: 45XYZC, AIRLINE: TK/SCABCQ": the second is the airline's own.
@@ -326,7 +331,8 @@ List<(int, String)> _refs(String t) {
   if (own.isNotEmpty) return own;
   return [
       for (final m in _refText.allMatches(t))
-        (m.start, m[1]!)
+        // In a photo a wide letter can seem to stand alone: "K 7XQ2M".
+        (m.start, m[1]!.replaceAll(' ', ''))
     ];
 }
 
@@ -343,6 +349,8 @@ bool _sameCity(Airport a, Airport b) => a.icao == b.icao || cityNames(a).any(cit
 String _atThatTime(String icao, DateTime day) => switch (icao) {
       'LTFM' || 'LTBA' => day.isBefore(DateTime(2019, 4, 6)) ? 'LTBA' : 'LTFM',
       'OTHH' || 'OTBD' => day.isBefore(DateTime(2014, 5, 27)) ? 'OTBD' : 'OTHH',
+      'VDSA' || 'VDSR' => day.isBefore(DateTime(2023, 10, 16)) ? 'VDSR' : 'VDSA',
+      'SEQM' || 'SEQU' => day.isBefore(DateTime(2013, 2, 20)) ? 'SEQU' : 'SEQM',
       _ => icao,
     };
 
@@ -351,7 +359,7 @@ Map<String, List<Airport>>? _cities;
 /// Every city with its airports, the largest first.
 Map<String, List<Airport>> get _byCity => _cities ??= () {
       final m = <String, List<Airport>>{};
-      for (final a in offline.airports) {
+      for (final a in [...offline.airports, ...closedAirports]) {
         if (a.size < 2 || a.iata.isEmpty) continue;
         for (final c in cityNames(a)) {
           (m[c] ??= []).add(a);
@@ -363,7 +371,24 @@ Map<String, List<Airport>> get _byCity => _cities ??= () {
       return m;
     }();
 
-final _paper = RegExp(r'(?:TRANSACTION|ISSUED?(?: ON| DATE)?|INVOICE|PAID ON|PAYMENT DATE|BOOKED ON|PURCHASED?(?: ON| DATE)?|PRINTED(?: ON)?)[ :]{0,3}$|\b\d{1,2} ?(?:OF|/) ?\d{1,2} $');
+/// Airports by their own names: "Ninoy Aquino Airport" on a ticket that does not
+/// say Manila. Only names that belong to one place.
+Map<String, Airport>? _named;
+Map<String, Airport> get _byName => _named ??= () {
+      final m = <String, Airport>{}, twice = <String>{};
+      for (final a in offline.airports) {
+        if (a.size < 2 || a.iata.isEmpty) continue;
+        final k = _bare(a.shortName).replaceAll('-', ' ');
+        if (k.length < 6 || k.split(' ').length > 4 || _byCity.containsKey(k) || _notCities.contains(k)) continue;
+        if (m.containsKey(k)) twice.add(k);
+        m[k] = a;
+      }
+      if (offline.airport('EDDT') case final a?) m['TEGEL'] = a;
+      return m..removeWhere((k, _) => twice.contains(k));
+    }();
+final _portWord = RegExp(r"^ ?(?:\(|\[|International|Intl|Int[’'!1]l|Airport|Arpt|Airpt|Aeropuerto|Aéroport|Aeroporto|Flughafen)", caseSensitive: false);
+
+final _paper = RegExp(r"(?:TRANSACTION|TODAY['’]?S DATE|BOOKING DATE|DATE OF (?:ISSUE|BOOKING)|ISSUED?(?: ON| DATE)?|INVOICE|PAID ON|PAYMENT DATE|BOOKED ON|PURCHASED?(?: ON| DATE)?|PRINTED(?: ON)?)[ :]{0,3}(?:[A-ZÀ-Ý]{3,10}[,.]? )?$|\b\d{1,2} ?(?:OF|/) ?\d{1,2} $");
 
 /// "Take-off Sat 8:35pm": the day of the week beside a time of departure.
 int? _weekdayOfTime(String t, int at) =>
@@ -415,7 +440,7 @@ String _bare(String s) => plain(s).replaceAll('ς', 'σ').replaceAll('ά', 'α')
 List<_Spot> _spots(String text) {
   final out = <_Spot>[];
   final words = RegExp(r"\p{L}[\p{L}\p{M}'’]*\.?", unicode: true).allMatches(text).toList();
-  final cities = <(int, int, List<Airport>)>[];
+  final cities = <(int, int, List<Airport>)>[], own = <int>{};
   for (var i = 0; i < words.length; i++) {
     final first = words[i][0]!;
     if (first[0] != first[0].toUpperCase()) continue;
@@ -428,7 +453,17 @@ List<_Spot> _spots(String text) {
       final key = _elsewhere[raw] ?? _elsewhere[dotless] ?? dotless;
       if (_notCities.contains(key) || key.length < 3 || key.length == 3 && first == first.toUpperCase()) continue;
       final l = _byCity[key];
-      if (l == null) continue;
+      if (l == null) {
+        final port = _byName[key];
+        if (port == null || !_portWord.hasMatch(text.substring(z))) continue;
+        // Behind its city the name says nothing new.
+        if (cities.isEmpty || a - cities.last.$2 > 40 || !cities.last.$3.any((c) => c.icao == port.icao)) {
+          own.add(a);
+          cities.add((a, z, [port]));
+        }
+        i += n - 1;
+        break;
+      }
       // "Paris Smith" may be a person, "Paris," or "PARIS CDG" is a city.
       cities.add((a, z, l));
       i += n - 1;
@@ -454,12 +489,12 @@ List<_Spot> _spots(String text) {
   var k = 0;
   for (var i = 0; i < codes.length; i++) {
     for (; k < cities.length && cities[k].$1 < codes[i].$1; k++) {
-      out.add(_Spot(cities[k].$1, cities[k].$2, cities[k].$3.first, false));
+      out.add(_Spot(cities[k].$1, cities[k].$2, cities[k].$3.first, own.contains(cities[k].$1)));
     }
     if (believed(i)) out.add(_Spot(codes[i].$1, codes[i].$1 + 3, codes[i].$2, true));
   }
   for (; k < cities.length; k++) {
-    out.add(_Spot(cities[k].$1, cities[k].$2, cities[k].$3.first, false));
+    out.add(_Spot(cities[k].$1, cities[k].$2, cities[k].$3.first, own.contains(cities[k].$1)));
   }
   // Which airport of the city: by its letters or its own name close behind.
   for (var i = 0; i < out.length; i++) {
@@ -585,6 +620,18 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
         String time(String s, String half) => '${s.padLeft(4, '0').substring(0, 2)}:${s.substring(s.length - 2)}${half.isEmpty ? '' : ' ${half}M'}';
         return '${m[1]} ${m[2]} ${m[3]} ${m[4]} ${time(m[5]!, m[6]!)} ${time(m[7]!, m[8]!)}';
       })
+      // "2.20 PM"
+      .replaceAllMapped(RegExp(r'(?<![\d.,:])(1[0-2]|0?[1-9])\.([0-5]\d)(?= ?[AP]\.?M\b)', caseSensitive: false), (m) => '${m[1]}:${m[2]}')
+      // "1025 hrs (10:25AM)": the same time twice, so one may be smudged.
+      .replaceAllMapped(RegExp(r'(?<![\d:.,])(\d{3,4}) ?(?:hrs|hours|uhr)\b\.?(?: ?\( ?(\d{1,2})[:. ](\d{2}) ?([AP])M? ?\)?)?', caseSensitive: false), (m) {
+        final h = int.tryParse(m[2] ?? '') ?? 0;
+        if (h > 0 && h < 13 && int.parse(m[3]!) < 60) return '$h:${m[3]} ${m[4]!.toUpperCase()}M';
+        final n = int.parse(m[1]!);
+        return m[1]!.length == 4 && n < 2400 && n % 100 < 60 ? '${m[1]!.substring(0, 2)}:${m[1]!.substring(2)}' : m[0]!;
+      })
+      // "Singapore Airlines Limited (SQ) - 8913"
+      .replaceAllMapped(RegExp('\\(([A-Z0-9]{2})\\) ?[-–—]? ?(?=[1-9][0-9]{0,3}(?![0-9:/.])(?! ?(?:$_monthText)))', caseSensitive: false),
+          (m) => offline.callsignsFor('${m[1]}1').length > 1 ? 'Flight ${m[1]!.toUpperCase()} ' : m[0]!)
       // Airlines print times as 1830, which could also be a year.
       .replaceAllMapped(RegExp('( [A-Z] ?[0-3][0-9](?:$_monthText) |(?:ARRIVAL|DEPARTURE) TIME ?:? ?)([01][0-9]|2[0-3])([0-5][0-9])(?: ([01][0-9]|2[0-3])([0-5][0-9]))?(?![0-9:])'),
           (m) => '${m[1]}${m[2]}:${m[3]}${m[4] == null ? '' : ' ${m[4]}:${m[5]}'}')
@@ -637,8 +684,25 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
     return out!;
   }
 
+  final pairs = <(_Spot, _Spot)>[
+    for (var i = 1; i < spots.length; i++)
+      if (!_sameCity(spots[i - 1].port, spots[i].port) && spots[i].at > spots[i - 1].end)
+        if (RegExp(r"^\)?(?:[ -]{1,3}[A-ZÀ-Ý'’]{2,}){0,4} ?(?:\bTO|\bNACH|À|→|➔|✈|>) ?$").hasMatch(t.substring(spots[i - 1].end, spots[i].at)) &&
+            RegExp(r'(?:LIGHT|LEG|SEGMENT|VOL|VUELO|VOLO|FLUG) ?[1-9][.: ]{1,3}(?:[^0-9.:>→➔✈]{0,24} )?$').hasMatch(t.substring(math.max(0, spots[i - 1].at - 40), spots[i - 1].at))) (spots[i - 1], spots[i])
+  ];
+
   _Found<(_Spot, _Spot)>? places(_Number n, (int, int) at, int low, int high, int way) {
     final before = [for (final s in spots) if (s.at >= low && s.end <= at.$1) s], after = [for (final s in spots) if (s.at >= at.$2 && s.at < high) s];
+    // "Flight 1: Berlin to Zurich" says the way in so many words. Which airport
+    // of the city it is, the nearest place on the paper tells.
+    if (pairs.where((p) => p.$2.at < at.$1 && p.$1.at >= low).lastOrNull case (final x, final y)) {
+      _Spot sure(_Spot s) {
+        final l = [for (final o in spots) if (o.exact && _sameCity(o.port, s.port)) o]..sort((a, b) => (a.at - at.$1).abs().compareTo((b.at - at.$1).abs()));
+        return l.firstOrNull ?? s;
+      }
+
+      return _Found((sure(x), sure(y)), 60);
+    }
     _Spot a, b;
     double cost;
     if (way == 0) {
@@ -665,6 +729,8 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
     }
     // The exact airport may stand a little further on, behind its city.
     _Spot exact(_Spot s) => s.exact ? s : [for (final o in spots) if (o.exact && o.at >= s.at && o.at - s.at < 70 && _sameCity(o.port, s.port)) o].firstOrNull ?? s;
+    // A place below the heading "Flight 2:" is not one of flight 1.
+    if (b.at > at.$2 && RegExp(r'\bF?LIGHT ?[1-9][.: ]{1,2}[^0-9]').hasMatch(t.substring(at.$2, b.at))) cost += 300;
     if (n.route case (final x, final y)?) {
       if (_sameCity(a.port, y) && _sameCity(b.port, x)) {
         cost += 100;
@@ -708,8 +774,28 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
   }
 
   final (_, where) = best(3, 1500, places);
-  final (_, clocks) = best(3, 900, clock);
   final (side, days) = best(2, 1500, day);
+  // A time that stands right beside the day of another flight is not taken: no
+  // time is better than a wrong one. A ticket can also name a flight again
+  // further down, below another one; there the times are not its own either.
+  bool foreign(int time, DateTime on) {
+    final beside = <DateTime>{};
+    var end = time;
+    for (final d in dates.reversed) {
+      if (d.$1 >= end) continue;
+      if (!RegExp(r'^[^:]{5,28}?[^0-9A-Z:]{0,8}(?:AT)?[^0-9A-Z:]{0,3}$').hasMatch(t.substring(d.$1, end)) || end - d.$1 > 34) break;
+      beside.add(d.$2);
+      end = d.$1;
+    }
+    return beside.isNotEmpty && !beside.contains(on) && days.any((d) => beside.contains(d.what));
+  }
+
+  final (_, clocks) = best<(int, String, String)>(3, 900, (n, at, low, high, way) {
+    final f = clock(n, at, low, high, way), on = days[list.indexOf(n)].what;
+    if (f == null || on == null || days.length < 2) return f;
+    if (foreign(f.what!.$1, on)) return null;
+    return n.at.length < 2 || day(n, at, low, high, side)?.what == on ? f : _Found(f.what, f.cost + 400);
+  });
   if (side == 1) {
     for (final n in list) {
       if (n.at.every((at) => !dates.any((d) => d.$1 < at.$1 && d.$1 >= room(n, at).$1))) shared.add(n);
@@ -797,20 +883,6 @@ List<Trip> joinTickets(List<Trip> passes, List<Trip> words) {
 }
 
 // --- Pictures ---------------------------------------------------------------
-
-/// Grey values of a picture, one byte for each point.
-typedef Grey = (int, int, Uint8List);
-
-Grey _turn(Grey g) {
-  final (w, h, d) = g;
-  final o = Uint8List(w * h);
-  for (var y = 0; y < h; y++) {
-    for (var x = 0; x < w; x++) {
-      o[x * h + (h - 1 - y)] = d[y * w + x];
-    }
-  }
-  return (h, w, o);
-}
 
 Grey _cut(Grey g, double x0, double y0, double x1, double y1) {
   final (w, h, d) = g;
@@ -903,7 +975,7 @@ List<String> scanGrey(Grey g) {
     ...busy, for (final q in busy) _half(q), g, _half(g), _cut(g, 0, 0, 1, .55), _cut(g, 0, .45, 1, 1), _cut(g, .1, .2, .9, .8),
   ]) {
     if (q.$1 < 40 || q.$2 < 40) continue;
-    for (final r in [q, _turn(q)]) {
+    for (final r in [q, turnGrey(q)]) {
       final s = read(r);
       if (s != null && s.isNotEmpty) out.add(s);
       if (out.any((s) => RegExp(r'^[MS][1-4]').hasMatch(s) && s.length > 57)) return out.toList();
@@ -914,7 +986,10 @@ List<String> scanGrey(Grey g) {
 
 /// Printed words in a picture, read on the device by Tesseract. Empty when
 /// that is not possible here.
-Future<String> readWords(Uint8List picture) async {
+///
+/// [mode] is Tesseract's own number: 3 looks for columns, 6 goes row by row,
+/// as the rows of a table want it.
+Future<String> readWords(Uint8List picture, {int mode = 3}) async {
   try {
     final dir = Directory('${(await getApplicationSupportDirectory()).path}/ocr/tessdata');
     final data = File('${dir.path}/eng.traineddata');
@@ -923,11 +998,11 @@ Future<String> readWords(Uint8List picture) async {
       await dir.create(recursive: true);
       await data.writeAsBytes(want.buffer.asUint8List(want.offsetInBytes, want.lengthInBytes), flush: true);
     }
-    if (Platform.isAndroid) return await Native.words(picture, dir.parent.path);
+    if (Platform.isAndroid) return await Native.words(picture, dir.parent.path, mode);
     final f = File('${Directory.systemTemp.path}/st-${DateTime.now().microsecondsSinceEpoch}.png');
     try {
       await f.writeAsBytes(picture, flush: true);
-      final r = await Process.run('tesseract', [f.path, 'stdout', '--tessdata-dir', dir.path, '-l', 'eng', '--psm', '3'],
+      final r = await Process.run('tesseract', [f.path, 'stdout', '--tessdata-dir', dir.path, '-l', 'eng', '--psm', '$mode'],
           stdoutEncoding: utf8, stderrEncoding: utf8);
       return r.exitCode == 0 ? '${r.stdout}' : '';
     } finally {
@@ -952,17 +1027,139 @@ Future<Uint8List> _forWords(Uint8List b) async {
   return d!.buffer.asUint8List();
 }
 
-Future<List<String>> _picture(Uint8List b) async {
+/// The grey values of a picture file, its longer side as [size] says.
+Future<Grey> _greyOf(Uint8List b, double Function(int most) size) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(b);
   final info = await ui.ImageDescriptor.encoded(buffer);
-  final most = math.max(info.width, info.height), k = most > 2000 ? 2000 / most : 1.0;
-  final c = await info.instantiateCodec(
-      targetWidth: (info.width * k).round(), targetHeight: (info.height * k).round());
+  final most = math.max(info.width, info.height), k = size(most) / most;
+  final c = await info.instantiateCodec(targetWidth: (info.width * k).round(), targetHeight: (info.height * k).round());
   final img = (await c.getNextFrame()).image;
   final d = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
   final g = _grey(d, img.width, img.height, false);
   img.dispose();
-  return compute(scanGrey, g);
+  return g;
+}
+
+Future<List<String>> _picture(Uint8List b) async => compute(scanGrey, await _greyOf(b, (most) => math.min(2000, most).toDouble()));
+
+/// The words of a cleaned copy, row by row. With [turns] the picture is turned
+/// by so many quarters first.
+Future<String> _cleanWords(Grey g, [int turns = 0]) async {
+  for (var i = 0; i < turns; i++) {
+    g = turnGrey(g);
+  }
+  final (w, h, d) = await compute(cleanGrey, g);
+  final px = Uint8List(w * h * 4);
+  for (var i = 0, p = 0; i < d.length; i++, p += 4) {
+    px[p] = px[p + 1] = px[p + 2] = d[i];
+    px[p + 3] = 255;
+  }
+  return readWords(await _png(px, w, h), mode: 6);
+}
+
+final _ticketWords = RegExp(r'flight|airport|depart|arriv|booking|passenger|airline|ticket|terminal|boarding|\b20[0-3]\d\b', caseSensitive: false);
+
+/// A photo is read twice, cleaned and as it is; then the two can be compared.
+Future<List<String>> readPhoto(Uint8List b) async {
+  final g = await _greyOf(b, (most) => (most < 1700 ? math.min(most * 2, 2400) : math.min(most, 2600)).toDouble());
+  final l = [await _cleanWords(g), await readWords(await _forWords(b))];
+  if (l.any((s) => _ticketWords.allMatches(s).length > 1)) return l;
+  // Nothing that looks like a ticket: perhaps the page lies on its side.
+  for (final turns in const [1, 3, 2]) {
+    final s = await _cleanWords(g, turns);
+    if (_ticketWords.allMatches(s).length > 1) return [s];
+  }
+  return l;
+}
+
+/// Whether two short words differ by one letter: changed, added or lost.
+bool _oneOff(String a, String b) {
+  if (a.length == b.length) return [for (var i = 0; i < a.length; i++) if (a[i] != b[i]) i].length == 1;
+  final (s, l) = a.length < b.length ? (a, b) : (b, a);
+  return l.length - s.length == 1 && [for (var i = 0; i < l.length; i++) l.substring(0, i) + l.substring(i + 1)].contains(s);
+}
+
+/// Letters that a photo mixes up.
+const _alike = ['EF', 'OQ0DCGU', 'B8R', 'S5', 'I1LJT', 'Z27', 'VYU', 'MNH', 'PRF', 'A4', 'G6', 'KX'];
+
+/// The flights out of several readings of the same paper, and the words they
+/// came from. The fuller reading counts; the other fills what it misses.
+(List<Trip>, String) joinReadings(List<String> texts, DateTime now, {Vague? vague}) {
+  if (texts.isEmpty) return (const [], '');
+  List<(List<Trip>, String, Vague)> read(List<String> l) => [for (final s in l) if (<String, List<int>>{} case final Vague v) (readTicketText(s, now, vague: v), s, v)];
+  var all = read(texts);
+  if (texts.length > 1) {
+    // "EFW 2742" in one reading is the "EW 2742" of the other.
+    final seen = <(String, String)>{
+      for (final x in all)
+        for (final t in x.$1)
+          if (RegExp(r'^([A-Z]{3})(\d+)$').firstMatch(t.callsign) case final m?)
+            if (offline.airlines[m[1]]?.iata case final code? when code.length == 2) (code, m[2]!)
+    };
+    final better = [
+      for (final s in texts)
+        seen.fold(s, (s, n) => RegExp('(?<![A-Z0-9])${n.$1} ?${n.$2}(?![0-9])').hasMatch(s)
+            ? s
+            : s.replaceAllMapped(RegExp('(?<![A-Za-z0-9])([A-Z0-9]{1,3}) ?${n.$2}(?![0-9:/.,])'), (m) => _oneOff(m[1]!, n.$1) ? '${n.$1} ${n.$2}' : m[0]!))
+    ];
+    if (!listEquals(better, texts)) all = read(texts = better);
+  }
+  int worth(List<Trip> l) => l.fold(0, (n, t) => n + 2 + (t.dep.isEmpty ? 0 : 1) + (t.arr.isEmpty ? 0 : 1) + (offline.routes.find(t.callsign).isEmpty ? 0 : 1));
+  var best = all.first;
+  for (final x in all.skip(1)) {
+    if (worth(x.$1) > worth(best.$1)) best = x;
+  }
+  // How often each airline is on this paper, by its letters.
+  final often = <String, int>{};
+  String letters(String cs) => cs.length < 4 ? '' : offline.airlines[cs.substring(0, 3)]?.iata ?? '';
+  for (final x in all) {
+    for (final t in x.$1.where((t) => t.callsign.length > 3)) {
+      final k = t.callsign.substring(0, 3), home = world.countryOfAirline(offline.airlines[k]);
+      // Nearly every flight begins or ends in the country of its airline.
+      often[k] = (often[k] ?? 0) + 1 + (home != null && (home == offline.airport(t.from)?.country || home == offline.airport(t.to)?.country) ? 2 : 0);
+    }
+  }
+
+  // An airline that the paper names in full is surely the one.
+  final words = plain(texts.join(' ').replaceAll(RegExp(r'\s+'), ' '));
+  for (final k in often.keys.toList()) {
+    if (offline.airlines[k]?.name case final n? when n.length > 5 && words.contains(plain(n))) often[k] = often[k]! + 3;
+  }
+
+  /// "FW 2742" beside "EW 2751" was EW as well: one letter that looks alike.
+  Trip mended(Trip t) {
+    final own = letters(t.callsign);
+    final known = offline.routes.find(t.callsign);
+    if (own.isEmpty || known.contains(t.from) && known.contains(t.to)) return t;
+    for (final e in often.entries) {
+      final o = letters('${e.key}1');
+      if (e.value <= (often[t.callsign.substring(0, 3)] ?? 0) || o == own || o.length != 2) continue;
+      final a = [for (var i = 0; i < 2; i++) if (o[i] != own[i]) i];
+      if (a.length == 1 && _alike.any((s) => s.contains(o[a.first]) && s.contains(own[a.first]))) return t.renamed('${e.key}${t.callsign.substring(3)}');
+    }
+    return t;
+  }
+
+  final out = [for (final t in best.$1) mended(t)];
+  vague?.addAll(best.$3);
+  for (final x in all) {
+    if (identical(x, best)) continue;
+    final codes = {for (final r in _refs(_upper(x.$2.replaceAll(RegExp(r'\s+'), ' ')))) r.$2};
+    for (var i = 0; i < out.length; i++) {
+      final t = out[i], o = x.$1.where((o) => mended(o).callsign == t.callsign && o.day == t.day).firstOrNull;
+      // A booking code has no sense by which to notice a wrong letter. When
+      // the readings do not agree on it, it is left out.
+      final ref = t.ref.isEmpty ? (codes.length == 1 ? codes.first : '') : codes.isEmpty || codes.contains(t.ref) ? t.ref : '';
+      out[i] = t.copy(dep: t.dep.isEmpty ? o?.dep : null, arr: t.arr.isEmpty ? o?.arr : null, seat: t.seat.isEmpty ? o?.seat : null, ref: ref);
+    }
+    for (final o in x.$1.map(mended)) {
+      if (o.dep.isEmpty || o.arr.isEmpty || out.any((t) => t.callsign == o.callsign || t.day == o.day && (t.from == o.from || t.to == o.to || t.dep == o.dep) || t.from == o.from && t.to == o.to && t.dep == o.dep)) continue;
+      out.add(o);
+      if (x.$3[o.day] case final y?) vague?[o.day] = y;
+    }
+  }
+  out.sort((a, b) => '${a.day} ${a.dep}'.compareTo('${b.day} ${b.dep}'));
+  return (out, best.$2);
 }
 
 Grey _grey(Uint8List d, int w, int h, bool bgr) {
@@ -987,30 +1184,36 @@ Future<Uint8List> _png(Uint8List bgra, int w, int h) async {
   return d!.buffer.asUint8List();
 }
 
-Future<(List<String>, String)> _pdf(Uint8List b) async {
+Future<(List<String>, List<String>)> _pdf(Uint8List b) async {
   await pdfrxFlutterInitialize();
   final doc = await PdfDocument.openData(b);
-  final codes = <String>[], words = StringBuffer();
+  final codes = <String>[], words = StringBuffer(), again = StringBuffer();
+  var scanned = false;
   try {
     for (final (i, page) in doc.pages.take(40).indexed) {
       final t = await page.loadText();
       final here = t?.fullText ?? '';
       words.write('$here\n');
+      again.write('$here\n');
       if (i >= 8) continue;
-      final k = 1500 / page.width;
+      final k = (here.trim().length < 25 ? 1800 : 1500) / page.width;
       final img = await page.render(
           fullWidth: page.width * k, fullHeight: page.height * k, backgroundColor: 0xFFFFFFFF);
       if (img == null) continue;
       final px = Uint8List.fromList(img.pixels), g = _grey(px, img.width, img.height, true);
       // A scanned page is only a picture.
-      if (here.trim().length < 25) words.write('${await readWords(await _png(px, img.width, img.height))}\n');
+      if (here.trim().length < 25) {
+        scanned = true;
+        words.write('${await _cleanWords(g)}\n');
+        again.write('${await readWords(await _png(px, img.width, img.height))}\n');
+      }
       img.dispose();
       codes.addAll(await compute(scanGrey, g));
     }
   } finally {
     await doc.dispose();
   }
-  return (codes, words.toString());
+  return (codes, [words.toString(), if (scanned) again.toString()]);
 }
 
 /// One file out of a zip, which is what a wallet pass is.
@@ -1066,27 +1269,29 @@ Future<List<Trip>> readTicketFile(Uint8List b, {DateTime? now}) async => (await 
 Future<(List<Trip>, List<String>)> readTicket(Uint8List b, {DateTime? now, Vague? vague}) async {
   final at = now ?? DateTime.now();
   bool starts(List<int> s) => b.length > s.length && [for (var i = 0; i < s.length; i++) b[i] == s[i]].every((x) => x);
-  var codes = <String>[], words = '';
+  var codes = <String>[], texts = const <String>[];
   if (starts(const [0x25, 0x50, 0x44, 0x46])) {
-    (codes, words) = await _pdf(b);
+    (codes, texts) = await _pdf(b);
   } else if (starts(const [0x50, 0x4b, 3, 4])) {
-    (codes, words) = _wallet(b);
+    final (c, w) = _wallet(b);
+    (codes, texts) = (c, [w]);
   } else {
     try {
       codes = await _picture(b);
-      if (codes.every((c) => readTripCode(c).isEmpty)) words = await readWords(await _forWords(b));
+      if (codes.every((c) => readTripCode(c).isEmpty)) texts = await readPhoto(b);
     } catch (_) {
       if (b.length > 2000000) throw NotATicket();
-      words = utf8.decode(b, allowMalformed: true);
+      texts = [utf8.decode(b, allowMalformed: true)];
     }
   }
   // A trip shared from another PilgrimWings, as a message or as a code.
-  for (final c in [words, ...codes]) {
+  for (final c in [...texts, ...codes]) {
     final l = readTripCode(c);
     if (l.isNotEmpty) return (l, const <String>[]);
   }
   final Vague a = {}, z = {};
-  final passes = [for (final c in codes) ...readPass(c, at, vague: a)], text = readTicketText(words, at, vague: z);
+  final passes = [for (final c in codes) ...readPass(c, at, vague: a)];
+  final (text, words) = joinReadings(texts, at, vague: z);
   final l = joinTickets(passes, text);
   if (vague != null) {
     // What the printed words tell for certain, the code need not ask, and

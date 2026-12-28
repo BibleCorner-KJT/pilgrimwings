@@ -74,11 +74,12 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Printed words in a picture. Tesseract works on the phone alone; nothing is sent. */
-    private fun words(png: ByteArray, data: String): String {
+    private fun words(png: ByteArray, data: String, mode: Int): String {
         val b = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return ""
         val t = TessBaseAPI()
         try {
             if (!t.init(data, "eng")) return ""
+            t.pageSegMode = mode
             t.setImage(b)
             return t.utF8Text ?: ""
         } finally {
@@ -154,10 +155,11 @@ class MainActivity : FlutterActivity() {
             "words" -> {
                 val png = call.argument<ByteArray>("png")!!
                 val data = call.argument<String>("data")!!
+                val mode = call.argument<Int>("mode") ?: 3
                 // Takes a few seconds, so it runs beside the screen.
                 Thread {
                     val text = try {
-                        words(png, data)
+                        words(png, data, mode)
                     } catch (e: Throwable) {
                         ""
                     }

@@ -28,6 +28,7 @@ jobs:
           echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
       - name: Check, test and draw the screens
         run: |
+          sudo apt-get install -y -q tesseract-ocr > /dev/null 2>&1 || true
           mkdir -p log shots; set +e
           tool/prepare.sh > log/prepare.txt 2>&1; echo "prepare $?" > log/result.txt
           flutter analyze --no-fatal-infos --no-fatal-warnings > log/analyze.txt 2>&1; echo "analyze $?" >> log/result.txt

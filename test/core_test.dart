@@ -28,6 +28,7 @@ import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
 import 'package:safe_travels/screens/passport.dart';
 import 'package:safe_travels/screens/timeline.dart';
+import 'package:safe_travels/scan.dart';
 import 'package:safe_travels/ticket.dart';
 import 'package:safe_travels/mixer.dart';
 import 'package:safe_travels/sound.dart';
@@ -713,7 +714,7 @@ void main() {
 
   test('tickets in the forms of many airlines and agencies', () {
     final l = File('test/tickets/forms.txt').readAsStringSync().split('\n#### ').skip(1).toList();
-    expect(l.length, 40);
+    expect(l.length, 46);
     for (final part in l) {
       final i = part.indexOf('\n'), j = part.indexOf('\n==>\n'), s = part.substring(i + 1, j);
       expect([
@@ -738,7 +739,73 @@ void main() {
     expect(await read('wallet.pkpass'), ['MEA202 2026-12-28 EGLL-OLBA 13:45- 14A']);
     expect(await read('screenshot.png'), ['MEA202 2026-12-28 EGLL-OLBA - 14A']);
     expect(await read('photo.jpg'), ['BAW304 2026-12-28 EGLL-LFPG - 7C', 'MEA210 2026-12-28 LFPG-OLBA - 22F']);
+    // Printed words need the reader of the system; the build has it.
+    if (Process.runSync('sh', ['-c', 'command -v tesseract']).exitCode == 0) {
+      const two = ['EWG2742 2019-09-14 EDDT-LSZH 10:25-11:50 ', 'EWG2751 2019-09-16 LSZH-EDDT 20:35-21:55 '];
+      expect(await read('crumpled.jpg'), two);
+    }
   }, timeout: const Timeout(Duration(minutes: 4)));
+
+  test('a photo is cleaned: light, tilt and dark bars', () {
+    const w = 1200, h = 800;
+    final d = Uint8List(w * h);
+    // Rows of small blocks as letters on paper that gets darker, tilted by 3
+    // degrees; one row stands white on a dark bar.
+    final k = math.tan(3 * math.pi / 180);
+    bool ink(int x, int y) {
+      final v = y - x * k, r = (v / 40).floor();
+      return r > 1 && r < 18 && v - r * 40 > 14 && v - r * 40 < 26 && x > 60 && x < w - 60 && x % 14 < 8 && x % 90 < 70;
+    }
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final paper = 230 - x * 120 ~/ w, bar = ((y - x * k) / 40).floor() == 8;
+        d[y * w + x] = bar ? (ink(x, y) ? 220 : 50) : (ink(x, y) ? paper - 70 : paper);
+      }
+    }
+    final (cw, ch, c) = cleanGrey((w, h, d));
+    int row(int y) => [for (var x = 0; x < cw; x++) c[y * cw + x]].where((v) => v < 128).length;
+    final rows = [for (var y = 0; y < ch; y++) row(y)];
+    // Straight again: rows full of ink with clean paper between them.
+    var full = 0;
+    for (var y = 1; y < ch; y++) {
+      if (rows[y] > 250 && rows[y - 1] <= 250) full++;
+    }
+    expect(full, 16);
+    expect(rows.where((n) => n == 0).length, greaterThan(16 * 15));
+  });
+
+  test('made-up papers with the mistakes that photos bring, read twice', () {
+    final l = jsonDecode(File('test/tickets/photos.json').readAsStringSync()) as List;
+    expect([
+      for (final p in l)
+        [for (final t in joinReadings([for (final s in p as List) '$s'], DateTime(2026, 12, 26)).$1) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.ref}'].join('; ')
+    ], [
+      'EWG2742 2020-09-12 EDDT-LSZH 10:25-11:50 K7XQ2M; EWG2751 2020-09-14 LSZH-EDDT 20:35-21:55 K7XQ2M',
+      'EWG2742 2020-09-12 EDDT-LSZH 10:25-11:50 K7XQ2M; EWG2751 2020-09-14 LSZH-EDDT 20:35-21:55 K7XQ2M',
+      'PAL4126 2020-10-21 RPLL-RPMD 16:20-18:05 ZP4R8T; PAL4127 2020-11-03 RPMD-RPLL 19:30-21:15 ZP4R8T',
+      'SIA8913 2020-10-09 WADD-WSSS 14:20-17:05 ',
+    ]);
+  });
+
+  test('two readings of one paper check each other', () {
+    final at = DateTime(2026, 12, 26);
+    const a = 'Booking reference: SSSTQ8 Flight ME 202 Mon 28 Dec 2026 London (LHR) 13:45 Beirut (BEY)';
+    const b = 'Booking reference: 5S5TQ8 Flight ME 202 Mon 28 Dec 2026 London (LHR) 13:45 Beirut (BEY) 20:35';
+    String one(List<String> l) => [for (final t in joinReadings(l, at).$1) '${t.callsign} ${t.day} ${t.from}-${t.to} ${t.dep}-${t.arr} ${t.ref}'].join('; ');
+    expect(one([a, b]), 'MEA202 2026-12-28 EGLL-OLBA 13:45-20:35 ');
+    expect(one([b, b]), 'MEA202 2026-12-28 EGLL-OLBA 13:45-20:35 5S5TQ8');
+    // What a phone read in the bad photo: one letter too many in the first,
+    // half of the page missing in the second.
+    const c = 'Flight 1. Berlin - Tegel to Zurich j\nBerlin - Tegel (TXl) es, ; . Zurich (ZRH) .\nEFW 2742 Tegel International Airport Zurich International Airport\n'
+        'Low Fare Sat 14 Sep 2019 Sat 14 Sep 2019\n1025 hrs (10:25AM) 1150 hrs (11:50AM)\n“light 2. Zurich to Berlin - Tegel j\nZurich (ZRH) . Berlin - Tegel (TXl)\n'
+        'EW 2751 Zurich International Airport Tegel International Airport\nLow Fare Mon 16 Sep 2019 MO Inst OWAOTO ste ;\n2035 hrs (8.35PM) 2155 hrs (9:55PM) a';
+    const d = 'Flight 1: Berlin - Tegel to Zurich\nBerlin - Tegel (TXl)\nEW 2742 Tegel International Airport\nLow Fare Sat 14 Sep 2019\n1025 hrs (10:25AM)\nZurich (ZRH)\n'
+        'Zurich Internati\nSat 14 Sep 2019\nFlight 2: Zurich to Berlin - Te.\ngel\nZurich (ZRH)\nEW 2751 Zurich International\nLow Fare Mon 16 Sep 2019';
+    expect(one([c, d]), 'EWG2742 2019-09-14 EDDT-LSZH 10:25-11:50 ; EWG2751 2019-09-16 LSZH-EDDT 20:35-21:55 ');
+    expect(one(['nothing', b]), 'MEA202 2026-12-28 EGLL-OLBA 13:45-20:35 5S5TQ8');
+    expect(one(const []), '');
+  });
 
   test('phases of a journey, and which one comes first', () {
     const t = Trip('MEA202', '2026-12-28', '13:45', '20:35', 'EGLL', 'OLBA');

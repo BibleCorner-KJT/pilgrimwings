@@ -75,7 +75,8 @@ final _label = RegExp(
 List<String> readNames(List<String> codes, String words) {
   final out = <String>[];
   void add(String? n) {
-    if (n == null) return;
+    // Half a word at the edge of a photo: "Zurich Internati".
+    if (n == null || RegExp(r'internat|airpor', caseSensitive: false).hasMatch(n)) return;
     n = n.replaceFirst(RegExp('^(?:$_titles|M)\\.? (?=\\S+ \\S)', caseSensitive: false), '');
     // "KHOURY Anna": the family name comes first in capitals.
     final f = RegExp(r"^(\p{Lu}[\p{Lu}'’ -]+) (\p{Lu}\p{Ll}.*)$", unicode: true).firstMatch(n);
@@ -102,13 +103,26 @@ List<String> readNames(List<String> codes, String words) {
       .replaceAllMapped(RegExp(r'(?<=(?:^|\s)\d{1,2}\.\d?)(?=[A-Z]{2})'), (_) => ' ')
       // "KHOURY / ANNA / MRS"
       .replaceAllMapped(RegExp("([A-Z]) / ([A-Z][A-Z'’ -]{0,28}?) ?/ ?($_titles)(?![A-Za-z])"), (m) => '${m[1]}/${m[2]} ${m[3]}');
+  // "KHOURY, ANNAMS", as agencies print it.
+  for (final m in RegExp(r"(?<![A-Za-z,] ?)\b([A-Z][A-Z'’-]+), ?([A-Z][A-Z'’]+?) ?(MR|MRS|MS|MISS|MSTR)(?![A-Za-z])").allMatches(t)) {
+    add(airlineName('${m[1]}/${m[2]} ${m[3]}'));
+  }
+  // A table with one row for each passenger: "ANNA KHOURY ADT 14B". It tells
+  // who flies; other names on the paper are of those who sold or paid.
+  if (RegExp(r'PAX TYPE|PASSENGER', caseSensitive: false).hasMatch(t)) {
+    for (final m in RegExp(r"^\W{0,3}([A-Z][A-Z'’-]+(?: [A-Z][A-Z'’-]+){1,4}) (?:ADT|CHD|CNN|INF)\b", multiLine: true).allMatches(t)) {
+      final n = _untilStop(m[1]!);
+      if (_isName(n)) add(n);
+    }
+    if (out.isNotEmpty) return out;
+  }
   for (final m in RegExp("(?<![A-Za-z0-9/])([A-Z][A-Z'’ -]{1,28})/ ?([A-Z][A-Z'’-]*(?: [A-Z][A-Z'’-]*){0,3})(?![A-Za-z0-9/])").allMatches(t)) {
     final before = t.substring((m.start - 60).clamp(0, t.length), m.start).toLowerCase();
     final sure = RegExp('(?:\\s|[A-Z]{3})(?:$_titles)\$').hasMatch(m[2]!) ||
         RegExp(r'passenger|travel|name|pasajero|passager|voyageur|passegger|reisend|nom').hasMatch(before);
     if (sure && !_stop.contains(m[1]!.trim().toLowerCase())) add(airlineName('${m[1]!.trim().split(RegExp(r'  +')).last}/${m[2]}'));
   }
-  for (final m in RegExp(r"(?<![\p{L}])(?:Mr|Mrs|Ms|Miss|Mstr|Master|Dr|Mme|Mlle|Herr|Frau|Sra?|Sig(?:\.ra)?|MR|MRS|MS|MISS|MSTR)\.? ((?:\p{Lu}[\p{L}'’.-]*[ ]?){2,5})", unicode: true).allMatches(t)) {
+  for (final m in RegExp(r"(?<![\p{L}])(?:Mr|Mrs|Ms|Miss|Mstr|Master|Dr|Mme|Mlle|Herr|Frau|Sra?|Sig(?:\.ra)?|MR|MRS|MS|MISS|MSTR)(?:\.? |\.)((?:\p{Lu}[\p{L}'’.-]*[ ]?){2,5})", unicode: true).allMatches(t)) {
     final n = _untilStop(m[1]!);
     if (_isName(n)) add(n);
   }

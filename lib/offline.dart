@@ -17,6 +17,14 @@ class Runway {
   Runway(this.a, this.b, this.lengthM, this.widthM, this.surface, this.from, this.to);
 }
 
+/// Airports that closed, for the trips of those days. They are on tickets, not
+/// on the map.
+final closedAirports = [
+  Airport('VDSR', 'REP', 'Siem Reap International Airport (closed in 2023)', 'Siem Reap', 'KH', 13.4107, 103.8130, 18, 2, 'Asia/Phnom_Penh', const []),
+  Airport('EDDT', 'TXL', 'Berlin Tegel Airport (closed in 2020)', 'Berlin', 'DE', 52.5597, 13.2877, 37, 2, 'Europe/Berlin', const []),
+  Airport('SEQU', '', 'Old Mariscal Sucre Airport (closed in 2013)', 'Quito', 'EC', -.1411, -78.4882, 2813, 2, 'America/Guayaquil', const []),
+];
+
 class Airport {
   final String icao, iata, name, city, country, tz;
   final double lat, lon;
@@ -150,7 +158,7 @@ class Offline {
 
   Offline._(this.airports, this.airlines, this.types, this.places, this.shapes,
       this._typeShape, this._descShape, this._catShape, this.tiers, this.fills, this.routes) {
-    for (final a in airports.reversed) {
+    for (final a in [...closedAirports, ...airports.reversed]) {
       _byCode[a.icao] = a;
       if (a.iata.isNotEmpty) _byCode[a.iata] = a;
     }

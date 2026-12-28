@@ -109,6 +109,11 @@ jobs:
           adb shell input tap $((45+Q*9/2)) $((Y+Q*13/2)); sleep 1; adb exec-out screencap -p > out/android-61-chess.png; adb shell input tap $((45+Q*9/2)) $((Y+Q*9/2)); sleep 1; adb exec-out screencap -p > out/android-62-chess.png
           heard chess >> out/sound.txt; adb shell input keyevent 3; sleep 3; heard "app left" >> out/sound.txt; adb shell am start -W -n $APP/.MainActivity; sleep 3; heard "app back" >> out/sound.txt
           adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; heard "games closed" >> out/sound.txt; adb logcat -d | grep -iE "safe_travels.*(sound|voice)|SoundPool" | tail -20 >> out/sound.txt
+          # A bad photo of a made-up paper ticket.
+          adb push test/tickets/crumpled.jpg /sdcard/Pictures/crumpled.jpg; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
+          ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep crumpled | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID
+          adb shell "am start -a android.intent.action.SEND -t image/jpeg -n $APP/.MainActivity --grant-read-uri-permission -d $U --eu android.intent.extra.STREAM $U" >> out/pdf.txt 2>&1; sleep 60; adb exec-out screencap -p > out/android-29-crumpled.png
+          adb shell input keyevent BACK; sleep 2
           # Printed words without a barcode: a picture, read by Tesseract on the phone.
           adb push test/tickets/words.png /sdcard/Pictures/words.png; adb shell content call --uri content://media --method scan_volume --arg external_primary; sleep 3
           ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep words | sed 's/.*_id=\([0-9]*\).*/\1/' | head -1); U=content://media/external/images/media/$ID

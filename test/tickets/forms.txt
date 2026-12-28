@@ -550,3 +550,156 @@ Flight ME210 | Airbus A321neo | 4h 15m
 MEA209 2027-05-09 OLBA-LFPG 08:05-11:50 ME5TYU
 MEA210 2027-05-23 LFPG-OLBA 13:15-18:30 ME5TYU
 names:
+
+#### photo of an itinerary with two columns
+fl e HA
+Name: Somchai DUANGDEE Booking number
+Email: office@example.com K 7XQ2M
+quinn
+Booking date: 06 Sep 2019 \|| | {|
+FLIGHT DETAILS Plata a te
+Flight 1. Berlin - Tegel + Zunch \ >
+| ; moe oO i 9 HL Tage, TT
+: Berlin - Tegel (TXL) ‘ Zurich (ZRH) - H
+EW 2742 Tegel International Airport ( T1) > Zurich International Airport i
+Low Fare Sat 14 Sep 2019 | 7 Sat 14 Sep 2019
+1025 hrs (10:25AM) | 150 hrs (11:50AM) i
+Flight 2: Zurich > Berlin - Tegel >
+Zurich (ZRH) _ | _ Berlin - Tegel (TXL)
+EW 2751 Zurich International Airport > Tegel International Airport ( T1)
+Low Fare Mon 16 Sep 2019 Mon 16 Sep 2019
+2035 hrs (8 35PM) | 2155 hrs (9:55PM) |
+All times shown are local nes Fe ee
+CHECK-IN STEP BY STEP ‘
+kiosk, mobile or Me eoked | pence 1 hour “andlor sent coseng gate Have a
+==>
+EWG2742 2019-09-14 EDDT-LSZH 10:25-11:50
+EWG2751 2019-09-16 LSZH-EDDT 20:35-21:55
+names: Somchai Duangdee
+
+#### photo of a receipt from a printer
+Eurowings GmbH
+‘Head Office Address: Tegel International Airport
+3rd Fl., Central Office Building, Room No. 1
+12 Example Rd., Tegel
+Tax ID.No. 0100000000000
+Receipt Itinerary
+MR Somchai DUANGDEE Booking Number: K7XQ2M
+Booking Date: 06 Sepl9
+PASSENGER NAME(S) ae
+GEORGE HADDAD ANNA KHOURY
+EUROWINGS FLIGHT NUMBER EW 2742
+Saturday 14 Sep 19 DEPART: Tegel Int'l A (TXL) 10:25
+: Berlin Tegel Tl
+ARRIVE: Zurlch (ZRH) 11:50
+: Zurich
+EUROWINGS FLIGHT NUMBER EW 2751
+Monday 16 Sep 19 DEPART: Zurlch (ZRH) 20:35
+: Zurich
+ARRIVE: Tegel Int'l A (TXL) 21:55
+: Berlin Tegel Tl
+EW 2742 TXL-ZRH
+NAME PAX TYPE SEAT SSR INFORMATION
+GEORGE HADDAD ADT 14A (PBAB)
+ANNA KHOURY ADT 14B (PBAB)
+EW 2751 ZRH-TXL
+NAME PAX TYPE SEAT SSR INFORMATION
+GEORGE HADDAD ADT NA (PBAC) OS K98
+ANNA KHOURY ADT NA PBAC ye
+FLIGHT 1 (TXL-ZRH)
+ADT Fare: 2,000.00 EUR
+ADT APT (TXL-ZRH) : 1,000.00 ‘EUR
+Total Flight 1: 3,000.00 EUR
+==>
+EWG2742 2019-09-14 EDDT-LSZH 10:25-11:50 K7XQ2M
+EWG2751 2019-09-16 LSZH-EDDT 20:35-21:55 K7XQ2M
+names: George Haddad, Anna Khoury
+
+#### photo of a table with airports but no cities
+Phil pine eTicket Itinerary / Receipt |
+This is an eTicket itinerary. To check-in, you must present this document along with an official government-issued photo identification such as a passport or
+identity card.
+B 8 coking Details |
+Booking reference no. ZP4R8T_SL0000000 PNR Number ZP4R8T |
+Issuing Airline: Philippine Airlines Issued date: Friday, September 06, 2019 |
+Passenger Details a j
+Passenger Name ‘ eTicket Number _ Passenger Type f
+Mr.GEORGE HADDAD | 9900000000000 Adult |
+Ms. ANNA KHOURY _ 9900000000001 Adult |
+- Itinerary Details
+Departure Flight 7 7 _
+; Ninoy Aquino Airport . Davao Airport
+Flight PR 4126 Depart 23/10/2019 16:20 Arrive 23/10/2019 18:05
+Status Confirmed Class Economy (Q)
+Return Flight on a
+, Davao Airport . Ninoy Aquino Airport
+Flight PR 4127 Depart 05/11/2019 19:30 Arrive 05/11/2019 21:15
+Status Confirmed Class Economy (N)
+Fare Rules _ ; ee
+. Ticket Refund and Exchanges are permitted with Payment of fee and fare dij .
+==>
+PAL4126 2019-10-23 RPLL-RPMD 16:20-18:05 ZP4R8T
+PAL4127 2019-11-05 RPMD-RPLL 19:30-21:15 ZP4R8T
+names: George Haddad, Anna Khoury
+
+#### photo of an agency's page, the letters of the airline in brackets
+9/6/2019 Itinerary ‘
+Travelport ViewTrip
+Itinerary Information
+Today's Date: Friday, September 06, 2019
+Reservation ID: 5S5TQ8
+Agency Information
+EXAMPLE TRAVEL AND TOUR |
+42 Example Rd
+Denpasar 00000
+Indonesia
+Travelers
+KHOURY, ANNAMS
+HADDAD, GEORGEMR
+Flight - Singapore Airlines Limited (SQ) - 8913 Friday, October 11, 2019
+Depart: 2:20 PM Ngurah Rai Intl Arpt (DPS)
+Denpasar
+Arrive: 5:05 PM __. _. Singapore Intl(SIN), Terminal 1 | % ‘ . -
+Flight 8913 Non-stop
+Class of Service: Economy (N)
+Fli ht Service Information
+Equipment: Airbus A330-200 Flying Time: 2:45
+Meal Service: Snack
+Special Services Requested Status - Passengers
+Ticket Numbers (E-tickets) Confirmed (HK) KHOURY, ANNAMS Ss
+8510000000000C1
+Status Confirmed (HK)
+Other Confirmation Numbers
+vendor Confirmation Number:
+XY0QX4
+==>
+SIA8913 2019-10-11 WADD-WSSS 14:20-17:05 5S5TQ8
+names: Anna Khoury, George Haddad
+
+#### photo with the second column missing
+Example Travel
+Travel Itinerary
+Name: Anna KHOURY Booking number
+Flight 1: Berlin - Tegel to Zurich
+Berlin - Tegel (TXl)
+EW 2742 Tegel International Airport
+Low Fare Sat 14 Sep 2019
+1025 hrs (10:25AM)
+Zurich (ZRH)
+Zurich Internati
+Sat 14 Sep 2019
+Flight 2: Zurich to Berlin - Te.
+gel
+Zurich (ZRH) ? : i ; ¥ ea . |
+EW 2751 Zurich International Airport ;
+Low Fare Mon 16 Sep 2019
+==>
+EWG2742 2019-09-14 EDDT-LSZH 10:25-
+EWG2751 2019-09-16 LSZH-EDDT -
+names: Anna Khoury
+
+#### an airport that has closed since
+Vietnam Airlines VN 9837 Tue 12 Mar 2019 Hanoi (HAN) 15:20 Siem Reap (REP) 17:05
+==>
+HVN9837 2019-03-12 VVNB-VDSR 15:20-17:05
+names:
