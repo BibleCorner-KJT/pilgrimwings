@@ -37,7 +37,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - Trains beside the flights of the same journey, with the time you have to change
 
 **Trains**
-- Trains and metro of 97 cities, offline: which line, which direction, where to change, and the way to the airport
+- Trains and metro of 98 cities, offline: which line, which direction, where to change, and the way to the airport
 
 **Airports**
 - Ground maps of large airports in colours: gates, exits, parking, passport control, toilets and more
