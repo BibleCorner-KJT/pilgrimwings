@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'net.dart';
 import 'app.dart';
 import 'i18n.dart';
 
@@ -55,6 +56,7 @@ class Planet extends ChangeNotifier {
     }
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
+      Net.ask(Uri.parse(_url));
       final res = await (await http.getUrl(Uri.parse(_url))).close().timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return;
       final s = await res.transform(utf8.decoder).join();

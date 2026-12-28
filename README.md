@@ -34,6 +34,10 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - When to leave home, with the estimated time to the airport from the place you choose on a street map, with its names in your language
 - Official times, gates and baggage belts, if you add your own free key
 - Photographs of the cities you fly between, a digital passport, and trips to share with the family
+- Trains beside the flights of the same journey, with the time you have to change
+
+**Trains**
+- Trains and metro of 97 cities, offline: which line, which direction, where to change, and the way to the airport
 
 **Airports**
 - Ground maps of large airports in colours: gates, exits, parking, passport control, toilets and more
@@ -42,9 +46,10 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 
 **Faith and play**
 - Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible
-- Games for the journey, offline: Sail with Saint Paul, Control Tower, Mosaic and Chess for two
+- Games for the journey, offline: The Missing Traveller, Sail with Saint Paul, Control Tower, Mosaic and Chess for two
 
 **Private and secure**
+- Private mode: one switch, and the app asks nobody anything. One button deletes everything
 - Your data is encrypted on the device (AES-256-GCM), with a PIN, password or fingerprint lock and encrypted backups
 - Optional sync between your own devices with a key the server never gets
 - The world map, airports, airlines and likely routes are built in, so looking around tells no map company where you look
@@ -56,5 +61,5 @@ GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the
 
 The real KJT PilgrimWings comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). The code is free for everybody under the GPL. The name, the KJT name and the icon are not: a changed version needs its own name and icon. See [TRADEMARK.md](TRADEMARK.md).
 
-Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps © OpenStreetMap contributors (ODbL). Data credits are in the app under Settings.
+Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps and train maps © OpenStreetMap contributors (ODbL). Data credits are in the app under Settings.
 Not for navigation.

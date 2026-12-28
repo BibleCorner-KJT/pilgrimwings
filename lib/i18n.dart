@@ -16,11 +16,12 @@ Map<String, String> _now = const {};
 String lang = 'en';
 
 Future<void> loadLanguages() async {
-  for (final l in languages.keys) {
-    if (l == 'en') continue;
+  await Future.wait([for (final l in languages.keys) if (l != 'en') _loadLanguage(l)]);
+}
+
+Future<void> _loadLanguage(String l) async {
     final j = jsonDecode(await rootBundle.loadString('assets/lang/$l.json')) as Map;
     _tables[l] = {for (final e in j.entries) '${e.key}': '${e.value}'};
-  }
 }
 
 /// 'auto' takes the language of the device, or English when the app does not

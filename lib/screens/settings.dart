@@ -13,6 +13,7 @@ import '../i18n.dart';
 import '../shell.dart';
 import '../speed.dart';
 import '../store.dart';
+import '../sync.dart';
 import '../update.dart';
 import '../version.dart';
 import '../widgets.dart';
@@ -193,6 +194,12 @@ class SettingsScreen extends StatelessWidget {
                       BigButton('What the app connects to', () => go(const PrivacyScreen()),
                           quiet: true),
                       const SizedBox(height: 14),
+                      SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: store.private,
+                          onChanged: store.setPrivate,
+                          title: Text(tr('Private mode'), style: txt(16, w: 700)),
+                          subtitle: Text(tr('The app asks nobody anything. Trips, maps, tickets, trains and games go on working.'), style: txt(14, c: pal.muted))),
                       const LockSettings(),
                       const SizedBox(height: 8),
                       Row(children: [
@@ -201,6 +208,8 @@ class SettingsScreen extends StatelessWidget {
                         Expanded(
                             child: BigButton('Restore', () => _restore(context), quiet: true)),
                       ]),
+                      const SizedBox(height: 10),
+                      BigButton('Delete everything', () => deleteEverything(context), quiet: true, icon: Icons.delete_forever_outlined),
                     ]))),
             const Heading('About'),
             const UpdateNote(),
@@ -327,7 +336,9 @@ class CreditsScreen extends StatelessWidget {
     ('World map', 'Natural Earth, public domain.'),
     ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
     ('Way to the airport', '© OpenStreetMap contributors, under the Open Database License. Routes by routing.openstreetmap.de, a free service of FOSSGIS. Street map: OpenFreeMap (openfreemap.org), © OpenMapTiles, data from OpenStreetMap. Towns: GeoNames (geonames.org), under CC BY 4.0, shortened.'),
-    ('Games', 'Mosaics, chess pieces, harbours and airfields drawn for PilgrimWings, and every sound made for it. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas.'),
+    ('Trains and metro', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright). Lines and stations, built into the app; no timetables.'),
+    ('Radio', 'Beacons and airport frequencies: OurAirports, public domain.'),
+    ('Games', 'Mosaics, chess pieces, harbours and airfields drawn for PilgrimWings, and every sound made for it. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas. The Missing Traveller: story and pictures made for PilgrimWings; its maps: Natural Earth.'),
     ('Official flight data', 'AeroDataBox (aerodatabox.com), only with your own key.'),
     ('Landmarks and symbols', 'Landmarks and scenery drawn for PilgrimWings. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
     ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
@@ -365,6 +376,38 @@ class CreditsScreen extends StatelessWidget {
       ]);
 }
 
+/// Asks twice, because nothing can bring it back.
+Future<void> deleteEverything(BuildContext context) async {
+  Future<bool> ask(String title, String body, String yes) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+                  backgroundColor: pal.raised,
+                  title: Text(title, style: txt(20, w: 700)),
+                  content: Text(body, style: txt(16)),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel'), style: txt(16, w: 700, c: pal.accent))),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes, style: txt(16, w: 700))),
+                  ])) ??
+      false;
+  if (!await ask(tr('Delete everything?'),
+      tr('Trips, trains, travellers, passports, favourites, stamps, game scores and settings are erased from this device. The app then closes and starts like new.'), tr('Go on'))) {
+    return;
+  }
+  if (store.syncKey.isNotEmpty) {
+    if (await ask(tr('Your locked copy on the website'),
+        tr('You use My devices. Erase the locked copy on the website too? Your other devices keep their own data.'), tr('Erase it too'))) {
+      try {
+        await syncer.erase();
+      } catch (_) {
+        return say(tr('The website could not be reached. Nothing was deleted.'));
+      }
+    }
+  }
+  if (!context.mounted || !await ask(tr('Are you sure?'), tr('Nobody can bring it back, unless you saved a backup file.'), tr('Delete everything'))) return;
+  await store.eraseAll();
+}
+
 /// Start and loading times on this very device, to find what is slow.
 class SpeedScreen extends StatelessWidget {
   const SpeedScreen({super.key});
@@ -376,7 +419,8 @@ class SpeedScreen extends StatelessWidget {
             const Heading('From the start of the app'),
             for (final (k, name) in const [
               ('start', 'App opened'), ('data', 'Your data read'), ('airports', 'Airports and maps read'),
-              ('world', 'Pictures read'), ('screen', 'First page shown'), ('planes', 'First planes shown'),
+              ('world', 'Pictures read'), ('screen', 'First page shown'), ('saved', 'Planes of last time on the map'),
+              ('planes', 'First live planes arrived'), ('drawn', 'First live planes on the map'),
             ])
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),

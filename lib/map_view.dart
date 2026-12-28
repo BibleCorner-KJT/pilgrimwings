@@ -16,10 +16,13 @@ import 'ground.dart';
 import 'islands.dart';
 import 'live.dart';
 import 'looks.dart';
+import 'metro_layer.dart';
 import 'offline.dart';
 import 'pilgrim.dart';
+import 'radio.dart';
 import 'screens/pilgrim.dart';
 import 'screens/spot.dart';
+import 'speed.dart';
 import 'sprites.dart';
 import 'world.dart';
 
@@ -224,7 +227,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     super.initState();
     // Ten pictures a second is smooth for planes and easy on the battery.
     _tick = createTicker((t) {
-      final f = t.inMilliseconds ~/ 100;
+      // Close up, where the eye sees every step, it is thirty; far away five.
+      final near = widget.camera.zoom, f = t.inMilliseconds ~/ (near >= 9 ? 33 : near < 4.5 ? 200 : 100);
       if (f == _frame.value) return;
       _frame.value = f;
       final sel = widget.selected, cam = widget.camera;
@@ -234,8 +238,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
         final to = Offset(cam.size.width / 2, (cam.size.height - cam.coveredBelow) / 2);
         if ((c - to).distance > 2) cam.show(p);
       }
-      if (f ~/ 1200 != _nightMin) {
-        _nightMin = f ~/ 1200;
+      if (t.inMinutes ~/ 2 != _nightMin) {
+        _nightMin = t.inMinutes ~/ 2;
         if (!widget.onlySelected) mapRedraw.value++;
       }
     })..start();
@@ -925,6 +929,7 @@ class BasePainter extends CustomPainter {
         }
       }
     }
+    if (!plain) _metro(canvas, area, z);
     if (!plain) _landmarks(canvas, area, z, free, icons);
     final code = TextStyle(fontFamily: 'B612', fontSize: z >= 9 ? 13 : 11, color: p.muted);
     var osm = false;
@@ -1032,6 +1037,60 @@ class BasePainter extends CustomPainter {
 
   /// Landmarks, then the names of countries, their symbols, and the large
   /// mountain ranges and deserts.
+  /// Radio beacons: a ring with six corners for a VOR, a dot in a ring for an
+  /// NDB, each with its letters and its frequency.
+  void _radio(Canvas canvas, Rect area, double z, bool Function(Rect) free) {
+    if (z < 6) return;
+    final l = AirRadio.ready(() => mapRedraw.value++);
+    if (l == null) return;
+    const blue = Color(0xFF3F8FD2), brown = Color(0xFFB07B3A);
+    for (final b in l.beacons) {
+      if (b.kind == 2 && z < 7.5 || b.kind == 1 && z < 7) continue;
+      final c = cam.toScreen(b.pos);
+      if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: 7))) continue;
+      final line = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = b.kind == 2 ? brown : blue;
+      if (b.kind == 2) {
+        canvas.drawCircle(c, 5, line);
+      } else {
+        canvas.drawPath(Path()..addPolygon([for (var i = 0; i < 6; i++) c + Offset.fromDirection(math.pi / 3 * i, 6.5)], true), line);
+      }
+      canvas.drawCircle(c, 1.7, Paint()..color = line.color);
+      final t = _label(z < 7 ? b.ident : '${b.ident}\n${b.freq}', TextStyle(fontFamily: 'B612', fontSize: 10.5, color: line.color, height: 1.15), ratio);
+      final o = c + Offset(9, -t.height / 2);
+      if (free(o & t.size)) t.paint(canvas, o);
+    }
+  }
+
+  /// The train lines of a great city, when the map is close to it.
+  void _metro(Canvas canvas, Rect area, double z) {
+    if (z < 9.2 || !store.layers.contains('metro')) return;
+    final m = MetroLayer.at(cam.centre, () => mapRedraw.value++);
+    if (m == null) return;
+    final w = ((z - 8) * 1.1).clamp(1.6, 5.0);
+    final pts = [for (final s in m.spots) cam.toScreen(s)];
+    m.segments.forEach((s, l) {
+      final a = pts[s.$1], b = pts[s.$2];
+      if (!area.overlaps(Rect.fromPoints(a, b).inflate(1))) return;
+      final d = b - a, n = d.distance < .1 ? Offset.zero : Offset(-d.dy, d.dx) / d.distance;
+      for (final (i, c) in l.indexed) {
+        final o = n * ((i - (l.length - 1) / 2) * w);
+        canvas.drawLine(a + o, b + o, Paint()..color = Color(c)..strokeWidth = w..strokeCap = StrokeCap.round);
+      }
+    });
+    if (z < 11) return;
+    for (final (i, c) in pts.indexed) {
+      if (!area.contains(c)) continue;
+      canvas.drawCircle(c, 3.6, Paint()..color = p.ink);
+      canvas.drawCircle(c, 2.1, Paint()..color = p.surface);
+      if (z < 12.6) continue;
+      final t = _label(m.names[i], TextStyle(fontFamily: wordFont, fontSize: 11.5, color: p.ink, fontVariations: const [FontVariation('wght', 650)]), ratio);
+      t.paint(canvas, c + Offset(-t.width / 2, 6));
+    }
+  }
+
   void _landmarks(Canvas canvas, Rect area, double z, bool Function(Rect) free,
       List<(int, Offset, double)> icons) {
     if (store.layers.contains('pilgrim')) {
@@ -1075,6 +1134,7 @@ class BasePainter extends CustomPainter {
         if (free(o & t.size)) t.paint(canvas, o);
       }
     }
+    if (store.layers.contains('radio')) _radio(canvas, area, z, free);
     if (z < 2.4 || z > 7) return;
     final land = TextStyle(fontFamily: wordFont, fontSize: z < 4 ? 12 : 14,
         letterSpacing: .6, color: p.muted,
@@ -1210,7 +1270,12 @@ class PlanesPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     final shown = <(Aircraft, Offset)>[];
     if (!only) {
+      // Far off the screen is seen at a glance, before anything is worked out.
+      final mid = cam.centre, tl = unproject(cam.fromScreen(Offset.zero)), br = unproject(cam.fromScreen(size.bottomRight(Offset.zero)));
+      final high = (tl.lat - br.lat).abs() / 2 + 1, wide = size.width / (256 * math.pow(2, z)) * 180 + 1.5;
       for (final a in live.planes.values) {
+        if ((a.lat - mid.lat).abs() > high + 8 || a.lat > tl.lat + 1 || a.lat < br.lat - 1) continue;
+        if (wide < 170 && wrapLon(a.lon - mid.lon).abs() > wide) continue;
         if (a == sel || !filter.shows(a)) continue;
         if (a.onGround && z < 9) continue;
         final q = a.atTime(now);
@@ -1218,6 +1283,7 @@ class PlanesPainter extends CustomPainter {
         if (area.contains(c)) shown.add((a, c));
       }
     }
+    if (shown.isNotEmpty) speed.drawn(live.lastUpdate != null);
     void plane(Aircraft a, Offset c, double scale, Paint paint) {
       final s = offline.shapeFor(a.type, a.category);
       canvas.save();
@@ -1248,7 +1314,7 @@ class PlanesPainter extends CustomPainter {
       sheet.draw(canvas, [
         for (final (a, c) in shown)
           Stamp(offline.shapeFor(a.type, a.category).id, c,
-              (a.track ?? 0) * math.pi / 180, k, colorOf(a).toARGB32())
+              (a.track ?? 0) * math.pi / 180, k, (z < 5.5 ? colorOf(a) : colorOf(a).withValues(alpha: a.sure(now))).toARGB32())
       ]);
     } else {
       for (final (a, c) in shown) {

@@ -22,6 +22,13 @@ class Speed extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Planes stand on the screen: those kept from the last time, or live ones.
+  void drawn(bool live) {
+    final n = live ? 'drawn' : 'saved';
+    if (marks.containsKey(n)) return;
+    Future<void>.microtask(() => mark(n));
+  }
+
   void answer(String source, int net, int read, int size, int planes) {
     answers.add((source, net, read, size, planes));
     if (answers.length > 30) answers.removeAt(0);

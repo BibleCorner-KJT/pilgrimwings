@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'metro.dart';
 import '../app.dart';
 import '../i18n.dart';
 import '../map_view.dart';
@@ -89,9 +90,10 @@ class _MoreScreenState extends State<MoreScreen> {
       (Icons.history_rounded, tr('My history'), tr('Travel map and flights'), () => openTrips(past: true)),
       (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
       (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
+      (Icons.directions_subway_rounded, tr('Trains and metro'), tr('Which line, which direction, where to change, in {0} cities', [97]), () => go(const MetrosScreen())),
       (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
       (Icons.public_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen())),
-      (Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Control Tower, Mosaic and Chess'), () => go(const GamesScreen())),
+      (Icons.extension_rounded, tr('Games'), tr('The Missing Traveller, Saint Paul at sea, Control Tower, Mosaic and Chess'), () => go(const GamesScreen())),
     ]),
     (tr('Look around'), [
       (Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),
@@ -162,6 +164,8 @@ class LookScreen extends StatelessWidget {
     ('emblems', 'panda', 'A symbol for each country', 'Panda for China, cedar for Lebanon'),
     ('wildlife', 'elephant', 'Animals', 'Savannah, rainforest, seas and the poles'),
     ('hubs', 'burj', 'Large international airports', 'Shown from far away, with a ring'),
+    ('radio', 'radio', 'Radio', 'Beacons with their frequencies. Those of an airport are on its page'),
+    ('metro', 'train', 'Trains and metro', 'The lines of the great cities, when you look at them closely'),
     ('night', 'pine', 'Day and night', 'The dark side of the earth, as it is now'),
     ('weather', 'partly', 'Weather at airports', 'Asks the US weather service about the airports you can see'),
   ];

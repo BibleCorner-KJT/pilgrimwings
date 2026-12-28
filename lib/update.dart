@@ -8,6 +8,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'net.dart';
 import 'i18n.dart';
 import 'app.dart';
 import 'store.dart';
@@ -41,6 +42,7 @@ class Updater extends ChangeNotifier {
     if (!Platform.isAndroid || live.paused) return UpdateFound.newest;
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
+      Net.ask(Uri.parse(_base));
       final res = await (await http.getUrl(Uri.parse('${_base}version.json'))).close();
       if (res.statusCode != 200) return UpdateFound.unreachable;
       final j = jsonDecode(await res.transform(utf8.decoder).join()) as Map;
@@ -66,6 +68,7 @@ class Updater extends ChangeNotifier {
     notifyListeners();
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
+      Net.ask(Uri.parse(_base));
       final res = await (await http.getUrl(Uri.parse('$_base$_file'))).close();
       if (res.statusCode != 200) throw const HttpException('missing');
       final out = File('${(await getTemporaryDirectory()).path}/update.apk');

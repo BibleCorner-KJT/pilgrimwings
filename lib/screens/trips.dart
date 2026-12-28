@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'rail.dart';
+import '../rail.dart';
 import '../app.dart';
 import '../clash.dart';
 import '../geo.dart';
@@ -149,6 +151,7 @@ void addTrip(BuildContext context, {bool past = false}) => showModalBottomSheet<
                 (Icons.confirmation_number_outlined, tr('Read my ticket'), tr('From a PDF, a picture or a barcode'), () => const TicketScreen()),
                 (Icons.mail_outline_rounded, tr('From a message'), tr('A trip that somebody shared with you, or a booking email'), () => const TicketScreen(paste: true)),
                 if (!past) (Icons.edit_outlined, tr('Type a flight in'), tr('With the flight number'), () => const TripEdit()),
+                if (!past) (Icons.train_rounded, tr('A train'), tr('Before, between or after your flights'), () => const RailEdit()),
                 (Icons.history_rounded, tr('A flight I took before'), tr('For your passport and your history'), () => const TripEdit(past: true)),
               ])
                 ListTile(
@@ -173,6 +176,7 @@ class TripsScreen extends StatelessWidget {
         final now = DateTime.now(), past = pastTrips.value;
         final gone = {for (final t in flown(now)) t.key};
         final next = [for (final t in store.trips) if (!gone.contains(t.key)) t];
+        final rails = [for (final r in store.rails) if (!railOver(r, now)) r];
         return Page2(past ? tr('My history') : tr('Trips'), [
           Segments([tr('Upcoming'), tr('Past flights')], past ? 1 : 0, (i) => pastTrips.value = i == 1),
           const SizedBox(height: 14),
@@ -180,13 +184,13 @@ class TripsScreen extends StatelessWidget {
           if (past)
             const HistoryView()
           else ...[
-            if (next.isEmpty)
+            if (next.isEmpty && rails.isEmpty)
               Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 16),
                   child: Text(
                       tr('Add a flight from your ticket. You are reminded the evening before, and told when your plane is at the airport.'),
                       style: txt(17, c: pal.muted))),
-            ...tripRows(next),
+            ...mixedRows(next, rails),
             const SizedBox(height: 18),
             BigButton(tr('Add a trip'), () => addTrip(context), icon: Icons.add_rounded, quiet: next.isNotEmpty),
             if (next.length > 1) ...[
@@ -208,6 +212,20 @@ List<Widget> tripRows(List<Trip> l) {
       if (change[t.key] case final b?) ChangeRow(t, b),
     ]
   ];
+}
+
+/// Flights and trains in one list, in the order in which they leave.
+List<Widget> mixedRows(List<Trip> l, List<Rail> rails) {
+  if (rails.isEmpty) return tripRows(l);
+  final rows = together(l), change = {for (final (a, b) in connectionsOf([for (final (t, _) in rows) t])) a.key: b};
+  final journeys = {for (final (t, _) in rows) t.key: journeyOf(t)};
+  final far = DateTime(9999);
+  final all = <(DateTime, List<Widget>)>[
+    for (final (t, who) in rows) (departure(t) ?? far, [TripRow(t, who), if (change[t.key] case final b?) ChangeRow(t, b)]),
+    for (final r in rails)
+      (railLeaves(r) ?? far, [RailRow(r, journeys.values.where((j) => railsOf(j).any((x) => x.key == r.key)).firstOrNull ?? const [])]),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (_, w) in all) ...w];
 }
 
 /// Removes a flight for everybody in it, with a way back.

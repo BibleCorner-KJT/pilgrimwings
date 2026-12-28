@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'net.dart';
 import 'app.dart';
 import 'i18n.dart';
 import 'live.dart';
@@ -50,8 +51,9 @@ class _AircraftPhotoState extends State<AircraftPhoto> {
       ..connectionTimeout = const Duration(seconds: 10)
       ..userAgent = _agent['User-Agent'];
     try {
-      final req = await http.getUrl(Uri.https(
-          'api.planespotters.net', '/pub/photos/hex/${widget.a.hex.toUpperCase()}'));
+      final at = Uri.https('api.planespotters.net', '/pub/photos/hex/${widget.a.hex.toUpperCase()}');
+      Net.ask(at);
+      final req = await http.getUrl(at);
       final res = await req.close().timeout(const Duration(seconds: 12));
       final j = jsonDecode(await res.transform(utf8.decoder).join()) as Map;
       final l = j['photos'] is List ? j['photos'] as List : const [];

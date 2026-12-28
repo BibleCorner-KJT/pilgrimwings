@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'rail.dart';
+import '../rail.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
@@ -92,7 +94,7 @@ class Watcher extends ChangeNotifier {
       if (s.isNotEmpty && t.alert && _toldTrip.add('${t.key}$what')) {
         said.add(s);
         say(s);
-        if (!(Platform.isAndroid && store.background)) Native.notify('KJT PilgrimWings', s);
+        if (!(Platform.isAndroid && store.watching)) Native.notify('KJT PilgrimWings', s);
       }
       notifyListeners();
     }
@@ -102,7 +104,7 @@ class Watcher extends ChangeNotifier {
   /// and six hours before departure to start looking for the aircraft.
   void _plan(DateTime now) {
     final l = <Map<String, dynamic>>[];
-    if (store.background) {
+    if (store.watching) {
       for (final p in store.people) {
         final end = DateTime.tryParse(p.until);
         if (end == null) continue;
@@ -113,6 +115,18 @@ class Watcher extends ChangeNotifier {
             'at': at.millisecondsSinceEpoch,
             'title': p.kind == 'me' ? tr('Your passport ends in {0} months', [m]) : tr('The passport of {0} ends in {1} months', [p.name, m]),
             'body': tr('Many countries want six months more than your trip. Renew it in time.')
+          });
+        }
+      }
+      for (final r in store.rails) {
+        final d = railLeaves(r);
+        if (d == null) continue;
+        for (final (at, soon) in [(DateTime(d.toLocal().year, d.toLocal().month, d.toLocal().day - 1, 18), false), (d.subtract(const Duration(minutes: 60)), true)]) {
+          if (at.isBefore(now)) continue;
+          l.add({
+            'at': at.millisecondsSinceEpoch,
+            'title': soon ? tr('Your train leaves in an hour') : tr('Tomorrow: {0} to {1}', [railName(r), r.to]),
+            'body': tr('Leaves {0} at {1}', [r.from, r.dep])
           });
         }
       }
@@ -201,7 +215,7 @@ class Watcher extends ChangeNotifier {
     final today = DateTime.now();
     _plan(today);
     final l = <Map<String, dynamic>>[];
-    if (store.background) {
+    if (store.watching) {
       for (final (t, _) in together(store.trips)) {
         final d = departure(t);
         if (d != null && t.alert && activeTrip(t, today)) l.add(_tripItem(t, d));
@@ -312,7 +326,7 @@ class Watcher extends ChangeNotifier {
           said.add(s);
           say(s);
           // On Android the background watcher sends the notification itself.
-          if (!(Platform.isAndroid && store.background)) Native.notify('KJT PilgrimWings', s);
+          if (!(Platform.isAndroid && store.watching)) Native.notify('KJT PilgrimWings', s);
         }
       } else {
         _other[k] = a.seen;

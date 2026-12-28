@@ -3,6 +3,9 @@
 
 import 'package:flutter/material.dart';
 
+import 'metro.dart';
+import 'rail.dart';
+import '../rail.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
@@ -183,6 +186,37 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
   return out;
 }
 
+/// Puts the trains of the journey between the moments of its flights. Each
+/// train stays in one piece, where it leaves.
+List<Moment> withRails(List<Moment> m, List<Trip> l) {
+  final rails = railsOf(l);
+  if (rails.isEmpty) return m;
+  final out = [...m], first = railLeaves(rails.first)!;
+  // Somebody who comes by train does not leave home for the airport.
+  if (l.isNotEmpty && departure(l.first) != null && first.isBefore(departure(l.first)!)) out.removeWhere((x) => x.way == 'home');
+  for (final r in rails) {
+    final d = railLeaves(r)!, a = railArrives(r) ?? d, part = '${railName(r)}  ${r.from} – ${r.to}';
+    final next = nextAfterRail(r, l, rails), before = flightBefore(r, l);
+    final own = [
+      Moment(d.subtract(const Duration(minutes: 15)), railFrom(r), tr('Be at the station {0}', [r.from]), Icons.directions_walk_rounded, part: part, partIcon: Icons.train_rounded,
+          note: before == null ? tr('Look at the board for the platform') : before.$2.isNegative ? tr('Leaves before your flight has landed') : tr('{0} after your landing', [leftText(before.$2)])),
+      Moment(d, railFrom(r), tr('{0} leaves {1}', [railName(r), r.from]), Icons.train_rounded, certain: true, part: part, partIcon: Icons.train_rounded,
+          note: r.seat.isEmpty ? '' : tr('Seat {0}', [r.seat]), page: () => RailEdit(rail: r)),
+      Moment(a, railTo(r), tr('Arrive in {0}', [r.to]), Icons.place_rounded, certain: r.arr.isNotEmpty, part: part, partIcon: Icons.train_rounded,
+          note: next?.flight != null
+              ? changeText(next!.time, next.flight!)
+              : next?.rail != null ? tr('{0} until {1} leaves', [leftText(next!.time), railName(next.rail!)]) : ''),
+    ];
+    var at = out.indexWhere((x) => x.at.isAfter(d) && !x.at.isBefore(d));
+    // Not into the middle of a flight or of another train.
+    while (at > 0 && at < out.length && out[at].part == out[at - 1].part && out[at].partIcon != Icons.local_taxi_rounded) {
+      at++;
+    }
+    out.insertAll(at < 0 ? out.length : at, own);
+  }
+  return out;
+}
+
 /// A journey in two halves: what to prepare, and every step of the way.
 class TimelineScreen extends StatefulWidget {
   final String tripKey;
@@ -231,6 +265,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
           Segments([tr('Get Ready'), tr('Step by Step')], at, (i) => setState(() => half = i)),
           const SizedBox(height: 16),
           if (at == 0) ..._ready(l, now, done, all) else ..._way(l, now),
+          for (final r in railsOf(l)) ...[
+            if (nextAfterRail(r, l, const [])?.flight case final f?)
+              if (offline.airport(f.from) case final p?) RailToPort(LatLon(r.lat2, r.lon2), p, toPort: true),
+            if (flightBefore(r, l) case (final f, _)?)
+              if (offline.airport(f.to) case final p?) RailToPort(LatLon(r.lat, r.lon), p, toPort: false),
+          ],
+          if (from != null) MetroButton(from, to: true),
+          if (to != null) MetroButton(to),
+          const SizedBox(height: 10),
+          BigButton('Add a train', () => go(const RailEdit()), quiet: true, icon: Icons.train_rounded),
         ], action: Row(mainAxisSize: MainAxisSize.min, children: [
           TripStar(l, () => go(TripEdit(trip: l.first))),
           const SizedBox(width: 6),
@@ -289,7 +333,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   List<Widget> _way(List<Trip> l, DateTime now) {
-    final m = momentsOf(l, now);
+    final m = withRails(momentsOf(l, now), l);
     // One card for each stretch: to the airport, each flight, each change.
     final parts = <(String, IconData, List<Moment>)>[];
     for (final x in m) {

@@ -13,6 +13,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safe_travels/screens/traveller.dart';
+import 'package:safe_travels/screens/rail.dart';
+import 'package:safe_travels/screens/metro.dart';
+import 'package:safe_travels/traveller.dart';
+import 'package:safe_travels/metro.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/cities.dart';
 import 'package:safe_travels/geo.dart';
@@ -124,7 +129,6 @@ void main() {
     d = Directory.systemTemp.createTempSync('shots');
     offline = await Offline.load();
     world = await World.load();
-    await world.loadIndex();
     for (final c in ['LFPG', 'EGLL']) {
       await world.readMap(c);
     }
@@ -210,7 +214,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     if (page != null) {
       // Games lie over the whole screen.
-      name.startsWith(RegExp('91-mosaic|92-tower-|98-sail|98-end|00-store-[478]')) ? unawaited(play(page)) : go(page);
+      name.startsWith(RegExp('91-mosaic|92-tower-|98-sail|98-end|93-tale|00-store-[478]')) ? unawaited(play(page)) : go(page);
       await t.pump();
       await t.pump(const Duration(seconds: 1));
     }
@@ -735,6 +739,64 @@ void main() {
   testWidgets('home royal', (t) => shoot(t, '99-home-royal', at: 4, theme: 'royal', before: () => store.trips = [Trip('QTR763', DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10), '08:35', '14:05', 'OTHH', 'CYUL', ref: 'ABC123')]));
   testWidgets('home one photo', (t) => shoot(t, '99-home-one', at: 4, before: () => store.trips = [Trip('BAW1', DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10), '08:35', '14:05', 'EGLL', 'EGPD')]));
   testWidgets('trips page', (t) => shoot(t, '74-trips', at: 3));
+  Future<(MetroEntry, MetroCity)> metro(WidgetTester t, String n) async => (await t.runAsync(() async {
+        final e = (await Metros.list()).firstWhere((x) => x.name == n);
+        return (e, await Metros.city(e));
+      }))!;
+  testWidgets('metro cities', (t) => shoot(t, '76-metros', page: const MetrosScreen(), size: const Size(390, 1100)));
+  for (final (n, from, to) in const [('Montreal', LatLon(45.514, -73.683), LatLon(45.597, -73.536)), ('London', LatLon(51.5308, -.1238), LatLon(51.4706, -.4619)), ('Tokyo', LatLon(35.6896, 139.7006), LatLon(35.7100, 139.8107)), ('Paris', LatLon(48.8443, 2.3743), LatLon(49.0097, 2.5479))]) {
+    testWidgets('metro $n', (t) async {
+      final (e, c) = await metro(t, n);
+      await shoot(t, '76-metro-$n', page: MetroScreen(e, ready: c, from: from, to: to), size: const Size(390, 1500));
+    });
+  }
+  testWidgets('metro whole map', (t) async {
+    final (_, c) = await metro(t, 'Montreal');
+    await shoot(t, '76-metro-map', page: Scaffold(body: MetroMap(c)));
+  });
+  testWidgets('metro layer', (t) => shoot(t, '76-layer-metro', at0: const LatLon(48.857, 2.345), zoom: 11.4, before: () => store.layers = {'metro'}, after: () async {
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      mapRedraw.value++;
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }));
+  testWidgets('radio layer', (t) => shoot(t, '76-layer-radio', at0: const LatLon(45.5, -73.6), zoom: 7.6, before: () => store.layers = {'radio'}, after: () async {
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      mapRedraw.value++;
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }));
+  const tgv = Rail('TGV 9713', '2026-12-31', '04:20', '06:32', 'Paris Gare de Lyon', 'Lyon Part-Dieu', 48.844, 2.374, 45.760, 4.859, seat: '7, 42');
+  const train = Trip('AFR1204', '2026-12-31', '09:15', '12:55', 'LFLL', 'LGAV');
+  testWidgets('trains among trips', (t) => shoot(t, '77-trips-train', at: 3, before: () { store.rails = const [tgv]; store.trips = const [train]; }));
+  testWidgets('journey with train', (t) => shoot(t, '77-way-train', page: TimelineScreen(train.key), size: const Size(390, 2200), before: () { store.rails = const [tgv]; store.trips = const [train]; }));
+  testWidgets('add train', (t) => shoot(t, '77-add-train', page: const RailEdit(rail: tgv), size: const Size(390, 1500)));
+  testWidgets('traveller start', (t) => shoot(t, '93-start', page: const TravellerScreen(), size: const Size(390, 1100)));
+  Future<void> tale(WidgetTester t, String name, int c, int r, {bool solved = false, Size size = const Size(390, 844), String lang = 'en', Future<void> Function()? after}) async {
+    await t.runAsync(() async {
+      final spots = await rootBundle.loadString('assets/play/traveller/spots.json');
+      expect(spots, isNotEmpty);
+    });
+    await shoot(t, '93-tale-$name', page: TravellerGame(c, r, solved: solved), size: size, before: () => store.language = lang, after: () async {
+      for (var i = 0; i < 3; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+      await after?.call();
+    });
+  }
+  for (final (c, x) in story.indexed) {
+    testWidgets('tale cover $c', (t) => tale(t, '$c', c, -1));
+    for (var r = 0; r < x.riddles.length; r++) {
+      testWidgets('tale $c $r', (t) => tale(t, '$c-$r', c, r));
+    }
+  }
+  testWidgets('tale wide', (t) => tale(t, 'wide', 0, 0, size: const Size(1100, 700)));
+  testWidgets('tale solved', (t) => tale(t, 'solved', 0, 1, solved: true));
+  testWidgets('tale arabic', (t) => tale(t, 'ar', 3, 3, lang: 'ar'));
+  testWidgets('tale german', (t) => tale(t, 'de', 0, 2, lang: 'de'));
   for (final l in ['es', 'fr', 'it', 'de', 'ar', 'el']) {
     testWidgets('holy in $l', (t) => shoot(t, '89-holy-$l', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Malta'))), before: () => store.language = l));
     testWidgets('spots in $l', (t) => shoot(t, '87-facts-$l', page: const CoolFacts(), size: const Size(390, 1500), before: () => store.language = l));

@@ -6,6 +6,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'metro.dart';
+import '../radio.dart';
 import '../i18n.dart';
 import '../app.dart';
 import '../geo.dart';
@@ -247,6 +249,8 @@ class _AirportScreenState extends State<AirportScreen> {
                                 Text(tr('Within about 60 km, while PilgrimWings is open.'),
                                     style: txt(14, c: pal.muted)),
                                 const SizedBox(height: 14),
+                                MetroButton(a),
+                                const SizedBox(height: 10),
                                 BigButton('Search a route from here',
                                     () => go(RouteScreen(from: a)),
                                     quiet: true, icon: Icons.alt_route_rounded),
@@ -284,6 +288,23 @@ class _AirportScreenState extends State<AirportScreen> {
                                             heightText(r.lengthM),
                                             style: txt(16)),
                                       ])),
+                                if (AirRadio.ready(() { if (mounted) setState(() {}); })?.of(a) case final f? when f.isNotEmpty) ...[
+                                  const Heading('Radio'),
+                                  for (final (k, n, m) in f.take(14))
+                                    Container(
+                                        constraints: const BoxConstraints(minHeight: 48),
+                                        padding: const EdgeInsets.symmetric(vertical: 6),
+                                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: pal.line))),
+                                        child: Row(children: [
+                                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                            Text(k, style: txt(16)),
+                                            if (n.isNotEmpty && n != k) Text(n, style: txt(14, c: pal.muted)),
+                                          ])),
+                                          Text('${AirRadio.mhz(m)} MHz', style: figure(16)),
+                                        ])),
+                                  const SizedBox(height: 6),
+                                  Text(tr('For air band radios, not for flying. In some countries listening is not allowed.'), style: txt(14, c: pal.muted)),
+                                ],
                                 if (w != null) ...[
                                   const Heading('Weather report'),
                                   if (w.visibility.isNotEmpty)

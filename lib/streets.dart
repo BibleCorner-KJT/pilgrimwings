@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'net.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'i18n.dart';
@@ -121,6 +122,7 @@ class Streets {
   }
 
   static Future<Uint8List> _get(Uri u, int most) async {
+    Net.ask(u);
     final http = _http ??= HttpClient()
       ..connectionTimeout = const Duration(seconds: 10)
       ..autoUncompress = false

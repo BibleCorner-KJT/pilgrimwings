@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'i18n.dart';
-import 'widgets.dart';
 
 /// Opens a game over the whole screen, without the bar of the app.
 Future<void> play(Widget game) => Navigator.of(nav.currentContext!, rootNavigator: true)

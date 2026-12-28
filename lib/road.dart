@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'net.dart';
 import 'app.dart';
 import 'geo.dart';
 import 'offline.dart';
@@ -82,6 +83,7 @@ class Roads {
       ..connectionTimeout = const Duration(seconds: 10)
       ..userAgent = appAgent;
     try {
+      Net.ask(question(from, to, by));
       final req = await http.getUrl(question(from, to, by));
       req.followRedirects = false;
       final res = await req.close().timeout(const Duration(seconds: 15));

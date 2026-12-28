@@ -10,6 +10,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'net.dart';
 
 enum FavKind { flight, plane, airport }
 
@@ -130,6 +131,34 @@ class Trip {
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
         who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
         seat: s('e'), home: j['v'] is int ? j['v'] as int : null, ref: s('b'));
+  }
+}
+
+/// A train on a ticket. It stands beside the flights of the same journey.
+class Rail {
+  /// The number or name on the ticket: "TGV 6201", "Shinkansen Nozomi 21".
+  final String no;
+
+  /// Day and times on the clock of each station.
+  final String day, dep, arr;
+
+  /// The stations, and about where they are: for the clock and the map.
+  final String from, to;
+  final double lat, lon, lat2, lon2;
+  final String who, seat, ref;
+  const Rail(this.no, this.day, this.dep, this.arr, this.from, this.to, this.lat, this.lon, this.lat2, this.lon2,
+      {this.who = '', this.seat = '', this.ref = ''});
+  String get key => '$no $day $dep${who.isEmpty ? '' : ' $who'}';
+  Map<String, dynamic> toJson() => {
+        'n': no, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'a': [lat, lon, lat2, lon2],
+        if (who.isNotEmpty) 'w': who, if (seat.isNotEmpty) 'e': seat, if (ref.isNotEmpty) 'b': ref,
+      };
+  static Rail? fromJson(dynamic j) {
+    if (j is! Map || j['a'] is! List || (j['a'] as List).length != 4 || (j['a'] as List).any((x) => x is! num)) return null;
+    String s(String k) => j[k] is String ? j[k] as String : '';
+    if (DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null || s('p').isEmpty) return null;
+    final a = [for (final x in j['a'] as List) (x as num).toDouble()];
+    return Rail(s('n'), s('d'), s('p'), s('r'), s('f'), s('t'), a[0], a[1], a[2], a[3], who: s('w'), seat: s('e'), ref: s('b'));
   }
 }
 
@@ -316,6 +345,16 @@ class Native {
     }
   }
 
+  /// Android takes away all data of the app and closes it.
+  static Future<bool> wipe() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _ch.invokeMethod<bool>('wipe') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Keeps the app's picture out of the list of recent apps while it is locked.
   static Future<void> hideRecent(bool on) async {
     if (!Platform.isAndroid) return;
@@ -466,6 +505,10 @@ class Store extends ChangeNotifier {
   /// Alerts while the app is closed; prayers for named travellers; and the
   /// outside services from the Privacy page.
   bool background = true, prayers = true;
+
+  /// Private mode: the app asks nobody anything, also not in the background.
+  bool private = false;
+  bool get watching => background && !private;
   bool backup = true, weather = true, updates = true;
 
   /// May the route service be asked for the way to the airport? Off until the
@@ -502,6 +545,12 @@ class Store extends ChangeNotifier {
 
   /// Flights that are over. They stay on this device and are never synced.
   List<Trip> past = [];
+
+  /// Trains, those that are over included.
+  List<Rail> rails = [];
+  void saveRail(Rail r, {String? instead}) => change(() => rails = [
+        for (final x in rails) if (x.key != instead && x.key != r.key) x, r //
+      ]);
 
   /// Changes one coming flight, wherever it is in the list.
   void setTrip(Trip t) {
@@ -590,6 +639,7 @@ class Store extends ChangeNotifier {
         for (final t in trips) 't:${t.key}': t.toJson(),
         for (final t in tagNames) 'g:$t': 1,
         for (final t in past) 'h:${t.key}': t.toJson(),
+        for (final r in rails) 'r:${r.key}': r.toJson(),
         for (final p in people) _person(p): p.toJson(),
         for (final v in visited) 'v:$v': 1,
         for (final k in packing) 'k:$k': 1,
@@ -598,7 +648,7 @@ class Store extends ChangeNotifier {
         's:all': 1,
         ...syncOther,
       };
-  static final _known = RegExp('^[ftghpvkcs]:');
+  static final _known = RegExp('^[ftghpvkcsr]:');
 
   /// The same words for the same contents, in whatever order they were added.
   static String docText(Map<String, dynamic> d) =>
@@ -641,6 +691,7 @@ class Store extends ChangeNotifier {
   void _takeDoc(Map<String, dynamic> d, Map<String, dynamic> now) {
     favs = _merged(d, 'f:', favs, (f) => 'f:${f.kind.name}:${f.id}', (f) => f.toJson(), Favourite.fromJson);
     trips = _merged(d, 't:', trips, (t) => 't:${t.key}', (t) => t.toJson(), Trip.fromJson);
+    rails = _merged(d, 'r:', rails, (r) => 'r:${r.key}', (r) => r.toJson(), Rail.fromJson);
     past = _merged(d, 'h:', past, (t) => 'h:${t.key}', (t) => t.toJson(), Trip.fromJson);
     people = _merged(d, 'p:', people, _person, (p) => p.toJson(), Traveller.fromJson);
     tagNames = _words(d, 'g:', tagNames);
@@ -648,6 +699,21 @@ class Store extends ChangeNotifier {
     visited = _words(d, 'v:', visited).toSet();
     packed = _words(d, 'c:', packed).toSet();
     if (d['s:cover'] is int) passport = d['s:cover'] as int;
+  }
+
+  void setPrivate(bool on) {
+    change(() => private = Net.off = on);
+  }
+
+  /// Everything the app ever kept on this device is gone afterwards, and the
+  /// app closes. On Android the system itself does it, the way it does when
+  /// somebody clears the data of an app.
+  Future<void> eraseAll() async {
+    if (await Native.wipe()) return;
+    for (final f in await _dir.list().toList()) {
+      await f.delete(recursive: true);
+    }
+    if (_testDir == null) exit(0);
   }
 
   // --- Small things beside the main file, locked with the same key ---
@@ -907,6 +973,7 @@ class Store extends ChangeNotifier {
         'liveries': liveries,
         'photos': photos,
         'background': background,
+        'private': private,
         'prayers': prayers,
         'backup': backup,
         'lockAfter': lockAfter,
@@ -927,6 +994,7 @@ class Store extends ChangeNotifier {
         'layers': layers.toList(),
         'trips': [for (final t in trips) t.toJson()],
         'past': [for (final t in past) t.toJson()],
+        'rails': [for (final r in rails) r.toJson()],
         'packing': packing,
         'packed': packed.toList(),
         'visited': visited.toList(),
@@ -957,6 +1025,7 @@ class Store extends ChangeNotifier {
     liveries = j['liveries'] != false;
     photos = j['photos'] == true;
     background = j['background'] != false;
+    private = Net.off = j['private'] == true;
     prayers = j['prayers'] != false;
     backup = j['backup'] != false;
     lockAfter = j['lockAfter'] is int ? j['lockAfter'] as int : 1;
@@ -986,6 +1055,7 @@ class Store extends ChangeNotifier {
       for (final t in (j['trips'] ?? const []) as List)
         if (Trip.fromJson(t) case final v?) v
     ];
+    rails = [for (final r in (j['rails'] ?? const []) as List) if (Rail.fromJson(r) case final x?) x];
     past = [
       for (final t in (j['past'] ?? const []) as List)
         if (Trip.fromJson(t) case final v?) v
@@ -1078,6 +1148,12 @@ class Store extends ChangeNotifier {
         final t = Trip.fromJson(r);
         if (t == null || trips.any((x) => x.key == t.key)) continue;
         trips.add(t);
+        added++;
+      }
+      for (final r in (j['rails'] ?? const []) as List) {
+        final t = Rail.fromJson(r);
+        if (t == null || rails.any((x) => x.key == t.key)) continue;
+        rails.add(t);
         added++;
       }
       for (final r in (j['past'] ?? const []) as List) {

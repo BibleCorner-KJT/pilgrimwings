@@ -84,9 +84,12 @@ class World {
   }
 
   static Future<World> load() async {
-    await Cities.load();
-    return World._(await _picture('symbols'),
-      await _picture('flags'), jsonDecode(await rootBundle.loadString('assets/world.json')));
+    final all = await Future.wait<Object?>([
+      _picture('symbols'), _picture('flags'), rootBundle.loadString('assets/world.json'), Cities.load(),
+    ]);
+    final w = World._(all[0] as ui.Image, all[1] as ui.Image, jsonDecode(all[2] as String));
+    await w.loadIndex();
+    return w;
   }
 
   /// Country names in the languages of the app, from the Unicode CLDR.

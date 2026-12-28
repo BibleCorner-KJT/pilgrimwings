@@ -17,6 +17,7 @@ import '../quiet.dart';
 import '../sound.dart';
 import '../widgets.dart';
 import 'tower.dart';
+import 'traveller.dart';
 import 'voyage.dart';
 
 const _grout = Color(0xFFCCBFA8);
@@ -26,7 +27,7 @@ const _grout = Color(0xFFCCBFA8);
 class GamesScreen extends StatelessWidget {
   const GamesScreen({super.key});
 
-  Widget _card(String name, String note, CustomPainter? art, Widget page) => Padding(
+  Widget _card(String name, String note, CustomPainter? art, Widget page, {Widget? picture}) => Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Material(
           color: pal.raised,
@@ -35,7 +36,7 @@ class GamesScreen extends StatelessWidget {
           child: InkWell(
               onTap: () => go(page),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(height: 150, child: ClipRect(child: art == null ? null : CustomPaint(painter: art))),
+                SizedBox(height: 150, child: ClipRect(child: picture ?? (art == null ? null : CustomPaint(painter: art)))),
                 Padding(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -53,6 +54,7 @@ class GamesScreen extends StatelessWidget {
         return Page2('Games', [
           Text(tr('They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.'),
               style: txt(16, c: pal.muted)),
+          _card('The Missing Traveller', 'A suitcase without its owner, six places in the world, and a riddle behind every clue', null, const TravellerScreen(), picture: const TravellerArt()),
           _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
           _card('Control Tower', 'Lead every plane safely to its runway, from Beirut to New York', const TowerArt(), const TowerScreen()),
           _card('Mosaic', 'Lay gold and coloured stones until the picture appears', a == null ? null : _Strip(a, 0), const MosaicList()),

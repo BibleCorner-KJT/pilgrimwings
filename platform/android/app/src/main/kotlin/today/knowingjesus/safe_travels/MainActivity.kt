@@ -120,6 +120,7 @@ class MainActivity : FlutterActivity() {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "wipe" -> result.success((getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).clearApplicationUserData())
             "wrap" -> result.success(DeviceKey.lock(call.arguments as ByteArray))
             "unwrap" -> result.success(DeviceKey.open(call.arguments as ByteArray))
             "fingerThere" -> result.success(Finger.there(this))

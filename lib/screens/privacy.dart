@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../app.dart';
+import '../net.dart';
 import '../widgets.dart';
 
 /// Every outside service, what it can see, and a switch for each that the
@@ -45,6 +46,24 @@ class PrivacyScreen extends StatelessWidget {
             Text(
                 tr('Live data has to come from somewhere. Like any website, each service below sees your internet address and what is asked for.'),
                 style: txt(15, c: pal.muted)),
+            SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: store.private,
+                onChanged: store.setPrivate,
+                title: Text(tr('Private mode'), style: txt(17, w: 700)),
+                subtitle: Text(tr('One switch for all of them: the app asks nobody anything, also not in the background. Live planes, weather, photos and updates then stand still.'), style: txt(15, c: pal.muted))),
+            if (Net.asked.isNotEmpty) ...[
+              Heading(tr('Asked since the app opened')),
+              for (final e in Net.asked.entries)
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      Expanded(child: Text(e.key, style: txt(15))),
+                      Text('${e.value.$1} ×   ${clock(e.value.$2)}', style: figure(15, bold: false)),
+                    ])),
+              Text(tr('This list is only in the memory of this device and is gone when you close the app.'), style: txt(14, c: pal.muted)),
+              const SizedBox(height: 8),
+            ],
             _service('adsb.lol', tr('Live planes.'),
                 tr('the part of the map you look at, and the flights you search for or follow.')),
             _service('adsb.fi', tr('Live planes, for speed and as a backup.'),

@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'net.dart';
 import 'cover.dart';
 import 'geo.dart';
 import 'i18n.dart';
@@ -43,6 +44,13 @@ class Aircraft {
     final s = now.difference(seen).inMilliseconds / 1000;
     if (onGround || speedKt == null || track == null || s <= 0) return at;
     return destination(at, track!, speedKt! * 1.852 / 3600 * math.min(s, (altFt ?? 0) > 25000 ? 300 : 90));
+  }
+
+  /// How sure its place is: full for a minute after the last signal, then
+  /// fainter, because it is only carried on from there.
+  double sure(DateTime now) {
+    final s = now.difference(seen).inSeconds;
+    return s < 60 ? 1 : s < 120 ? .7 : .42;
   }
 
   /// How far the new message was from where the plane was drawn. It is made
@@ -511,6 +519,7 @@ class Live extends ChangeNotifier {
   /// A question that is given up is really ended: a line that has died, after
   /// a change of the network for example, would otherwise be used again.
   Future<String> _get(String url, {void Function(HttpHeaders)? head, Duration? wait}) async {
+    Net.ask(Uri.parse(url));
     final req = await _http.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 7));
     req.headers.set(HttpHeaders.acceptHeader, 'application/json');
     final HttpClientResponse res;
@@ -539,9 +548,10 @@ class Live extends ChangeNotifier {
 
   /// With [must], a network that knows nothing passes the question on.
   Future<List<Aircraft>?> _ask(String Function(PlaneNetwork) url, {bool must = false}) async {
-    if (paused) return null;
+    if (paused || Net.off) return null;
     List<Aircraft>? none;
-    await _afterMap();
+    // A flight that somebody looks for never waits for the map.
+    if (!must) await _afterMap();
     // The network without a daily limit first.
     for (final s in _on.toList().reversed) {
       if (DateTime.now().isBefore(s.restUntil)) continue;
@@ -578,7 +588,7 @@ class Live extends ChangeNotifier {
   /// Followed flights, trips and alerts wait until the map on the screen has
   /// its planes, but never for long.
   Future<void> _afterMap() async {
-    final end = DateTime.now().add(const Duration(seconds: 6));
+    final end = DateTime.now().add(const Duration(milliseconds: 1500));
     while (_beat != null && !hold && filling && DateTime.now().isBefore(end)) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
@@ -777,6 +787,8 @@ class Live extends ChangeNotifier {
   MapCell? _late(PlaneNetwork s, DateTime now) {
     final patience = planes.isEmpty ? 0 : 2500;
     for (final c in _out) {
+      // A place that has left the screen is not asked for again.
+      if (distanceKm(c.mid, _mid) > c.nm * 1.852 + _far) continue;
       if (!c.done && !c.asked.contains(s.name) && now.difference(c.askedAt).inMilliseconds >= patience) return c;
     }
     return null;
@@ -873,6 +885,10 @@ class Live extends ChangeNotifier {
 
   void _step() {
     final now = DateTime.now();
+    if (Net.off) {
+      problem = null;
+      return;
+    }
     _out.removeWhere((c) => c.asked.isEmpty);
     // The limited network only helps while a good part is missing.
     final lack = hold ? 0.0 : _lack(now), other = _on.length > 1 && !_sources.last.restUntil.isAfter(now);
@@ -948,27 +964,40 @@ class Live extends ChangeNotifier {
   /// Asks for the planes around the place the map showed last, while the app
   /// is still opening its own files. By the time the map is drawn, they are
   /// here or nearly here.
-  void ahead(Future<Early?> first) => unawaited(() async {
+  ///
+  /// Every answer with planes in it counts, whoever sends it: the first is
+  /// drawn at once and the second adds what it knows. An empty answer only
+  /// counts when both say the same.
+  void ahead(Stream<Early> answers) => unawaited(() async {
         final now = DateTime.now();
         for (final s in _on) {
           s.spend(now);
         }
-        final e = await first;
-        if (e == null || paused) return;
-        try {
-          final n = _take(await compute(_decode, e.body)).length;
-          if (n > 0) speed.mark('planes');
-          lastUpdate = DateTime.now();
-          _seen(LatLon(e.lat, e.lon), e.nm, n, lastUpdate!);
-          notifyListeners();
-        } catch (_) {
-          // The map asks again by itself.
+        Early? empty;
+        var some = false;
+        await for (final e in answers) {
+          if (paused || Net.off) return;
+          try {
+            final n = _take(await compute(_decode, e.body)).length;
+            lastUpdate = DateTime.now();
+            if (n > 0) {
+              some = true;
+              speed.mark('planes');
+              _seen(LatLon(e.lat, e.lon), e.nm, n, lastUpdate!);
+              notifyListeners();
+            } else {
+              empty = e;
+            }
+          } catch (_) {
+            // The map asks again by itself.
+          }
         }
+        if (!some && empty != null) _seen(LatLon(empty.lat, empty.lon), empty.nm, 0, DateTime.now());
       }());
 
-  /// Asks the networks at the same moment; the first good answer counts.
-  static Future<Early?> early(double lat, double lon, double zoom, {bool backup = true}) {
-    final nm = zoom > 7 ? 100 : _maxNm, done = Completer<Early?>();
+  /// Asks the networks at the same moment and passes on every good answer.
+  static Stream<Early> early(double lat, double lon, double zoom, {bool backup = true}) {
+    final nm = zoom > 7 ? 100 : _maxNm, out = StreamController<Early>();
     final la = lat.toStringAsFixed(3), lo = lon.toStringAsFixed(3);
     final all = [
       'https://api.adsb.lol/v2/lat/$la/lon/$lo/dist/$nm',
@@ -978,24 +1007,31 @@ class Live extends ChangeNotifier {
     for (final u in all) {
       unawaited(() async {
         try {
+          Net.ask(Uri.parse(u));
           final req = await _http.getUrl(Uri.parse(u));
           final res = await req.close().timeout(const Duration(seconds: 8));
           final body = await res.transform(const Utf8Decoder(allowMalformed: true)).join().timeout(const Duration(seconds: 12));
-          if (res.statusCode == 200 && !done.isCompleted) done.complete((lat: lat, lon: lon, nm: nm, body: body));
+          if (res.statusCode == 200) out.add((lat: lat, lon: lon, nm: nm, body: body));
         } catch (_) {
           // The other one may still answer.
         }
-        if (--open == 0 && !done.isCompleted) done.complete(null);
+        if (--open == 0) unawaited(out.close());
       }());
     }
-    return done.future;
+    return out.stream;
+  }
+
+  /// The planes where the map looks come first, then those around it.
+  List<Aircraft> _nearFirst() {
+    final l = [for (final a in planes.values) (a, distanceKm(a.at, _mid))]..sort((a, b) => a.$2.compareTo(b.$2));
+    return [for (final (a, _) in l) a];
   }
 
   /// The planes of a moment ago, to be drawn at once when the app opens again.
   String remember() => jsonEncode({
         'at': DateTime.now().millisecondsSinceEpoch,
         'ac': [
-          for (final a in planes.values.take(1500))
+          for (final a in _nearFirst().take(1500))
             {
               'hex': a.hex, 'flight': a.callsign, 'r': a.reg, 't': a.type, 'category': a.category,
               'squawk': a.squawk, 'lat': a.lat, 'lon': a.lon, 'dbFlags': a.military ? 1 : 0,
@@ -1021,7 +1057,7 @@ class Live extends ChangeNotifier {
   }
 
   /// True while a part of the view that matters has not been loaded yet.
-  bool get filling => !paused && _beat != null && _lack(DateTime.now()) > (partial ? .5 : .03);
+  bool get filling => !paused && !Net.off && _beat != null && _lack(DateTime.now()) > (partial ? .5 : .03);
 
   Future<List<Aircraft>> around(LatLon p, int nm) async {
     final r = math.min(nm, _maxNm), now = DateTime.now();

@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
+import 'net.dart';
 import 'i18n.dart';
 import 'store.dart';
 import 'version.dart';
@@ -97,6 +98,7 @@ class Syncer extends ChangeNotifier {
       ..connectionTimeout = const Duration(seconds: 12)
       ..userAgent = appAgent;
     try {
+      Net.ask(Uri.parse(home));
       final req = await http.postUrl(Uri.parse(home));
       req.followRedirects = false;
       req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');

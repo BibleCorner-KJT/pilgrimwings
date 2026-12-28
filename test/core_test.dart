@@ -7,6 +7,11 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:safe_travels/traveller.dart';
+import 'package:safe_travels/rail.dart';
+import 'package:safe_travels/radio.dart';
+import 'package:safe_travels/net.dart';
+import 'package:safe_travels/metro.dart';
 import 'package:safe_travels/cockpit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safe_travels/airline_colors.dart';
@@ -71,7 +76,6 @@ void main() {
     tzdata.initializeTimeZones();
     offline = await Offline.load();
     world = await World.load();
-    await world.loadIndex();
     store = Store(testDir: Directory.systemTemp);
     live = Live(offline, paused: true);
   });
@@ -1956,5 +1960,133 @@ void main() {
     expect(lightAt(-20), (day: 0.0, air: 0.0, dusk: 0.0, stars: 1.0));
     expect(lightAt(-.8).dusk, greaterThan(.9));
     expect(lightAt(-.8).stars, 0);
+  });
+
+  test('the trains find the way, also to the airport', () async {
+    final l = await Metros.list();
+    expect(l.length, greaterThan(80));
+    for (final e in l) {
+      final c = await Metros.city(e);
+      expect(c.lines.length, e.lines, reason: e.name);
+      for (final x in c.lines) {
+        expect(x.badge, isNotEmpty, reason: e.name);
+        for (final p in x.paths) {
+          expect(p.length > 1 && p.every((i) => i >= 0 && i < c.stops.length), isTrue, reason: '${e.name} ${x.badge}');
+        }
+      }
+    }
+    Future<MetroCity> city(String n) async => Metros.city(l.firstWhere((e) => e.name == n));
+    int stop(MetroCity c, String n) => [for (var i = 0; i < c.stops.length; i++) if (plainStop(c.stops[i].name) == plainStop(n) || plainStop(c.stops[i].english) == plainStop(n)) i]
+        .reduce((a, b) => c.linesAt[a].length >= c.linesAt[b].length ? a : b);
+    final m = await city('Montreal');
+    final w = m.ways([stop(m, 'Côte-Vertu')], [stop(m, 'Honoré-Beaugrand')]).first;
+    expect(w.changes, 1);
+    expect({m.stops[w.legs.first.stops.last].name}.intersection({'Berri-UQAM', 'Lionel-Groulx'}), isNotEmpty);
+    expect(m.stops[w.legs.last.towards].name, 'Honoré-Beaugrand');
+    expect(w.minutes, inInclusiveRange(25, 60));
+    // From the middle of the city to the airport, without help.
+    for (final (n, from, port) in const [('London', "King's Cross St Pancras", 'LHR'), ('Athens', 'Syntagma', 'ATH'), ('Vancouver', 'Waterfront', 'YVR'), ('Paris', 'Châtelet - Les Halles', 'CDG'), ('Seoul', 'Seoul Station', 'ICN')]) {
+      final c = await city(n), to = c.atAirport(offline.airport(port)!.at).stops;
+      expect(to, isNotEmpty, reason: '$n: no train at $port');
+      final from0 = [for (var i = 0; i < c.stops.length; i++) if (c.stops[i].fits(plainStop(from).substring(0, 6))) i];
+      final ways = c.ways(from0, to);
+      expect(ways, isNotEmpty, reason: n);
+      expect(ways.first.minutes, inInclusiveRange(15, 100), reason: n);
+    }
+  });
+
+  test('a train and a flight of one journey stand together', () {
+    final was = (store.rails, store.trips);
+    addTearDown(() {
+      store.rails = was.$1;
+      store.trips = was.$2;
+    });
+    const lyon = Rail('TGV 1', '2027-03-04', '08:00', '09:50', 'Paris Gare de Lyon', 'Lyon Part-Dieu', 48.844, 2.374, 45.760, 4.859);
+    const other = Rail('ICE 5', '2027-03-04', '08:00', '09:00', 'Berlin', 'Hamburg', 52.525, 13.369, 53.553, 10.007);
+    const flight = Trip('AFR1', '2027-03-04', '13:00', '15:00', 'LFLL', 'LGAV');
+    store.rails = const [other, lyon];
+    expect([for (final r in railsOf(const [flight])) r.no], ['TGV 1']);
+    expect(railArrives(lyon)!.toUtc(), DateTime.utc(2027, 3, 4, 8, 50));
+    final next = nextAfterRail(lyon, const [flight], store.rails)!;
+    expect((next.flight?.callsign, next.time.inMinutes), ('AFR1', 190));
+    final m = withRails(momentsOf(const [flight], DateTime.utc(2027, 3, 1)), const [flight]);
+    expect(m.indexWhere((x) => x.title.contains('TGV 1')), lessThan(m.indexWhere((x) => x.partIcon == Icons.flight_rounded)));
+    expect([for (final x in m) x.at], [...[for (final x in m) x.at]]..sort());
+    final again = Rail.fromJson(jsonDecode(jsonEncode(lyon.toJson())) as Map<String, dynamic>)!;
+    expect((again.key, again.to, again.lat2), (lyon.key, lyon.to, lyon.lat2));
+  });
+
+  test('radio beacons and frequencies are there', () async {
+    final r = await AirRadio.load();
+    expect(r.beacons.length, greaterThan(9000));
+    final yul = r.of(offline.airport('YUL')!);
+    expect(yul.any((x) => x.$3 >= 118 && x.$3 < 137), isTrue);
+    expect(AirRadio.mhz(119.9), '119.90');
+    expect(AirRadio.mhz(118.725), '118.725');
+  });
+
+  test('the private mode asks nobody', () {
+    final was = store.private;
+    addTearDown(() => store.setPrivate(was));
+    store.setPrivate(true);
+    expect(Net.off, isTrue);
+    expect(() => Net.ask(Uri.parse('https://example.org')), throwsA(isA<PrivateMode>()));
+    store.setPrivate(false);
+    expect(Net.off, isFalse);
+  });
+
+  test('the missing traveller can be found', () {
+    final spots = jsonDecode(File('assets/play/traveller/spots.json').readAsStringSync()) as Map;
+    final things = (spots['things'] as List).toSet();
+    final all = jsonDecode(File('assets/lang/es.json').readAsStringSync()) as Map;
+    void word(String s) => expect(all.containsKey(s), isTrue, reason: s);
+    bool picture(String n) => File('assets/play/traveller/$n.webp').existsSync();
+    expect(story.length, 6);
+    for (final c in story) {
+      expect(picture(c.scene), isTrue);
+      word(c.title);
+      word(c.intro);
+      for (final r in c.riddles) {
+        word(r.task);
+        if (r.done.isNotEmpty) word(r.done);
+        switch (r) {
+          case Look x:
+            expect((spots[x.scene] as Map).keys.toSet(), x.things.keys.toSet(), reason: x.scene);
+            x.things.values.forEach(word);
+          case Torn x:
+            final p = Pieces(x.across * x.down, 5);
+            expect(p.whole, isFalse);
+            for (var i = 0; i < p.n; i++) {
+              p.help();
+            }
+            expect(p.whole && picture(x.picture), isTrue);
+          case Pick x:
+            word(x.hint);
+            x.answers.forEach(word);
+            if (x.picture.isNotEmpty) expect([for (var i = 0; i < 4; i++) picture('${x.picture}$i')], everyElement(isTrue));
+          case Place2 x:
+            word(x.hint);
+          case Order x:
+            word(x.hint);
+          case Talk x:
+            word(x.who);
+            for (final (q, a) in x.says) {
+              word(q);
+              word(a);
+            }
+          case Proof x:
+            word(x.hint);
+            for (final (t, w) in x.things) {
+              expect(things.contains(t), isTrue, reason: t);
+              word(w);
+            }
+          case Rings _:
+        }
+      }
+    }
+    for (final (h, t) in truths) {
+      word(h);
+      word(t);
+    }
   });
 }

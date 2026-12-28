@@ -9,6 +9,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'app.dart';
 import 'live.dart';
+import 'net.dart';
 import 'offline.dart';
 import 'i18n.dart';
 import 'screens/lists.dart';
@@ -49,20 +50,20 @@ Future<void> main() async {
   });
   tzdata.initializeTimeZones();
   store = Store();
-  await loadLanguages();
-  final data = Offline.load(), extra = World.load();
+  // Everything is read at the same time; nothing waits for its neighbour.
+  final data = Offline.load(), extra = World.load(), words = loadLanguages();
   await store.start();
   speed.mark('data');
   // An unlocked store knows where the map was; with a password it does not yet.
-  final soon = store.state == StoreState.ready && store.viewLat != null && store.viewLon != null
+  final soon = store.state == StoreState.ready && !Net.off && store.viewLat != null && store.viewLon != null
       ? Live.early(store.viewLat!, store.viewLon!, store.viewZoom ?? 6, backup: store.backup)
       : null;
   offline = await data;
-  speed.mark('airports');
-  world = await extra;
-  await world.loadIndex();
   live = Live(offline)..useBackup = store.backup;
   if (soon != null) live.ahead(soon);
+  speed.mark('airports');
+  await words;
+  world = await extra;
   speed.mark('world');
   runApp(const SafeTravels());
   WidgetsBinding.instance.addPostFrameCallback((_) => speed.mark('screen'));

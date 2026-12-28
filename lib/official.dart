@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'net.dart';
 import 'app.dart';
 import 'store.dart';
 import 'version.dart';
@@ -97,7 +98,9 @@ class Officials extends ChangeNotifier {
       ..connectionTimeout = const Duration(seconds: 12)
       ..userAgent = appAgent;
     try {
-      final req = await http.getUrl(question(t.callsign, offline.flightLabel(t.callsign), t.day, store.dataFrom));
+      final at = question(t.callsign, offline.flightLabel(t.callsign), t.day, store.dataFrom);
+      Net.ask(at);
+      final req = await http.getUrl(at);
       // The key must never follow to another address.
       req.followRedirects = false;
       if (store.dataFrom == 'rapid') {
