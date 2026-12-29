@@ -568,6 +568,7 @@ void main() {
   const town = Town('Jounieh', 'LB', LatLon(33.98, 35.62), []);
   Future<void> art(WidgetTester t) async => t.runAsync(Art.load);
   testWidgets('games', (t) async { await art(t); await shoot(t, '90-games', page: const GamesScreen(), size: const Size(390, 900)); });
+  testWidgets('games all', (t) async { await art(t); await shoot(t, '90-games-all', page: const GamesScreen(), size: const Size(390, 2300)); });
   testWidgets('tower list', (t) => shoot(t, '92-towers', page: const TowerScreen(), size: const Size(390, 1150)));
   for (final (n, l) in const [('eight', (Needle.unsure, false)), ('metal', (Needle.wrong, true)), ('good', (Needle.good, false))]) {
     testWidgets('compass $n', (t) => shoot(t, '90-compass-$n', before: busySky, theme: n == 'metal' ? 'light' : 'dark',

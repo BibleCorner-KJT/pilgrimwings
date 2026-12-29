@@ -131,6 +131,8 @@ class Morris {
     if (all(s) < 3 && !takes) return -9000;
     if (all(-s) < 3) return 9000;
     var v = (all(s) - all(-s)) * 100;
+    // A mill just closed: the stone it takes is as good as gone.
+    if (takes) v += turn == s ? 100 : -100;
     for (final m in mills) {
       final t = b[m[0]] + b[m[1]] + b[m[2]], n = m.where((x) => b[x] != 0).length;
       if (t.abs() == 3) v += t ~/ 3 * s * 26;

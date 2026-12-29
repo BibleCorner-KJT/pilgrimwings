@@ -2209,7 +2209,7 @@ void main() {
     }
     // It closes a mill, or makes two threats at once.
     final h = Morris.replay(const ['0', '3', '10', '4']);
-    expect(Morris.choose(([...h.moves, '12'], 2, 1)), isIn(const ['5', '7']));
+    expect(Morris.choose(([...h.moves, '12'], 2, 1)), isIn(const ['1', '5', '7']));
   });
 
   test('chess against the app', () {
