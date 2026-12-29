@@ -7,6 +7,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:safe_travels/screens/official.dart';
+import 'package:safe_travels/ride.dart';
 import 'package:safe_travels/traveller.dart';
 import 'package:safe_travels/rail.dart';
 import 'package:safe_travels/radio.dart';
@@ -2088,5 +2090,61 @@ void main() {
       word(h);
       word(t);
     }
+  });
+
+  test('a way can be watched and followed', () async {
+    final l = await Metros.list();
+    final m = await Metros.city(l.firstWhere((e) => e.name == 'Montreal'));
+    int stop(String n) => m.stops.indexWhere((s) => s.name == n && m.linesAt[m.stops.indexOf(s)].isNotEmpty);
+    final way = m.ways([stop('Côte-Vertu')], [stop('Honoré-Beaugrand')]).first, r = Ride(m, way);
+    // The film goes only forward and ends at the goal.
+    var leg = 0, u = 0.0;
+    for (var t = 0.0; t <= r.length; t += .1) {
+      final s = r.at(t);
+      expect(s.leg > leg || s.leg == leg && s.u >= u - 1e-9, isTrue);
+      expect(r.spot(s.leg, s.u).isFinite, isTrue);
+      leg = s.leg;
+      u = s.u;
+    }
+    expect(r.at(r.length).doing, Doing.arrived);
+    // The curve goes through every station.
+    for (var i = 0; i < r.stops(0); i++) {
+      expect((r.spot(0, i.toDouble()) - r.plan[way.legs[0].stops[i]]).distance, lessThan(1e-6));
+    }
+    // By the clock alone it waits before the change until one says so.
+    var now = DateTime(2026, 12, 29, 12);
+    final q = Company(r, now);
+    expect(q.left, r.stops(0) - 1);
+    q.tick(now = now.add(const Duration(minutes: 5)));
+    expect(q.u, 0);
+    q.leave(now);
+    q.tick(now = now.add(Duration(seconds: (way.legs[0].minutes * 30).round())));
+    expect(q.u, inInclusiveRange(3, r.stops(0) - 3));
+    expect(q.estimated(now), isTrue);
+    q.tick(now = now.add(const Duration(hours: 2)));
+    expect((q.leg, q.rolling, q.left), (0, true, 1));
+    q.here(now);
+    expect((q.leg, q.rolling, q.u), (1, false, 0));
+    // The satellites put it where it is, and far away they say nothing.
+    q.leave(now);
+    expect(q.fix(m.stops[way.legs[1].stops[4]].at, now), isTrue);
+    expect(q.u, closeTo(4, .2));
+    expect(q.estimated(now), isFalse);
+    expect(q.fix(const LatLon(46, -74), now), isFalse);
+    while (!q.arrived) {
+      q.here(now);
+    }
+    expect(q.leg, way.legs.length - 1);
+  });
+
+  test('the likely delay is told without a key', () {
+    const t = Trip('AFR1', '2027-03-04', '13:00', '15:00', 'LFLL', 'LGAV');
+    final d = departure(t)!, plane = Aircraft('abc')..callsign = 'AFR1'..lat = 45.72..lon = 5.08..onGround = true..seen = d;
+    expect(DelayCard.words(t, null, d.subtract(const Duration(days: 2))), isNull);
+    expect(DelayCard.words(t, null, d.subtract(const Duration(hours: 3)))!.$1, 'Not known yet');
+    expect(DelayCard.words(t, const TripNews(null, null, Duration(minutes: 40)), d.subtract(const Duration(hours: 1)))!.$3, isTrue);
+    expect(DelayCard.words(t, TripNews(plane, null), d.subtract(const Duration(minutes: 30)))!.$1, 'Probably on time');
+    expect(DelayCard.words(t, TripNews(plane, null), d.add(const Duration(minutes: 25)))!.$3, isTrue);
+    expect(DelayCard.words(t, null, d.add(const Duration(minutes: 25))), isNull);
   });
 }

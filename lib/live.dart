@@ -637,10 +637,15 @@ class Live extends ChangeNotifier {
 
   static int _ms(DateTime t) => t.millisecondsSinceEpoch;
 
+  /// Whether the map moved a moment ago. Then nobody knows yet where it stops.
+  DateTime _movedAt = DateTime(2000);
+  bool _moving(DateTime now) => now.difference(_movedAt).inMilliseconds < 350;
+
   /// Says what part of the world is on screen. What is missing there is then
   /// fetched from both networks at once, and kept fresh while it is in view.
   void watch(LatLon mid, double halfWkm, double halfHkm) {
     final whole = math.sqrt(halfWkm * halfWkm + halfHkm * halfHkm);
+    if (distanceKm(mid, _mid) > whole * .01) _movedAt = DateTime.now();
     _mid = mid;
     _far = math.max(whole, 1);
     _reach = whole;
@@ -785,7 +790,7 @@ class Live extends ChangeNotifier {
   /// A circle that somebody else was asked for and that takes too long. The
   /// very first planes are asked for everywhere at once: the fastest wins.
   MapCell? _late(PlaneNetwork s, DateTime now) {
-    final patience = planes.isEmpty ? 0 : 2500;
+    final patience = planes.isEmpty ? 0 : 1800;
     for (final c in _out) {
       // A place that has left the screen is not asked for again.
       if (distanceKm(c.mid, _mid) > c.nm * 1.852 + _far) continue;
@@ -893,7 +898,9 @@ class Live extends ChangeNotifier {
     // The limited network only helps while a good part is missing.
     final lack = hold ? 0.0 : _lack(now), other = _on.length > 1 && !_sources.last.restUntil.isAfter(now);
     for (final s in hold ? const <PlaneNetwork>[] : _on.toList().reversed) {
-      final empty = lack > (s.counted && other && _circles > 1 ? .2 : 0);
+      // A strip that came into view after a small move is filled at once, by
+      // both networks; when little is left for today, only large gaps are.
+      final empty = lack > (s.counted && other && _circles > 1 ? (s.left < 150 && now.isBefore(s.day) ? .2 : _moving(now) ? .1 : .025) : 0);
       // The map must not stand still while the other network is quiet.
       final stuck = s.counted && _quiet(now) && now.difference(lastUpdate ?? _since ?? now).inSeconds >= 5;
       if (s.open > 11 || !s.may(now, urgent: empty, alone: !other, stuck: stuck)) continue;

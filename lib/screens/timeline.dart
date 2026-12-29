@@ -313,7 +313,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
               Expanded(child: Text(c, style: txt(16))),
             ])),
       for (final t in l)
-        if (t.callsign.isNotEmpty && (store.dataKey.isNotEmpty || t.key == l.first.key)) OfficialCard(t, key: ValueKey(t.key)),
+        if (t.callsign.isNotEmpty) ...[
+          DelayCard(t, key: ValueKey('d${t.key}')),
+          if (store.dataKey.isNotEmpty || t.key == l.first.key) OfficialCard(t, key: ValueKey(t.key)),
+        ],
       Heading(tr('Checked for you')),
       for (final (ok, text, page) in checksOf(l, now))
         InkWell(

@@ -8,6 +8,7 @@ import '../i18n.dart';
 import '../official.dart';
 import '../store.dart';
 import '../widgets.dart';
+import 'lists.dart';
 import 'timeline.dart';
 import 'trips.dart';
 
@@ -100,6 +101,52 @@ class _OfficialCardState extends State<OfficialCard> {
       });
 }
 
+/// How the flight will probably leave, for everybody and without a key: worked
+/// out from where its plane is right now.
+class DelayCard extends StatelessWidget {
+  final Trip trip;
+  final DateTime? now;
+  const DelayCard(this.trip, {super.key, this.now});
+
+  /// The words, a reason, and whether it is bad; null when it is not the day.
+  static (String, String, bool)? words(Trip t, TripNews? n, DateTime now) {
+    final d = departure(t);
+    if (d == null || !activeTrip(t, now)) return null;
+    final gone = now.difference(d), why = n?.text(t) ?? '';
+    if (n?.own != null && gone.inMinutes >= 10) return (tr('Not left yet, {0} after its time', [leftText(gone)]), why, true);
+    if (gone.inMinutes > 10) return null;
+    if (n?.late case final l?) return (tr('Probably about {0} late', [leftText(l)]), why, true);
+    if (n?.own != null || n?.inbound?.onGround == true || (n?.fine ?? false)) return (tr('Probably on time'), why, false);
+    return (tr('Not known yet'), why.isEmpty ? tr('The app looks for the plane that will fly you, and tells you here when it is found.') : why, false);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: Listenable.merge([watcher, officials]),
+      builder: (context, _) {
+        // What the airport says itself comes first.
+        if (officials.of(trip) != null || watcher.of(watcher.asFav(trip))?.onGround == false) return const SizedBox.shrink();
+        final w = words(trip, watcher.news[trip.key], now ?? DateTime.now());
+        if (w == null) return const SizedBox.shrink();
+        final (say, why, bad) = w;
+        return Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: pal.raised, borderRadius: BorderRadius.circular(18)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(bad ? Icons.schedule_rounded : say == tr('Not known yet') ? Icons.search_rounded : Icons.check_circle_outline_rounded, color: bad ? emergencyInk : pal.accent, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(say, style: txt(19, w: 750, c: bad ? emergencyInk : pal.ink)),
+                if (why.isNotEmpty) Text(why, style: txt(15)),
+                const SizedBox(height: 4),
+                Text(tr('Worked out from where your plane is, not told by the airport. The screens at the airport always come first.'), style: txt(13.5, c: pal.muted)),
+              ])),
+            ]));
+      });
+}
+
 /// Where the person puts their own key, and what the service then sees.
 class OfficialScreen extends StatefulWidget {
   const OfficialScreen({super.key});
@@ -123,11 +170,11 @@ class _OfficialScreenState extends State<OfficialScreen> {
         final rapid = store.dataFrom == 'rapid', have = store.dataKey.isNotEmpty;
         return Page2('Official flight data', [
           const SizedBox(height: 6),
-          Text(tr('Gate, terminal, delay and baggage belt, as the airports publish them. This information costs money, so the app cannot give it to everybody. But you can have your own free key.'), style: txt(16)),
+          Text(tr('Gate, terminal, delay and baggage belt, as the airports publish them. This information costs money, so the app cannot give it to everybody. But you can try it with a key of your own, and decide later whether you pay for it.'), style: txt(16)),
           const Heading('How to get it'),
           for (final (i, s) in [
             tr('Open the page below and make an account.'),
-            tr('Choose the free plan, called Basic. It is enough for about 200 questions a month.'),
+            tr('Choose the free plan. At API.market it was a free week in December 2026, with about 200 questions and without a credit card. Read the price page before you give a card anywhere.'),
             tr('Copy your key and paste it here.'),
           ].indexed)
             Padding(
@@ -136,7 +183,8 @@ class _OfficialScreenState extends State<OfficialScreen> {
                   SizedBox(width: 28, child: Text('${i + 1}', style: figure(17, c: pal.accent))),
                   Expanded(child: Text(s, style: txt(16))),
                 ])),
-          const SizedBox(height: 6),
+          Text(tr('Tip: begin the free week just before a journey. Without a key the app still works out the likely delay by itself.'), style: txt(15, c: pal.muted)),
+          const SizedBox(height: 12),
           Segments(const ['API.market', 'RapidAPI'], rapid ? 1 : 0, (i) => store.change(() => store.dataFrom = i == 1 ? 'rapid' : 'market')),
           const SizedBox(height: 10),
           BigButton('Open the page', () => rapid

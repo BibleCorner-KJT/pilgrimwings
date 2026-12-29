@@ -67,7 +67,10 @@ class TripNews {
 
   /// How late the flight may leave because its plane still has to come in.
   final Duration? late;
-  const TripNews(this.own, this.inbound, [this.late]);
+
+  /// The plane comes in early enough, and it is surely this one.
+  final bool fine;
+  const TripNews(this.own, this.inbound, [this.late, this.fine = false]);
 
   String get lateText => late == null ? '' : tr('You may leave about {0} late', [leftText(late!)]);
 
@@ -122,7 +125,7 @@ Future<TripNews> lookForPlane(Trip t, Set<String> inbound) async {
   far.sort((x, y) => x.$2.compareTo(y.$2));
   // With two on the way it is unknown which one it will be, so no warning.
   return TripNews(null, far.first.$1,
-      far.length > 1 ? null : lateBy(dep!, far.first.$2, large: far.first.$1.category == 'A5'));
+      far.length > 1 ? null : lateBy(dep!, far.first.$2, large: far.first.$1.category == 'A5'), far.length == 1);
 }
 
 /// Which half of the trips page is open.

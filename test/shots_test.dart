@@ -13,6 +13,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safe_travels/screens/ride.dart';
+import 'package:safe_travels/screens/metro_map.dart';
 import 'package:safe_travels/screens/traveller.dart';
 import 'package:safe_travels/screens/rail.dart';
 import 'package:safe_travels/screens/metro.dart';
@@ -560,6 +562,15 @@ void main() {
     testWidgets('cockpit look $n', (t) => shoot(t, '45-cockpit-look-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
         child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, look: look, goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));
   }
+  for (final (n, side, look) in const [('left', Side.left, (30.0, 0.0)), ('back', Side.left, (-36.0, -8.0)), ('right', Side.right, (24.0, 10.0))]) {
+    testWidgets('window look $n', (t) => shoot(t, '45-window-look-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 460,
+        child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 100), side, clouds: .15, look: look, when: DateTime.utc(2026, 12, 24, 11)))))));
+  }
+  for (final (n, size, side) in const [('up', Size(390, 844), Side.ahead), ('side', Size(844, 390), Side.ahead), ('window', Size(390, 844), Side.left)]) {
+    testWidgets('window whole $n', (t) => shoot(t, '45-window-whole-$n', size: size, page: WholeWindow(ValueNotifier(0),
+        view: () => WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), side, whole: true, clouds: .15, goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)),
+        side: () => side, turn: (_) {}, words: () => '31,000 ft   460 kt')));
+  }
   testWidgets('cockpit wide', (t) => shoot(t, '45-cockpit-wide', size: const Size(1100, 640), page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 460, width: 760,
       child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, look: const (22, -3), goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));
   testWidgets('the pilot looks around by finger and by keys', (t) async {
@@ -753,6 +764,69 @@ void main() {
   testWidgets('metro whole map', (t) async {
     final (_, c) = await metro(t, 'Montreal');
     await shoot(t, '76-metro-map', page: Scaffold(body: MetroMap(c)));
+  });
+  for (final (n, city, mode, still, size, from, to) in const [
+    ('film', 'Montreal', RideMode.film, 6.0, Size(390, 844), LatLon(45.514, -73.683), LatLon(45.597, -73.536)),
+    ('change', 'Montreal', RideMode.film, 10.6, Size(390, 844), LatLon(45.514, -73.683), LatLon(45.597, -73.536)),
+    ('end', 'Montreal', RideMode.film, 99.0, Size(390, 844), LatLon(45.514, -73.683), LatLon(45.597, -73.536)),
+    ('live', 'London', RideMode.live, 0.0, Size(390, 844), LatLon(51.5308, -.1238), LatLon(51.4706, -.4619)),
+    ('plain', 'Paris', RideMode.map, 0.0, Size(390, 844), LatLon(48.8443, 2.3743), LatLon(49.0097, 2.5479)),
+    ('wide', 'Tokyo', RideMode.film, 4.0, Size(1100, 700), LatLon(35.6896, 139.7006), LatLon(35.7100, 139.8107)),
+    ('empty', 'Montreal', RideMode.map, 0.0, Size(390, 844), null, null),
+  ]) {
+    testWidgets('metro ride $n', (t) async {
+      final (_, c) = await metro(t, city);
+      await shoot(t, '76-ride-$n', page: RidePage(MetroPlan(c, a: from, b: to), start: mode, still: still), size: size, after: () async {
+        for (var i = 0; i < 70; i++) {
+          await t.pump(const Duration(milliseconds: 40));
+        }
+      });
+    });
+  }
+  for (final (n, theme, lang) in const [('light', 'light', 'en'), ('ar', 'dark', 'ar')]) {
+    testWidgets('metro ride $n', (t) async {
+      final (_, c) = await metro(t, 'Montreal');
+      await shoot(t, '76-ride-$n', theme: theme, before: () => store.language = lang, page: RidePage(MetroPlan(c, a: const LatLon(45.514, -73.683), b: const LatLon(45.597, -73.536)), start: RideMode.film, still: 10.6), after: () async {
+        for (var i = 0; i < 60; i++) {
+          await t.pump(const Duration(milliseconds: 40));
+        }
+      });
+    });
+  }
+  testWidgets('metro likely delay', (t) => shoot(t, '76-delay', page: Builder(builder: (_) {
+    const x = Trip('AFR1204', '2026-12-31', '09:15', '12:55', 'LFLL', 'LGAV');
+    watcher.news[x.key] = const TripNews(null, null, Duration(minutes: 40));
+    return Page2('Trip', [DelayCard(x, now: departure(x)!.subtract(const Duration(hours: 1)))]);
+  })));
+  testWidgets('metro page buttons', (t) async {
+    final (e, c) = await metro(t, 'Montreal');
+    store.language = 'en';
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: MetroScreen(e, ready: c, from: const LatLon(45.514, -73.683), to: const LatLon(45.597, -73.536))));
+    Future<void> wait(int n) async {
+      for (var i = 0; i < n; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await wait(5);
+    // The large map fills the screen, and a station can be tapped there.
+    await t.tap(find.text('Large map'));
+    await wait(20);
+    expect(t.getSize(find.byType(MetroMap).last), t.view.physicalSize / t.view.devicePixelRatio);
+    final m = t.state<MetroMapState>(find.byType(MetroMap).last);
+    final i = c.stops.indexWhere((s) => s.name == 'Snowdon');
+    m.goTo(c.stops[i].at);
+    await wait(2);
+    await t.tapAt(m.middle);
+    await wait(16);
+    expect(find.text('From here'), findsOneWidget);
+    await t.tap(find.text('From here'));
+    await wait(16);
+    // The film plays, the other way of going too.
+    await t.tap(find.text('Watch'));
+    await wait(30);
+    expect(find.textContaining('Step 1'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
   testWidgets('metro layer', (t) => shoot(t, '76-layer-metro', at0: const LatLon(48.857, 2.345), zoom: 11.4, before: () => store.layers = {'metro'}, after: () async {
     for (var i = 0; i < 4; i++) {

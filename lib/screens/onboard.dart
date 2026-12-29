@@ -18,6 +18,7 @@ import '../map_view.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
 import '../seat_plans.dart';
+import '../quiet.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../wings.dart';
@@ -222,6 +223,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     _t?.cancel();
     if (gps) Native.locateStop();
     extra.dispose();
+    _beat.dispose();
     super.dispose();
   }
 
@@ -463,22 +465,56 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         _ => .95,
       };
 
+  /// The page over the whole screen listens to this.
+  final _beat = ValueNotifier(0);
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _beat.value++;
+  }
+
+  Widget _view(Here h, {bool whole = false}) => WindowView(_seen(h), _looks,
+      clouds: _clouds,
+      wing: wing,
+      shape: wingOf(_type),
+      pit: cockpitOf(_type),
+      behind: behind,
+      goal: to,
+      whole: whole,
+      tail: other && plane != null ? planeColor(plane!.callsign, onDark: false) : null);
+
+  void _wholeScreen() => play(WholeWindow(_beat,
+      view: () => here == null ? null : _view(here!, whole: true),
+      side: () => _looks,
+      turn: (s) => setState(() => window = s),
+      words: () => [
+            if (here?.altM case final m?) altText((m / .3048).round()),
+            if (here?.kmh case final v?) speedText(v / 1.852),
+          ].join('   ')));
+
   /// The painted window, and which one it is.
   List<Widget> _pane(Here h) => [
         const SizedBox(height: 4),
         ClipRRect(
             borderRadius: BorderRadius.circular(24),
             child: SizedBox(
-                height: MediaQuery.sizeOf(context).width > 700 ? 460 : 400,
-                child: WindowView(_seen(h), _looks,
-                    clouds: _clouds,
-                    wing: wing,
-                    shape: wingOf(_type),
-                    pit: cockpitOf(_type),
-                    behind: behind,
-                    goal: to,
-                    tail: other && plane != null ? planeColor(plane!.callsign, onDark: false) : null,
-                    onTurn: (d) => setState(() => window = _ways[(_ways.indexOf(_looks) + d).clamp(0, 2)])))),
+                height: MediaQuery.sizeOf(context).width > 700 ? 520 : (MediaQuery.sizeOf(context).height * .54).clamp(380, 500),
+                child: Stack(fit: StackFit.expand, children: [
+                  _view(h),
+                  PositionedDirectional(
+                      end: 10,
+                      bottom: 10,
+                      child: Semantics(
+                          button: true,
+                          label: tr('Full screen'),
+                          child: Material(
+                              color: pal.surface.withValues(alpha: .72),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: _wholeScreen,
+                                  child: SizedBox.square(dimension: 48, child: Icon(Icons.fullscreen_rounded, color: pal.ink, size: 28)))))),
+                ]))),
         const SizedBox(height: 10),
         Segments([tr('Left window'), tr('Cockpit'), tr('Right window')], math.max(0, _ways.indexOf(_looks)), (i) => setState(() => window = _ways[i])),
         const SizedBox(height: 6),
@@ -486,7 +522,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
             ? Platform.isAndroid
                 ? tr('What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.')
                 : tr('What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.')
-            : tr('A painting of what lies there. Swipe to look out of the other side, and tap a place for its story.'), style: txt(14, c: pal.muted)),
+            : tr('A painting of what lies there. Slide your finger to look around, and tap a place for its story.'), style: txt(14, c: pal.muted)),
         if (wing || _looks == Side.ahead)
           other
               ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr(_looks == Side.ahead ? 'The cockpit of this plane: {0}' : 'The wing of this plane: {0}', [offline.typeName(_type)]), style: txt(14, w: 600)))
@@ -653,4 +689,37 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       ],
     ]);
   }
+}
+
+/// The window or the cockpit over the whole screen, upright or sideways. The
+/// buttons are away; the small one in the corner brings them back.
+class WholeWindow extends StatefulWidget {
+  final Listenable beat;
+  final Widget? Function() view;
+  final Side Function() side;
+  final ValueChanged<Side> turn;
+  final String Function() words;
+  const WholeWindow(this.beat, {super.key, required this.view, required this.side, required this.turn, required this.words});
+  @override
+  State<WholeWindow> createState() => _WholeWindowState();
+}
+
+class _WholeWindowState extends State<WholeWindow> with QuietGame {
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: widget.beat,
+      builder: (context, _) => Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(fit: StackFit.expand, children: [
+            widget.view() ?? const SizedBox(),
+            quietTop(context, frame: widget.beat, title: '', start: () => false, score: () => Text(widget.words(), style: figure(14)), buttons: [
+              SquareButton(Icons.close_fullscreen_rounded, tr('Back'), () => Navigator.of(context).pop()),
+              for (final (icon, name, s) in [
+                (Icons.west_rounded, tr('Left window'), Side.left),
+                (Icons.north_rounded, tr('Cockpit'), Side.ahead),
+                (Icons.east_rounded, tr('Right window'), Side.right),
+              ])
+                SquareButton(icon, name, () => widget.turn(s), on: widget.side() == s),
+            ]),
+          ])));
 }

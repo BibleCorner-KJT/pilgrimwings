@@ -32,12 +32,13 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - Read a ticket from a PDF, a photo, a boarding pass code or an email, on the device itself
 - Prepare the Way: every step from packing to arriving, with a verse for each
 - When to leave home, with the estimated time to the airport from the place you choose on a street map, with its names in your language
-- Official times, gates and baggage belts, if you add your own free key
+- Official times, gates and baggage belts, if you add a key of your own
 - Photographs of the cities you fly between, a digital passport, and trips to share with the family
 - Trains beside the flights of the same journey, with the time you have to change
 
 **Trains**
 - Trains and metro of 98 cities, offline: which line, which direction, where to change, and the way to the airport
+- The way as a little film, and a companion that counts the stations with you
 
 **Airports**
 - Ground maps of large airports in colours: gates, exits, parking, passport control, toilets and more

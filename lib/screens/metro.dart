@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-import 'dart:math' as math;
-
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -11,9 +8,12 @@ import '../geo.dart';
 import '../i18n.dart';
 import '../metro.dart';
 import '../offline.dart';
+import '../quiet.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'find.dart';
+import 'metro_map.dart';
+import 'ride.dart';
 
 /// White or black, whichever can be read on a line's colour.
 Color onLine(int c) => Color(c).computeLuminance() > .42 ? const Color(0xFF101418) : Colors.white;
@@ -102,14 +102,89 @@ class MetroScreen extends StatefulWidget {
   State<MetroScreen> createState() => _MetroScreenState();
 }
 
-class _MetroScreenState extends State<MetroScreen> {
-  MetroCity? city;
+/// What somebody looks for in a city. The page and the large map share it.
+class MetroPlan extends ChangeNotifier {
+  final MetroCity city;
   int? from, to;
 
   /// An airport as the beginning or the end, instead of one station.
   Airport? fromPort, toPort;
   List<MetroWay> ways = const [];
   int shown = 0;
+
+  MetroPlan(this.city, {LatLon? a, LatLon? b}) {
+    Airport? port(LatLon p) => [for (final a in city.airports) if (offline.airport(a) case final x? when distanceKm(x.at, p) < 5) x].firstOrNull;
+    int? stop(LatLon p) => city.near(p, km: 6).firstOrNull;
+    if (a case final p?) (fromPort = port(p)) ?? (from = stop(p));
+    if (b case final p?) (toPort = port(p)) ?? (to = stop(p));
+    _find();
+  }
+
+  List<int> ends(int? s, Airport? a) => a != null ? city.atAirport(a.at).stops : s != null ? [s] : const [];
+  List<int> get starts => ends(from, fromPort);
+  List<int> get goals => ends(to, toPort);
+  MetroWay? get way => ways.isEmpty ? null : ways[shown.clamp(0, ways.length - 1)];
+
+  void _find() {
+    shown = 0;
+    ways = city.ways(starts, goals);
+  }
+
+  void set(bool start, {int? stop, Airport? port}) {
+    if (start) {
+      from = stop;
+      fromPort = port;
+    } else {
+      to = stop;
+      toPort = port;
+    }
+    _find();
+    notifyListeners();
+  }
+
+  void show(int i) {
+    shown = i;
+    notifyListeners();
+  }
+
+  void turn() {
+    final s = from, p = fromPort;
+    from = to;
+    fromPort = toPort;
+    to = s;
+    toPort = p;
+    _find();
+    notifyListeners();
+  }
+}
+
+/// A station that was tapped: its lines, and whether the way begins or ends here.
+void stationSheet(BuildContext context, MetroPlan plan, int s) {
+  final c = plan.city;
+  showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: pal.surface,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (x) => SafeArea(
+          child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(c.stops[s].label, style: txt(22, w: 700)),
+                if (c.stops[s].foreign) Text(c.stops[s].name, style: txt(18, c: pal.muted)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 6, runSpacing: 6, children: [for (final k in c.linesAt[s].take(14)) LineBadge(c.lines[k])]),
+                const SizedBox(height: 16),
+                Row(children: [
+                  Expanded(child: BigButton('From here', () { Navigator.pop(x); plan.set(true, stop: s); })),
+                  const SizedBox(width: 10),
+                  Expanded(child: BigButton('To here', () { Navigator.pop(x); plan.set(false, stop: s); }, quiet: true)),
+                ]),
+              ]))));
+}
+
+class _MetroScreenState extends State<MetroScreen> {
+  MetroPlan? plan;
 
   @override
   void initState() {
@@ -120,61 +195,20 @@ class _MetroScreenState extends State<MetroScreen> {
     });
   }
 
-  void _open(MetroCity c) {
-    city = c;
-    Airport? port(LatLon p) => [for (final a in c.airports) if (offline.airport(a) case final x? when distanceKm(x.at, p) < 5) x].firstOrNull;
-    int? stop(LatLon p) => c.near(p, km: 6).firstOrNull;
-    if (widget.from case final p?) (fromPort = port(p)) ?? (from = stop(p));
-    if (widget.to case final p?) (toPort = port(p)) ?? (to = stop(p));
-    _find();
+  void _open(MetroCity c) => plan = MetroPlan(c, a: widget.from, b: widget.to)..addListener(_changed);
+  void _changed() => setState(() {});
+
+  @override
+  void dispose() {
+    plan?.dispose();
+    super.dispose();
   }
-
-  List<int> _ends(int? s, Airport? a) => a != null ? city!.atAirport(a.at).stops : s != null ? [s] : const [];
-
-  void _find() {
-    shown = 0;
-    ways = city!.ways(_ends(from, fromPort), _ends(to, toPort));
-  }
-
-  void _set(bool start, {int? stop, Airport? port}) => setState(() {
-        if (start) {
-          from = stop;
-          fromPort = port;
-        } else {
-          to = stop;
-          toPort = port;
-        }
-        _find();
-      });
 
   Future<void> _pick(bool start) async {
-    final r = await Navigator.of(context).push(MaterialPageRoute<Object>(builder: (_) => PickMetro(city!, start ? tr('From') : tr('To'))));
-    if (r is int) _set(start, stop: r);
-    if (r is Airport) _set(start, port: r);
-  }
-
-  void _tapped(int s) {
-    final c = city!;
-    showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: pal.surface,
-        showDragHandle: true,
-        constraints: const BoxConstraints(maxWidth: 560),
-        builder: (x) => SafeArea(
-            child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(c.stops[s].label, style: txt(22, w: 700)),
-                  if (c.stops[s].foreign) Text(c.stops[s].name, style: txt(18, c: pal.muted)),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 6, runSpacing: 6, children: [for (final k in c.linesAt[s].take(14)) LineBadge(c.lines[k])]),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    Expanded(child: BigButton('From here', () { Navigator.pop(x); _set(true, stop: s); })),
-                    const SizedBox(width: 10),
-                    Expanded(child: BigButton('To here', () { Navigator.pop(x); _set(false, stop: s); }, quiet: true)),
-                  ]),
-                ]))));
+    final r = await Navigator.of(context).push(MaterialPageRoute<Object>(builder: (_) => PickMetro(plan!.city, start ? tr('From') : tr('To'))));
+    if (!mounted) return;
+    if (r is int) plan!.set(start, stop: r);
+    if (r is Airport) plan!.set(start, port: r);
   }
 
   Widget _end(String label, int? s, Airport? a, bool start) => InkWell(
@@ -187,12 +221,12 @@ class _MetroScreenState extends State<MetroScreen> {
             const SizedBox(width: 12),
             SizedBox(width: 52, child: Text(label, style: txt(15, c: pal.muted))),
             Expanded(
-                child: Text(a != null ? '${a.shortName} (${a.code})' : s == null ? tr('Choose a station') : city!.stops[s].full,
+                child: Text(a != null ? '${a.shortName} (${a.code})' : s == null ? tr('Choose a station') : plan!.city.stops[s].full,
                     style: txt(17, w: 700, c: a == null && s == null ? pal.muted : pal.ink))),
           ])));
 
   Widget _way(MetroWay w) {
-    final c = city!;
+    final c = plan!.city;
     Widget dot(Color x, {bool ring = false}) => Container(
         width: 16, height: 16, decoration: BoxDecoration(shape: BoxShape.circle, color: ring ? pal.surface : x, border: Border.all(color: x, width: 4)));
     Widget stop(int i, Color x, {bool bold = true}) => Row(children: [
@@ -235,8 +269,16 @@ class _MetroScreenState extends State<MetroScreen> {
           if (k == w.legs.length - 1 || w.legs[k + 1].line == null) stop(l.stops.last, Color(line.colour))
           else
             Padding(
-                padding: const EdgeInsets.only(left: 44, bottom: 6),
-                child: Text(tr('Change here'), style: txt(15, w: 700, c: pal.accent))),
+                padding: const EdgeInsetsDirectional.only(start: 44, bottom: 10),
+                child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(color: pal.raised, borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      Expanded(child: Text(tr('Change here'), style: txt(16, w: 700))),
+                      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 88), child: LineBadge(line, size: 14)),
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: 7), child: Icon(Icons.arrow_forward_rounded, size: 19, color: pal.accent)),
+                      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 88), child: LineBadge(w.legs[k + 1].line!, size: 14)),
+                    ]))),
         ] else
           Padding(
               padding: const EdgeInsets.fromLTRB(5, 10, 0, 10),
@@ -250,20 +292,20 @@ class _MetroScreenState extends State<MetroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = city, e = widget.entry;
-    if (c == null) return Page2(tr(e.name), const [SizedBox(height: 40)]);
-    final way = ways.isEmpty ? null : ways[shown.clamp(0, ways.length - 1)];
-    final none = _ends(from, fromPort).isEmpty && (from != null || fromPort != null) ? fromPort : _ends(to, toPort).isEmpty && (to != null || toPort != null) ? toPort : null;
+    final m = plan, e = widget.entry;
+    if (m == null) return Page2(tr(e.name), const [SizedBox(height: 40)]);
+    final c = m.city, way = m.way, from = m.from, to = m.to, fromPort = m.fromPort, toPort = m.toPort;
+    final none = m.starts.isEmpty && (from != null || fromPort != null) ? fromPort : m.goals.isEmpty && (to != null || toPort != null) ? toPort : null;
     final asked = (from != null || fromPort != null) && (to != null || toPort != null);
     return Page2(tr(e.name), [
       ClipRRect(
           borderRadius: BorderRadius.circular(18),
-          child: SizedBox(height: 330, child: MetroMap(c, way: way, from: _ends(from, fromPort).firstOrNull, to: _ends(to, toPort).firstOrNull, onStop: _tapped))),
+          child: SizedBox(height: 340, child: MetroMap(c, way: way, from: m.starts.firstOrNull, to: m.goals.firstOrNull, onStop: (s) => stationSheet(context, m, s)))),
       const SizedBox(height: 6),
       Row(children: [
         Expanded(child: Text(tr('Tap a station, or choose below.'), style: txt(14, c: pal.muted))),
         TextButton.icon(
-            onPressed: () => go(_FullMap(c, way, _ends(from, fromPort).firstOrNull, _ends(to, toPort).firstOrNull)),
+            onPressed: () => play(RidePage(m)),
             icon: Icon(Icons.open_in_full_rounded, color: pal.accent, size: 20),
             label: Text(tr('Large map'), style: txt(15, w: 700, c: pal.accent))),
       ]),
@@ -271,17 +313,10 @@ class _MetroScreenState extends State<MetroScreen> {
       _end(tr('To'), to, toPort, false),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        Chip2(tr('Turn around'), false, () => setState(() {
-              final s = from, p = fromPort;
-              from = to;
-              fromPort = toPort;
-              to = s;
-              toPort = p;
-              _find();
-            })),
+        Chip2(tr('Turn around'), false, m.turn),
         for (final a in c.airports)
           if (offline.airport(a) case final p?)
-            Chip2(tr('To the airport, {0}', [p.code]), toPort?.icao == p.icao, () => _set(false, port: p)),
+            Chip2(tr('To the airport, {0}', [p.code]), toPort?.icao == p.icao, () => m.set(false, port: p)),
       ]),
       if (none != null) ...[
         const SizedBox(height: 16),
@@ -292,8 +327,12 @@ class _MetroScreenState extends State<MetroScreen> {
       ],
       if (way != null) ...[
         Heading('${minutesText(way.minutes)}, ${way.changes == 0 ? tr('no change') : way.changes == 1 ? tr('1 change') : tr('{0} changes', [way.changes])}'),
-        if (ways.length > 1) ...[
-          Segments([tr('Fastest'), tr('Fewer changes')], shown, (i) => setState(() => shown = i)),
+        BigButton('Watch the way', () => play(RidePage(m, start: RideMode.film)), icon: Icons.play_arrow_rounded),
+        const SizedBox(height: 10),
+        BigButton('Go with me', () => play(RidePage(m, start: RideMode.live)), quiet: true, icon: Icons.near_me_rounded),
+        const SizedBox(height: 18),
+        if (m.ways.length > 1) ...[
+          Segments([tr('Fastest'), tr('Fewer changes')], m.shown, m.show),
           const SizedBox(height: 14),
         ],
         _way(way),
@@ -405,219 +444,6 @@ class _PickMetroState extends State<PickMetro> {
                 ]))),
     ]);
   }
-}
-
-class _FullMap extends StatelessWidget {
-  final MetroCity c;
-  final MetroWay? way;
-  final int? from, to;
-  const _FullMap(this.c, this.way, this.from, this.to);
-  @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: pal.surface,
-      body: Stack(children: [
-        Positioned.fill(child: MetroMap(c, way: way, from: from, to: to, whole: true)),
-        SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop(), on: true))),
-      ]));
-}
-
-/// The lines as they lie in the city, side by side where they share a track.
-class MetroMap extends StatefulWidget {
-  final MetroCity c;
-  final MetroWay? way;
-  final int? from, to;
-  final void Function(int)? onStop;
-  final bool whole;
-  const MetroMap(this.c, {super.key, this.way, this.from, this.to, this.onStop, this.whole = false});
-  @override
-  State<MetroMap> createState() => _MetroMapState();
-}
-
-class _MetroMapState extends State<MetroMap> {
-  late List<Offset> at = _place(widget.c);
-  late final segments = _segments(widget.c);
-
-  /// The middle of the picture on the plan, and points for each kilometre.
-  Offset mid = Offset.zero;
-  double k = 20;
-  bool _set = false;
-  double _k0 = 20;
-  Offset _mid0 = Offset.zero, _focal = Offset.zero;
-
-  static List<Offset> _place(MetroCity c) {
-    final cos = math.cos(c.at.lat * math.pi / 180);
-    return [for (final s in c.stops) Offset((s.at.lon - c.at.lon) * 111.2 * cos, (c.at.lat - s.at.lat) * 111.2)];
-  }
-
-  /// Every piece between two stations, with the lines that use it.
-  static Map<(int, int), List<int>> _segments(MetroCity c) {
-    final m = <(int, int), List<int>>{};
-    for (final (k, l) in c.lines.indexed) {
-      for (final p in l.paths) {
-        for (var i = 1; i < p.length; i++) {
-          final s = p[i - 1] < p[i] ? (p[i - 1], p[i]) : (p[i], p[i - 1]);
-          final v = m[s] ??= [];
-          if (!v.any((x) => c.lines[x].colour == l.colour)) v.add(k);
-        }
-      }
-    }
-    return m;
-  }
-
-  void _fit(Size z) {
-    final w = widget.way;
-    final pts = w == null ? [for (final p in at) if (p.distance < 9) p] : [for (final l in w.legs) for (final s in l.stops) at[s]];
-    final use = pts.length < 2 ? at : pts;
-    var r = Rect.fromPoints(use.first, use.first);
-    for (final p in use) {
-      r = r.expandToInclude(Rect.fromPoints(p, p));
-    }
-    mid = r.center;
-    k = math.min((z.width - 70) / math.max(r.width, .6), (z.height - 80) / math.max(r.height, .6)).clamp(3.0, 400.0);
-    _set = true;
-  }
-
-  @override
-  void didUpdateWidget(MetroMap o) {
-    super.didUpdateWidget(o);
-    if (o.way?.key != widget.way?.key) _set = false;
-  }
-
-  void _zoom(double f, Offset at, Size z) => setState(() {
-        final p = mid + (at - z.center(Offset.zero)) / k;
-        k = (k * f).clamp(3.0, 600.0);
-        mid = p - (at - z.center(Offset.zero)) / k;
-      });
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, b) {
-        final z = b.biggest;
-        if (!_set) _fit(z);
-        return Listener(
-            onPointerSignal: (e) {
-              if (e is PointerScrollEvent) {
-                GestureBinding.instance.pointerSignalResolver.register(e, (_) => _zoom(math.exp(-e.scrollDelta.dy / 320), e.localPosition, z));
-              }
-            },
-            child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: (d) {
-                  _k0 = k;
-                  _mid0 = mid;
-                  _focal = d.localFocalPoint;
-                },
-                onScaleUpdate: (d) => setState(() {
-                      final p = _mid0 + (_focal - z.center(Offset.zero)) / _k0;
-                      k = (_k0 * d.scale).clamp(3.0, 600.0);
-                      mid = p - (d.localFocalPoint - z.center(Offset.zero)) / k;
-                    }),
-                onDoubleTapDown: (d) => _zoom(1.9, d.localPosition, z),
-                onDoubleTap: () {},
-                onTapUp: widget.onStop == null
-                    ? null
-                    : (d) {
-                        int? best;
-                        var far = 26.0;
-                        for (final (i, p) in at.indexed) {
-                          final m = ((p - mid) * k + z.center(Offset.zero) - d.localPosition).distance;
-                          if (m < far) (best, far) = (i, m);
-                        }
-                        if (best != null) widget.onStop!(best);
-                      },
-                child: CustomPaint(
-                    size: z,
-                    painter: _MetroPainter(widget.c, at, segments, mid, k, widget.way, widget.from, widget.to, pal.surface, pal.raised, pal.ink, pal.accent))));
-      });
-}
-
-class _MetroPainter extends CustomPainter {
-  final MetroCity c;
-  final List<Offset> at;
-  final Map<(int, int), List<int>> segments;
-  final Offset mid;
-  final double k;
-  final MetroWay? way;
-  final int? from, to;
-  final Color paper, land, ink, accent;
-  const _MetroPainter(this.c, this.at, this.segments, this.mid, this.k, this.way, this.from, this.to, this.paper, this.land, this.ink, this.accent);
-
-  @override
-  void paint(Canvas canvas, Size z) {
-    canvas.clipRect(Offset.zero & z);
-    canvas.drawRect(Offset.zero & z, Paint()..color = land);
-    final o = z.center(Offset.zero), area = (Offset.zero & z).inflate(40);
-    Offset p(int i) => (at[i] - mid) * k + o;
-    final w = (k / 9).clamp(2.2, 6.5), faint = way != null;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    segments.forEach((s, l) {
-      final a = p(s.$1), b = p(s.$2);
-      if (!area.overlaps(Rect.fromPoints(a, b).inflate(1))) return;
-      final d = b - a, n = d.distance < .1 ? Offset.zero : Offset(-d.dy, d.dx) / d.distance;
-      for (final (i, x) in l.indexed) {
-        final off = n * ((i - (l.length - 1) / 2) * w);
-        line
-          ..strokeWidth = w
-          ..color = Color(c.lines[x].colour).withValues(alpha: faint ? .22 : 1);
-        canvas.drawLine(a + off, b + off, line);
-      }
-    });
-    final on = <int>{};
-    if (way case final y?) {
-      for (final l in y.legs) {
-        on.addAll(l.stops);
-        final path = Path()..addPolygon([for (final s in l.stops) p(s)], false);
-        if (l.line case final m?) {
-          canvas.drawPath(path, line..strokeWidth = w + 5..strokeJoin = StrokeJoin.round..color = paper);
-          canvas.drawPath(path, line..strokeWidth = w + 2..color = Color(m.colour));
-        } else {
-          final a = p(l.stops.first), b = p(l.stops.last), n = math.max(2, ((b - a).distance / 7).round());
-          for (var i = 0; i <= n; i++) {
-            canvas.drawCircle(Offset.lerp(a, b, i / n)!, 1.8, Paint()..color = ink);
-          }
-        }
-      }
-    }
-    // Stations: large ones where lines meet.
-    final names = <(int, int)>[];
-    for (var i = 0; i < at.length; i++) {
-      final q = p(i);
-      if (!area.contains(q)) continue;
-      final n = c.linesAt[i].length, mine = on.contains(i), key = i == from || i == to;
-      if (k < 13 && n < 3 && !mine) continue;
-      final r = key ? 7.0 : mine ? 4.6 : (n > 2 ? 4.4 : n > 1 ? 3.7 : 2.5) * (k / 26).clamp(.75, 1.4);
-      canvas.drawCircle(q, r, Paint()..color = faint && !mine ? ink.withValues(alpha: .3) : key ? accent : ink);
-      canvas.drawCircle(q, r * .58, Paint()..color = paper.withValues(alpha: faint && !mine ? .5 : 1));
-      names.add((i, key ? 100 : mine ? 50 + n : faint ? 0 : n));
-    }
-    names.sort((a, b) => b.$2.compareTo(a.$2));
-    final taken = <Rect>[];
-    for (final (i, rank) in names) {
-      if (rank < 50 && (faint && k < 90 || k < 14 && rank < 3 || k < 40 && rank < 2)) continue;
-      final t = TextPainter(
-          text: TextSpan(text: c.stops[i].label, style: TextStyle(fontFamily: wordFont, fontSize: rank >= 100 ? 14 : 11.5, color: ink, fontVariations: [FontVariation('wght', rank > 1 ? 700 : 560)],
-              shadows: [for (final s in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) Shadow(color: land, offset: s, blurRadius: 1.5)])),
-          textDirection: TextDirection.ltr)
-        ..layout(maxWidth: 170);
-      final q = p(i);
-      for (final d in [Offset(8, -t.height / 2), Offset(-8 - t.width, -t.height / 2), Offset(-t.width / 2, 8), Offset(-t.width / 2, -8 - t.height)]) {
-        final r = (q + d) & t.size;
-        if (taken.any((x) => x.overlaps(r)) || !(Offset.zero & z).inflate(2).contains(r.topLeft) || !(Offset.zero & z).inflate(2).contains(r.bottomRight)) continue;
-        taken.add(r.inflate(1));
-        t.paint(canvas, q + d);
-        break;
-      }
-    }
-    // How long a way on the plan is.
-    final km = [.5, 1.0, 2.0, 5.0, 10.0, 20.0].firstWhere((x) => x * k > 46, orElse: () => 20.0), e = Offset(z.width - 16, z.height - 16);
-    canvas.drawLine(e, e - Offset(km * k, 0), Paint()..color = ink..strokeWidth = 2);
-    final t = TextPainter(text: TextSpan(text: distText(km), style: figure(12, c: ink)), textDirection: TextDirection.ltr)..layout();
-    t.paint(canvas, e - Offset(t.width, t.height + 3));
-  }
-
-  @override
-  bool shouldRepaint(_MetroPainter o) => o.mid != mid || o.k != k || o.way != way || o.from != from || o.to != to || o.land != land || o.c != c;
 }
 
 /// Opens the trains of the city of an airport; nothing where there are none.

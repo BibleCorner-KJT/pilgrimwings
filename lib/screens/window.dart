@@ -17,6 +17,7 @@ import '../i18n.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
 import '../sky.dart';
+import '../touch.dart';
 import '../wings.dart';
 import '../world.dart';
 import 'onboard.dart';
@@ -195,13 +196,13 @@ class WindowView extends StatefulWidget {
   /// Where the flight goes, for the map of the pilot.
   final Airport? goal;
 
-  /// A swipe: -1 to the left, 1 to the right.
-  final ValueChanged<int>? onTurn;
+  /// Over the whole screen, with a narrow frame.
+  final bool whole;
 
   /// For the test pictures: the hour, and where the pilot looks.
   final DateTime? when;
   final (double, double) look;
-  const WindowView(this.here, this.side, {super.key, this.clouds, this.wing = true, this.shape = const WingShape(35.8, 1.98, 6.1, 3.8, 1.6, .33, 27, .8, Tip.shark, [5.75], 2.5), this.behind = 3.5, this.tail, this.goal, this.onTurn, this.when, this.look = (0, 0), this.pit});
+  const WindowView(this.here, this.side, {super.key, this.clouds, this.wing = true, this.shape = const WingShape(35.8, 1.98, 6.1, 3.8, 1.6, .33, 27, .8, Tip.shark, [5.75], 2.5), this.behind = 3.5, this.tail, this.goal, this.whole = false, this.when, this.look = (0, 0), this.pit});
   @override
   State<WindowView> createState() => _WindowViewState();
 }
@@ -220,13 +221,18 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
   late double yaw = widget.look.$1, tilt = widget.look.$2;
   double _spin = 0, _nod = 0;
   bool _held = false, _home = false;
-  static const farSide = 112.0, farUp = 48.0, farDown = -38.0;
+  double get farSide => _pilot ? 112 : 42;
+  double get farUp => _pilot ? 48 : 24;
+  double get farDown => _pilot ? -38 : -28;
   bool get _pilot => widget.side == Side.ahead;
   DateTime _told = DateTime.now();
   Duration _last = Duration.zero;
   _Land? land;
   Facts? _facts;
   double time = 0;
+
+  /// How many milliseconds the last pictures took to paint.
+  double cost = 0;
   List<(Rect, Spot?, Holy?)> taps = [];
 
   /// The wing as it was drawn last: no name is written behind it.
@@ -264,15 +270,14 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
 
   static final _arrows = {LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown};
 
-  /// In the cockpit the arrow keys turn the head, and Home looks ahead.
+  /// The arrow keys turn the head, and Home looks ahead.
   bool _key(KeyEvent e) {
-    if (!mounted || !_pilot || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     if (e.logicalKey == LogicalKeyboardKey.home && e is KeyDownEvent) _home = true;
     return _arrows.contains(e.logicalKey) || e.logicalKey == LogicalKeyboardKey.home;
   }
 
   void _lookAround(double dt) {
-    if (!_pilot) return;
     final down = HardwareKeyboard.instance.logicalKeysPressed;
     double axis(LogicalKeyboardKey a, LogicalKeyboardKey b) => (down.contains(b) ? 1.0 : 0) - (down.contains(a) ? 1.0 : 0);
     final x = axis(LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowRight), y = axis(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowUp);
@@ -308,8 +313,10 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
   }
 
   void _go(Duration t) {
-    // Twenty pictures a second are smooth enough for a far landscape.
-    if ((t - _last).inMilliseconds < 48) return;
+    // Twenty pictures a second are smooth enough for a far landscape. While
+    // the head turns there are up to sixty, as many as the device can paint.
+    final turning = _held || _home || _spin.abs() > 1.5 || _nod.abs() > 1.5 || (turned - _turn).abs() > .001;
+    if ((t - _last).inMilliseconds < (!turning ? 48 : cost > 11 ? 31 : 14)) return;
     final dt = math.min(.2, (t - _last).inMicroseconds / 1e6);
     _last = t;
     time += dt;
@@ -320,12 +327,14 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
       at = goal;
     } else {
       if (h.track != null) at = destination(at, h.track!, v * dt);
-      at = LatLon(at.lat + (goal.lat - at.lat) * .04, wrapLon(at.lon + wrapLon(goal.lon - at.lon) * .04));
+      final k = 1 - math.exp(-dt * .82);
+      at = LatLon(at.lat + (goal.lat - at.lat) * k, wrapLon(at.lon + wrapLon(goal.lon - at.lon) * k));
     }
-    high += (_high(h) - high) * .05;
+    final soft = 1 - math.exp(-dt * 1.03);
+    high += (_high(h) - high) * soft;
     if (h.track case final x?) {
       final d = (x - track + 540) % 360 - 180;
-      track = d.abs() > 60 ? x : (track + d * .05) % 360;
+      track = d.abs() > 60 ? x : (track + d * soft) % 360;
     }
     final to = _turn;
     _lookAround(dt);
@@ -349,37 +358,34 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
     }
   }
 
+  double get _perPixel {
+    final z = context.size ?? const Size(340, 400);
+    return 57.3 / (_pilot ? _WindowPainter.lens(z) : z.longestSide * .72);
+  }
+
   @override
   Widget build(BuildContext context) => Semantics(
       label: tr('The view out of the window'),
-      child: GestureDetector(
-          onTapUp: (d) => _tap(d.localPosition),
-          onDoubleTap: _pilot ? () => _home = true : null,
-          onPanStart: _pilot
-              ? (_) {
-                  _held = true;
-                  _home = false;
-                  _spin = _nod = 0;
-                }
-              : null,
+      child: OwnTouch(
+          onTap: _tap,
+          onDoubleTap: (_) => _home = true,
+          onStart: () {
+            _held = true;
+            _home = false;
+            _spin = _nod = 0;
+          },
           // The world is taken with the finger, so the head turns the other way.
-          onPanUpdate: _pilot
-              ? (d) {
-                  final k = 57.3 / _WindowPainter.lens(context.size ?? const Size(340, 400));
-                  yaw = (yaw - d.delta.dx * k).clamp(-farSide, farSide);
-                  tilt = (tilt + d.delta.dy * k).clamp(farDown, farUp);
-                }
-              : null,
-          onPanEnd: _pilot
-              ? (d) {
-                  final k = 57.3 / _WindowPainter.lens(context.size ?? const Size(340, 400));
-                  _held = false;
-                  _spin = (-d.velocity.pixelsPerSecond.dx * k).clamp(-160.0, 160.0);
-                  _nod = (d.velocity.pixelsPerSecond.dy * k).clamp(-90.0, 90.0);
-                }
-              : null,
-          onPanCancel: _pilot ? () => _held = false : null,
-          onHorizontalDragEnd: _pilot ? null : (d) => (d.primaryVelocity ?? 0).abs() > 120 ? widget.onTurn?.call((d.primaryVelocity ?? 0) > 0 ? -1 : 1) : null,
+          onMove: (_, by, __) {
+            final k = _perPixel;
+            yaw = (yaw - by.dx * k).clamp(-farSide, farSide);
+            tilt = (tilt + by.dy * k).clamp(farDown, farUp);
+          },
+          onEnd: (v) {
+            final k = _perPixel;
+            _held = false;
+            _spin = (-v.dx * k).clamp(-160.0, 160.0);
+            _nod = (v.dy * k).clamp(-90.0, 90.0);
+          },
           child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _WindowPainter(this, MediaQuery.devicePixelRatioOf(context))))));
 }
 
@@ -392,10 +398,16 @@ class _WindowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size z) {
-    final wide = z.width > z.height * 1.25;
+    final watch = Stopwatch()..start();
+    _paint(canvas, z);
+    s.cost += (watch.elapsedMicroseconds / 1000 - s.cost) * .2;
+  }
+
+  void _paint(Canvas canvas, Size z) {
+    final wide = z.width > z.height * 1.25, rim = s.widget.whole ? 30.0 : 34.0;
     // The hole in the wall of the cabin.
-    final hole = Rect.fromCenter(center: z.center(Offset.zero), width: wide ? z.width - 44 : math.min(z.width - 44, z.height * .86), height: z.height - 40);
-    final round = RRect.fromRectAndRadius(hole, Radius.circular(math.min(hole.width, hole.height) * .34));
+    final hole = Rect.fromCenter(center: z.center(Offset.zero), width: wide ? z.width - rim : math.min(z.width - rim, z.height * .92), height: z.height - rim);
+    final round = RRect.fromRectAndRadius(hole, Radius.circular(math.min(hole.width, hole.height) * .3));
     final t = s.widget.when ?? DateTime.now(), sunDir = lightOver(s.at, sunAt(t)), sun = sunDir.height;
     final (:day, :dusk, air: _, stars: _) = lightAt(sun);
 
@@ -417,11 +429,11 @@ class _WindowPainter extends CustomPainter {
   /// The eye of the pilot: how strongly it draws near, and where straight
   /// ahead is on the screen.
   static double lens(Size z) => math.max(z.width, z.height) * (z.width > z.height * 1.25 ? .62 : .64);
-  static Offset front(Size z) => Offset(z.width / 2, z.height * (z.width > z.height * 1.25 ? .38 : .44));
+  static Offset front(Size z) => Offset(z.width / 2, z.height * (z.width > z.height * 1.25 ? .43 : .49));
 
   void _scene(Canvas canvas, Rect r, DateTime t, Vec sunDir, double day, double dusk, {bool pilot = false}) {
     final ease = s.turned * s.turned * (3 - 2 * s.turned);
-    final way = pilot ? s.track + s.yaw : s.track - 90 + 180 * ease, pitch = pilot ? s.tilt : -9.5 - 2.5 * (s.high / 11), mid0 = pilot ? front(r.size) : r.center;
+    final way = pilot ? s.track + s.yaw : s.track - 90 + 180 * ease + s.yaw, pitch = pilot ? s.tilt : -9.5 - 2.5 * (s.high / 11) + s.tilt, mid0 = pilot ? front(r.size) : r.center;
     final eye = _Eye(s.at, s.high, way, pitch, pilot ? lens(r.size) : r.longestSide * .72, mid0);
     final line = eye.horizon, low = 1 - (s.high / 11).clamp(0.0, 1.0);
     final gaze = Gaze.to(way % 360, pitch);
@@ -807,7 +819,8 @@ class _WindowPainter extends CustomPainter {
     // It leaves the picture while the head turns to the front.
     final out = math.min(1.0, 5 * ease * (1 - ease)), right = ease > .5;
     if (out > .97) return;
-    final x = s.widget.shape, q = (-9.5 - 2.5 * (s.high / 11)) * math.pi / 180, co = math.cos(q), si = math.sin(q);
+    final x = s.widget.shape, q = (-9.5 - 2.5 * (s.high / 11) + s.tilt) * math.pi / 180, co = math.cos(q), si = math.sin(q);
+    final turn = s.yaw * math.pi / 180, cy = math.cos(turn), sy = math.sin(turn);
     // The eye: at the window, some metres behind the end of the wing, and
     // higher than a low wing.
     final ahead = x.root + (s.widget.behind - (x.high ? 3.6 : 0)).clamp(-x.root * .7, 16.0), over = x.high ? -1.15 : 1.55 + x.body * .22;
@@ -815,10 +828,11 @@ class _WindowPainter extends CustomPainter {
     canvas.save();
     canvas.translate((right ? -1 : 1) * out * r.width * 1.1, 0);
     Offset? at(double side, double fore, double up) {
-      final a = side - x.body + .35, z = up - over, d = a * co + z * si;
-      if (d < .12) return null;
       // Looking to the right the nose of the plane is on the left, and the other way round.
-      return Offset(e.mid.dx + (right ? -1 : 1) * (fore + ahead) / d * e.focal, e.mid.dy - (z * co - a * si) / d * e.focal);
+      final a0 = side - x.body + .35, w0 = (right ? -1 : 1) * (fore + ahead), a = a0 * cy + w0 * sy, w = w0 * cy - a0 * sy;
+      final z = up - over, d = a * co + z * si;
+      if (d < .12) return null;
+      return Offset(e.mid.dx + w / d * e.focal, e.mid.dy - (z * co - a * si) / d * e.focal);
     }
 
     double rise(double k) => x.rise(k) + bump * k * k * x.span / 12;
@@ -979,21 +993,21 @@ class _WindowPainter extends CustomPainter {
     // Large glass comes first: what lies outside matters more than the walls.
     final panes = switch (pit.panes) {
       Panes.six => const [
-          [(1.6, 35.0), (32.0, 33.5), (38.5, -17.0), (1.2, -17.0)],
-          [(36.0, 33.0), (67.0, 31.0), (75.5, -22.0), (42.5, -20.0)],
-          [(71.5, 30.5), (92.0, 26.0), (113.0, -6.0), (110.0, -19.0), (80.0, -22.5)],
+          [(1.0, 37.0), (33.0, 35.5), (39.8, -20.0), (0.8, -20.0)],
+          [(35.3, 35.0), (68.4, 33.0), (77.0, -23.5), (42.0, -21.8)],
+          [(70.8, 32.5), (93.0, 28.0), (114.0, -6.0), (111.0, -20.0), (79.4, -24.0)],
         ],
       Panes.four => const [
-          [(1.6, 35.0), (41.0, 33.5), (50.5, -19.0), (1.2, -17.0)],
-          [(45.5, 33.5), (88.0, 29.0), (110.0, -3.0), (105.0, -21.0), (55.0, -22.5)],
+          [(1.0, 37.0), (42.3, 35.5), (51.8, -21.5), (0.8, -20.0)],
+          [(44.8, 35.5), (89.0, 31.0), (111.0, -3.0), (106.0, -22.0), (54.4, -24.0)],
         ],
       Panes.one => const [
-          [(54.0, 34.0), (100.0, 31.0), (106.0, -30.0), (58.0, -26.0)],
+          [(53.0, 36.0), (101.0, 32.0), (107.0, -30.0), (57.0, -27.0)],
         ],
     };
     final glass = [
       for (final q in panes) ...[shape(q), shape(flip(q))],
-      if (pit.panes == Panes.one) shape(const [(-47, 34), (47, 34), (52, -17), (-52, -17)]),
+      if (pit.panes == Panes.one) shape(const [(-49, 36), (49, 36), (54, -20), (-54, -20)]),
       if (pit.brows)
         for (final q in const [[(26.0, 46.0), (40.0, 44.0), (41.0, 38.0), (26.0, 39.0)], [(45.0, 43.5), (60.0, 41.0), (61.0, 35.5), (45.0, 37.5)]]) ...[shape(q), shape(flip(q))],
     ];
@@ -1064,7 +1078,7 @@ class _WindowPainter extends CustomPainter {
 
     bool before(Rect r) => [r.topLeft, r.topRight, r.bottomLeft, r.bottomRight].every((o) => at(o.dx, o.dy).$3 > .06);
     // Wide enough for the whole cockpit, whatever the screen.
-    final m = m0.dx, half = f * .95, w0 = m - half, w1 = m + half, low = m0.dy + f * .30;
+    final m = m0.dx, half = f * .95, w0 = m - half, w1 = m + half, low = m0.dy + f * .355;
     if (!before(Rect.fromLTRB(m - f * .1, low, m + f * .1, low + 10))) return;
     final (ox, oy, ow) = at(0, 0);
     final (xx, xy, xw) = at(1, 0);
@@ -1409,9 +1423,9 @@ class _WindowPainter extends CustomPainter {
     final dim = .55 + .45 * day;
     Color c(int v) => _mix(const Color(0xFF1A2430), Color(v), dim);
     canvas.drawPath(wall, Paint()..shader = ui.Gradient.linear(all.topLeft, all.bottomRight, [c(0xFFF3EFE6), c(0xFFDAD4C8)]));
-    canvas.drawRRect(hole.inflate(9), Paint()..style = PaintingStyle.stroke..strokeWidth = 16..color = c(0xFFE8E2D6));
-    canvas.drawRRect(hole.inflate(17), Paint()..style = PaintingStyle.stroke..strokeWidth = 1.4..color = c(0xFFB9B1A2));
-    canvas.drawRRect(hole.inflate(2.5), Paint()..style = PaintingStyle.stroke..strokeWidth = 5..color = c(0xFFA9A192));
+    canvas.drawRRect(hole.inflate(7), Paint()..style = PaintingStyle.stroke..strokeWidth = 11..color = c(0xFFE8E2D6));
+    canvas.drawRRect(hole.inflate(12.5), Paint()..style = PaintingStyle.stroke..strokeWidth = 1.4..color = c(0xFFB9B1A2));
+    canvas.drawRRect(hole.inflate(2), Paint()..style = PaintingStyle.stroke..strokeWidth = 4..color = c(0xFFA9A192));
     canvas.drawRRect(hole.deflate(1), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4..color = const Color(0x66000000));
   }
 

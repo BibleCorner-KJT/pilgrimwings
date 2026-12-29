@@ -37,7 +37,7 @@ String _plain(String s) {
   return b.toString();
 }
 
-final _extra = RegExp(r'^Station (?=\S)|\s*\((?:[^)]*\blines?|London)\)$');
+final _extra = RegExp(r'^Station (?=\S)|\s*\((?:[^)]*\blines?|London)\)$|\s+[-–]\s*$');
 
 /// Without "Station" in front and the names of lines behind.
 String tidyStop(String s) => s.replaceAll(_extra, '');

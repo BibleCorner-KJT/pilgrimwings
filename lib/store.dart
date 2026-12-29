@@ -400,7 +400,8 @@ class Native {
   }
 
   /// The phone's own position from its satellite receiver, asked for only in
-  /// "On board" and "Sky view". Null while it is still searching; throws "denied" or "off".
+  /// "On board", "Sky view" and "Go with me" on a train. The sixth number says
+  /// how many seconds old it is. Null while it is still searching; throws "denied" or "off".
   static Future<List<double>?> locate() async {
     try {
       final l = await _ch.invokeMethod<List<dynamic>>('locate');

@@ -302,7 +302,9 @@ class MainActivity : FlutterActivity() {
                 l.latitude, l.longitude,
                 if (l.hasAltitude()) l.altitude else none,
                 if (l.hasSpeed()) l.speed.toDouble() else none,
-                if (l.hasBearing()) l.bearing.toDouble() else none
+                if (l.hasBearing()) l.bearing.toDouble() else none,
+                // How many seconds ago it was received: under the ground the last one grows old.
+                (android.os.SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1e9
             )
         )
     }
