@@ -365,6 +365,7 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) => Semantics(
+      container: true,
       label: tr('The view out of the window'),
       child: OwnTouch(
           onTap: _tap,

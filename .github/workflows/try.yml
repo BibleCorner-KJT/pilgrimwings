@@ -125,7 +125,7 @@ jobs:
           press More; sleep 1; top; find_it "On board"; sleep 2; adb emu geo fix 2.29 48.5 11000 9 450; press "Use my location"; sleep 3; adb exec-out screencap -p > out/android-11-ask.png
           adb shell svc wifi disable; adb shell svc data disable
           cp u.xml out/ask.xml; press "While using the app"; for n in 1 2 3 4 5; do adb emu geo fix 2.2$n 48.5 11000 9 450; sleep 2; done; adb exec-out screencap -p > out/android-12-onboard.png
-          press "Cockpit"; sleep 3; adb exec-out screencap -p > out/android-86-cockpit.png; adb shell input swipe $((W*30/100)) $((H*26/100)) $((W*62/100)) $((H*44/100)) 500; sleep 1; adb exec-out screencap -p > out/android-87-cockpit.png
+          press "Cockpit"; sleep 3; adb exec-out screencap -p > out/android-86-cockpit.png; adb shell input swipe $((W*30/100)) $((H*36/100)) $((W*62/100)) $((H*50/100)) 500; sleep 1; adb exec-out screencap -p > out/android-87-cockpit.png
           press "Full screen"; sleep 3; adb exec-out screencap -p > out/android-88-whole.png; adb shell input keyevent 4; sleep 1
           adb shell dumpsys location | grep -A3 -i "$APP" | head -20 > out/location-on.txt
           adb shell input keyevent 4; sleep 4; adb shell dumpsys location | grep -i "$APP" | grep -i "request" | head > out/location-off.txt

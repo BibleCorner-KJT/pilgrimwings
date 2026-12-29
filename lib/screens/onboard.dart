@@ -505,6 +505,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                       end: 10,
                       bottom: 10,
                       child: Semantics(
+                          container: true,
                           button: true,
                           label: tr('Full screen'),
                           child: Material(

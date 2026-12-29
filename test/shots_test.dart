@@ -118,6 +118,8 @@ Uint8List? _block(int z, int x, int y) {
   return l.isEmpty ? null : l.first.readAsBytesSync();
 }
 
+ScrollableState tester0(WidgetTester t) => t.state<ScrollableState>(find.byType(Scrollable).first);
+
 void main() {
   late Directory d;
   setUpAll(() async {
@@ -590,6 +592,15 @@ void main() {
     await t.timedDrag(find.byType(WindowView), const Offset(-160, 0), const Duration(milliseconds: 600));
     await wait(20);
     expect(yaw(), greaterThan(15));
+    // Up and down the page stands still and only the head moves.
+    final page = tester0(t), before = tilt();
+    await t.timedDrag(find.byType(WindowView), const Offset(0, -140), const Duration(milliseconds: 500));
+    await wait(20);
+    expect(page.position.pixels, 0);
+    expect((tilt() - before).abs(), greaterThan(8));
+    await t.sendKeyDownEvent(LogicalKeyboardKey.home);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.home);
+    await wait(40);
     await t.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
     await wait(40);
     await t.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);

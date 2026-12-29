@@ -532,8 +532,9 @@ class _MetroPainter extends CustomPainter {
       canvas.rotate(u.direction);
       if (n == 0) {
         // The light of the lamps on the track ahead.
-        canvas.drawPath(Path()..moveTo(l * .4, 0)..lineTo(l * .4 + 58, -21)..quadraticBezierTo(l * .4 + 68, 0, l * .4 + 58, 21)..close(),
-            Paint()..shader = ui.Gradient.radial(Offset(l * .4, 0), 66, [const Color(0xFFFFF3C4).withValues(alpha: .6), const Color(0x00FFF3C4)]));
+        final far = (s.k / 42).clamp(.4, 1.0);
+        canvas.drawPath(Path()..moveTo(l * .4, 0)..lineTo(l * .4 + 58 * far, -21 * far)..quadraticBezierTo(l * .4 + 68 * far, 0, l * .4 + 58 * far, 21 * far)..close(),
+            Paint()..shader = ui.Gradient.radial(Offset(l * .4, 0), 66 * far, [const Color(0xFFFFF3C4).withValues(alpha: .6), const Color(0x00FFF3C4)]));
       }
       final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: l, height: w), Radius.circular(n == 0 ? w * .46 : w * .28));
       canvas.drawRRect(box.shift(const Offset(0, 2)).inflate(1.5), Paint()..color = const Color(0x40000000));
