@@ -198,7 +198,11 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
   /// How well the app plays, or -1 for two people.
   late int level;
   bool thinking = false;
-  late final slide = AnimationController(vsync: this, duration: const Duration(milliseconds: 230), value: 1);
+
+  /// Whether the places a piece can go to are shown, and the move of a hint.
+  late bool dots;
+  (int, int)? hint;
+  late final slide = AnimationController(vsync: this, duration: const Duration(milliseconds: 300), value: 1);
   int? held;
 
   @override
@@ -206,6 +210,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
     super.initState();
     final s = savedGame('chess');
     turn = s['turn'] == true;
+    dots = s['dots'] != false;
     level = widget.begin ?? (s['level'] as num?)?.toInt() ?? -1;
     black = widget.begin != null ? widget.black : s['black'] == true;
     g = Chess.replay(widget.moves ?? (widget.begin != null ? const [] : [for (final m in (s['moves'] as List?) ?? const []) '$m']));
@@ -220,7 +225,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
   }
 
   void _save() {
-    if (widget.moves == null) saveGame('chess', {'moves': g.end.isEmpty ? g.moves : const <String>[], 'turn': turn, 'level': level, 'black': black});
+    if (widget.moves == null) saveGame('chess', {'moves': g.end.isEmpty ? g.moves : const <String>[], 'turn': turn, 'level': level, 'black': black, 'dots': dots});
   }
 
   bool get mine => level < 0 || g.white != black;
@@ -232,7 +237,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
     final had = g.taken.length;
     setState(() {
       g.play(m);
-      held = null;
+      held = hint = null;
     });
     _save();
     // The piece is heard when it stands.
@@ -261,7 +266,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
     if (level >= 0 && l.isNotEmpty && l.length.isOdd != black) l.removeLast();
     setState(() {
       g = Chess.replay(l);
-      held = null;
+      held = hint = null;
       slide.value = 1;
     });
     Sound.play('move', volume: .5, pitch: .9);
@@ -272,11 +277,28 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
   void _new() {
     setState(() {
       g = Chess();
-      held = null;
+      held = hint = null;
       slide.value = 1;
     });
     _save();
     _answer();
+  }
+
+  /// A good move, shown but not made.
+  Future<void> _hint() async {
+    if (g.end.isNotEmpty || thinking || !mine) return;
+    hideMenu();
+    setState(() => thinking = true);
+    final now = g, at = g.moves.length;
+    final m = await think(ChessMind.choose, ChessMind.task(g, 2, math.Random().nextInt(1 << 30)));
+    thinking = false;
+    if (!mounted) return;
+    setState(() {
+      if (g != now || g.moves.length != at) return;
+      held = null;
+      hint = m;
+    });
+    Sound.play('tick', volume: .5);
   }
 
   Future<void> _tap(int s) async {
@@ -310,7 +332,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
   }
 
   String get _status {
-    if (level >= 0 && g.end.isEmpty && !mine) return tr('The app is thinking');
+    if (g.end.isEmpty && (thinking || level >= 0 && !mine)) return tr('The app is thinking');
     final other = g.white ? tr('Black wins') : tr('White wins');
     return switch (g.end) {
       'mate' => tr('Checkmate. {0}!', [other]),
@@ -334,6 +356,11 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
             important: g.end.isNotEmpty || g.check,
             buttons: [
               SquareButton(Icons.undo_rounded, tr('Undo'), _undo),
+              SquareButton(Icons.lightbulb_outline_rounded, tr('Hint'), _hint),
+              SquareButton(Icons.grain_rounded, tr('Show where a piece can go'), () {
+                setState(() => dots = !dots);
+                _save();
+              }, on: dots),
               if (level < 0)
                 SquareButton(Icons.screen_rotation_alt_rounded, tr('Turn the board after each move'), () {
                   setState(() => turn = !turn);
@@ -350,9 +377,11 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
   /// The board is as large as the screen allows, with the taken pieces above
   /// and below it, or beside it on a wide screen.
   Widget _board(Art a, Size z) {
-    final wide = z.width > z.height * 1.2, row = (z.shortestSide * .07).clamp(22.0, 40.0), low = flipped ? -1 : 1;
-    // Tall pieces of the far row reach over the edge of the board.
-    final w = math.min(wide ? z.width - row * 2 - 24 : z.width, (wide ? z.height : z.height - row * 2 - 12) / 1.05), q = w / 8;
+    final row = (z.shortestSide * .07).clamp(22.0, 40.0), low = flipped ? -1 : 1;
+    // Tall pieces of the far row reach over the edge of the board. The taken
+    // ones stand where they leave the board more room.
+    final beside = math.min(z.width - row * 2 - 24, z.height / 1.075), stacked = math.min(z.width, (z.height - row * 2 - 12) / 1.05);
+    final wide = beside > stacked, w = math.max(beside, stacked), q = w / 8;
     Widget taken(int side) {
       final l = [for (final p in g.taken) if (p * side > 0) p]..sort((x, y) => y.abs() - x.abs());
       return SizedBox(width: wide ? row : w, height: wide ? w : row, child: CustomPaint(painter: _Taken(a, l, wide)));
@@ -370,7 +399,7 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
                   _tap(flipped ? 63 - (y * 8 + x) : y * 8 + x);
                 },
                 child: Semantics(
-                    label: _status, child: AnimatedBuilder(animation: slide, builder: (_, __) => CustomPaint(painter: _Board(a, g, held, flipped, Curves.easeInOut.transform(slide.value), g.moves.length)))))),
+                    label: _status, child: AnimatedBuilder(animation: slide, builder: (_, __) => CustomPaint(painter: _Board(a, g, held, dots, hint, flipped, Curves.easeInOut.transform(slide.value), g.moves.length)))))),
         SizedBox.square(dimension: wide ? 12 : 6),
         taken(-low),
       ]),
@@ -413,7 +442,9 @@ class _Board extends CustomPainter {
   final bool flipped;
   final double t;
   final int stamp;
-  _Board(this.a, this.g, this.held, this.flipped, this.t, this.stamp);
+  final bool dots;
+  final (int, int)? hint;
+  _Board(this.a, this.g, this.held, this.dots, this.hint, this.flipped, this.t, this.stamp);
 
   @override
   void paint(Canvas c, Size z) {
@@ -431,6 +462,10 @@ class _Board extends CustomPainter {
       final r = at(s) & Size(q, q);
       c.drawRect(r.inflate(.3), Paint()..color = _square(s % 8 + s ~/ 8));
       if (s == from || s == to) c.drawRect(r, Paint()..color = const Color(0x66F2C14E));
+      if (s == hint?.$1 || s == hint?.$2) {
+        c.drawRect(r, Paint()..color = const Color(0x7355C2F0));
+        c.drawRect(r.deflate(q * .03), Paint()..color = const Color(0xFF55C2F0)..style = PaintingStyle.stroke..strokeWidth = q * .06);
+      }
       if (s == held) c.drawRect(r, Paint()..color = const Color(0xB3F2C14E));
     }
     if (g.check) {
@@ -438,15 +473,18 @@ class _Board extends CustomPainter {
       c.drawRect(r, Paint()..shader = ui.Gradient.radial(r.center, q * .75, const [Color(0xFFE0483E), Color(0x00E0483E)]));
     }
     c.restore();
+    // When the king castles, his rook slides at the same time.
+    final king = to >= 0 && g.b[to].abs() == 6 && (to - from).abs() == 2, rook = !king ? -1 : (to + from) ~/ 2, rookFrom = !king ? -1 : to > from ? to + 1 : to - 2;
     // From the far side to the near one, so that tall pieces stand in front.
     final order = [for (var i = 0; i < 64; i++) flipped ? 63 - i : i];
     for (final s in order) {
       if (g.b[s] == 0) continue;
       var p = at(s);
       if (s == to && t < 1) p = Offset.lerp(at(from), p, t)!;
+      if (s == rook && t < 1) p = Offset.lerp(at(rookFrom), p, t)!;
       paintPiece(c, a, g.b[s], p + Offset(q / 2, q * .93), q);
     }
-    if (held != null) {
+    if (held != null && dots) {
       for (final (f, m) in g.legal()) {
         if (f != held) continue;
         final o = at(m) + Offset(q / 2, q / 2);

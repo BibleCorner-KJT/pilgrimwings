@@ -12,6 +12,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'app.dart';
 import 'cities.dart';
+import 'feasts.dart';
 import 'geo.dart';
 import 'ground.dart';
 import 'i18n.dart';
@@ -162,6 +163,7 @@ class World {
 
   Future<void> loadIndex() async {
     pilgrim = await Pilgrim.load();
+    await Feast.load();
     _names2 = jsonDecode(await rootBundle.loadString('assets/countries.json')) as Map;
     prayers = jsonDecode(await rootBundle.loadString('assets/prayers.json')) as Map;
     routesFrom = DateTime.tryParse('${(jsonDecode(await rootBundle.loadString('assets/routes.json')) as Map)['date']}');

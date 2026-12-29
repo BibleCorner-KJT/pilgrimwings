@@ -281,7 +281,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     }
     if (port != null && widget.onAirport != null) return widget.onAirport!(port);
     if (!widget.onlySelected && widget.onEmpty != null) {
-      for (final h in pilgrim.shown(store.layers)) {
+      for (final h in pilgrim.shown(store.layers, store.holy)) {
         if (BasePainter.showsHoly(h, cam.zoom) &&
             (cam.toScreen(h.pos) - const Offset(0, 13) - p).distance < 24) {
           go(HolyScreen(h));
@@ -1108,7 +1108,7 @@ class BasePainter extends CustomPainter {
   void _landmarks(Canvas canvas, Rect area, double z, bool Function(Rect) free,
       List<(int, Offset, double)> icons) {
     {
-      for (final h in pilgrim.shown(store.layers)) {
+      for (final h in pilgrim.shown(store.layers, store.holy)) {
         if (!showsHoly(h, z)) continue;
         final c = cam.toScreen(h.pos) - const Offset(0, 13);
         if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: 12))) continue;

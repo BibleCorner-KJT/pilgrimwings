@@ -80,30 +80,44 @@ class Pilgrim {
   /// travellers, never mixed with the Orthodox one.
   final List<Holy> catholic;
   final List<HolyWay> walks;
-  const Pilgrim(this.places, this.ways, [this.catholic = const [], this.walks = const []]);
+
+  /// The ways that Orthodox pilgrims walk today.
+  final List<HolyWay> paths;
+  const Pilgrim(this.places, this.ways, [this.catholic = const [], this.walks = const [], this.paths = const []]);
 
   List<Holy> get all => [...places, ...catholic];
 
   /// What the switches of the map ask for. A place that both have is shown once.
-  List<Holy> shown(Set<String> layers) {
+  /// [kinds] are the chosen kinds of Orthodox places; empty means all.
+  List<Holy> shown(Set<String> layers, [Set<String> kinds = const {}]) {
     final a = layers.contains('pilgrim'), b = layers.contains('catholic');
-    if (!b) return a ? places : const [];
-    if (!a) return catholic;
-    return _both ??= [
+    if (!b && kinds.isEmpty) return a ? places : const [];
+    if (!a) return b ? catholic : const [];
+    final key = '$b ${(kinds.toList()..sort()).join(' ')}';
+    if (key == _key) return _both!;
+    _key = key;
+    return _both = [
       for (final h in places)
-        if (!catholic.any((c) => (c.lat - h.lat).abs() < .01 && distanceKm(c.at, h.at) < .5)) h,
-      ...catholic,
+        if (kinds.isEmpty || kinds.contains(h.kind))
+          if (!b || !catholic.any((c) => (c.lat - h.lat).abs() < .01 && distanceKm(c.at, h.at) < .5)) h,
+      if (b) ...catholic,
     ];
   }
 
   static List<Holy>? _both;
+  static String _key = '-';
 
   static Future<Pilgrim> load() async {
-    _both = null;
+    _key = '-';
     final j = jsonDecode(await rootBundle.loadString('assets/pilgrim.json')) as Map;
     final c = jsonDecode(await rootBundle.loadString('assets/catholic.json')) as Map;
-    HolyWay._more = c['stops'] as Map;
+    final g = jsonDecode(await rootBundle.loadString('assets/walks.json')) as Map;
+    HolyWay._more = {...c['stops'] as Map, ...g['stops'] as Map};
     double n(dynamic v) => (v as num).toDouble();
+    List<HolyWay> walked(Map m) => [
+          for (final (i, w) in (m['ways'] as List).indexed)
+            HolyWay(w[0], '', w[1], [for (final s in w[2] as List) ('${s[0]}', LatLon(n(s[1]), n(s[2])))], i, own: w[3] as Map)
+        ];
     for (final l in languages.keys) {
       if (l != 'en') _books[l] = jsonDecode(await rootBundle.loadString('assets/pilgrim/$l.json')) as Map;
     }
@@ -115,10 +129,7 @@ class Pilgrim {
             [for (final s in w[3] as List) ('${s[0]}', LatLon(n(s[1]), n(s[2])))], i)
     ], [
       for (final p in c['places'] as List) Holy('catholic', p[0], p[1], n(p[2]), n(p[3]), p[4], p[5], '', own: p[6] as Map)
-    ], [
-      for (final (i, w) in (c['ways'] as List).indexed)
-        HolyWay(w[0], '', w[1], [for (final s in w[2] as List) ('${s[0]}', LatLon(n(s[1]), n(s[2])))], i, own: w[3] as Map)
-    ]);
+    ], walked(c), walked(g));
   }
 
   /// One place for every day of the year.

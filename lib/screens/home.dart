@@ -11,6 +11,7 @@ import '../live.dart';
 import '../map_view.dart';
 import '../offline.dart';
 import '../people.dart';
+import '../feasts.dart';
 import '../pilgrim.dart';
 import '../store.dart';
 import '../facts.dart';
@@ -34,6 +35,7 @@ import 'onboard.dart';
 import 'passport.dart';
 import 'road.dart';
 import 'pilgrim.dart';
+import 'rail.dart';
 import 'people.dart';
 import 'sky.dart';
 import 'timeline.dart';
@@ -101,6 +103,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ], on: () => go(PersonEdit(p))),
           if (t != null) _journey(t, now) else _noTrip(),
           for (final (f, a) in others.take(3)) _flying(f, a, now),
+          if (feastsAround(now) case final l when l.isNotEmpty) ...[
+            const Heading('Feasts on your way'),
+            for (final (f, d, _) in l.take(3)) FeastRow(f, d),
+          ],
           const SizedBox(height: 18),
           _actions(),
           if (t == null || phaseOf(t, now) == Phase.before) ..._world(now),
@@ -210,6 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
               BigButton('Tell them I arrived safely', () async {
                 if (!await Native.share(tr('I have arrived safely in {0}. Thank God.', [b.place]))) say(tr('Copied. Paste it in a message.'));
               }, icon: Icons.send_rounded),
+            if (t.who.isEmpty) DoorButton(b, now: true),
           ],
       },
       if (store.dataKey.isNotEmpty && p != Phase.before && t.callsign.isNotEmpty) OfficialCard(t, key: ValueKey(t.key)),
@@ -325,7 +332,9 @@ MapCamera? _small;
       if (some.length == 5) break;
     }
     final own = flown(now, who: ''), f = Flown.of(own);
-    final h = pilgrim.places.isEmpty ? null : pilgrim.ofDay(now);
+    // On the feast of a holy place, that place is the one of the day.
+    final feast = Feast.coming(pilgrim.places, now, days: 1).where((x) => x.$2 == DateTime(now.year, now.month, now.day)).firstOrNull?.$1;
+    final h = feast?.place ?? (pilgrim.places.isEmpty ? null : pilgrim.ofDay(now));
     return [
       if (some.isNotEmpty) const Heading('Special planes near your map'),
       for (final (a, k, why) in some) PlaneRow(a, right: specialName(k), note: why),
@@ -339,6 +348,7 @@ MapCamera? _small;
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(h.title, style: txt(17, w: 700)),
+                if (feast != null) Text(tr('Today is the feast: {0}', [feast.name]), style: txt(15, w: 650, c: pal.accent)),
                 Text(h.words, maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(15, c: pal.muted)),
               ])),
             ])),

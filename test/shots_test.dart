@@ -32,6 +32,7 @@ import 'package:safe_travels/traveller.dart';
 import 'package:safe_travels/metro.dart';
 import 'package:safe_travels/app.dart';
 import 'package:safe_travels/cities.dart';
+import 'package:safe_travels/feasts.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/i18n.dart';
 import 'package:safe_travels/live.dart';
@@ -58,6 +59,7 @@ import 'package:safe_travels/road.dart';
 import 'package:safe_travels/streets.dart';
 import 'package:safe_travels/update.dart';
 import 'package:safe_travels/screens/onboard.dart';
+import 'package:safe_travels/screens/receiver.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
 import 'package:safe_travels/screens/passport.dart';
@@ -509,13 +511,50 @@ void main() {
     showWay(pilgrim.walks.single);
     await t.pump(); await t.pump(const Duration(seconds: 1));
   }));
-  testWidgets('catholic list', (t) => shoot(t, '66-catholic-list', size: const Size(390, 1500), page: const PilgrimScreen(), before: () => store.layers.add('catholic'), after: () async {
-    await t.tap(find.text('Catholic holy places'));
-    await t.pump(const Duration(milliseconds: 300));
-  }));
+  testWidgets('catholic list', (t) => shoot(t, '66-catholic-list', size: const Size(390, 6000), page: const PilgrimScreen(), before: () { store.layers.add('catholic'); store.holy = {'council'}; }));
   testWidgets('catholic place', (t) => shoot(t, '66-catholic-place', page: HolyScreen(pilgrim.catholic[1])));
   testWidgets('catholic look', (t) => shoot(t, '66-catholic-look', page: const LookScreen()));
-  testWidgets('pilgrim list', (t) => shoot(t, '64-pilgrim', page: const PilgrimScreen()));
+  testWidgets('pilgrim list', (t) => shoot(t, '64-pilgrim', page: const PilgrimScreen(), size: const Size(390, 1500)));
+  testWidgets('pilgrim mixed', (t) => shoot(t, '64-pilgrim-mixed', page: const PilgrimScreen(), size: const Size(390, 5200), after: () async {
+    store.holy = {};
+    for (final k in ['monastery', 'council']) {
+      await t.tap(find.text(Holy.kinds[k]!).first);
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    expect(store.holy, {'monastery', 'council'});
+  }));
+  testWidgets('pilgrim walk', (t) => shoot(t, '64-walk', after: () async {
+    showWay(pilgrim.paths.last);
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('pilgrim walk Athos', (t) => shoot(t, '64-walk-athos', theme: 'colour', after: () async {
+    showWay(pilgrim.paths[1]);
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('pilgrim walk Jerusalem', (t) => shoot(t, '64-walk-jerusalem', theme: 'light', after: () async {
+    showWay(pilgrim.paths[4]);
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('pilgrim feasts at home', (t) => shoot(t, '64-feasts-home', at: 4, size: const Size(390, 1700), before: () {
+    // A trip to where the next feast of the list is kept.
+    final (f, d) = Feast.coming(pilgrim.places.where((h) => h.name.startsWith('Tinos') || h.name.startsWith('Aegina') || h.name.startsWith('River')), DateTime.now()).first;
+    final a = f.place.name.startsWith('River') ? 'OJAI' : 'LGAV', c = d.subtract(const Duration(days: 2));
+    store.trips = [Trip('MEA300', '${c.year}-${p2(c.month)}-${p2(c.day)}', '10:00', '11:30', 'OLBA', a)];
+  }));
+  testWidgets('receiver page', (t) => shoot(t, '64-receiver', page: const ReceiverScreen(), size: const Size(390, 1500)));
+  testWidgets('door button', (t) async {
+    final a = offline.airport('LFPG')!;
+    store.doors = {};
+    Widget p() => Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: [DoorButton(a, now: true), const SizedBox(height: 30), DoorButton(a)]));
+    Future<void> load() async {
+      for (var i = 0; i < 5; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await t.pump();
+      }
+    }
+    await shoot(t, '64-door-ask', page: p(), size: const Size(390, 400), after: load);
+    await shoot(t, '64-door', page: p(), size: const Size(390, 400), after: load, before: () => store.doors = {a.icao: {'n': 'Hotel Test, 5 Rue Example', 'a': [48.86, 2.34]}});
+  });
   testWidgets('holy place', (t) => shoot(t, '65-holy', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
   testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));
   testWidgets('menu', (t) => shoot(t, '27-menu', at: 5, size: const Size(390, 1500)));
@@ -585,6 +624,19 @@ void main() {
   for (final (k, side, h) in const [('A20N', Side.left, 11), ('B738', Side.right, 11), ('B38M', Side.right, 15), ('B789', Side.left, 11), ('A388', Side.right, 11), ('A359', Side.right, 11), ('B744', Side.left, 11), ('AT76', Side.right, 11), ('A320', Side.right, 11), ('A333', Side.right, 21), ('CRJ9', Side.right, 11)]) {
     testWidgets('wing $k', (t) => shoot(t, '45-wing-$k', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
         child: WindowView(Here(const LatLon(45.2, 11.0), altM: 9500, kmh: 0, track: 100), side, clouds: .15, shape: wingOf(k), when: DateTime.utc(2026, 12, 24, h)))))));
+  }
+  for (final (n, k, side, h, look) in const [
+    ('right', 'EC35', Side.right, 11, (0, 0)), ('left', 'EC35', Side.left, 11, (0, 0)), ('night', 'EC35', Side.right, 21, (0, 0)), ('down', 'R44', Side.right, 11, (0, -30)),
+    ('wheel', 'S92', Side.left, 11, (0, -30)), ('ahead', 'EC35', Side.ahead, 11, (0, 0)), ('ahead-down', 'EC35', Side.ahead, 11, (0, -30)), ('ahead-left', 'R44', Side.ahead, 11, (-40, 0)), ('ahead-night', 'S92', Side.ahead, 21, (0, 0)),
+  ]) {
+    testWidgets('heli $n', (t) => shoot(t, '45-heli-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(Here(const LatLon(45.2, 7.4), altM: 2600, kmh: 0, track: 100), side, clouds: .15, look: (look.$1.toDouble(), look.$2.toDouble()), rotor: rotorOf(k), wheels: wheeled.contains(k), pit: cockpitOf(k, heli: true), when: DateTime.utc(2026, 12, 24, h)))))));
+  }
+  testWidgets('heli wide', (t) => shoot(t, '45-heli-wide', size: const Size(1100, 640), page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 460, width: 760,
+      child: WindowView(const Here(LatLon(45.2, 7.4), altM: 2600, kmh: 0, track: 100), Side.ahead, clouds: .15, rotor: rotorOf('EC35'), pit: cockpitOf('EC35', heli: true), when: DateTime.utc(2026, 12, 24, 11)))))));
+  for (final k in const ['C172', 'SR22', 'PA34', 'BE20']) {
+    testWidgets('small wing $k', (t) => shoot(t, '45-small-$k', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+        child: WindowView(const Here(LatLon(45.2, 11.0), altM: 2500, kmh: 0, track: 100), Side.right, clouds: .15, shape: wingOf(k, desc: const {'PA34': 'L2P', 'BE20': 'L2T'}[k] ?? ''), when: DateTime.utc(2026, 12, 24, 11)))))));
   }
   for (final (n, p, track, h) in const [('day', LatLon(44.4, 8.2), 20.0, 11), ('dusk', LatLon(38.6, 22.0), 130.0, 15), ('night', LatLon(48.0, 1.0), 40.0, 21)]) {
     testWidgets('cockpit $n', (t) => shoot(t, '45-cockpit-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
@@ -918,6 +970,18 @@ void main() {
     await shoot(t, '95-start-morris', page: const MorrisStart(), size: const Size(390, 1100));
     await shoot(t, '95-start-chess', page: const ChessStart(), size: const Size(390, 900), theme: 'light');
   });
+  testWidgets('table chess hint', (t) async {
+    await art(t);
+    await shoot(t, '95-chess-hint', size: const Size(850, 800), page: const ChessScreen(moves: ['e2e4', 'e7e5']), after: () async {
+      await t.tap(find.byIcon(Icons.more_horiz_rounded));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.byIcon(Icons.lightbulb_outline_rounded));
+      for (var i = 0; i < 20; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    });
+  });
   testWidgets('journey', (t) async {
     late (TrainTown, TrainTown) x;
     late MetroEntry e;
@@ -1029,6 +1093,8 @@ void main() {
   const train = Trip('AFR1204', '2026-12-31', '09:15', '12:55', 'LFLL', 'LGAV');
   testWidgets('trains among trips', (t) => shoot(t, '77-trips-train', at: 3, before: () { store.rails = const [tgv]; store.trips = const [train]; }));
   testWidgets('journey with train', (t) => shoot(t, '77-way-train', page: TimelineScreen(train.key), size: const Size(390, 2200), before: () { store.rails = const [tgv]; store.trips = const [train]; }));
+  testWidgets('journey into trips', (t) => shoot(t, '77-add-journey', page: const RailEdit(draft: Rail('TGV, FR', '', '', '', 'Paris Gare de Lyon', 'Roma Termini', 48.844, 2.374, 41.901, 12.501, way: 'paris|Paris|rome|Rome')), size: const Size(390, 1500)));
+  testWidgets('journey among trips', (t) => shoot(t, '77-trips-journey', at: 3, before: () { store.rails = const [Rail('TGV, FR', '2026-12-31', '04:20', '16:32', 'Paris Gare de Lyon', 'Roma Termini', 48.844, 2.374, 41.901, 12.501, way: 'paris|Paris|rome|Rome')]; store.trips = const [train]; }));
   testWidgets('add train', (t) => shoot(t, '77-add-train', page: const RailEdit(rail: tgv), size: const Size(390, 1500)));
   testWidgets('traveller start', (t) => shoot(t, '93-start', page: const TravellerScreen(), size: const Size(390, 1100)));
   Future<void> tale(WidgetTester t, String name, int c, int r, {bool solved = false, Size size = const Size(390, 844), String lang = 'en', Future<void> Function()? after}) async {

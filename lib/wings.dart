@@ -86,6 +86,9 @@ const _atr = WingShape(27.1, 1.43, 2.6, 2.6, 1.6, .4, 2, .0, Tip.none, [4.05], 1
 const _dash = WingShape(28.4, 1.35, 3.0, 2.9, 1.5, .4, 2, .0, Tip.none, [4.4], 1.3, high: true);
 const _small = WingShape(11.0, .55, 1.6, 1.6, 1.1, .5, 0, .0, Tip.none, [], 0, high: true);
 
+const _low = WingShape(10.8, .6, 1.6, 1.5, 1.1, .5, 0, .0, Tip.none, [], 0);
+const _twin = WingShape(16.6, .7, 2.4, 2.0, 1.1, .45, 3, .0, Tip.none, [2.6], .9);
+
 /// The planes whose wings are built, by the codes that they send.
 const wingsByType = <String, WingShape>{
   'A318': _a320, 'A319': _a320, 'A320': _a320, 'A321': _a320, 'A19N': _neo, 'A20N': _neo, 'A21N': _neo, //
@@ -102,7 +105,30 @@ const wingsByType = <String, WingShape>{
 
 /// What one can choose when nobody tells the plane.
 const wingChoice = [
-  'A320', 'A20N', 'A21N', 'BCS3', 'A333', 'A339', 'A359', 'A388', 'B738', 'B38M', 'B752', 'B763', 'B77W', 'B789', 'B744', 'E190', 'E295', 'CRJ9', 'AT76', 'DH8D',
+  'EC35', 'C172', 'A320', 'A20N', 'A21N', 'BCS3', 'A333', 'A339', 'A359', 'A388', 'B738', 'B38M', 'B752', 'B763', 'B77W', 'B789', 'B744', 'E190', 'E295', 'CRJ9', 'AT76', 'DH8D',
 ];
 
-WingShape wingOf(String? type) => wingsByType[type] ?? _neo;
+/// Small planes with the wing under the cabin; most others carry it above.
+const _lowTypes = {'P28A', 'P28B', 'P28R', 'P28T', 'PA24', 'PA32', 'P32R', 'PA38', 'PA46', 'P46T', 'SR20', 'SR22', 'S22T', 'DA40', 'DV20', 'DA20', 'BE33', 'BE35', 'BE36', 'M20P', 'M20T', 'TB20', 'TB10', 'DR40', 'AA5', 'RV7', 'RV8', 'RV10', 'G115', 'TBM7', 'TBM8', 'TBM9', 'PC12', 'PC21', 'PC7', 'PC9', 'COL4', 'SF50'};
+
+/// The wing by its type or, for one that is not built, by its description.
+WingShape wingOf(String? type, {String desc = ''}) =>
+    wingsByType[type] ??
+    (_lowTypes.contains(type)
+        ? _low
+        : desc.endsWith('1P') || desc.endsWith('1T') || desc.endsWith('1E')
+            ? _small
+            : desc.endsWith('2P') || desc.endsWith('2T') ? _twin : _neo);
+
+/// Helicopters that stand on wheels; the others have skids.
+const wheeled = {'A109', 'A119', 'A129', 'A139', 'A149', 'A169', 'A189', 'AC33', 'ALH', 'ALO3', 'AS32', 'AS3B', 'AS65', 'B222', 'B230', 'B525', 'EC25', 'EC55', 'EC75', 'EH10', 'FREL', 'H160', 'H2', 'H21', 'H46', 'H47', 'H53', 'H53S', 'H60', 'H64', 'KA25', 'KA26', 'KA27', 'KA50', 'KA52', 'KA62', 'K126', 'K226', 'KMAX', 'LCH', 'MI10', 'MI14', 'MI2', 'MI24', 'MI26', 'MI28', 'MI38', 'MI4', 'MI6', 'MI8', 'NH90', 'PUMA', 'RVAL', 'S51', 'S55P', 'S55T', 'S58P', 'S58T', 'S61', 'S61R', 'S62', 'S64', 'S65C', 'S76', 'S92', 'S97', 'SB1', 'SURN', 'TIGR', 'W3', 'WASP', 'WESX', 'WG30', 'WZ10'};
+
+/// The turning blades of a helicopter: how far they reach, in metres, and how
+/// many there are.
+(double, int) rotorOf(String? type) => switch (type) {
+      'R22' || 'R44' || 'R66' || 'B06' || 'B47G' || 'B505' || 'UH1' || 'B212' => (5.1, 2),
+      'AS50' || 'EC30' || 'EC20' || 'GAZL' || 'G2CA' => (5.3, 3),
+      'H60' || 'S76' || 'B412' || 'B429' || 'H64' => (7.4, 4),
+      'A139' || 'A189' || 'EC55' || 'EC75' || 'AS32' || 'AS3B' || 'EC25' || 'NH90' || 'S92' || 'EH10' || 'MI8' => (7.8, 5),
+      _ => (5.2, 4),
+    };

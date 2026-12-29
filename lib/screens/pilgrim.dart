@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../app.dart';
+import '../feasts.dart';
 import '../geo.dart';
 import '../map_view.dart';
 import '../pilgrim.dart';
@@ -55,7 +56,8 @@ void showWay(HolyWay w) {
     for (final (i, (n, _)) in w.stops.indexed)
       if (seen.add(n)) (pts[i], '${i + 1}  ${HolyWay.stop(n)}')
   ]);
-  mainCamera.fit(pts, closest: 9, side: 50);
+  // A walk of some kilometres is looked at closely, with room for the names.
+  mainCamera.fit(pts, closest: w.own == null ? 9 : 14, side: w.own == null ? 50 : 100);
 }
 
 /// Holy places on the map, and the journeys of the Bible.
@@ -66,56 +68,88 @@ class PilgrimScreen extends StatefulWidget {
 }
 
 class _PilgrimScreenState extends State<PilgrimScreen> {
-  String kind = 'bible';
+  /// Several kinds can be chosen; none means all. The map shows the same.
+  void _choose(String? k) {
+    final l = {...store.holy};
+    if (k == null) {
+      l.clear();
+    } else if (!l.remove(k)) {
+      l.add(k);
+    }
+    store.change(() => store.holy = l.length == Holy.kinds.length ? {} : l);
+    mapRedraw.value++;
+  }
+
+  void _layer(String k, bool on) {
+    store.change(() => on ? store.layers.add(k) : store.layers.remove(k));
+    mapRedraw.value++;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final catholic = store.layers.contains('catholic');
-        if (!catholic && kind == 'catholic') kind = 'bible';
-        final l = [for (final h in catholic ? pilgrim.all : pilgrim.places) if (h.kind == kind) h]
-          ..sort((a, b) => a.country == b.country ? a.title.compareTo(b.title) : a.country.compareTo(b.country));
+        final catholic = store.layers.contains('catholic'), some = store.holy, now = DateTime.now();
+        List<Holy> sorted(Iterable<Holy> l) => l.toList()..sort((a, b) => a.country == b.country ? a.title.compareTo(b.title) : a.country.compareTo(b.country));
+        Widget row(Holy h) => _Row(CrossIcon(size: 26, latin: h.latin), h.title, world.countryNamed(h.country), () => go(HolyScreen(h)), done: store.visited.contains(h.name));
         return Page2('Pilgrim Mode', [
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: store.layers.contains('pilgrim'),
-              onChanged: (v) {
-                store.change(() => v ? store.layers.add('pilgrim') : store.layers.remove('pilgrim'));
-                mapRedraw.value++;
-              },
+              onChanged: (v) => _layer('pilgrim', v),
               title: Text(tr('Show holy places on the map'), style: txt(17, w: 700)),
-              subtitle: Text(tr('Also under On board, when you fly past one'), style: txt(14, c: pal.muted))),
+              subtitle: Text(tr('Crosses to tap, also under On board when you fly past one'), style: txt(14, c: pal.muted))),
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: catholic,
-              onChanged: (v) {
-                if (v) kind = 'catholic';
-                store.change(() => v ? store.layers.add('catholic') : store.layers.remove('catholic'));
-                mapRedraw.value++;
-              },
+              onChanged: (v) => _layer('catholic', v),
               title: Text(tr('Show Catholic holy places too'), style: txt(17, w: 700)),
               subtitle: Text(tr('Lourdes, Fatima, Santiago and many more, with a plain cross'), style: txt(14, c: pal.muted))),
+          const Heading('Coming feasts'),
+          for (final (f, d) in {
+            // The same feast is kept in many places: the first one stands for all.
+            for (final x in Feast.coming(catholic ? pilgrim.all : pilgrim.places, now).reversed) x.$1.name: x
+          }.values.toList().reversed.take(4)) FeastRow(f, d),
+          const Heading('Holy places'),
+          Text(tr('Choose one kind or several. The map shows the same.'), style: txt(15, c: pal.muted)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            Chip2(tr('All'), some.isEmpty, () => _choose(null)),
+            for (final k in Holy.kinds.entries) Chip2(k.value, some.contains(k.key), () => _choose(k.key)),
+          ]),
+          for (final k in Holy.kinds.entries)
+            if (some.isEmpty || some.contains(k.key)) ...[
+              Heading(k.value),
+              for (final h in sorted(pilgrim.places.where((h) => h.kind == k.key))) row(h),
+            ],
+          if (catholic) ...[
+            const Heading('Catholic holy places'),
+            for (final h in sorted(pilgrim.catholic)) row(h),
+          ],
+          const Heading('Walks of the pilgrims'),
+          for (final w in [...pilgrim.paths, if (catholic) ...pilgrim.walks]) _Row(const Icon(Icons.hiking_rounded), w.title, w.words, () => showWay(w)),
           const Heading('Journeys of the Bible'),
           for (final w in pilgrim.ways)
             _Row(const Icon(Icons.route_rounded), w.title, '${w.passage}\n${w.words}', () => showWay(w)),
-          const Heading('Holy places'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final k in Holy.kinds.entries)
-              Chip2(k.value, kind == k.key, () => setState(() => kind = k.key)),
-            if (catholic) Chip2('Catholic holy places', kind == 'catholic', () => setState(() => kind = 'catholic')),
-          ]),
-          const SizedBox(height: 6),
-          if (kind == 'catholic')
-            for (final w in pilgrim.walks) _Row(const Icon(Icons.route_rounded), w.title, w.words, () => showWay(w)),
-          for (final h in l)
-            _Row(CrossIcon(size: 26, latin: h.latin), h.title, world.countryNamed(h.country), () => go(HolyScreen(h)),
-                done: store.visited.contains(h.name)),
           const SizedBox(height: 14),
           Text(tr('Positions are for finding your way on a map. Check opening times and rules before you visit.'),
               style: txt(14, c: pal.muted)),
         ]);
       });
+}
+
+/// The feast of a holy place: what, where and when.
+class FeastRow extends StatelessWidget {
+  final Feast f;
+  final DateTime day;
+  const FeastRow(this.f, this.day, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now(), n = DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    return _Row(CrossIcon(size: 26, latin: f.place.latin), f.name,
+        '${f.place.title}\n${dayText(day)}, ${n == 0 ? tr('today') : n == 1 ? tr('tomorrow') : tr('in {0} days', [n])}', () => go(HolyScreen(f.place)));
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -165,6 +199,12 @@ class HolyScreen extends StatelessWidget {
           ]),
           const SizedBox(height: 14),
           Text(h.words, style: txt(19, h: 1.5)),
+          if (Feast.of(h) case final f?) ...[
+            const Heading('Its feast'),
+            Text(f.name, style: txt(18, w: 700, c: pal.accent)),
+            Text(dayText(f.next(DateTime.now())), style: txt(16)),
+            if (f.kind == 'o') Text(tr('Kept there by the old calendar, 13 days later.'), style: txt(14, c: pal.muted)),
+          ],
           if (h.scripture.isNotEmpty) ...[
             const Heading('In the Bible'),
             Text(h.passage, style: txt(18, w: 700, c: pal.accent)),

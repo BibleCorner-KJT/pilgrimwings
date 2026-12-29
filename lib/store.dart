@@ -146,19 +146,23 @@ class Rail {
   final String from, to;
   final double lat, lon, lat2, lon2;
   final String who, seat, ref;
+
+  /// The two ends of a journey from city to city that the app worked out:
+  /// "paris|Paris|milan|Milan", to show its way again. Empty for others.
+  final String way;
   const Rail(this.no, this.day, this.dep, this.arr, this.from, this.to, this.lat, this.lon, this.lat2, this.lon2,
-      {this.who = '', this.seat = '', this.ref = ''});
+      {this.who = '', this.seat = '', this.ref = '', this.way = ''});
   String get key => '$no $day $dep${who.isEmpty ? '' : ' $who'}';
   Map<String, dynamic> toJson() => {
         'n': no, 'd': day, 'p': dep, 'r': arr, 'f': from, 't': to, 'a': [lat, lon, lat2, lon2],
-        if (who.isNotEmpty) 'w': who, if (seat.isNotEmpty) 'e': seat, if (ref.isNotEmpty) 'b': ref,
+        if (who.isNotEmpty) 'w': who, if (seat.isNotEmpty) 'e': seat, if (ref.isNotEmpty) 'b': ref, if (way.isNotEmpty) 'j': way,
       };
   static Rail? fromJson(dynamic j) {
     if (j is! Map || j['a'] is! List || (j['a'] as List).length != 4 || (j['a'] as List).any((x) => x is! num)) return null;
     String s(String k) => j[k] is String ? j[k] as String : '';
     if (DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null || s('p').isEmpty) return null;
     final a = [for (final x in j['a'] as List) (x as num).toDouble()];
-    return Rail(s('n'), s('d'), s('p'), s('r'), s('f'), s('t'), a[0], a[1], a[2], a[3], who: s('w'), seat: s('e'), ref: s('b'));
+    return Rail(s('n'), s('d'), s('p'), s('r'), s('f'), s('t'), a[0], a[1], a[2], a[3], who: s('w'), seat: s('e'), ref: s('b'), way: s('j'));
   }
 }
 
@@ -552,6 +556,13 @@ class Store extends ChangeNotifier {
 
   /// Flights that are over. They stay on this device and are never synced.
   List<Trip> past = [];
+
+  /// The kinds of holy places on the map and in the list; empty means all.
+  Set<String> holy = {};
+
+  /// Where somebody stays near an airport, such as a hotel, by the code of the
+  /// airport. Only on this device: never synced and never shared.
+  Map<String, dynamic> doors = {};
 
   /// Trains, those that are over included.
   List<Rail> rails = [];
@@ -1004,6 +1015,8 @@ class Store extends ChangeNotifier {
         'trips': [for (final t in trips) t.toJson()],
         'past': [for (final t in past) t.toJson()],
         'rails': [for (final r in rails) r.toJson()],
+        if (holy.isNotEmpty) 'holy': holy.toList(),
+        if (doors.isNotEmpty) 'doors': doors,
         'packing': packing,
         'packed': packed.toList(),
         'visited': visited.toList(),
@@ -1067,6 +1080,8 @@ class Store extends ChangeNotifier {
         if (Trip.fromJson(t) case final v?) v
     ];
     rails = [for (final r in (j['rails'] ?? const []) as List) if (Rail.fromJson(r) case final x?) x];
+    holy = {for (final k in (j['holy'] is List ? j['holy'] as List : const [])) if (const {'bible', 'council', 'monastery', 'church'}.contains(k)) '$k'};
+    doors = j['doors'] is Map ? Map<String, dynamic>.from(j['doors'] as Map) : {};
     past = [
       for (final t in (j['past'] ?? const []) as List)
         if (Trip.fromJson(t) case final v?) v

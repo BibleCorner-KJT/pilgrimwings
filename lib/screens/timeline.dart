@@ -7,6 +7,7 @@ import 'metro.dart';
 import 'rail.dart';
 import '../rail.dart';
 import '../app.dart';
+import '../feasts.dart';
 import '../geo.dart';
 import '../i18n.dart';
 import '../offline.dart';
@@ -273,6 +274,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ],
           if (from != null) MetroButton(from, to: true),
           if (to != null) MetroButton(to),
+          if (to != null) DoorButton(to),
+          for (final (f, d, _) in feastsAround(now, trips: [l.last], home: false).take(3)) FeastRow(f, d),
           const SizedBox(height: 10),
           BigButton('Add a train', () => go(const RailEdit()), quiet: true, icon: Icons.train_rounded),
         ], action: Row(mainAxisSize: MainAxisSize.min, children: [

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../facts.dart';
+import '../feasts.dart';
 import '../geo.dart';
 import '../i18n.dart';
 import '../offline.dart';
@@ -73,12 +74,6 @@ void showStep(BuildContext context, Way w, String prayer) => showModalBottomShee
                 Expanded(child: Text(prayer, style: txt(17, w: 600, h: 1.4))),
               ]),
             ]))));
-
-/// Orthodox Easter on the civil calendar, 1900 to 2099.
-DateTime pascha(int y) {
-  final d = (19 * (y % 19) + 15) % 30, e = (2 * (y % 4) + 4 * (y % 7) + 6 * d + 6) % 7;
-  return DateTime(y, 3, 22 + d + e + 13);
-}
 
 String? _feast(DateTime d) {
   if (d == pascha(d.year)) return tr('Pascha');

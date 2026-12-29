@@ -24,6 +24,7 @@ import 'passport.dart';
 import 'people.dart';
 import 'pilgrim.dart';
 import 'planes.dart';
+import 'receiver.dart';
 import 'privacy.dart';
 import 'seats.dart';
 import 'facts.dart';
@@ -104,10 +105,11 @@ class _MoreScreenState extends State<MoreScreen> {
       (Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),
       (Icons.format_list_bulleted_rounded, tr('Planes on the map'), tr('As a list you can sort'), () => go(const PlanesScreen())),
       (Icons.tune_rounded, tr('Filters'), tr('Show only some planes on the map'), () => go(const FilterScreen())),
+      (Icons.settings_input_antenna_rounded, tr('A receiver at home'), tr('Hear the planes over your house and share them with everybody'), () => go(const ReceiverScreen())),
       (Icons.layers_outlined, tr('Map look'), tr('Colours, landmarks, animals, weather, night'), () => go(const LookScreen())),
     ]),
     (tr('Faith'), [
-      (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('Holy places and journeys of the Bible'), () => go(const PilgrimScreen())),
+      (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('All holy places in a list, feasts, walks and journeys of the Bible'), () => go(const PilgrimScreen())),
       (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
     ]),
     (tr('The app'), [
@@ -161,8 +163,6 @@ class LookScreen extends StatelessWidget {
   const LookScreen({super.key});
 
   static const _layers = [
-    ('pilgrim', 'church', 'Holy places', 'Pilgrim Mode. Tap one to read about it'),
-    ('catholic', '', 'Catholic holy places', 'Lourdes, Fatima, Santiago and many more, with a plain cross'),
     ('landmarks', 'eiffel', 'Famous landmarks', 'Eiffel Tower, pyramids, Himalayas. Tap one for its name'),
     ('emblems', 'panda', 'A symbol for each country', 'Panda for China, cedar for Lebanon'),
     ('wildlife', 'elephant', 'Animals', 'Savannah, rainforest, seas and the poles'),
@@ -180,10 +180,20 @@ class LookScreen extends StatelessWidget {
             const Heading('Theme'),
             const ThemePicker(),
             const Heading('On the map'),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const SizedBox(width: 38, child: Center(child: CrossIcon(size: 30))),
+                title: Text(tr('Holy places'), style: txt(16, w: 700)),
+                subtitle: Text(tr('Choose in Pilgrim Mode which ones are on the map'), style: txt(14, c: pal.muted)),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(tr(store.layers.contains('pilgrim') || store.layers.contains('catholic') ? 'Shown' : 'Not shown'), style: txt(15, w: 700, c: pal.accent)),
+                  Icon(Icons.chevron_right_rounded, color: pal.muted),
+                ]),
+                onTap: () => go(const PilgrimScreen())),
             for (final (k, icon, name, note) in _layers)
               SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: icon.isEmpty ? const SizedBox(width: 38, child: Center(child: CrossIcon(size: 30, latin: true))) : SymbolIcon(icon, size: 38),
+                  secondary: SymbolIcon(icon, size: 38),
                   value: store.layers.contains(k),
                   onChanged: k == 'weather' && !store.weather
                       ? null

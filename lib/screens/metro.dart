@@ -11,11 +11,13 @@ import '../i18n.dart';
 import '../metro.dart';
 import '../offline.dart';
 import '../quiet.dart';
+import '../store.dart';
 import '../vehicles.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'find.dart';
 import 'journey.dart';
+import 'rail.dart';
 import 'metro_map.dart';
 import 'ride.dart';
 import 'take_me.dart';
@@ -359,6 +361,17 @@ class _MetroScreenState extends State<MetroScreen> {
         ])),
       ]));
 
+  /// The long-distance trains of a journey as one entry among the trips. The
+  /// day and the time stand on the ticket.
+  void _keep(MetroPlan m, MetroWay w) {
+    final l = [for (final x in w.legs) if (x.line?.far ?? false) x], c = m.city;
+    final a = c.stops[l.first.stops.first], b = c.stops[l.last.stops.last];
+    String clean(String s) => s.replaceAll('|', ' ');
+    go(RailEdit(
+        draft: Rail({for (final x in l) x.line!.badge}.join(', '), '', '', '', a.label, b.label, a.at.lat, a.at.lon, b.at.lat, b.at.lon,
+            way: [m.fromTown!.$1, clean(m.fromTown!.$2), m.toTown!.$1, clean(m.toTown!.$2)].join('|'))));
+  }
+
   Future<void> _when(MetroPlan m) async {
     if (m.leave != null) return m.leaveAt(null);
     final now = m.moment!.$1;
@@ -481,6 +494,10 @@ class _MetroScreenState extends State<MetroScreen> {
         BigButton('Watch the way', () => play(RidePage(m, start: RideMode.film)), icon: Icons.play_arrow_rounded),
         const SizedBox(height: 10),
         BigButton('Go with me', () => play(RidePage(m, start: RideMode.live)), quiet: true, icon: Icons.near_me_rounded),
+        if (c.journey && m.fromTown != null && m.toTown != null && way.legs.any((l) => l.line?.far ?? false)) ...[
+          const SizedBox(height: 10),
+          BigButton('Put into My trips', () => _keep(m, way), quiet: true, icon: Icons.luggage_rounded),
+        ],
         const SizedBox(height: 18),
         _way(way),
         if (km != null && km < 60) ...[const SizedBox(height: 8), _taxi(km)],

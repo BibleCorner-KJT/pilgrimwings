@@ -37,6 +37,7 @@ import 'package:safe_travels/screens/board.dart';
 import 'package:safe_travels/screens/spot.dart';
 import 'package:safe_travels/screens/way.dart';
 import 'package:safe_travels/cover.dart';
+import 'package:safe_travels/feasts.dart';
 import 'package:safe_travels/geo.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
@@ -607,7 +608,7 @@ void main() {
     expect(wingOf('B789').tip, Tip.raked);
     expect(wingOf('B744').engines.length, 2);
     for (final k in wingChoice) {
-      expect(wingsByType.containsKey(k), true, reason: k);
+      expect(wingsByType.containsKey(k) || k == 'EC35', true, reason: k);
       expect(offline.typeName(k), isNot(k), reason: k);
     }
   });
@@ -1456,6 +1457,64 @@ void main() {
     expect(lightOver(beirut, starOver(2.53, 89.26, t)).height, closeTo(33.9, 1));
     expect(moonLit(DateTime.utc(2000, 1, 6, 18)), lessThan(.02));
     expect(moonLit(DateTime.utc(2000, 1, 21, 5)), greaterThan(.98));
+  });
+
+  test('feasts of the holy places fall on their days', () {
+    expect(pascha(2027), DateTime(2027, 5, 2));
+    expect(pascha(2026), DateTime(2026, 4, 12));
+    Feast f(String n) => Feast.of(pilgrim.all.firstWhere((h) => h.name.startsWith(n)))!;
+    expect(f('Bethlehem').next(DateTime(2026, 12, 29)), DateTime(2027, 1, 7));
+    expect(f('Bethlehem').next(DateTime(2027, 1, 7, 18)), DateTime(2027, 1, 7));
+    expect(f('Bethlehem').next(DateTime(2027, 1, 8)), DateTime(2028, 1, 7));
+    expect(f('Saint Catherine').next(DateTime(2027, 1, 1)), DateTime(2027, 12, 8));
+    expect(f('River Jordan').next(DateTime(2027, 1, 1)), DateTime(2027, 1, 19));
+    expect(f('Tinos').next(DateTime(2027, 1, 1)), DateTime(2027, 8, 15));
+    expect(f('Phanar').next(DateTime(2027, 1, 1)), DateTime(2027, 5, 3));
+    expect(f('Phanar').next(DateTime(2026, 1, 1)), DateTime(2026, 4, 23));
+    expect(f('Mount of Olives').next(DateTime(2027, 1, 1)), DateTime(2027, 6, 10));
+    expect(Feast.all.length, 115);
+    for (final l in languages.keys) {
+      useLanguage(l);
+      for (final f in Feast.all) {
+        expect(f.name.length > 2, isTrue);
+      }
+      for (final w in pilgrim.paths) {
+        expect(w.title.isNotEmpty && w.words.length > 40, isTrue, reason: '$l ${w.title}');
+        for (var i = 0; i < w.stops.length; i++) {
+          expect(w.stops[i].$1.isNotEmpty, isTrue);
+        }
+      }
+    }
+    useLanguage('en');
+    expect(pilgrim.paths.length, 8);
+    final near = feastsAround(DateTime(2027, 8, 1), home: false, trips: const [Trip('MEA1', '2027-08-13', '10:00', '12:00', 'LGAV', 'OLBA')]);
+    expect(near.map((x) => x.$1.place.name), contains('Balamand'));
+    expect(feastsAround(DateTime(2027, 8, 1), home: false, trips: const [Trip('MEA1', '2027-08-16', '10:00', '12:00', 'LGAV', 'OLBA')]).where((x) => x.$1.place.name == 'Balamand'), isEmpty);
+  });
+
+  test('the kinds of holy places can be mixed', () {
+    final one = pilgrim.shown({'pilgrim'}, {'monastery'}), two = pilgrim.shown({'pilgrim'}, {'monastery', 'bible'});
+    expect({for (final h in one) h.kind}, {'monastery'});
+    expect({for (final h in two) h.kind}, {'monastery', 'bible'});
+    expect(two.length, greaterThan(one.length));
+    expect(pilgrim.shown({}, {'monastery'}), isEmpty);
+    expect(pilgrim.shown({'pilgrim', 'catholic'}, {'council'}).where((h) => h.latin).length, pilgrim.catholic.length);
+    expect(pilgrim.shown({'pilgrim'}), pilgrim.places);
+  });
+
+  test('a helicopter has rotors and no wings, a small plane its own wing', () {
+    expect(cockpitOf('EC35', heli: true).board, Board.heli);
+    expect(cockpitOf('C172').board, isNot(Board.heli));
+    expect(rotorOf('EC35').$2, 4);
+    expect(rotorOf('R44').$2, 2);
+    expect(wheeled.contains('S92'), isTrue);
+    expect(wheeled.contains('R44'), isFalse);
+  });
+
+  test('a saved train journey and a door survive a restart', () {
+    const r = Rail('TGV 9713', '2026-12-31', '04:20', '', 'Paris', 'Rome', 48.844, 2.374, 41.9, 12.5, way: 'paris|Paris|rome|Rome');
+    expect(Rail.fromJson(jsonDecode(jsonEncode(r.toJson())))!.way, r.way);
+    expect(const Rail('A', '', '', '', 'x', 'y', 0, 0, 1, 1).toJson().containsKey('j'), isFalse);
   });
 
   test('the Catholic places are a guest list with its own switch', () {

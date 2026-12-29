@@ -91,7 +91,7 @@ List<Sight> outside(Here h, [Facts? f]) {
   for (final s in world.landmarks) {
     add(spotName(s, f), unproject(s.pos), 200, spot: s);
   }
-  for (final p in pilgrim.shown(store.layers)) {
+  for (final p in pilgrim.shown(store.layers, store.holy)) {
     add(p.title.split(RegExp('[,،]')).first, p.at, 130, holy: p);
   }
   for (final q in offline.places) {
@@ -430,6 +430,8 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   Side get _looks => window ?? Side.left;
   static const _ways = [Side.left, Side.ahead, Side.right];
   String get _type => other && plane != null ? plane!.type : model;
+  String get _desc => offline.types[_type]?[1] as String? ?? '';
+  bool get _heli => offline.kindOf(_type, other && plane != null ? plane!.category : '') == 'heli';
 
   Future<void> _model() async {
     final x = await showModalBottomSheet<String>(
@@ -476,8 +478,10 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   Widget _view(Here h, {bool whole = false}) => WindowView(_seen(h), _looks,
       clouds: _clouds,
       wing: wing,
-      shape: wingOf(_type),
-      pit: cockpitOf(_type),
+      shape: wingOf(_type, desc: _desc),
+      pit: cockpitOf(_type, desc: _desc, heli: _heli),
+      rotor: _heli ? rotorOf(_type) : null,
+      wheels: wheeled.contains(_type),
       behind: behind,
       goal: to,
       whole: whole,
@@ -524,9 +528,9 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                 ? tr('What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.')
                 : tr('What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.')
             : tr('A painting of what lies there. Slide your finger to look around, and tap a place for its story.'), style: txt(14, c: pal.muted)),
-        if (wing || _looks == Side.ahead)
+        if (wing || _heli || _looks == Side.ahead)
           other
-              ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr(_looks == Side.ahead ? 'The cockpit of this plane: {0}' : 'The wing of this plane: {0}', [offline.typeName(_type)]), style: txt(14, w: 600)))
+              ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr(_heli ? 'This helicopter: {0}' : _looks == Side.ahead ? 'The cockpit of this plane: {0}' : 'The wing of this plane: {0}', [offline.typeName(_type)]), style: txt(14, w: 600)))
               : _row(tr('Your plane'), model.isEmpty ? '' : offline.typeName(model), _model),
         const SizedBox(height: 14),
       ];

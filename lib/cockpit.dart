@@ -3,11 +3,17 @@
 
 /// What the pilot holds: a small stick at the side, a wheel on a column, the
 /// curved horn of the Embraers, or the little bar of a small plane.
-enum Grip { stick, wheel, horn, bar }
+enum Grip { stick, wheel, horn, bar,
+
+  /// The stick between the knees of a helicopter pilot, with the lever at the side.
+  knee }
 
 /// The glass in front: three windows on each side, two large ones, or one
 /// piece from door to door.
-enum Panes { six, four, one }
+enum Panes { six, four, one,
+
+  /// A helicopter: glass in front, in the doors, in the roof and at the feet.
+  bubble }
 
 /// How the instruments stand.
 enum Board {
@@ -39,6 +45,9 @@ enum Board {
 
   /// The six round dials of a small plane.
   small,
+
+  /// The narrow board of a helicopter, so that the ground stays in sight.
+  heli,
 }
 
 /// The cockpit of a kind of plane.
@@ -90,6 +99,7 @@ const _jet = Cockpit(Grip.wheel, Panes.six, Board.four, _grey, _darkBoard);
 const _falcon = Cockpit(Grip.stick, Panes.six, Board.four, _grey, _darkBoard);
 const _atr = Cockpit(Grip.wheel, Panes.six, Board.dials, _grey, _greyBoard, props: true);
 const _atr6 = Cockpit(Grip.wheel, Panes.six, Board.five, _grey, _greyBoard, props: true);
+const _heli = Cockpit(Grip.knee, Panes.bubble, Board.heli, 0xFF4A5157, 0xFF2E3439);
 const _small = Cockpit(Grip.bar, Panes.one, Board.small, _grey, _darkBoard, levers: 1);
 
 /// The cockpits, by the codes that the planes send.
@@ -107,4 +117,11 @@ const cockpits = <String, Cockpit>{
 
 /// Nothing chosen looks like an A320, as its wing does; an unknown kind of
 /// plane gets a plain cockpit.
-Cockpit cockpitOf(String? type) => type == null || type.isEmpty ? _a320 : cockpits[type] ?? _jet;
+///
+/// [desc] is the short description of the type: H2T is a helicopter with two
+/// turbines, L1P a land plane with one piston engine.
+Cockpit cockpitOf(String? type, {String desc = '', bool heli = false}) => heli || desc.startsWith('H') || desc.startsWith('G')
+    ? _heli
+    : type == null || type.isEmpty
+        ? _a320
+        : cockpits[type] ?? (desc.endsWith('1P') || desc.endsWith('2P') || desc.endsWith('1E') ? _small : desc.endsWith('T') ? _atr6 : _jet);
