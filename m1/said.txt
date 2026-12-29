@@ -1,0 +1,18 @@
+read https://opendata.vlci.valencia.es/dataset/ab058cf8-ad3e-4d9c-ac89-0c6367ecf351/resource/c81b69e6-c082-44dc-acc6-66fc417b4e66/download/google_transit.zip 16638092
+   routes 51
+   agency 1
+   trips 65588
+   stops 1166
+   stop_times 1618332
+   calendar 232
+   calendar_dates 1704
+   frequencies 0
+   translations 0
+   days [(7825, datetime.date(2027, 1, 19)), (5634, datetime.date(2027, 1, 16)), (4777, datetime.date(2027, 1, 17))]
+Valencia 46 buses 0 trains [] 1159 stops 78020 hours of []
+    4 | Port/natzaret - pl. de l'ajuntament | FE0000 17 5 [[350, 1544], [360, 1544], [400, 1544]] [["Plaça de l'Ajuntament - Ateneu", 'Port - Pare Porta', 'Natzaret'], ['Natzaret', 'Illes Canàries - Vicente Beltrán Grimal', "Plaça de l'Ajuntament - Ateneu"]]
+    6 | Torrefiel - hospital la fe | FE0000 15 5 [[329, 1345], [340, 1334], [385, 1330]] [['Torrefiel', 'Teatre Principal - Ballesters', 'Bulevard Sud (imparell) - Hospital La Fe'], ['Bulevard Sud (imparell) - Hospital La Fe', "Plaça de l'Ajuntament - Barques", 'Torrefiel']]
+    7 | Mercat central - fta. sant lluís | FE0000 14 7 [[340, 1530], [364, 1579], [420, 1530]] [['Mercat Central - Beata', 'Fonteta de Sant Lluís - Doctor Waksman', 'Fonteta de Sant Lluís'], ['Fonteta de Sant Lluís', 'Font de la Figuera - Doctor Waksman', 'Mercat Central']]
+    58 | Els orriols - turianova | FE0000 15 5 [[345, 1505], [345, 1599], [410, 1505]] [['Els Orriols - Metro Sant Miquel dels Reis', 'Llotja - Mercat Central', 'Gonzalo Tejero Langarita - Vicente Chuliá Campos'], ['Gonzalo Tejero Langarita - Vicente Chuliá Campos', "Plaça de l'Ajuntament - Barques", 'Els Orriols - Metro Sant Miquel dels Reis']]
+    59 | Estació del nord - la torre / sociópolis | FE0000 11 9 [[402, 1350], [435, 1325], [435, 1330]] [['Estació del Nord - Sant Agustí', 'Gaspar Aguilar (parell) - Doctor Tomás Sala', 'Ignacio Hernández Hervas - Ruíz'], ['Ignacio Hernández Hervas - Ruíz', 'Gaspar Aguilar (imparell) - Doctor Tomás Sala', 'Estació del Nord - Sant Agustí']]
+    60 | Estació del nord - torrefiel | FE0000 13 5 [[369, 1530], [400, 1590], [420, 1530]] [['Torrefiel', "Conselleria d'Educació", 'Sant Agustí'], ['Sant Agustí', 'Doctor Peset Aleixandre (imparell) - Metro Trànsits', 'Torrefiel']]

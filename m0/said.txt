@@ -1,0 +1,19 @@
+  gouv Réseaux urbains de la Métropole Aix-Marseille-Provence GTFS RTM lov2 https://www.data.gouv.fr/api/1/datasets/r/7eef6ec9-9ebb-44f2-becb-2efc522522d6
+read https://www.data.gouv.fr/api/1/datasets/r/7eef6ec9-9ebb-44f2-becb-2efc522522d6 8115437
+   routes 120
+   agency 1
+   trips 44883
+   stops 2732
+   stop_times 1006474
+   calendar 37
+   calendar_dates 45
+   frequencies 0
+   translations 0
+   days [(12383, datetime.date(2027, 1, 12)), (9786, datetime.date(2027, 2, 6)), (6005, datetime.date(2027, 1, 24))]
+Marseille 101 buses 0 trains [] 1310 stops 82620 hours of ['M1', 'M2']
+    1 | Métro La Rose - Château Gombert | 009FE3 23 10 [[400, 1160], [400, 1140], 0] [['Métro La Rose', 'Bara Bessons', 'Château Gombert'], ['Château Gombert', 'Einstein Parking Relais', 'Métro La Rose']]
+    2 | Métro La Rose - Cité La Marie Haute | 009FE3 36 9 [[276, 1273], [276, 1270], [390, 1205]] [['Cité La Marie Haute', 'La Bégude Sud', 'Métro La Rose'], ['Métro La Rose', 'La Ravelle', 'Cité La Marie Haute']]
+    3 | Métro La Rose - Hauts de Ste Marthe | 009FE3 19 8 [[375, 1247], [375, 1247], 0] [['Métro La Rose', 'Nicolas Appert', 'Hauts de Ste Marthe'], ['Hauts de Ste Marthe', 'Notre Dame de la Consolation', 'Métro La Rose']]
+    49 | Réformés Canebière - Vauban | DA4F37 18 7 [[330, 1280], [330, 1280], [375, 1275]] [['Vauban', 'Joliette', 'Réformés Canebière'], ['Réformés Canebière', 'Gare Maritime Internationale', 'Vauban']]
+    50 | Castellane - Les Escourtines | 7A4FA3 37 8 [[380, 1240], [380, 1230], 0] [['Castellane', 'Saint-Menet', 'Les Escourtines'], ['Les Escourtines', 'Léon Bancal Saint-Menet', 'Castellane']]
+    51 | La Valentelle - La Reynarde | AFCA0B 23 24 [[410, 1100], [410, 1100], 0] [['La Reynarde', 'Collège Le Ruissatel', 'La Valentelle'], ['La Valentelle', 'Collège Le Ruissatel', 'La Reynarde']]
