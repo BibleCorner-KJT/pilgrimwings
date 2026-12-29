@@ -11,7 +11,6 @@ import '../app.dart';
 import '../chess.dart';
 import '../chess_ai.dart';
 import '../i18n.dart';
-import '../morris.dart';
 import '../play.dart';
 import '../quiet.dart';
 import '../sound.dart';
@@ -53,7 +52,7 @@ class GamesScreen extends StatelessWidget {
       future: Art.load(),
       initialData: Art.now,
       builder: (context, s) {
-        final a = s.data, dpr = MediaQuery.devicePixelRatioOf(context);
+        final a = s.data;
         return Page2('Games', [
           Text(tr('They need no internet, and they are silent until you turn the sound on. Stop whenever you like; your game waits for you.'),
               style: txt(16, c: pal.muted)),
@@ -61,53 +60,12 @@ class GamesScreen extends StatelessWidget {
           _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
           _card('Control Tower', 'Lead every plane safely to its runway, from Beirut to New York', const TowerArt(), const TowerScreen()),
           _card('Chess', 'For two people on one phone, or against the app', a == null ? null : _Strip(a, 2), const ChessStart()),
-          _card("Nine Men's Morris", 'Three stones in a line: an old game from Roman times', _Once(_MorrisArt(), dpr, pal), const MorrisStart()),
-          _card('Solitaire', 'The classic card game for one', _Once(_CardsArt(), dpr, pal), const SolitaireStart()),
-          _card('Sudoku', 'Easy, medium or hard, with notes and hints', _Once(_SudokuArt(pal), dpr, pal), const SudokuStart()),
-          _card('Word search', 'Countries, cities and places of the Bible, hidden among the letters', _Once(_WordsArt(pal), dpr, pal), const WordsStart()),
+          _card("Nine Men's Morris", 'Three stones in a line: an old game from Roman times', null, const MorrisStart(), picture: const Image(image: AssetImage('assets/play/morris.webp'), fit: BoxFit.cover, excludeFromSemantics: true)),
+          _card('Solitaire', 'The classic card game for one', _CardsArt(), const SolitaireStart()),
+          _card('Sudoku', 'Easy, medium or hard, with notes and hints', _SudokuArt(pal), const SudokuStart()),
+          _card('Word search', 'Countries, cities and places of the Bible, hidden among the letters', _WordsArt(pal), const WordsStart()),
         ], action: const SoundButton());
       });
-}
-
-/// Draws a picture of many strokes only once and shows it as an image from
-/// then on: drawn anew for every frame of a scrolling list, the board of the
-/// mills was too much for the graphics of some phones.
-class _Once extends CustomPainter {
-  final CustomPainter art;
-  final double dpr;
-  final Pal look;
-  const _Once(this.art, this.dpr, this.look);
-  static final Map<Type, (Size, double, Pal, ui.Image)> _made = {};
-
-  @override
-  void paint(Canvas c, Size z) {
-    var m = _made[art.runtimeType];
-    if (m == null || m.$1 != z || m.$2 != dpr || m.$3 != look) {
-      final r = ui.PictureRecorder();
-      art.paint(Canvas(r)..scale(dpr), z);
-      final p = r.endRecording();
-      m = (z, dpr, look, p.toImageSync((z.width * dpr).ceil(), (z.height * dpr).ceil()));
-      p.dispose();
-      _made[art.runtimeType] = m;
-    }
-    c.drawImageRect(m.$4, Offset.zero & (z * dpr), Offset.zero & z, Paint()..filterQuality = FilterQuality.medium);
-  }
-
-  @override
-  bool shouldRepaint(_Once o) => o.look != look || o.dpr != dpr;
-}
-
-class _MorrisArt extends CustomPainter {
-  @override
-  void paint(Canvas c, Size z) {
-    c.save();
-    c.translate(0, -z.width * .28);
-    MorrisBoard(Morris.replay(const ['4', '0', '10', '1', '13', '14', '19', '16', '7', '3', 'x2']), null, 1, hints: false).paint(c, Size.square(z.width));
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_MorrisArt o) => false;
 }
 
 class _CardsArt extends CustomPainter {
