@@ -16,7 +16,14 @@ class Holy {
   final double lat, lon;
   final int rank;
   late final Offset pos = project(lat, lon);
-  Holy(this.kind, this.name, this.country, this.lat, this.lon, this.rank, this.text, this.scripture);
+
+  /// The name and the words in other languages, for places outside the book.
+  final Map? own;
+  Holy(this.kind, this.name, this.country, this.lat, this.lon, this.rank, this.text, this.scripture, {this.own});
+
+  /// A Catholic holy place: shown only by its own switch, with a Latin cross.
+  bool get latin => kind == 'catholic';
+  String get about => latin ? 'Catholic holy places' : kinds[kind]!;
   LatLon get at => LatLon(lat, lon);
 
   /// Its number in the book of places, which every language shares.
@@ -24,8 +31,8 @@ class Holy {
 
   /// The name, the words and the passage in the language of the app. [name]
   /// stays English, because the visited places are remembered by it.
-  String get title => _book?['places'][number][0] as String? ?? name;
-  String get words => _book?['places'][number][1] as String? ?? text;
+  String get title => latin ? own?[lang]?[0] as String? ?? name : _book?['places'][number][0] as String? ?? name;
+  String get words => latin ? own?[lang]?[1] as String? ?? text : _book?['places'][number][1] as String? ?? text;
   String get passage => passageText(scripture);
 
   static const kinds = {
@@ -55,20 +62,47 @@ class HolyWay {
   final String name, scripture, text;
   final List<(String, LatLon)> stops;
   final int number;
-  const HolyWay(this.name, this.scripture, this.text, this.stops, this.number);
-  String get title => _book?['journeys'][number][0] as String? ?? name;
-  String get words => _book?['journeys'][number][1] as String? ?? text;
+  final Map? own;
+  const HolyWay(this.name, this.scripture, this.text, this.stops, this.number, {this.own});
+  String get title => own != null ? _own(0) ?? name : _book?['journeys'][number][0] as String? ?? name;
+  String get words => own != null ? _own(1) ?? text : _book?['journeys'][number][1] as String? ?? text;
   String get passage => passageText(scripture);
-  static String stop(String s) => _book?['stops'][s] as String? ?? s;
+  String? _own(int i) => (own?[lang] as List?)?[i] as String?;
+  static Map _more = const {};
+  static String stop(String s) => _book?['stops'][s] as String? ?? _more[s]?[lang] as String? ?? s;
 }
 
 class Pilgrim {
   final List<Holy> places;
   final List<HolyWay> ways;
-  const Pilgrim(this.places, this.ways);
+
+  /// The holy places of the Catholics and their great walk: a guest list for
+  /// travellers, never mixed with the Orthodox one.
+  final List<Holy> catholic;
+  final List<HolyWay> walks;
+  const Pilgrim(this.places, this.ways, [this.catholic = const [], this.walks = const []]);
+
+  List<Holy> get all => [...places, ...catholic];
+
+  /// What the switches of the map ask for. A place that both have is shown once.
+  List<Holy> shown(Set<String> layers) {
+    final a = layers.contains('pilgrim'), b = layers.contains('catholic');
+    if (!b) return a ? places : const [];
+    if (!a) return catholic;
+    return _both ??= [
+      for (final h in places)
+        if (!catholic.any((c) => (c.lat - h.lat).abs() < .01 && distanceKm(c.at, h.at) < .5)) h,
+      ...catholic,
+    ];
+  }
+
+  static List<Holy>? _both;
 
   static Future<Pilgrim> load() async {
+    _both = null;
     final j = jsonDecode(await rootBundle.loadString('assets/pilgrim.json')) as Map;
+    final c = jsonDecode(await rootBundle.loadString('assets/catholic.json')) as Map;
+    HolyWay._more = c['stops'] as Map;
     double n(dynamic v) => (v as num).toDouble();
     for (final l in languages.keys) {
       if (l != 'en') _books[l] = jsonDecode(await rootBundle.loadString('assets/pilgrim/$l.json')) as Map;
@@ -79,14 +113,19 @@ class Pilgrim {
       for (final (i, w) in (j['journeys'] as List).indexed)
         HolyWay(w[0], w[1], w[2],
             [for (final s in w[3] as List) ('${s[0]}', LatLon(n(s[1]), n(s[2])))], i)
+    ], [
+      for (final p in c['places'] as List) Holy('catholic', p[0], p[1], n(p[2]), n(p[3]), p[4], p[5], '', own: p[6] as Map)
+    ], [
+      for (final (i, w) in (c['ways'] as List).indexed)
+        HolyWay(w[0], '', w[1], [for (final s in w[2] as List) ('${s[0]}', LatLon(n(s[1]), n(s[2])))], i, own: w[3] as Map)
     ]);
   }
 
   /// One place for every day of the year.
   Holy ofDay(DateTime d) => places[DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000 % places.length];
 
-  List<(Holy, double)> near(LatLon p, double km) => [
-        for (final h in places)
+  List<(Holy, double)> near(LatLon p, double km, [List<Holy>? among]) => [
+        for (final h in among ?? places)
           if ((h.lat - p.lat).abs() * 111 < km)
             if (distanceKm(h.at, p) case final d when d < km) (h, d)
       ]..sort((a, b) => a.$2.compareTo(b.$2));
@@ -94,9 +133,10 @@ class Pilgrim {
 
 Pilgrim pilgrim = const Pilgrim([], []);
 
-/// The Orthodox cross in a field of [s] by [s]. The slanted bar for the feet
+/// The Orthodox cross in a field of [s] by [s]. A [latin] one has a single
+/// bar and is only for Catholic places. The slanted bar for the feet
 /// is raised on the viewer's left, on the side of the penitent thief.
-void paintCross(Canvas canvas, Offset c, double s, Color color) {
+void paintCross(Canvas canvas, Offset c, double s, Color color, {bool latin = false}) {
   final p = Paint()
     ..color = color
     ..strokeWidth = math.max(1.1, s * .11)
@@ -104,6 +144,7 @@ void paintCross(Canvas canvas, Offset c, double s, Color color) {
   void bar(double x0, double y0, double x1, double y1) =>
       canvas.drawLine(c + Offset(x0 * s, y0 * s), c + Offset(x1 * s, y1 * s), p);
   bar(0, -.5, 0, .5);
+  if (latin) return bar(-.3, -.17, .3, -.17);
   bar(-.14, -.34, .14, -.34);
   bar(-.3, -.14, .3, -.14);
   bar(-.17, .16, .17, .3);

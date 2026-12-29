@@ -77,7 +77,7 @@ class _PassportScreenState extends State<PassportScreen> {
         if (!all.contains(who)) who = '';
         final own = flown(DateTime.now(), who: who);
         final stamps = stampsOf(own);
-        final holy = [for (final h in pilgrim.places) if (who.isEmpty && store.visited.contains(h.name)) h];
+        final holy = [for (final h in pilgrim.all) if (who.isEmpty && store.visited.contains(h.name)) h];
         final f = Flown.of(own);
         final years = {for (final t in own) t.day.substring(0, 4)}.toList()..sort((a, b) => b.compareTo(a));
         final cover = passportColours[store.passport.clamp(0, passportColours.length - 1)].$2;
@@ -355,7 +355,7 @@ class HolyStampPainter extends CustomPainter {
     canvas.rotate((n % 11 - 5) * math.pi / 180);
     canvas.drawCircle(Offset.zero, r, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 3);
     canvas.drawCircle(Offset.zero, r * .92, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = 1);
-    paintCross(canvas, Offset(0, -r * .3), r * .74, ink);
+    paintCross(canvas, Offset(0, -r * .3), r * .74, ink, latin: h.latin);
     final p = h.title.split(RegExp('[,،] '));
     _text(canvas, p.first, Offset(0, r * .32), r * 1.6, r * .22, ink);
     _text(canvas, p.length > 1 ? p[1] : h.country, Offset(0, r * .58), r * 1.2, r * .16, ink);

@@ -48,7 +48,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - Runways, weather, arriving and leaving flights, and links to the official boards
 
 **Faith and play**
-- Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible
+- Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible; Catholic holy places too, with a switch
 - Games for the journey, offline: The Missing Traveller, Sail with Saint Paul, Control Tower, Chess against the app or for two, Nine Men's Morris, Sudoku, Word search and Solitaire
 
 **Private and secure**

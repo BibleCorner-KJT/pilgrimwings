@@ -546,7 +546,7 @@ class Store extends ChangeNotifier {
 
   /// What is drawn on the map besides planes.
   static const themes = ['dark', 'light', 'contrast', 'colour', 'royal', 'midnight'];
-  static const allLayers = ['pilgrim', 'landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather'];
+  static const allLayers = ['pilgrim', 'landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather', 'radio', 'metro', 'catholic'];
   Set<String> layers = {'landmarks', 'emblems', 'wildlife', 'hubs', 'night'};
   List<Trip> trips = [];
 

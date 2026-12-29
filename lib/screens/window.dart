@@ -152,10 +152,8 @@ class _Land {
     for (final q in offline.places) {
       if (near(q.pos)) towns.add((q, _P.at(unproject(q.pos))));
     }
-    if (store.layers.contains('pilgrim')) {
-      for (final h in pilgrim.places) {
-        if (near(h.pos)) sights.add((null, h, h.title.split(RegExp('[,،]')).first, _P.at(h.at)));
-      }
+    for (final h in pilgrim.shown(store.layers)) {
+      if (near(h.pos)) sights.add((null, h, h.title.split(RegExp('[,،]')).first, _P.at(h.at)));
     }
     for (final s in world.landmarks) {
       if (near(s.pos)) sights.add((s, null, spotName(s, f), _P.at(unproject(s.pos))));
@@ -794,8 +792,8 @@ class _WindowPainter extends CustomPainter {
       } else {
         final m = box.center, k = w * .3;
         canvas.drawCircle(m, k + 2, Paint()..color = Colors.white);
-        canvas.drawCircle(m, k, Paint()..color = const Color(0xFF7A1F2B));
-        paintCross(canvas, m, k * 1.5, const Color(0xFFF6D98A));
+        canvas.drawCircle(m, k, Paint()..color = Color(holy?.latin ?? false ? 0xFF1F4E79 : 0xFF7A1F2B));
+        paintCross(canvas, m, k * 1.5, const Color(0xFFF6D98A), latin: holy?.latin ?? false);
       }
       taps.add((box, spot, holy));
       tag(name, Offset(q.dx, box.bottom + 11));

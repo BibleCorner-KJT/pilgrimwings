@@ -162,6 +162,7 @@ class LookScreen extends StatelessWidget {
 
   static const _layers = [
     ('pilgrim', 'church', 'Holy places', 'Pilgrim Mode. Tap one to read about it'),
+    ('catholic', '', 'Catholic holy places', 'Lourdes, Fatima, Santiago and many more, with a plain cross'),
     ('landmarks', 'eiffel', 'Famous landmarks', 'Eiffel Tower, pyramids, Himalayas. Tap one for its name'),
     ('emblems', 'panda', 'A symbol for each country', 'Panda for China, cedar for Lebanon'),
     ('wildlife', 'elephant', 'Animals', 'Savannah, rainforest, seas and the poles'),
@@ -182,7 +183,7 @@ class LookScreen extends StatelessWidget {
             for (final (k, icon, name, note) in _layers)
               SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  secondary: SymbolIcon(icon, size: 38),
+                  secondary: icon.isEmpty ? const SizedBox(width: 38, child: Center(child: CrossIcon(size: 30, latin: true))) : SymbolIcon(icon, size: 38),
                   value: store.layers.contains(k),
                   onChanged: k == 'weather' && !store.weather
                       ? null

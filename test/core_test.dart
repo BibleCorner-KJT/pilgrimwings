@@ -1458,6 +1458,28 @@ void main() {
     expect(moonLit(DateTime.utc(2000, 1, 21, 5)), greaterThan(.98));
   });
 
+  test('the Catholic places are a guest list with its own switch', () {
+    expect(pilgrim.catholic.length, greaterThan(50));
+    expect(Store().layers.contains('catholic'), isFalse);
+    expect(pilgrim.shown({'pilgrim'}), pilgrim.places);
+    expect(pilgrim.shown({'catholic'}), pilgrim.catholic);
+    expect(pilgrim.shown({}), isEmpty);
+    final both = pilgrim.shown({'pilgrim', 'catholic'});
+    expect(both.where((h) => h.title.contains('ompostela')).single.latin, isTrue);
+    expect(both.length, lessThan(pilgrim.all.length));
+    expect(pilgrim.places.any((h) => h.latin), isFalse);
+    expect({for (var d = 0; d < 366; d++) pilgrim.ofDay(DateTime(2026, 1, 1 + d)).latin}, {false});
+    for (final l in languages.keys) {
+      useLanguage(l);
+      for (final h in pilgrim.catholic) {
+        expect(h.title.isNotEmpty && h.words.length > 15, isTrue, reason: '$l ${h.name}');
+        if (l != 'en') expect(h.words, isNot(h.text), reason: '$l ${h.name}');
+        expect(world.countryNamed(h.country), isNotEmpty);
+      }
+      expect(pilgrim.walks.single.title.isNotEmpty && HolyWay.stop('Pamplona').isNotEmpty, isTrue);
+    }
+    useLanguage('en');
+  });
   test('the holy places in every language', () {
     for (final l in languages.keys) {
       useLanguage(l);

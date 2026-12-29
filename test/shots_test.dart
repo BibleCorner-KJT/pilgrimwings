@@ -503,6 +503,18 @@ void main() {
     showWay(pilgrim.ways[1]);
     await t.pump(); await t.pump(const Duration(seconds: 1));
   }));
+  testWidgets('catholic map', (t) => shoot(t, '66-catholic-map', theme: 'colour', zoom: 5.4, at0: const LatLon(44.5, 3.5), before: () => store.layers.addAll(['catholic', 'pilgrim'])));
+  testWidgets('catholic map dark', (t) => shoot(t, '66-catholic-lebanon', zoom: 8.6, at0: const LatLon(34.05, 35.7), before: () => store.layers.addAll(['catholic', 'pilgrim'])));
+  testWidgets('catholic way', (t) => shoot(t, '66-catholic-way', after: () async {
+    showWay(pilgrim.walks.single);
+    await t.pump(); await t.pump(const Duration(seconds: 1));
+  }));
+  testWidgets('catholic list', (t) => shoot(t, '66-catholic-list', size: const Size(390, 1500), page: const PilgrimScreen(), before: () => store.layers.add('catholic'), after: () async {
+    await t.tap(find.text('Catholic holy places'));
+    await t.pump(const Duration(milliseconds: 300));
+  }));
+  testWidgets('catholic place', (t) => shoot(t, '66-catholic-place', page: HolyScreen(pilgrim.catholic[1])));
+  testWidgets('catholic look', (t) => shoot(t, '66-catholic-look', page: const LookScreen()));
   testWidgets('pilgrim list', (t) => shoot(t, '64-pilgrim', page: const PilgrimScreen()));
   testWidgets('holy place', (t) => shoot(t, '65-holy', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
   testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));

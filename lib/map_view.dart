@@ -280,8 +280,8 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       }
     }
     if (port != null && widget.onAirport != null) return widget.onAirport!(port);
-    if (store.layers.contains('pilgrim') && !widget.onlySelected && widget.onEmpty != null) {
-      for (final h in pilgrim.places) {
+    if (!widget.onlySelected && widget.onEmpty != null) {
+      for (final h in pilgrim.shown(store.layers)) {
         if (BasePainter.showsHoly(h, cam.zoom) &&
             (cam.toScreen(h.pos) - const Offset(0, 13) - p).distance < 24) {
           go(HolyScreen(h));
@@ -1107,14 +1107,14 @@ class BasePainter extends CustomPainter {
 
   void _landmarks(Canvas canvas, Rect area, double z, bool Function(Rect) free,
       List<(int, Offset, double)> icons) {
-    if (store.layers.contains('pilgrim')) {
-      for (final h in pilgrim.places) {
+    {
+      for (final h in pilgrim.shown(store.layers)) {
         if (!showsHoly(h, z)) continue;
         final c = cam.toScreen(h.pos) - const Offset(0, 13);
         if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: 12))) continue;
         canvas.drawCircle(c, 12.5, Paint()..color = const Color(0xFFFFFFFF));
-        canvas.drawCircle(c, 11, Paint()..color = const Color(0xFF7A1F2B));
-        paintCross(canvas, c, 16, const Color(0xFFF6D98A));
+        canvas.drawCircle(c, 11, Paint()..color = Color(h.latin ? 0xFF1F4E79 : 0xFF7A1F2B));
+        paintCross(canvas, c, 16, const Color(0xFFF6D98A), latin: h.latin);
         if (z < 6.6 + h.rank * .5) continue;
         final t = _label(h.title.split(RegExp('[,،]')).first, TextStyle(fontFamily: wordFont, fontSize: 12.5, color: p.ink,
             fontVariations: const [FontVariation('wght', 700)]), ratio);

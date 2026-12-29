@@ -85,14 +85,14 @@ class _FlightFactsState extends State<FlightFacts> {
         mark = s;
       }
     }
-    final holy = pilgrim.near(a.at, 70).firstOrNull;
+    final holy = pilgrim.near(a.at, 70, store.layers.contains('catholic') ? pilgrim.all : null).firstOrNull;
     return [
       if (mark != null)
         _fact(SymbolIcon(world.iconName(mark.icon), size: 38), '${a.place}: ${spotName(mark, f)}', f.landmark(mark.land).$2, on: () => showSpot(context, mark!))
       else if (e != null)
         _fact(SymbolIcon(world.iconName(e.icon), size: 38), '${a.place}, ${world.country(a.country)}', f.emblem(e.emblem), on: () => showSpot(context, e)),
       if (holy != null)
-        _fact(const CrossIcon(size: 30), holy.$1.name, tr('{0} from {1}', [distText(holy.$2), a.shortName]), on: () => go(HolyScreen(holy.$1))),
+        _fact(CrossIcon(size: 30, latin: holy.$1.latin), holy.$1.title, tr('{0} from {1}', [distText(holy.$2), a.shortName]), on: () => go(HolyScreen(holy.$1))),
     ];
   }
 

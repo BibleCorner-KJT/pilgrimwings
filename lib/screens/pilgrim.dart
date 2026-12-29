@@ -15,19 +15,21 @@ import 'map_screen.dart';
 class CrossIcon extends StatelessWidget {
   final double size;
   final Color? color;
-  const CrossIcon({super.key, this.size = 28, this.color});
+  final bool latin;
+  const CrossIcon({super.key, this.size = 28, this.color, this.latin = false});
   @override
   Widget build(BuildContext context) => CustomPaint(
-      size: Size.square(size), painter: _CrossPainter(color ?? pal.accent));
+      size: Size.square(size), painter: _CrossPainter(color ?? pal.accent, latin));
 }
 
 class _CrossPainter extends CustomPainter {
   final Color c;
-  _CrossPainter(this.c);
+  final bool latin;
+  _CrossPainter(this.c, this.latin);
   @override
-  void paint(Canvas canvas, Size s) => paintCross(canvas, s.center(Offset.zero), s.width, c);
+  void paint(Canvas canvas, Size s) => paintCross(canvas, s.center(Offset.zero), s.width, c, latin: latin);
   @override
-  bool shouldRepaint(_CrossPainter o) => o.c != c;
+  bool shouldRepaint(_CrossPainter o) => o.c != c || o.latin != latin;
 }
 
 void _toMap() {
@@ -70,7 +72,9 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final l = [for (final h in pilgrim.places) if (h.kind == kind) h]
+        final catholic = store.layers.contains('catholic');
+        if (!catholic && kind == 'catholic') kind = 'bible';
+        final l = [for (final h in catholic ? pilgrim.all : pilgrim.places) if (h.kind == kind) h]
           ..sort((a, b) => a.country == b.country ? a.title.compareTo(b.title) : a.country.compareTo(b.country));
         return Page2('Pilgrim Mode', [
           SwitchListTile(
@@ -82,6 +86,16 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
               },
               title: Text(tr('Show holy places on the map'), style: txt(17, w: 700)),
               subtitle: Text(tr('Also under On board, when you fly past one'), style: txt(14, c: pal.muted))),
+          SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: catholic,
+              onChanged: (v) {
+                if (v) kind = 'catholic';
+                store.change(() => v ? store.layers.add('catholic') : store.layers.remove('catholic'));
+                mapRedraw.value++;
+              },
+              title: Text(tr('Show Catholic holy places too'), style: txt(17, w: 700)),
+              subtitle: Text(tr('Lourdes, Fatima, Santiago and many more, with a plain cross'), style: txt(14, c: pal.muted))),
           const Heading('Journeys of the Bible'),
           for (final w in pilgrim.ways)
             _Row(const Icon(Icons.route_rounded), w.title, '${w.passage}\n${w.words}', () => showWay(w)),
@@ -89,10 +103,13 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final k in Holy.kinds.entries)
               Chip2(k.value, kind == k.key, () => setState(() => kind = k.key)),
+            if (catholic) Chip2('Catholic holy places', kind == 'catholic', () => setState(() => kind = 'catholic')),
           ]),
           const SizedBox(height: 6),
+          if (kind == 'catholic')
+            for (final w in pilgrim.walks) _Row(const Icon(Icons.route_rounded), w.title, w.words, () => showWay(w)),
           for (final h in l)
-            _Row(const CrossIcon(size: 26), h.title, world.countryNamed(h.country), () => go(HolyScreen(h)),
+            _Row(CrossIcon(size: 26, latin: h.latin), h.title, world.countryNamed(h.country), () => go(HolyScreen(h)),
                 done: store.visited.contains(h.name)),
           const SizedBox(height: 14),
           Text(tr('Positions are for finding your way on a map. Check opening times and rules before you visit.'),
@@ -142,9 +159,9 @@ class HolyScreen extends StatelessWidget {
           ..sort((a, b) => distanceKm(a.at, h.at).compareTo(distanceKm(b.at, h.at)));
         return Page2(h.title, [
           Row(children: [
-            const CrossIcon(size: 40),
+            CrossIcon(size: 40, latin: h.latin),
             const SizedBox(width: 12),
-            Expanded(child: Text('${world.countryNamed(h.country)}. ${tr(Holy.kinds[h.kind]!)}', style: txt(16, c: pal.muted))),
+            Expanded(child: Text('${world.countryNamed(h.country)}. ${tr(h.about)}', style: txt(16, c: pal.muted))),
           ]),
           const SizedBox(height: 14),
           Text(h.words, style: txt(19, h: 1.5)),

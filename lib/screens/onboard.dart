@@ -91,8 +91,8 @@ List<Sight> outside(Here h, [Facts? f]) {
   for (final s in world.landmarks) {
     add(spotName(s, f), unproject(s.pos), 200, spot: s);
   }
-  for (final p in pilgrim.places) {
-    if (store.layers.contains('pilgrim')) add(p.title.split(RegExp('[,،]')).first, p.at, 130, holy: p);
+  for (final p in pilgrim.shown(store.layers)) {
+    add(p.title.split(RegExp('[,،]')).first, p.at, 130, holy: p);
   }
   for (final q in offline.places) {
     if (q.rank > 7) break;
@@ -419,7 +419,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                 child: s.spot != null
                     ? SymbolIcon(world.iconName(s.spot!.icon), size: 30)
                     : s.holy != null
-                        ? const CrossIcon(size: 26)
+                        ? CrossIcon(size: 26, latin: s.holy!.latin)
                         : Icon(Icons.location_city_rounded, size: 21, color: pal.muted)),
             Expanded(child: Text(s.name, style: txt(16, w: s.spot != null || s.holy != null ? 700 : 500))),
             const SizedBox(width: 8),
