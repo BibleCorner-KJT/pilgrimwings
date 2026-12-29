@@ -15,6 +15,7 @@ import '../vehicles.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'find.dart';
+import 'journey.dart';
 import 'metro_map.dart';
 import 'ride.dart';
 import 'take_me.dart';
@@ -35,7 +36,7 @@ class LineBadge extends StatelessWidget {
         if (modeIcon(l.mode) case final i?) Padding(padding: EdgeInsetsDirectional.only(end: size * .22), child: Icon(i, size: size * 1.12, color: onLine(l.colour))),
         // A bus says that it is one; where there is little room its picture does.
         Flexible(
-            child: Text(l.mode == 'b' && size > 13 ? l.spoken : l.badge,
+            child: Text(l.bus && size > 13 ? l.spoken : l.badge,
                 textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(size, w: 700, c: onLine(l.colour)))),
       ]));
 }
@@ -82,7 +83,7 @@ class _MetrosScreenState extends State<MetrosScreen> {
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(tr(e.name), style: txt(17, w: 700)),
-              Text([tr('{0} lines, {1} stations', [e.lines, e.stops]), if (Metros.buses.contains(e.file)) tr('and all city buses')].join(', '), style: txt(14, c: pal.muted)),
+              Text([tr('{0} lines, {1} stations', [e.lines, e.stops]), if (e.buses) tr('and all city buses')].join(', '), style: txt(14, c: pal.muted)),
             ])),
             Icon(Icons.chevron_right_rounded, color: pal.muted),
           ])));
@@ -97,6 +98,8 @@ class _MetrosScreenState extends State<MetrosScreen> {
       Text(tr('Which line, in which direction, and where to change. Everything is in the app: it works without internet, and nobody learns where you go.'), style: txt(16, c: pal.muted)),
       const SizedBox(height: 12),
       BigButton('Take me there', () => go(const TakeMe()), icon: Icons.near_me_rounded),
+      const SizedBox(height: 10),
+      BigButton('From city to city', () => go(const JourneyScreen()), quiet: true, icon: Icons.train_rounded),
       const SizedBox(height: 12),
       SearchField(c, tr('City or country'), (_) => setState(() {}), focus: false),
       if (soon.isNotEmpty) ...[const Heading('On your trips'), for (final e in soon) _row(e)],
@@ -119,12 +122,15 @@ class MetroScreen extends StatefulWidget {
   /// Where somebody is or wants to go, when it is not a station.
   final CitySpot? here, goal;
 
+  /// The two ends of a journey, as a file and a name.
+  final (String, String)? fromTown, toTown;
+
   /// Asks at once where to go.
   final bool ask;
 
   /// For the test pictures: the minute of the day.
   final int? leave;
-  const MetroScreen(this.entry, {super.key, this.from, this.to, this.ready, this.here, this.goal, this.ask = false, this.leave});
+  const MetroScreen(this.entry, {super.key, this.from, this.to, this.ready, this.here, this.goal, this.ask = false, this.leave, this.fromTown, this.toTown});
   @override
   State<MetroScreen> createState() => _MetroScreenState();
 }
@@ -136,6 +142,9 @@ class MetroPlan extends ChangeNotifier {
   int? from, to;
   CitySpot? fromSpot, toSpot;
 
+  /// A whole city as an end of a journey: any of its large stations.
+  (String, String)? fromTown, toTown;
+
   /// When one leaves, in minutes of the day; null is now.
   int? leave;
 
@@ -144,7 +153,7 @@ class MetroPlan extends ChangeNotifier {
   List<MetroWay> ways = const [];
   int shown = 0;
 
-  MetroPlan(this.city, {LatLon? a, LatLon? b, this.fromSpot, this.toSpot, this.leave}) {
+  MetroPlan(this.city, {LatLon? a, LatLon? b, this.fromSpot, this.toSpot, this.leave, this.fromTown, this.toTown}) {
     Airport? port(LatLon p) => [for (final a in city.airports) if (offline.airport(a) case final x? when distanceKm(x.at, p) < 5) x].firstOrNull;
     // The metro counts more than the bus stop in front of it.
     int? stop(LatLon p) {
@@ -157,14 +166,14 @@ class MetroPlan extends ChangeNotifier {
   }
 
   List<int> _ends(int? s, Airport? a) => a != null ? city.atAirport(a.at).stops : s != null ? [s] : const [];
-  List<int> get starts => city.begin != null ? [city.begin!] : _ends(from, fromPort);
-  List<int> get goals => city.end != null ? [city.end!] : _ends(to, toPort);
-  bool get hasFrom => from != null || fromPort != null || fromSpot != null;
-  bool get hasTo => to != null || toPort != null || toSpot != null;
+  List<int> get starts => city.begin != null ? [city.begin!] : fromTown != null ? city.gates[fromTown!.$1] ?? const [] : _ends(from, fromPort);
+  List<int> get goals => city.end != null ? [city.end!] : toTown != null ? city.gates[toTown!.$1] ?? const [] : _ends(to, toPort);
+  bool get hasFrom => from != null || fromPort != null || fromSpot != null || fromTown != null;
+  bool get hasTo => to != null || toPort != null || toSpot != null || toTown != null;
   MetroWay? get way => ways.isEmpty ? null : ways[shown.clamp(0, ways.length - 1)];
 
-  LatLon? get _a => fromSpot?.at ?? fromPort?.at ?? (from == null ? null : city.stops[from!].at);
-  LatLon? get _b => toSpot?.at ?? toPort?.at ?? (to == null ? null : city.stops[to!].at);
+  LatLon? get _a => fromSpot?.at ?? fromPort?.at ?? (from != null ? city.stops[from!].at : starts.isEmpty ? null : city.stops[starts.first].at);
+  LatLon? get _b => toSpot?.at ?? toPort?.at ?? (to != null ? city.stops[to!].at : goals.isEmpty ? null : city.stops[goals.first].at);
 
   /// The straight way in kilometres, once both ends are known.
   double? get km => _a == null || _b == null ? null : distanceKm(_a!, _b!);
@@ -172,6 +181,8 @@ class MetroPlan extends ChangeNotifier {
   /// The moment one leaves, on the clock of the city: see [MetroCity.runs].
   (int, int, int)? get moment {
     if (!city.timed) return null;
+    // A journey to another city is planned for the day, wherever it leads.
+    if (city.journey) return (leave ?? 12 * 60, 0, 0);
     final port = city.airports.map(offline.airport).whereType<Airport>().firstOrNull;
     final now = DateTime.now(), t = (port == null ? null : zoneTime(port, now)) ?? now;
     int kind(int day) => day == DateTime.saturday ? 1 : day == DateTime.sunday ? 2 : 0;
@@ -189,10 +200,12 @@ class MetroPlan extends ChangeNotifier {
       from = stop;
       fromPort = port;
       fromSpot = spot;
+      fromTown = null;
     } else {
       to = stop;
       toPort = port;
       toSpot = spot;
+      toTown = null;
     }
     _find();
     notifyListeners();
@@ -210,13 +223,15 @@ class MetroPlan extends ChangeNotifier {
   }
 
   void turn() {
-    final s = from, p = fromPort, x = fromSpot;
+    final s = from, p = fromPort, x = fromSpot, t = fromTown;
     from = to;
     fromPort = toPort;
     fromSpot = toSpot;
+    fromTown = toTown;
     to = s;
     toPort = p;
     toSpot = x;
+    toTown = t;
     _find();
     notifyListeners();
   }
@@ -260,7 +275,7 @@ class _MetroScreenState extends State<MetroScreen> {
   }
 
   void _open(MetroCity c) {
-    plan = MetroPlan(c, a: widget.from, b: widget.to, fromSpot: widget.here, toSpot: widget.goal, leave: widget.leave)..addListener(_changed);
+    plan = MetroPlan(c, a: widget.from, b: widget.to, fromSpot: widget.here, toSpot: widget.goal, leave: widget.leave, fromTown: widget.fromTown, toTown: widget.toTown)..addListener(_changed);
     if (widget.ask) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _pick(false) : null);
   }
   void _changed() => setState(() {});
@@ -280,7 +295,7 @@ class _MetroScreenState extends State<MetroScreen> {
     if (r is CitySpot) m.set(start, spot: r);
   }
 
-  Widget _end(String label, int? s, Airport? a, CitySpot? x, bool start) => InkWell(
+  Widget _end(String label, int? s, Airport? a, CitySpot? x, bool start, [String? town]) => InkWell(
       onTap: () => _pick(start),
       child: Container(
           constraints: const BoxConstraints(minHeight: 58),
@@ -290,8 +305,8 @@ class _MetroScreenState extends State<MetroScreen> {
             const SizedBox(width: 12),
             SizedBox(width: 52, child: Text(label, style: txt(15, c: pal.muted))),
             Expanded(
-                child: Text(x != null ? x.full : a != null ? '${a.shortName} (${a.code})' : s == null ? tr('Choose a place') : plan!.city.stops[s].full,
-                    style: txt(17, w: 700, c: a == null && s == null && x == null ? pal.muted : pal.ink))),
+                child: Text(town ?? (x != null ? x.full : a != null ? '${a.shortName} (${a.code})' : s == null ? tr('Choose a place') : plan!.city.stops[s].full),
+                    style: txt(17, w: 700, c: a == null && s == null && x == null && town == null ? pal.muted : pal.ink))),
           ])));
 
   /// One of the ways to choose from: how long, and by what.
@@ -390,7 +405,9 @@ class _MetroScreenState extends State<MetroScreen> {
                           style: txt(15, c: pal.muted)),
                       if (l.stops.length > 2)
                         Text(tr(line.mode == 'b' ? 'The stop before: {0}' : 'The station before: {0}', [c.stops[l.stops[l.stops.length - 2]].label]), style: txt(14, c: pal.muted)),
-                      if (line.mode == 't' && c.timed) Text(tr('These trains run seldom. Look at the timetable before you go.'), style: txt(14, w: 600)),
+                      if (line.far && line.daily > 0) Text(tr(line.daily == 1 ? 'One train a day' : 'About {0} trains a day', [line.daily]), style: txt(14, w: 600)),
+                      if (line.mode == 'x') Text(tr('By metro, bus or taxi, as you like'), style: txt(14, w: 600)),
+                      if (line.mode == 't' && c.timed && (line.wait ?? 0) >= 25) Text(tr('These trains run seldom. Look at the timetable before you go.'), style: txt(14, w: 600)),
                     ]))),
           ])),
           if (k == w.legs.length - 1 || w.legs[k + 1].line == null) stop(l.stops.last, Color(line.colour))
@@ -436,13 +453,13 @@ class _MetroScreenState extends State<MetroScreen> {
             icon: Icon(Icons.open_in_full_rounded, color: pal.accent, size: 20),
             label: Text(tr('Large map'), style: txt(15, w: 700, c: pal.accent))),
       ]),
-      _end(tr('From'), from, fromPort, m.fromSpot, true),
-      _end(tr('To'), to, toPort, m.toSpot, false),
+      _end(tr('From'), from, fromPort, m.fromSpot, true, m.fromTown?.$2),
+      _end(tr('To'), to, toPort, m.toSpot, false, m.toTown?.$2),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
         Chip2(tr('Turn around'), false, m.turn),
-        if (c.timed) Chip2(m.leave == null ? tr('Leave now') : tr('Leave at {0}', [clock(DateTime(2000, 1, 1, 0, m.leave!))]), m.leave != null, () => _when(m)),
-        for (final a in c.airports)
+        if (c.timed && !c.journey) Chip2(m.leave == null ? tr('Leave now') : tr('Leave at {0}', [clock(DateTime(2000, 1, 1, 0, m.leave!))]), m.leave != null, () => _when(m)),
+        if (!c.journey) for (final a in c.airports)
           if (offline.airport(a) case final p?)
             Chip2(tr('To the airport, {0}', [p.code]), toPort?.icao == p.icao, () => m.set(false, port: p)),
       ]),
@@ -451,9 +468,9 @@ class _MetroScreenState extends State<MetroScreen> {
         Text(tr('No train of this map stops at {0}. Look for the airport bus, or ask at the station.', [none.shortName]), style: txt(16, w: 700)),
       ] else if (asked && way == null) ...[
         const SizedBox(height: 16),
-        Text(c.timed && km != null && km > .4 ? tr('No line of this city goes there at this hour.') : tr('This is the same place, or no way was found.'), style: txt(16)),
+        Text(c.timed && km != null && km > .4 ? tr(c.journey ? 'No train was found between these two.' : 'No line of this city goes there at this hour.') : tr('This is the same place, or no way was found.'), style: txt(16)),
       ],
-      if (way == null && km != null && km > .4) _taxi(km),
+      if (way == null && km != null && km > .4 && km < 60) _taxi(km),
       if (way != null) ...[
         if (m.ways.length > 1) ...[
           const Heading('Choose your way'),
@@ -466,26 +483,31 @@ class _MetroScreenState extends State<MetroScreen> {
         BigButton('Go with me', () => play(RidePage(m, start: RideMode.live)), quiet: true, icon: Icons.near_me_rounded),
         const SizedBox(height: 18),
         _way(way),
-        if (km != null) ...[const SizedBox(height: 8), _taxi(km)],
+        if (km != null && km < 60) ...[const SizedBox(height: 8), _taxi(km)],
         for (final a in {fromPort, toPort}.whereType<Airport>())
           if (!c.atAirport(a.at).inside)
             Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(tr('This train passes near {0} but does not go into it. For the last part, ask at the station for the bus, or take a taxi.', [a.shortName]), style: txt(16, w: 700))),
         const SizedBox(height: 12),
-        Text(tr(c.timed ? 'The app knows the lines and their hours, not the timetable of each stop. Times are usual ones. Look at the signs for closed stations and changed ways.' : 'The app knows the lines, not the timetable. Times are usual ones. Look at the signs for closed stations, the first and the last train, and for trains that do not stop everywhere.'),
+        Text(tr(c.journey ? 'The app knows which trains run, not when, and not what they cost. Look up the departure and the ticket with the railway. The times are rough and count the usual wait.' : c.timed ? 'The app knows the lines and their hours, not the timetable of each stop. Times are usual ones. Look at the signs for closed stations and changed ways.' : 'The app knows the lines, not the timetable. Times are usual ones. Look at the signs for closed stations, the first and the last train, and for trains that do not stop everywhere.'),
             style: txt(14, c: pal.muted)),
       ],
-      const Heading('Lines'),
-      if (c.lines.any((l) => l.quiet))
+      if (c.part) Padding(padding: const EdgeInsets.only(top: 10), child: Text(tr('Some bus companies here do not share their lines, so a bus can be missing.'), style: txt(14, w: 600))),
+      if (!c.journey) ...[
+        const SizedBox(height: 14),
+        BigButton('To another city', () => go(JourneyScreen(from: e)), quiet: true, icon: Icons.train_rounded),
+      ],
+      if (!c.journey) const Heading('Lines'),
+      if (!c.journey && c.lines.any((l) => l.quiet))
         Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: BigButton(tr('All {0} buses', [c.lines.where((l) => l.quiet).length]), () => go(BusesScreen(c)), quiet: true, icon: Icons.directions_bus_rounded)),
       for (final l in c.lines)
-        if (!l.quiet) LineRow(c, l),
+        if (!c.journey && !l.quiet) LineRow(c, l),
       const SizedBox(height: 14),
       Text('${tr('Map data © OpenStreetMap contributors, ODbL.')} ${dayText(DateTime.parse(c.date))}', style: txt(14, c: pal.muted)),
-      if (c.timed) Text(tr('Buses and hours: Société de transport de Montréal, CC BY 4.0.'), style: txt(14, c: pal.muted)),
+      if (c.thanks.isNotEmpty) Text(tr('Lines and hours: {0}', [c.thanks]), style: txt(14, c: pal.muted)),
     ]);
   }
 }

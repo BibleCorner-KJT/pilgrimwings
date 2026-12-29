@@ -145,7 +145,7 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
     }
     if (s.doing == Doing.arrived) return _near(_fitted(), dt);
     final room = _free.shortestSide, hop = math.max(.12, km / n);
-    var want = (room / (hop * 3.6)).clamp(16.0, 170.0);
+    var want = (room / (hop * 3.6)).clamp(.25, 170.0);
     if (s.doing == Doing.change) want = (want * 1.7).clamp(60.0, 240.0);
     _near((r.spot(s.leg, math.min(n.toDouble(), s.u + (s.doing == Doing.ride ? .25 : 0))), want), dt);
   }
@@ -178,7 +178,7 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
     for (final p in use) {
       r = r.expandToInclude(Rect.fromPoints(p, p));
     }
-    return (r.center, math.min((z.width - 90) / math.max(r.width, .6), (z.height - 90) / math.max(r.height, .6)).clamp(3.0, 400.0));
+    return (r.center, math.min((z.width - 90) / math.max(r.width, .6), (z.height - 90) / math.max(r.height, .6)).clamp(.12, 400.0));
   }
 
   /// The place in the middle of the picture.
@@ -207,7 +207,7 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
 
   void _zoom(double f, Offset p) {
     final q = mid + (p - middle) / k;
-    k = (k * f).clamp(3.0, 600.0);
+    k = (k * f).clamp(widget.c.journey ? .12 : 3.0, 600.0);
     mid = q - (p - middle) / k;
     frame.value++;
     widget.onFrame?.call(place);
@@ -484,7 +484,7 @@ class _MetroPainter extends CustomPainter {
           canvas.drawCircle(q, r, Paint()..color = gone ? Colors.white : paper);
           canvas.drawCircle(q, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = gone ? col : ink);
           // A bus stops at every corner: only the next names are written.
-          if (l.line!.mode == 'b' && l.stops.length > 9 && (spot == null || spot.leg != i || (n - spot.u).abs() > 2.6)) continue;
+          if ((l.line!.bus || l.line!.far) && l.stops.length > 9 && (spot == null || spot.leg != i || (n - spot.u).abs() > 2.6)) continue;
           late.add(() => _name(canvas, z, q, _text(c.stops[l.stops[n]].label, 12.5, 650, ink, edge: land), taken, 10, of: l.stops[n]));
           continue;
         }
@@ -677,7 +677,7 @@ class _MetroPainter extends CustomPainter {
   }
 
   void _scale(Canvas canvas, Size z) {
-    final km = [.5, 1.0, 2.0, 5.0, 10.0, 20.0].firstWhere((x) => x * s.k > 46, orElse: () => 20.0), e = Offset(z.width - 16, z.height - 16);
+    final km = [.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0].firstWhere((x) => x * s.k > 46, orElse: () => 400.0), e = Offset(z.width - 16, z.height - 16);
     canvas.drawLine(e, e - Offset(km * s.k, 0), Paint()..color = ink..strokeWidth = 2);
     final t = TextPainter(text: TextSpan(text: distText(km), style: figure(12, c: ink)), textDirection: TextDirection.ltr)..layout();
     t.paint(canvas, e - Offset(t.width, t.height + 3));

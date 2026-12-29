@@ -110,6 +110,9 @@ class Cover {
     for (final k in within(p, brings(nm))) {
       seen[k] = now;
       quiet[k] = found < 3 ? 1 : 0;
+      // What was really heard there counts for the next time: some countries
+      // have many receivers, others hardly any.
+      weight[k] = weight[k] * .75 + (found / 20).clamp(.3, 10) * .25;
     }
   }
 

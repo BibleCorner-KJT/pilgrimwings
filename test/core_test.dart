@@ -13,6 +13,13 @@ import 'package:safe_travels/traveller.dart';
 import 'package:safe_travels/rail.dart';
 import 'package:safe_travels/radio.dart';
 import 'package:safe_travels/net.dart';
+import 'package:safe_travels/chess_ai.dart';
+import 'package:safe_travels/morris.dart';
+import 'package:safe_travels/sudoku.dart';
+import 'package:safe_travels/solitaire.dart';
+import 'package:safe_travels/wordgrid.dart';
+import 'package:safe_travels/screens/words.dart';
+import 'package:safe_travels/screens/journey.dart';
 import 'package:safe_travels/address.dart';
 import 'package:safe_travels/metro.dart';
 import 'package:safe_travels/cockpit.dart';
@@ -2123,12 +2130,147 @@ void main() {
     final q = p.withEnds(CitySpot('a', const LatLon(48.8606, 2.3376)), CitySpot('b', const LatLon(48.8867, 2.3431)));
     expect(q.ways([q.begin!], [q.end!]).first.rides, greaterThan(0));
     expect(taxiMinutes(20), inInclusiveRange(20, 45));
+    // All the cities with buses find a way across the town, and quickly enough.
+    for (final e in l.where((e) => e.buses)) {
+      final c = await Metros.city(e);
+      expect(c.lines.where((l) => l.bus).length, greaterThan(35), reason: e.name);
+      expect(c.thanks, isNotEmpty, reason: e.name);
+      final x = c.withEnds(CitySpot('a', LatLon(e.at.lat + .02, e.at.lon - .03)), CitySpot('b', LatLon(e.at.lat - .025, e.at.lon + .035)));
+      final w = Stopwatch()..start(), ways = x.ways([x.begin!], [x.end!], now: noon);
+      debugPrint('${e.name}: ${c.lines.length} lines ${c.stops.length} stops, ${w.elapsedMilliseconds} ms: ${ways.isEmpty ? '-' : '${ways.first.minutes.round()} min ${[for (final l in ways.first.legs) l.line?.spoken ?? 'walk'].join(' > ')}'}');
+      expect(ways, isNotEmpty, reason: e.name);
+      expect(ways.first.minutes, lessThan(110), reason: e.name);
+    }
     // Every city has its known places.
     for (final e in l) {
       final all = await Metros.places(e);
       expect(all.length, greaterThan(4), reason: e.name);
       expect(all.every((x) => x.name.isNotEmpty && distanceKm(x.at, e.at) < 60), isTrue, reason: e.name);
     }
+  });
+
+  test('trains from city to city, with the way through both', () async {
+    final l = await Metros.list(), r = await Metros.rail();
+    expect(r.stops.length, greaterThan(9000));
+    for (final (a, b, least, most) in const [('Paris', 'Lyon', 120, 330), ('Rome', 'Milan', 170, 420), ('Tokyo', 'Osaka', 150, 360), ('Beijing', 'Shanghai', 270, 600), ('Madrid', 'Barcelona', 150, 380), ('London', 'Manchester', 120, 360), ('Berlin', 'Munich', 230, 500), ('Amsterdam', 'Paris', 190, 480), ('Zurich', 'Geneva', 150, 330), ('Hong Kong', 'Guangzhou', 40, 240), ('London', 'Marseille', 330, 900), ('Paris', 'Barcelona', 330, 800)]) {
+      MetroEntry at(String n) => l.firstWhere((e) => e.name == n);
+      final x = (await townOf(at(a)))!, y = (await townOf(at(b)))!;
+      final e = Metros.between(x.file, y.file, a, b, x.at, y.at), w = Stopwatch()..start(), c = await Metros.city(e), made = w.elapsedMilliseconds;
+      final j = c, ways = c.ways(c.gates[x.file]!, c.gates[y.file]!, now: (720, 0, 0));
+      debugPrint('$a (${x.note}) - $b (${y.note}): made $made ms, found ${w.elapsedMilliseconds - made} ms, ${ways.isEmpty ? '-' : '${ways.first.minutes.round()} min ${[for (final l in ways.first.legs) '${l.line?.spoken ?? 'walk'} to ${j.stops[l.stops.last].label}'].join(' > ')}'}');
+      expect(ways, isNotEmpty, reason: '$a $b');
+      expect(ways.first.legs.any((l) => l.line?.far ?? false), isTrue);
+      expect(ways.first.minutes, inInclusiveRange(least, most), reason: '$a $b');
+    }
+  });
+
+  test('nine men\'s morris', () {
+    final g = Morris();
+    for (final m in ['0', '3', '1', '4']) {
+      expect(g.play(m), isTrue);
+    }
+    expect(g.play('2'), isTrue);
+    expect((g.takes, g.turn), (true, 1));
+    expect(g.play('5'), isFalse);
+    expect(g.play('x3'), isTrue);
+    expect((g.all(-1), g.turn), (8, -1));
+    expect([for (final l in Morris.next) l.length].reduce((a, b) => a + b), 64);
+    // The app plays whole games against itself, by the rules, to an end.
+    for (var seed = 0; seed < 4; seed++) {
+      final x = Morris();
+      for (var i = 0; i < 400 && x.winner == 0 && !x.draw; i++) {
+        expect(x.play(Morris.choose((x.moves, x.turn > 0 ? 1 : 0, seed * 1000 + i))), isTrue);
+      }
+      expect(x.winner != 0 || x.draw, isTrue);
+      expect(x.winner, isNot(-1));
+      expect(Morris.replay(x.moves).winner, x.winner);
+    }
+    // It closes a mill, or makes two threats at once.
+    final h = Morris.replay(const ['0', '3', '10', '4']);
+    expect(Morris.choose(([...h.moves, '12'], 2, 1)), isIn(const ['5', '7']));
+  });
+
+  test('chess against the app', () {
+    // Mate in one is found, and a queen is not left standing.
+    final g = Chess.replay(const ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']);
+    final (f, t) = ChessMind.choose(ChessMind.task(g, 2, 1));
+    expect('${Chess.name(f)}${Chess.name(t)}', 'h5f7');
+    for (final level in const [0, 1, 2]) {
+      final x = Chess(), w = Stopwatch()..start();
+      for (var i = 0; i < 12 && x.end.isEmpty; i++) {
+        final (f, t) = ChessMind.choose(ChessMind.task(x, level, i));
+        expect(x.play('${Chess.name(f)}${Chess.name(t)}${x.arrives(f, t) ? 'q' : ''}'), isTrue);
+      }
+      debugPrint('chess level $level: ${x.moves.join(' ')} ${w.elapsedMilliseconds} ms');
+    }
+    // The better one wins against the easy one, or is far ahead.
+    final x = Chess();
+    for (var i = 0; i < 90 && x.end.isEmpty; i++) {
+      final (f, t) = ChessMind.choose(ChessMind.task(x, x.white ? 1 : 0, i));
+      x.play('${Chess.name(f)}${Chess.name(t)}${x.arrives(f, t) ? 'q' : ''}');
+    }
+    final m = ChessMind()..b.setAll(0, x.b);
+    debugPrint('medium against easy: ${x.moves.length} moves, ${x.end}, ${m.count()}');
+    expect(x.end == 'mate' && !x.white || m.count() > 300, isTrue);
+  });
+
+  test('every sudoku has one answer', () {
+    for (var level = 0; level < 3; level++) {
+      for (var seed = 0; seed < 4; seed++) {
+        final s = Sudoku.make((level, seed));
+        expect(Sudoku.solve([...s.given], most: 2), 1);
+        for (var i = 0; i < 81; i++) {
+          final g = [...s.answer]..[i] = 0;
+          expect(Sudoku.fits(g, i, s.answer[i]), isTrue);
+          expect(s.given[i] == 0 || s.given[i] == s.answer[i], isTrue);
+        }
+        expect(s.given.where((x) => x != 0).length, inInclusiveRange(Sudoku.clues[level] - 1, Sudoku.clues[level] + 9));
+      }
+    }
+  });
+
+  test('words are hidden in every language', () async {
+    final was = lang;
+    await loadLanguages();
+    addTearDown(() => useLanguage(was));
+    for (final code in const ['en', 'es', 'fr', 'it', 'de', 'ar', 'el']) {
+      useLanguage(code);
+      for (var t = 0; t < 3; t++) {
+        final l = await wordsOf(t);
+        for (var level = 0; level < 3; level++) {
+          final g = WordGrid.make(l, level, 7);
+          expect(g.words.length, const [6, 9, 12][level], reason: '$code ${wordThemes[t]}');
+          expect(g.cells.every((c) => c.isNotEmpty), isTrue);
+          for (final (i, (w, a, b)) in g.words.indexed) {
+            expect([for (final c in g.line(a, b)) g.cells[c]].join(), WordGrid.letters(w).join(), reason: '$code $w');
+            expect(g.found(b, a), i);
+          }
+        }
+      }
+    }
+  });
+
+  test('solitaire keeps to its rules', () {
+    final r = math.Random(3);
+    var won = 0;
+    for (var seed = 0; seed < 40; seed++) {
+      final g = Solitaire.deal(1, seed);
+      expect(Solitaire.read(g.state)!.state, g.state);
+      for (var i = 0; i < 500 && !g.won; i++) {
+        final h = g.hint();
+        if (h != null) {
+          expect(g.move(h.$1, h.$2, h.$3), isTrue);
+        } else if (!g.turn()) {
+          break;
+        }
+        expect({for (final p in g.piles) ...p}.length, 52);
+        if (r.nextInt(30) == 0) g.undo();
+      }
+      if (g.won) won++;
+    }
+    debugPrint('solitaire: $won of 40 solved');
+    expect(won, greaterThan(3));
+    expect(Solitaire.read('nonsense'), isNull);
   });
 
   test('an address search says only what was typed, and the city', () {

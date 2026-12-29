@@ -19,6 +19,14 @@ import 'package:safe_travels/screens/traveller.dart';
 import 'package:safe_travels/screens/rail.dart';
 import 'package:safe_travels/screens/metro.dart';
 import 'package:safe_travels/screens/take_me.dart';
+import 'package:safe_travels/screens/journey.dart';
+import 'package:safe_travels/screens/morris.dart';
+import 'package:safe_travels/screens/solitaire.dart';
+import 'package:safe_travels/screens/sudoku.dart';
+import 'package:safe_travels/screens/words.dart';
+import 'package:safe_travels/solitaire.dart';
+import 'package:safe_travels/sudoku.dart';
+import 'package:safe_travels/wordgrid.dart';
 import 'package:safe_travels/vehicles.dart';
 import 'package:safe_travels/traveller.dart';
 import 'package:safe_travels/metro.dart';
@@ -126,9 +134,9 @@ class _AllVehicles extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF2C3A47));
-    for (final (i, (m, col)) in const [('m', Color(0xFF069037)), ('l', Color(0xFF84BD00)), ('t', Color(0xFFE0566A)), ('r', Color(0xFFD9A400)), ('b', Color(0xFF009EE0))].indexed) {
+    for (final (i, (m, col)) in const [('m', Color(0xFF069037)), ('l', Color(0xFF84BD00)), ('t', Color(0xFFE0566A)), ('r', Color(0xFFD9A400)), ('i', Color(0xFF1C5C93)), ('b', Color(0xFF009EE0))].indexed) {
       c.save();
-      c.translate(m == 'b' ? 190 : 310, 60 + i * 98.0);
+      c.translate(m == 'b' ? 190 : 310, 50 + i * 82.0);
       if (m == 'b') {
         paintBus(c, col, 0, size: 2.4);
       } else {
@@ -243,7 +251,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     if (page != null) {
       // Games lie over the whole screen.
-      name.startsWith(RegExp('92-tower-|98-sail|98-end|93-tale|77-film|00-store-[478]')) ? unawaited(play(page)) : go(page);
+      name.startsWith(RegExp('92-tower-|98-sail|98-end|93-tale|77-film|95-(?!start)|00-store-[478]')) ? unawaited(play(page)) : go(page);
       await t.pump();
       await t.pump(const Duration(seconds: 1));
     }
@@ -875,6 +883,52 @@ void main() {
     await rest();
     expect(nav.currentState!.canPop(), isTrue);
     await t.pumpWidget(const SizedBox());
+  });
+  for (final (n, size) in const [('phone', Size(390, 844)), ('fold', Size(850, 800)), ('fold-tall', Size(790, 880)), ('side', Size(844, 390)), ('small', Size(320, 568)), ('pc', Size(1280, 800))]) {
+    testWidgets('table chess $n', (t) async { await art(t); await shoot(t, '95-chess-$n', size: size, page: const ChessScreen(moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5c6', 'd7c6', 'f3e5', 'd8d4'])); });
+    testWidgets('table morris $n', (t) => shoot(t, '95-morris-$n', size: size, page: const MorrisScreen(moves: ['4', '0', '10', '1', '13', '14', '19', '16', '7', '3', 'x3'])));
+    testWidgets('table solitaire $n', (t) => shoot(t, '95-cards-$n', size: size, page: SolitaireScreen(still: () {
+      final g = Solitaire.deal(3, 11);
+      for (var i = 0; i < 26; i++) {
+        final h = g.hint();
+        h == null ? g.turn() : g.move(h.$1, h.$2, h.$3);
+      }
+      return g;
+    }())));
+    testWidgets('table sudoku $n', (t) => shoot(t, '95-sudoku-$n', size: size, page: SudokuScreen(still: Sudoku.make((0, 5)))));
+    testWidgets('table words $n', (t) async {
+      final l = await t.runAsync(() => wordsOf(1));
+      await shoot(t, '95-words-$n', size: size, page: WordsScreen(still: WordGrid.make(l!, 1, 4)));
+    });
+  }
+  testWidgets('table starts', (t) async {
+    await shoot(t, '95-start-morris', page: const MorrisStart(), size: const Size(390, 1100));
+    await shoot(t, '95-start-chess', page: const ChessStart(), size: const Size(390, 900), theme: 'light');
+  });
+  testWidgets('journey', (t) async {
+    late (TrainTown, TrainTown) x;
+    late MetroEntry e;
+    late MetroCity c;
+    await t.runAsync(() async {
+      final l = await Metros.list();
+      x = ((await townOf(l.firstWhere((e) => e.name == 'Paris')))!, (await townOf(l.firstWhere((e) => e.name == 'Rome')))!);
+      e = Metros.between(x.$1.file, x.$2.file, 'Paris', 'Rome', x.$1.at, x.$2.at);
+      c = await Metros.city(e);
+    });
+    await shoot(t, '78-journey', page: JourneyScreen(still: x));
+    await shoot(t, '78-towns', page: const PickTown('To', typed: 'flor'), size: const Size(390, 900));
+    await shoot(t, '78-journey-way', page: MetroScreen(e, ready: c, fromTown: (x.$1.file, 'Paris'), toTown: (x.$2.file, 'Rome')), size: const Size(390, 1900));
+    for (final s in const [3.0, 14.0, 99.0]) {
+      await shoot(t, '77-film-journey-${s.round()}', theme: s == 14 ? 'light' : 'dark', page: RidePage(MetroPlan(c, fromTown: (x.$1.file, 'Paris'), toTown: (x.$2.file, 'Rome')), start: RideMode.film, still: s), after: () async {
+        for (var i = 0; i < 70; i++) {
+          await t.pump(const Duration(milliseconds: 40));
+        }
+      });
+    }
+  });
+  testWidgets('capitals of South America', (t) async {
+    await shoot(t, '27-capitals-south', zoom: 3.1, at0: const LatLon(-15, -62));
+    await shoot(t, '27-capitals-south-far', zoom: 2.2, at0: const LatLon(-8, -60));
   });
   testWidgets('vehicles', (t) => shoot(t, '77-vehicles', page: Scaffold(body: CustomPaint(size: Size.infinite, painter: _AllVehicles())), size: const Size(390, 520)));
   testWidgets('metro whole map', (t) async {

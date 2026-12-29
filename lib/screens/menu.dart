@@ -95,7 +95,7 @@ class _MoreScreenState extends State<MoreScreen> {
       (Icons.directions_subway_rounded, tr('Trains and metro'), tr('Which line, which direction, where to change, in {0} cities', [98]), () => go(const MetrosScreen())),
       (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
       (Icons.public_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen())),
-      (Icons.extension_rounded, tr('Games'), tr('The Missing Traveller, Saint Paul at sea, Control Tower and Chess'), () => go(const GamesScreen())),
+      (Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Control Tower, Chess, Sudoku, Solitaire and more'), () => go(const GamesScreen())),
     ]),
     (tr('Look around'), [
       (Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),

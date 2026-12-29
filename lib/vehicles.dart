@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 /// The small sign of a kind of line; the metro needs none.
 IconData? modeIcon(String mode) => switch (mode) {
       'b' => Icons.directions_bus_rounded,
-      't' => Icons.train_rounded,
+      't' || 'i' => Icons.train_rounded,
+      'x' => Icons.directions_transit_rounded,
       'l' || 'r' => Icons.tram_rounded,
       _ => null,
     };
@@ -73,11 +74,13 @@ List<Car> carsOf(String mode) => switch (mode) {
       'r' => const [Car(21, 11, 3), Car(17, 11, 4), Car(21, 11, 4)],
       // The train: an engine and its coaches.
       't' => const [Car(27, 14, 5), Car(22, 13, 6), Car(22, 13, 6), Car(22, 13, 6)],
+      // The long-distance train: a long nose at both ends.
+      'i' => const [Car(38, 13.5, 8), Car(25, 13.5, 9), Car(25, 13.5, 9), Car(38, 13.5, 10)],
       _ => const [Car(19, 12.5, 0), Car(19, 12.5, 7), Car(19, 12.5, 7)],
     };
 
 void paintCar(Canvas c, Car car, Color line, double size, double light) {
-  final l = car.long * size, w = car.wide * size, first = const [0, 1, 3, 5].contains(car.kind), col = seen(line), p = Paint();
+  final l = car.long * size, w = car.wide * size, first = const [0, 1, 3, 5, 8].contains(car.kind), col = seen(line), p = Paint();
   if (first) {
     // The light of the lamps on the track ahead.
     c.drawPath(Path()..moveTo(l * .4, 0)..lineTo(l * .5 + 50 * light, -21 * light)..quadraticBezierTo(l * .5 + 60 * light, 0, l * .5 + 50 * light, 21 * light)..close(),
@@ -111,6 +114,24 @@ void paintCar(Canvas c, Car car, Color line, double size, double light) {
       c.restore();
       c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(-l * .1 * s, 0), width: l * .58, height: w * .26), Radius.circular(w * .13)), p..color = const Color(0xFF9FB4C4));
       if (first) lamps(l * .4, w * .24);
+    case 8 || 9 || 10:
+      // Deep in colour with a white line, windows on both sides and a pointed nose.
+      final box = Rect.fromCenter(center: Offset.zero, width: l, height: w), nose = Radius.elliptical(w * 1.45, w * .5), flat = Radius.circular(w * .12);
+      final r = RRect.fromRectAndCorners(box, topRight: car.kind == 8 ? nose : flat, bottomRight: car.kind == 8 ? nose : flat, topLeft: car.kind == 10 ? nose : flat, bottomLeft: car.kind == 10 ? nose : flat);
+      hull(r, col, rim: .8);
+      c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.3..color = Colors.white.withValues(alpha: .9));
+      final s = car.kind == 10 ? -1.0 : 1.0, long = car.kind == 9 ? .84 : .5, mid = car.kind == 9 ? 0.0 : -.2 * s;
+      for (final y in [-w * .43, w * .29]) {
+        for (var i = 0; i < (car.kind == 9 ? 5 : 4); i++) {
+          final n = car.kind == 9 ? 5 : 4;
+          c.drawRect(Rect.fromLTWH(l * (mid - long / 2 + i * long / n), y, l * long / n * .72, w * .14), p..color = _glass);
+        }
+      }
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(l * mid, 0), width: l * long, height: w * .16), Radius.circular(w * .08)), p..color = Colors.white.withValues(alpha: .92));
+      if (car.kind != 9) {
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(l * .2 * s, 0), width: l * .1, height: w * .52), Radius.circular(w * .16)), p..color = _glass);
+        if (first) lamps(l * .39, w * .16);
+      }
     case 3 || 4:
       hull(_box(l, w, w * (first ? .4 : .22)), col, rim: .6);
       c.drawRRect(_box(l * .6, w * .62, w * .16), p..color = Colors.white.withValues(alpha: .9));

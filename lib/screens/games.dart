@@ -9,13 +9,22 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../chess.dart';
+import '../chess_ai.dart';
 import '../i18n.dart';
+import '../morris.dart';
 import '../play.dart';
+import '../quiet.dart';
 import '../sound.dart';
 import '../widgets.dart';
+import '../wordgrid.dart';
+import 'morris.dart';
+import 'solitaire.dart';
+import 'sudoku.dart';
+import 'table.dart';
 import 'tower.dart';
 import 'traveller.dart';
 import 'voyage.dart';
+import 'words.dart';
 
 /// Games that need no internet and can stop at any moment.
 class GamesScreen extends StatelessWidget {
@@ -51,9 +60,81 @@ class GamesScreen extends StatelessWidget {
           _card('The Missing Traveller', 'A suitcase without its owner, six places in the world, and a riddle behind every clue', null, const TravellerScreen(), picture: const TravellerArt()),
           _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
           _card('Control Tower', 'Lead every plane safely to its runway, from Beirut to New York', const TowerArt(), const TowerScreen()),
-          _card('Chess for two', 'One phone, passed from seat to seat', a == null ? null : _Strip(a, 2), const ChessScreen()),
+          _card('Chess', 'For two people on one phone, or against the app', a == null ? null : _Strip(a, 2), const ChessStart()),
+          _card("Nine Men's Morris", 'Three stones in a line: an old game from Roman times', _MorrisArt(), const MorrisStart()),
+          _card('Solitaire', 'The classic card game for one', _CardsArt(), const SolitaireStart()),
+          _card('Sudoku', 'Easy, medium or hard, with notes and hints', _SudokuArt(pal), const SudokuStart()),
+          _card('Word search', 'Countries, cities and places of the Bible, hidden among the letters', _WordsArt(pal), const WordsStart()),
         ], action: const SoundButton());
       });
+}
+
+class _MorrisArt extends CustomPainter {
+  @override
+  void paint(Canvas c, Size z) {
+    c.save();
+    c.translate(0, -z.width * .28);
+    MorrisBoard(Morris.replay(const ['4', '0', '10', '1', '13', '14', '19', '16', '7', '3', 'x2']), null, 1, hints: false).paint(c, Size.square(z.width));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MorrisArt o) => false;
+}
+
+class _CardsArt extends CustomPainter {
+  @override
+  void paint(Canvas c, Size z) {
+    c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF1D5B4A));
+    final w = z.height * .62;
+    for (final (i, k) in const [-1, 0, 25, 37, 9, 49].indexed) {
+      c.save();
+      c.translate(z.width / 2 + (i - 2.5) * w * .72, z.height * .62 + (i - 2.5) * (i - 2.5) * 4);
+      c.rotate((i - 2.5) * .09);
+      final r = Rect.fromCenter(center: Offset.zero, width: w, height: w * 1.42);
+      k < 0 ? CardsPainter.back(c, r) : CardsPainter.face(c, k, r);
+      c.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CardsArt o) => false;
+}
+
+class _SudokuArt extends CustomPainter {
+  final Pal look;
+  const _SudokuArt(this.look);
+  @override
+  void paint(Canvas c, Size z) {
+    final g = [for (final x in '530070000600195000098000060800060003400803001700020006060000280000419005000080079'.split('')) int.parse(x)];
+    c.save();
+    c.translate(0, -z.width * .1);
+    SudokuBoard(g, g, List.filled(81, 0), 22, const {}, look).paint(c, Size.square(z.width));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SudokuArt o) => o.look != look;
+}
+
+class _WordsArt extends CustomPainter {
+  final Pal look;
+  const _WordsArt(this.look);
+  @override
+  void paint(Canvas c, Size z) {
+    const l = 'BEIRUTAKOTHENSLMAROMESPRALTPARISINECAIROQLUNTYREUSVODEPGRIAH';
+    final g = WordGrid(12, [for (var i = 0; i < 144; i++) l[i * 7 % l.length]], const []);
+    final cells = [...g.cells];
+    for (final (w, at, step) in const [('BEIRUT', 14, 1), ('ATHENS', 31, 1), ('ROME', 20, 13), ('CAIRO', 24, 1)]) {
+      for (var i = 0; i < w.length; i++) {
+        if (at + i * step < 144) cells[at + i * step] = w[i];
+      }
+    }
+    WordBoard(WordGrid(12, cells, const [('BEIRUT', 14, 19), ('ATHENS', 31, 36)]), const {0}, const [], null, look).paint(c, Size.square(z.width));
+  }
+
+  @override
+  bool shouldRepaint(_WordsArt o) => o.look != look;
 }
 
 /// The picture on each card of the list.
@@ -86,11 +167,6 @@ class _Strip extends CustomPainter {
 
 // ---------------------------------------------------------------- Chess
 
-Map<String, dynamic> _saved(String game) {
-  final m = store.games[game];
-  return m is Map ? Map<String, dynamic>.from(m) : {};
-}
-
 Color _square(int k) => k.isEven ? const Color(0xFFD9C49C) : const Color(0xFF3F6A70);
 
 /// Draws a piece whose foot stands at [foot] on a square [s] wide.
@@ -104,24 +180,51 @@ void paintPiece(Canvas c, Art a, int p, Offset foot, double s, {double alpha = 1
         ..color = Color.fromRGBO(0, 0, 0, alpha));
 }
 
+/// The page before the game.
+class ChessStart extends StatelessWidget {
+  const ChessStart({super.key});
+  @override
+  Widget build(BuildContext context) => GameStart('Chess', 'For two people on one phone, or against the app.',
+          waiting: () => (savedGame('chess')['moves'] as List?)?.isNotEmpty ?? false ? const ChessScreen() : null,
+          ways: [
+            ('Two people', [('On one phone', Icons.people_rounded, () => const ChessScreen(begin: -1))]),
+            ('Against the app, you play white', [for (var i = 0; i < 3; i++) (levelNames[i], null, () => ChessScreen(begin: i))]),
+            ('Against the app, you play black', [for (var i = 0; i < 3; i++) (levelNames[i], null, () => ChessScreen(begin: i, black: true))]),
+          ]);
+}
+
 class ChessScreen extends StatefulWidget {
+  /// A new game: -1 for two people, 0 to 2 against the app; null goes on.
+  final int? begin;
+  final bool black;
+
   /// A game to show, for the test pictures.
   final List<String>? moves;
-  const ChessScreen({super.key, this.moves});
+  const ChessScreen({super.key, this.begin, this.black = false, this.moves});
   @override
   State<ChessScreen> createState() => _ChessScreenState();
 }
 
-class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStateMixin {
-  late Chess g = Chess.replay(widget.moves ?? [for (final m in (_saved('chess')['moves'] as List?) ?? const []) '$m']);
-  late bool turn = _saved('chess')['turn'] == true;
+class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStateMixin, QuietGame, TableGame {
+  late Chess g;
+  late bool turn, black;
+
+  /// How well the app plays, or -1 for two people.
+  late int level;
+  bool thinking = false;
   late final slide = AnimationController(vsync: this, duration: const Duration(milliseconds: 230), value: 1);
   int? held;
 
   @override
   void initState() {
     super.initState();
+    final s = savedGame('chess');
+    turn = s['turn'] == true;
+    level = widget.begin ?? (s['level'] as num?)?.toInt() ?? -1;
+    black = widget.begin != null ? widget.black : s['black'] == true;
+    g = Chess.replay(widget.moves ?? (widget.begin != null ? const [] : [for (final m in (s['moves'] as List?) ?? const []) '$m']));
     if (widget.moves != null) held = 62;
+    _answer();
   }
 
   @override
@@ -131,15 +234,67 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
   }
 
   void _save() {
-    store.games['chess'] = {'moves': g.moves, 'turn': turn};
-    unawaited(store.save());
+    if (widget.moves == null) saveGame('chess', {'moves': g.end.isEmpty ? g.moves : const <String>[], 'turn': turn, 'level': level, 'black': black});
   }
 
+  bool get mine => level < 0 || g.white != black;
+
   /// The board is shown from black's side.
-  bool get flipped => turn && !g.white;
+  bool get flipped => level >= 0 ? black : turn && !g.white;
+
+  void _play(String m) {
+    final had = g.taken.length;
+    setState(() {
+      g.play(m);
+      held = null;
+    });
+    _save();
+    // The piece is heard when it stands.
+    unawaited(slide.forward(from: 0).orCancel.then((_) {
+      Sound.play(g.taken.length > had ? 'take' : 'move', vary: .05);
+      if (g.end == 'mate') Sound.play('finish', volume: .8);
+    }, onError: (_) {}));
+    _answer();
+  }
+
+  Future<void> _answer() async {
+    if (mine || g.end.isNotEmpty || thinking) return;
+    thinking = true;
+    final now = g, at = g.moves.length, watch = Stopwatch()..start();
+    final (f, t) = await think(ChessMind.choose, ChessMind.task(g, level, math.Random().nextInt(1 << 30)));
+    // Never faster than a hand could move.
+    await Future<void>.delayed(Duration(milliseconds: math.max(0, 550 - watch.elapsedMilliseconds)));
+    thinking = false;
+    if (!mounted || g != now || g.moves.length != at) return;
+    _play('${Chess.name(f)}${Chess.name(t)}${g.arrives(f, t) ? 'q' : ''}');
+  }
+
+  void _undo() {
+    if (g.moves.isEmpty || thinking) return;
+    final l = [...g.moves]..removeLast();
+    if (level >= 0 && l.isNotEmpty && l.length.isOdd != black) l.removeLast();
+    setState(() {
+      g = Chess.replay(l);
+      held = null;
+      slide.value = 1;
+    });
+    Sound.play('move', volume: .5, pitch: .9);
+    _save();
+    _answer();
+  }
+
+  void _new() {
+    setState(() {
+      g = Chess();
+      held = null;
+      slide.value = 1;
+    });
+    _save();
+    _answer();
+  }
 
   Future<void> _tap(int s) async {
-    if (g.end.isNotEmpty) return;
+    if (g.end.isNotEmpty || thinking || !mine) return;
     final f = held;
     if (f != null && g.legal().contains((f, s))) {
       var m = '${Chess.name(f)}${Chess.name(s)}';
@@ -162,23 +317,14 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
         if (p == null || !mounted) return;
         m += p;
       }
-      final had = g.taken.length;
-      setState(() {
-        g.play(m);
-        held = null;
-      });
-      _save();
-      // The piece is heard when it stands.
-      unawaited(slide.forward(from: 0).orCancel.then((_) {
-        Sound.play(g.taken.length > had ? 'take' : 'move', vary: .05);
-        if (g.end == 'mate') Sound.play('finish', volume: .8);
-      }, onError: (_) {}));
+      _play(m);
       return;
     }
     setState(() => held = held != s && g.b[s] * (g.white ? 1 : -1) > 0 ? s : null);
   }
 
   String get _status {
+    if (level >= 0 && g.end.isEmpty && !mine) return tr('The app is thinking');
     final other = g.white ? tr('Black wins') : tr('White wins');
     return switch (g.end) {
       'mate' => tr('Checkmate. {0}!', [other]),
@@ -190,90 +336,61 @@ class _ChessScreenState extends State<ChessScreen> with SingleTickerProviderStat
     };
   }
 
-  Widget _taken(Art a, int side) {
-    final l = [for (final p in g.taken) if (p * side > 0) p]..sort((x, y) => y.abs() - x.abs());
-    return SizedBox(height: 38, width: double.infinity, child: CustomPaint(painter: _Taken(a, l)));
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder(
       future: Art.load(),
       initialData: Art.now,
       builder: (context, s) {
         final a = s.data;
-        if (a == null) return const Page2('Chess for two', []);
-        final low = flipped ? -1 : 1;
-        return Page2('Chess for two', [
-          Text(_status, style: txt(20, w: 700, c: g.end.isNotEmpty || g.check ? pal.accent : pal.ink)),
-          _taken(a, low),
-          LayoutBuilder(builder: (context, b) {
-            final w = math.min(b.maxWidth, 560.0), q = w / 8;
-            return Center(
-                child: SizedBox.square(
-                    dimension: w,
-                    child: GestureDetector(
-                        onTapUp: (d) {
-                          final x = (d.localPosition.dx / q).floor().clamp(0, 7), y = (d.localPosition.dy / q).floor().clamp(0, 7);
-                          _tap(flipped ? 63 - (y * 8 + x) : y * 8 + x);
-                        },
-                        child: Semantics(
-                            label: _status,
-                            child: AnimatedBuilder(
-                                animation: slide,
-                                builder: (_, __) => CustomPaint(painter: _Board(a, g, held, flipped, Curves.easeInOut.transform(slide.value), g.moves.length)))))));
-          }),
-          const SizedBox(height: 6),
-          _taken(a, -low),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-                child: BigButton('Undo', g.moves.isEmpty
-                    ? null
-                    : () {
-                        setState(() {
-                          g = Chess.replay(g.moves.sublist(0, g.moves.length - 1));
-                          held = null;
-                          slide.value = 1;
-                        });
-                        Sound.play('move', volume: .5, pitch: .9);
-                        _save();
-                      }, quiet: true, icon: Icons.undo_rounded)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: BigButton('New game', g.moves.isEmpty
-                    ? null
-                    : () async {
-                        final yes = g.end.isNotEmpty ||
-                            await showDialog<bool>(
-                                    context: context,
-                                    builder: (c) => AlertDialog(
-                                            backgroundColor: pal.raised,
-                                            title: Text(tr('Start a new game?'), style: txt(19, w: 700)),
-                                            content: Text(tr('The game you are playing will be gone.'), style: txt(16)),
-                                            actions: [
-                                              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel'), style: txt(16, c: pal.accent))),
-                                              TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('New game'), style: txt(16, w: 700, c: pal.accent))),
-                                            ])) ==
-                                true;
-                        if (!yes || !mounted) return;
-                        setState(() {
-                          g = Chess();
-                          held = null;
-                        });
-                        _save();
-                      }, quiet: true)),
-          ]),
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: turn,
-              onChanged: (v) {
-                setState(() => turn = v);
-                _save();
-              },
-              title: Text(tr('Turn the board after each move'), style: txt(16, w: 700)),
-              subtitle: Text(tr('So that each player sees it from their own side'), style: txt(14, c: pal.muted))),
-        ], action: const SoundButton());
+        return table(context,
+            title: 'Chess',
+            status: _status,
+            important: g.end.isNotEmpty || g.check,
+            buttons: [
+              SquareButton(Icons.undo_rounded, tr('Undo'), _undo),
+              if (level < 0)
+                SquareButton(Icons.screen_rotation_alt_rounded, tr('Turn the board after each move'), () {
+                  setState(() => turn = !turn);
+                  _save();
+                }, on: turn),
+              SquareButton(Icons.refresh_rounded, tr('New game'), () async {
+                if (g.moves.isEmpty || g.end.isNotEmpty || await askNew(context)) _new();
+                if (mounted) hideMenu();
+              }),
+            ],
+            body: (z) => a == null ? const SizedBox.shrink() : _board(a, z));
       });
+
+  /// The board is as large as the screen allows, with the taken pieces above
+  /// and below it, or beside it on a wide screen.
+  Widget _board(Art a, Size z) {
+    final wide = z.width > z.height * 1.2, row = (z.shortestSide * .07).clamp(22.0, 40.0), low = flipped ? -1 : 1;
+    // Tall pieces of the far row reach over the edge of the board.
+    final w = math.min(wide ? z.width - row * 2 - 24 : z.width, (wide ? z.height : z.height - row * 2 - 12) / 1.05), q = w / 8;
+    Widget taken(int side) {
+      final l = [for (final p in g.taken) if (p * side > 0) p]..sort((x, y) => y.abs() - x.abs());
+      return SizedBox(width: wide ? row : w, height: wide ? w : row, child: CustomPaint(painter: _Taken(a, l, wide)));
+    }
+
+    return Stack(alignment: Alignment.center, children: [
+      Flex(direction: wide ? Axis.horizontal : Axis.vertical, mainAxisSize: MainAxisSize.min, children: [
+        taken(low),
+        SizedBox.square(dimension: wide ? 12 : 6 + w * .04),
+        SizedBox.square(
+            dimension: w,
+            child: GestureDetector(
+                onTapUp: (d) {
+                  final x = (d.localPosition.dx / q).floor().clamp(0, 7), y = (d.localPosition.dy / q).floor().clamp(0, 7);
+                  _tap(flipped ? 63 - (y * 8 + x) : y * 8 + x);
+                },
+                child: Semantics(
+                    label: _status, child: AnimatedBuilder(animation: slide, builder: (_, __) => CustomPaint(painter: _Board(a, g, held, flipped, Curves.easeInOut.transform(slide.value), g.moves.length)))))),
+        SizedBox.square(dimension: wide ? 12 : 6),
+        taken(-low),
+      ]),
+      if (g.end.isNotEmpty && widget.moves == null) GameOver(_status, _new),
+    ]);
+  }
 }
 
 class _One extends CustomPainter {
@@ -289,17 +406,18 @@ class _One extends CustomPainter {
 class _Taken extends CustomPainter {
   final Art a;
   final List<int> l;
-  _Taken(this.a, this.l);
+  final bool wide;
+  _Taken(this.a, this.l, this.wide);
   @override
   void paint(Canvas c, Size z) {
-    final w = math.min(19.0, z.width / 16);
+    final s = z.shortestSide * .8, long = wide ? z.height : z.width, step = math.min(s * .72, (long - s) / 15);
     for (final (i, p) in l.indexed) {
-      paintPiece(c, a, p, Offset(10 + i * w, z.height - 3), 25);
+      paintPiece(c, a, p, wide ? Offset(z.width / 2, s + i * step) : Offset(s * .5 + i * step, z.height - 2), s);
     }
   }
 
   @override
-  bool shouldRepaint(_Taken o) => o.l.length != l.length || o.l.toString() != l.toString();
+  bool shouldRepaint(_Taken o) => o.wide != wide || o.l.toString() != l.toString();
 }
 
 class _Board extends CustomPainter {

@@ -574,6 +574,8 @@ class BasePainter extends CustomPainter {
     return out;
   }();
   static Place? capitalOf(Airport a) => _capitals[a];
+  static final List<Place> _allCapitals = [for (final q in offline.places) if (q.capital) q];
+  static double _starSize(double z) => z < 2.2 ? 3.8 : z < 3 ? 5 : z < 4 ? 6.4 : 8;
 
   static final Path _starShape = () {
     final p = Path();
@@ -929,6 +931,16 @@ class BasePainter extends CustomPainter {
         }
       }
     }
+    // Every capital in sight has its star, at any zoom. Its place is taken
+    // before landmarks and animals; the name waits for room.
+    if (!plain) {
+      for (final q in _allCapitals) {
+        final c = cam.toScreen(q.pos);
+        if (!area.contains(c) || held.any((a) => capitalOf(a) == q && (cam.toScreen(a.pos) - c).distance < 24)) continue;
+        taken.add(Rect.fromCircle(center: c, radius: _starSize(z)));
+        if (z >= 3.4 && q.rank <= (z < 4 ? 2 : 4) && !named.contains(q)) name(q, c, _starSize(z) + 1);
+      }
+    }
     if (!plain) _metro(canvas, area, z);
     if (!plain) _landmarks(canvas, area, z, free, icons);
     final code = TextStyle(fontFamily: 'B612', fontSize: z >= 9 ? 13 : 11, color: p.muted);
@@ -1002,20 +1014,22 @@ class BasePainter extends CustomPainter {
     for (final capitals in const [true, false]) {
       if (plain && capitals) continue;
       for (final q in offline.places) {
-        if (q.rank > (capitals ? most + 2 : most)) break;
+        if (!capitals && q.rank > most) break;
         if ((q.capital && !plain) != capitals || starred.contains(q)) continue;
         final c = cam.toScreen(q.pos);
         if (!area.contains(c)) continue;
-        final t = _label(q.name, capitals ? _capitalStyle : city, ratio), y = capitals ? 8.0 : 5.0;
-        final r = Rect.fromLTRB(c.dx - t.width / 2 - 3, c.dy - (capitals ? 8 : 3), c.dx + t.width / 2 + 3, c.dy + y + t.height);
-        if (!named.contains(q) && !free(r)) continue;
-        t.paint(canvas, Offset(c.dx - t.width / 2, c.dy + y));
+        final t = _label(q.name, capitals ? _capitalStyle : city, ratio), y = 5.0;
+        final r = Rect.fromLTRB(c.dx - t.width / 2 - 3, c.dy - 3, c.dx + t.width / 2 + 3, c.dy + y + t.height);
         if (capitals) {
-          _star(canvas, c, 8);
-        } else {
-          canvas.drawCircle(c, 2.6, Paint()..color = p.sea);
-          canvas.drawCircle(c, 2.6, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = p.muted);
+          _star(canvas, c, _starSize(z));
+          final o = Offset(c.dx - t.width / 2, c.dy + _starSize(z) + 1);
+          if (named.contains(q) || q.rank <= most + 2 && free(o & t.size)) t.paint(canvas, o);
+          continue;
         }
+        if (!free(r)) continue;
+        t.paint(canvas, Offset(c.dx - t.width / 2, c.dy + y));
+        canvas.drawCircle(c, 2.6, Paint()..color = p.sea);
+        canvas.drawCircle(c, 2.6, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = p.muted);
       }
     }
     if (!plain && store.layers.contains('wildlife') && z >= 3.3 && z < 10.5) {

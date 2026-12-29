@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -16,6 +17,7 @@ import '../store.dart';
 import '../streets.dart';
 import '../widgets.dart';
 import 'find.dart';
+import 'journey.dart';
 import 'metro.dart';
 import 'metro_map.dart';
 import 'pilgrim.dart' show CrossIcon;
@@ -92,11 +94,13 @@ class _TakeMeState extends State<TakeMe> {
           BigButton(busy ? 'Looking for satellites' : 'Start from where I am', busy ? null : _find, icon: Icons.my_location_rounded),
           const SizedBox(height: 10),
         ],
+        BigButton('From city to city', () => go(const JourneyScreen()), quiet: true, icon: Icons.train_rounded),
+        const SizedBox(height: 10),
         BigButton('Choose the city myself', () => go(const MetrosScreen()), quiet: Platform.isAndroid, icon: Icons.location_city_rounded),
         if (busy) Padding(padding: const EdgeInsets.only(top: 18), child: LinearProgressIndicator(color: pal.accent, backgroundColor: pal.line)),
         if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 18), child: Text(note, style: txt(16, w: 650))),
         const SizedBox(height: 22),
-        Text(tr('It works without internet, in {0} cities. Montreal has every city bus too; elsewhere there are the metro, trams and trains. Your place stays on this device: it is not saved and not sent.', [98]), style: txt(15, c: pal.muted)),
+        Text(tr('It works without internet, in {0} cities. In {1} of them every city bus is there too; elsewhere there are the metro, trams and trains. Your place stays on this device: it is not saved and not sent.', [98, 32]), style: txt(15, c: pal.muted)),
       ]);
 }
 
@@ -225,8 +229,8 @@ class _PickMetroState extends State<PickMetro> {
   @override
   Widget build(BuildContext context) {
     final c = widget.c, q = plainStop(t.text.trim());
-    int rails(int i) => c.linesAt[i].where((k) => !c.lines[k].quiet).length;
-    int rank(int i) => (plainStop(c.stops[i].label).startsWith(q) || plainStop(c.stops[i].name).startsWith(q) ? 0 : 1000) - rails(i) * 40 - c.linesAt[i].length;
+    int rails(int i) => c.linesAt[i].where((k) => !c.lines[k].bus).length;
+    int rank(int i) => (plainStop(c.stops[i].label).startsWith(q) || plainStop(c.stops[i].name).startsWith(q) ? 0 : 1000) - math.min(20, rails(i)) * 40 - c.linesAt[i].length;
     final some = [
       for (var i = 0; i < c.real; i++)
         if (c.linesAt[i].isNotEmpty && (q.isEmpty ? rails(i) > 0 : c.stops[i].fits(q))) i

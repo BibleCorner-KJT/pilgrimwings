@@ -184,7 +184,7 @@ def main():
     if sum(x['m'] == 'b' for x in L) < 150 or sum(x['m'] == 't' for x in L) < 5:
         sys.exit(f'too few lines: {len(L)}')
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / 'montreal.json').write_text(json.dumps(dict(d=str(datetime.date.today()), s=S, l=L, h={k: [[min(x), max(x)] if x else 0 for x in v] for k, v in HOURS.items()}), ensure_ascii=False, separators=(',', ':')) + '\n')
+    (OUT / 'montreal.json').write_text(json.dumps(dict(d=str(datetime.date.today()), by='Société de transport de Montréal, CC BY 4.0', whole=1, s=S, l=L, h={k: [[min(x), max(x)] if x else 0 for x in v] for k, v in HOURS.items()}), ensure_ascii=False, separators=(',', ':')) + '\n')
     print(len(S), 'stops', len(L), 'lines', (OUT / 'montreal.json').stat().st_size)
     for x in L:
         print(x['m'], x['r'], x['n'], x['v'], x['w'], x['o'], [len(p) for p in x['p']])

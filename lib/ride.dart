@@ -187,7 +187,8 @@ class Company {
   /// A position from the satellites. Returns whether it lies on the way.
   bool fix(LatLon p, DateTime now) {
     final (s, km) = ride.closest(p, from: leg, to: leg + 1);
-    if (km > .35 || arrived) return false;
+    // Between far stations the track is not a straight line.
+    if (km > (ride.leg(s.leg).line?.far ?? false ? 14 : .35) || arrived) return false;
     // A jump back of more than a station is an echo between houses.
     if (s.leg == leg && s.u < u - 1.2) return true;
     final n = ride.stops(s.leg) - 1;

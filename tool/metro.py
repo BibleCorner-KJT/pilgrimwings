@@ -293,7 +293,20 @@ def main():
         fresh += 1
         print(c[0], len(j['l']), 'lines', len(j['s']), 'stations', flush=True)
         time.sleep(4)
-    index = [[j['n'], j['c'], *j['at'], j['a'], f.stem, len(j['l']), len(j['s'])] for f in sorted(OUT.glob('*.json')) if f.stem != 'index' for j in [json.load(open(f))]]
+    index = []
+    for f in sorted(OUT.glob('*.json')):
+        if f.stem in ('index', 'rail'):
+            continue
+        j = json.load(open(f))
+        lines, count, more, buses = j['l'], len(j['s']), OUT / 'more' / f.name, 0
+        n = len(lines)
+        if more.exists():
+            m, buses = json.load(open(more)), 1
+            keep = [l for l in lines if l['m'] != 'b' and not (m.get('whole') and l['m'] == 't')]
+            trains = [l for l in m['l'] if l['m'] != 'b']
+            n = len(keep) + len(trains)
+            count = len({i for l in keep for p in l['p'] for i in p}) + len({i for l in trains for p in l['p'] for i in p})
+        index.append([j['n'], j['c'], *j['at'], j['a'], f.stem, n, count, buses])
     (OUT / 'index.json').write_text(json.dumps(sorted(index), ensure_ascii=False, separators=(',', ':')) + '\n')
     print(fresh, 'cities refreshed')
 
