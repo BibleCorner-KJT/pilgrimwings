@@ -322,7 +322,7 @@ class _AirportScreenState extends State<AirportScreen> {
                                         : tr('Show on map'), () {
                                   selected.value = null;
                                   tab.value = 0;
-                                  nav.currentState!.popUntil((r) => r.isFirst);
+                                  goHome();
                                   chosenAirport.value = null;
                                   following.value = false;
                                   mainCamera.show(a.at,

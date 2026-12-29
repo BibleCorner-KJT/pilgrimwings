@@ -59,7 +59,7 @@ void showOnMap(Aircraft a) {
   chosenAirport.value = null;
   selected.value = a;
   tab.value = 0;
-  nav.currentState!.popUntil((r) => r.isFirst);
+  goHome();
   mainCamera.coveredBelow = 260;
   mainCamera.show(a.at, zoom: mainCamera.zoom < 6 ? 6 : mainCamera.zoom);
 }

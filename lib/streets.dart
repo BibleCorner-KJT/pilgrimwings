@@ -180,8 +180,9 @@ class StreetMap extends StatefulWidget {
   final void Function(LatLon at, bool resting) onMove;
 
   /// The middle of the area that will be sent instead of the exact place.
-  final LatLon Function(LatLon) blur;
-  const StreetMap({super.key, required this.start, required this.onMove, required this.blur, this.zoom = 12.5});
+  /// Null where nothing is sent.
+  final LatLon Function(LatLon)? blur;
+  const StreetMap({super.key, required this.start, required this.onMove, this.blur, this.zoom = 12.5});
   @override
   State<StreetMap> createState() => StreetMapState();
 }
@@ -251,7 +252,7 @@ class StreetMapState extends State<StreetMap> {
                 child: ClipRect(
                     child: CustomPaint(
                         size: Size.infinite,
-                        painter: _StreetPainter(sheet, at, zoom, widget.blur(place), MediaQuery.devicePixelRatioOf(context), store.mapNames == 'app' ? lang : store.mapNames)))));
+                        painter: _StreetPainter(sheet, at, zoom, widget.blur?.call(place), MediaQuery.devicePixelRatioOf(context), store.mapNames == 'app' ? lang : store.mapNames)))));
       });
 }
 
@@ -259,7 +260,7 @@ class _StreetPainter extends CustomPainter {
   final StreetSheet sheet;
   final Offset at;
   final double zoom, dpr;
-  final LatLon area;
+  final LatLon? area;
   final String names;
   _StreetPainter(this.sheet, this.at, this.zoom, this.area, this.dpr, this.names) : super(repaint: Streets.changed);
 
@@ -274,10 +275,12 @@ class _StreetPainter extends CustomPainter {
       c.drawImageRect(i, Rect.fromLTWH(0, 0, i.width.toDouble(), i.height.toDouble()), r, Paint()..filterQuality = FilterQuality.medium);
     }
     // The area that is sent.
-    final m = project(area.lat, area.lon) * world + o;
-    final km = world / (2 * math.pi * earthKm * math.cos(area.lat * math.pi / 180));
-    c.drawCircle(m, .75 * km, Paint()..color = const Color(0x2E1565C0));
-    c.drawCircle(m, .75 * km, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = const Color(0xB31565C0));
+    if (area case final area?) {
+      final m = project(area.lat, area.lon) * world + o;
+      final km = world / (2 * math.pi * earthKm * math.cos(area.lat * math.pi / 180));
+      c.drawCircle(m, .75 * km, Paint()..color = const Color(0x2E1565C0));
+      c.drawCircle(m, .75 * km, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = const Color(0xB31565C0));
+    }
     // The pin, with its foot on the place.
     final pin = Path()
       ..moveTo(mid.dx, mid.dy)

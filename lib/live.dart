@@ -639,13 +639,19 @@ class Live extends ChangeNotifier {
 
   /// Whether the map moved a moment ago. Then nobody knows yet where it stops.
   DateTime _movedAt = DateTime(2000);
+  LatLon? _toward;
+  bool _drifts(DateTime now) => _toward != null && now.difference(_movedAt).inSeconds < 6;
   bool _moving(DateTime now) => now.difference(_movedAt).inMilliseconds < 350;
 
   /// Says what part of the world is on screen. What is missing there is then
   /// fetched from both networks at once, and kept fresh while it is in view.
   void watch(LatLon mid, double halfWkm, double halfHkm) {
     final whole = math.sqrt(halfWkm * halfWkm + halfHkm * halfHkm);
-    if (distanceKm(mid, _mid) > whole * .01) _movedAt = DateTime.now();
+    if (distanceKm(mid, _mid) case final went when went > whole * .01) {
+      _movedAt = DateTime.now();
+      // Where the map is going: that side is fetched before it comes into view.
+      _toward = went < whole * 2 ? destination(mid, bearing(_mid, mid), whole * 1.1) : null;
+    }
     _mid = mid;
     _far = math.max(whole, 1);
     _reach = whole;
@@ -830,7 +836,12 @@ class Live extends ChangeNotifier {
   /// A circle just outside the screen, for later. Only the network that
   /// counts by the second is asked, and slowly.
   MapCell? _beyond(PlaneNetwork s, DateTime now) {
-    if (s.counted || _lines.isNotEmpty || now.difference(s.last).inMilliseconds < 2500) return null;
+    final drift = _drifts(now);
+    if (s.counted || _lines.isNotEmpty || now.difference(s.last).inMilliseconds < (drift ? 1100 : 2500)) return null;
+    if (drift) {
+      final side = Int32List.fromList([for (final k in _ring) if (distanceKm(_world.at(k), _toward!) < _far * 1.1) k]);
+      if (_circle(side, now, 200000) case final c?) return c;
+    }
     return _circle(_ring, now, 200000);
   }
 
@@ -880,7 +891,7 @@ class Live extends ChangeNotifier {
     final s = now.difference(a.seen).inSeconds;
     if (s < 120) return false;
     if (_lines.isNotEmpty && _inFleet(a) || filling) return s > 660;
-    if (s > ((a.altFt ?? 0) > 25000 && !a.onGround ? 300 : 150)) return true;
+    if (s > ((a.altFt ?? 0) > 25000 && !a.onGround ? 600 : 240)) return true;
     // Where the map has just looked, it is gone.
     return _had.any((h) => h.$3.isAfter(a.seen.add(const Duration(seconds: 60))) && distanceKm(h.$1, a.at) < h.$2);
   }
@@ -924,7 +935,7 @@ class Live extends ChangeNotifier {
         _refresh(s, many);
         continue;
       }
-      final d = _again(now) ?? _beyond(s, now);
+      final d = _drifts(now) ? _beyond(s, now) ?? _again(now) : _again(now) ?? _beyond(s, now);
       if (d == null) continue;
       s.spend(now);
       _fetch(s, d);

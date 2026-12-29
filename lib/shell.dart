@@ -38,7 +38,7 @@ class Shell extends StatelessWidget {
   const Shell({super.key});
 
   static void _to(int i) {
-    nav.currentState?.popUntil((r) => r.isFirst);
+    goHome();
     tab.value = i;
   }
 

@@ -21,7 +21,7 @@ void showGround(Airport a, List<MapPin> pins) {
   chosenAirport.value = null;
   following.value = false;
   tab.value = 0;
-  nav.currentState!.popUntil((r) => r.isFirst);
+  goHome();
   mainCamera.coveredBelow = 0;
   mapExtra.value = MapExtra(pins, lines: [
     if (pins.length > 1) [for (final p in pins) p.pos]

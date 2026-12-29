@@ -35,7 +35,7 @@ void _toMap() {
   chosenAirport.value = null;
   following.value = false;
   tab.value = 0;
-  nav.currentState!.popUntil((r) => r.isFirst);
+  goHome();
   mainCamera.coveredBelow = 0;
 }
 

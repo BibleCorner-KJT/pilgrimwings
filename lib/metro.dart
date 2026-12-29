@@ -50,14 +50,38 @@ class MetroLine {
 
   /// Every way the trains run, as numbers of stations.
   final List<List<int>> paths;
-  const MetroLine(this.ref, this.name, this.mode, this.colour, this.paths);
+
+  /// From a timetable, where there is one: the speed in km/h, half the time
+  /// between two runs, and from when to when it runs on a weekday, a Saturday
+  /// and a Sunday, in minutes of the day.
+  final double? speed, wait;
+  final List<(int, int)?>? hours;
+
+  /// One of the many buses of a city. They are not drawn on the whole map, and
+  /// each of their paths goes in one direction only.
+  final bool quiet;
+  const MetroLine(this.ref, this.name, this.mode, this.colour, this.paths, {this.speed, this.wait, this.hours, this.quiet = false});
 
   /// What stands on the train: "U7", "Victoria", "RER A".
-  String get badge => ref.isEmpty || ref.length > 14 ? name : ref;
+  String get badge => ref.isEmpty || ref.length > 14 || name == 'REM $ref' ? name : ref;
+
+  /// As somebody would say it: "Bus 747", "Metro 1", "REM A1".
+  String get spoken {
+    final b = badge, low = b.toLowerCase();
+    if (name.startsWith('REM ')) return b;
+    final (word, own) = switch (mode) {
+      'b' => ('Bus {0}', 'bus'),
+      'm' => ('Metro {0}', 'metro'),
+      't' => ('Train {0}', 'train'),
+      'r' => ('Tram {0}', 'tram'),
+      _ => ('Light train {0}', 'train'),
+    };
+    return low.contains(own) ? b : tr(word, [b]);
+  }
   String get title => name.isEmpty || name == ref ? ref : ref.isEmpty || name.contains(ref) ? name : '$ref  $name';
 
   /// Average speed with stops in km/h, and the usual wait in minutes.
-  (double, double) get pace => switch (mode) { 'm' => (34, 3), 'l' => (30, 5), 't' => (55, 8), 'r' => (19, 5), _ => (22, 9) };
+  (double, double) get pace => speed != null ? (speed!, wait!) : switch (mode) { 'm' => (34, 3), 'l' => (30, 5), 't' => (55, 8), 'r' => (19, 5), _ => (22, 9) };
 }
 
 /// One part of the way: a ride, or a walk when [line] is null.
@@ -82,7 +106,47 @@ class MetroWay {
   const MetroWay(this.legs, this.minutes);
   int get rides => legs.where((l) => l.line != null).length;
   int get changes => math.max(0, rides - 1);
+  double get walked => legs.fold(0, (a, l) => l.line == null ? a + l.minutes : a);
   String get key => [for (final l in legs) '${l.line?.badge}:${l.stops.first}-${l.stops.last}'].join('|');
+}
+
+/// Where somebody is or wants to go, when it is not a station.
+class CitySpot {
+  final String name, english, kind;
+  final LatLon at;
+  const CitySpot(this.name, this.at, {this.english = '', this.kind = ''});
+  static final _foreign = RegExp(r'[^\u0000-\u024F\u1E00-\u206F]');
+  String get label => english.isNotEmpty && _foreign.hasMatch(name) ? english : name;
+  String get full => label == name ? name : '$english  $name';
+  bool fits(String q) => _plain(name).contains(q) || _plain(english).contains(q);
+}
+
+/// A taxi in a city, very roughly: streets are longer than the straight line,
+/// and long ways are faster than short ones.
+double taxiMinutes(double km) {
+  final road = km * 1.35;
+  return 4 + road / (18 + math.min(45, road * 1.7)) * 60;
+}
+
+/// How long one walks there, with the corners.
+double footMinutes(double km) => km * 1.22 * 1000 / 75;
+
+class _Places {
+  /// Every place of every path: line, path, number, and its station.
+  final List<(int, int, int)> where = [];
+  final List<int> at = [];
+  final List<List<int>> here;
+  _Places(MetroCity c) : here = [for (final _ in c.stops) <int>[]] {
+    for (final (k, l) in c.lines.indexed) {
+      for (final (p, path) in l.paths.indexed) {
+        for (final (i, s) in path.indexed) {
+          here[s].add(where.length);
+          where.add((k, p, i));
+          at.add(s);
+        }
+      }
+    }
+  }
 }
 
 class MetroCity {
@@ -91,17 +155,59 @@ class MetroCity {
   final List<String> airports;
   final List<MetroStop> stops;
   final List<MetroLine> lines;
-  MetroCity(this.name, this.country, this.date, this.at, this.airports, this.stops, this.lines);
+  MetroCity(this.name, this.country, this.date, this.at, this.airports, this.stops, this.lines, {this.timed = false}) : base = null, begin = null, end = null;
 
-  factory MetroCity.fromJson(Map j) => MetroCity(
+  /// Whether the hours of the lines are known.
+  final bool timed;
+
+  /// The same city with a place where somebody is, and one to go to.
+  final MetroCity? base;
+  final int? begin, end;
+  MetroCity._ends(MetroCity c, CitySpot? a, CitySpot? b)
+      : base = c, name = c.name, country = c.country, date = c.date, at = c.at, airports = c.airports, lines = c.lines, timed = c.timed,
+        stops = [...c.stops, for (final x in [a, b]) if (x != null) MetroStop(x.name, x.english, x.at)],
+        begin = a == null ? null : c.stops.length,
+        end = b == null ? null : c.stops.length + (a == null ? 0 : 1);
+  MetroCity withEnds(CitySpot? a, CitySpot? b) => a == null && b == null ? base ?? this : MetroCity._ends(base ?? this, a, b);
+
+  /// How many of the stops are real ones.
+  int get real => base?.stops.length ?? stops.length;
+
+  /// Adds every bus and suburban train from a timetable to the lines of the map.
+  static Map _joined(Map j, Map more) {
+    final add = more['l'] as List, trains = add.any((l) => l['m'] == 't');
+    final names = {for (final l in add) if (l['m'] == 'b') '${l['r']}'};
+    final keep = [
+      for (final l in j['l'] as List)
+        if (!(l['m'] == 't' && trains) && !(l['m'] == 'b' && names.contains('${l['r']}'))) l as Map
+    ];
+    final used = {for (final l in keep) for (final p in l['p'] as List) ...(p as List).cast<int>()}.toList()..sort();
+    final no = {for (final (k, i) in used.indexed) i: k}, n = used.length, h = more['h'] as Map? ?? const {};
+    return {
+      ...j,
+      'timed': true,
+      's': [for (final i in used) (j['s'] as List)[i], for (final s in more['s'] as List) [s[0], '', s[1], s[2]]],
+      'l': [
+        for (final l in keep) {...l, 'p': [for (final p in l['p'] as List) [for (final i in p as List) no[i]]], if (l['m'] == 'm') 'o': h[l['r']]},
+        for (final l in add) {...l as Map, 'quiet': l['m'] == 'b', 'one': true, 'p': [for (final p in l['p'] as List) [for (final i in p as List) (i as int) + n]]},
+      ],
+    };
+  }
+
+  factory MetroCity.fromJson(Map plain, [Map? more]) {
+    final j = more == null ? plain : _joined(plain, more);
+    return MetroCity(
       '${j['n']}', '${j['c']}', '${j['d']}', LatLon((j['at'][0] as num).toDouble(), (j['at'][1] as num).toDouble()),
       [for (final a in j['a'] as List) '$a'],
       [for (final s in j['s'] as List) MetroStop(tidyStop('${s[0]}'), tidyStop('${s[1]}'), LatLon((s[2] as num).toDouble(), (s[3] as num).toDouble()))],
       [
         for (final l in j['l'] as List)
           MetroLine('${l['r']}', '${l['n']}', '${l['m']}', _colour('${l['c']}', '${l['r']}${l['n']}'),
-              [for (final p in l['p'] as List) [for (final i in p as List) i as int]])
-      ]);
+              [for (final p in l['p'] as List) [for (final i in p as List) i as int]],
+              speed: (l['v'] as num?)?.toDouble(), wait: (l['w'] as num?)?.toDouble(), quiet: l['quiet'] == true,
+              hours: (l['o'] as List?)?.every((x) => x == 0) ?? true ? null : [for (final x in l['o'] as List) x == 0 ? null : (x[0] as int, x[1] as int)])
+      ], timed: j['timed'] == true);
+  }
 
   static int _colour(String c, String key) {
     var h = c.replaceFirst('#', '');
@@ -118,26 +224,86 @@ class MetroCity {
   /// The stations of an airport, the closest first. [inside] is false when
   /// the trains only pass near it and the last part goes by bus or taxi.
   ({List<int> stops, bool inside}) atAirport(LatLon p) {
-    final l = near(p), own = [for (final i in l) if (distanceKm(stops[i].at, p) < 1.4 || _port.hasMatch('${stops[i].name} ${stops[i].english}')) i];
+    final l = near(p), named = [for (final i in l) if (_port.hasMatch('${stops[i].name} ${stops[i].english}')) i];
+    // With all the buses of a city, many stop in the streets around it.
+    final own = timed && named.isNotEmpty ? named : [for (final i in l) if (named.contains(i) || distanceKm(stops[i].at, p) < 1.4) i];
     return (stops: own.isEmpty ? l.take(1).toList() : own, inside: own.isNotEmpty);
   }
 
   /// The stations at an airport, the closest first.
   List<int> near(LatLon p, {double km = 2.7}) =>
-      [for (var i = 0; i < stops.length; i++) if (distanceKm(stops[i].at, p) < km) i]
+      [for (var i = 0; i < real; i++) if (distanceKm(stops[i].at, p) < km) i]
         ..sort((a, b) => distanceKm(stops[a].at, p).compareTo(distanceKm(stops[b].at, p)));
 
-  late final List<List<(int, double)>> _walks = [
-    for (var i = 0; i < stops.length; i++)
-      [
-        for (var j = 0; j < stops.length; j++)
-          if (i != j && (stops[i].at.lat - stops[j].at.lat).abs() < .005)
-            if (distanceKm(stops[i].at, stops[j].at) case final d when d < .42) (j, d * 1000 / 70 + 1.5)
-      ]
-  ];
+  /// The stations close to each station, on foot.
+  late final List<List<(int, double)>> _walks = () {
+    if (base case final b?) return b._walks;
+    const cell = .005;
+    final grid = <(int, int), List<int>>{};
+    final wide = cell / math.max(.2, math.cos(at.lat * math.pi / 180));
+    (int, int) of(LatLon p) => ((p.lat / cell).floor(), (p.lon / wide).floor());
+    for (var i = 0; i < stops.length; i++) {
+      (grid[of(stops[i].at)] ??= []).add(i);
+    }
+    return [
+      for (var i = 0; i < stops.length; i++)
+        () {
+          final (y, x) = of(stops[i].at);
+          return [
+            for (var a = -1; a < 2; a++)
+              for (var b = -1; b < 2; b++)
+                for (final j in grid[(y + a, x + b)] ?? const <int>[])
+                  if (i != j)
+                    if (distanceKm(stops[i].at, stops[j].at) case final d when d < .42) (j, d * 1000 / 70 + 1.5)
+          ];
+        }()
+    ];
+  }();
+
+  /// The stations one can walk to from any place: the close ones, and trains
+  /// a little further away. Where there is nothing, the three nearest.
+  List<(int, double)> _reach(LatLon p) {
+    final l = [for (var i = 0; i < real; i++) if (distanceKm(stops[i].at, p) case final d when d < 7) (i, d)]..sort((a, b) => a.$2.compareTo(b.$2));
+    final out = <(int, double)>[];
+    var buses = 0;
+    for (final (i, d) in l) {
+      if (d > 1.7) break;
+      final rail = linesAt[i].any((k) => !lines[k].quiet);
+      if (rail || d < 1.2 && buses++ < 45) out.add((i, footMinutes(d)));
+    }
+    return out.isEmpty ? [for (final (i, d) in l.take(3)) (i, footMinutes(d))] : out;
+  }
+
+  late final List<(int, double)> _fromHere = begin == null ? const [] : _reach(stops[begin!].at);
+  late final Map<int, double> _toGoal = end == null ? const {} : {for (final (i, m) in _reach(stops[end!].at)) i: m};
+
+  Iterable<(int, double)> _onFoot(int x) sync* {
+    if (x == begin) {
+      yield* _fromHere;
+      if (end case final e?) {
+        if (distanceKm(stops[x].at, stops[e].at) case final d when d < 3) yield (e, footMinutes(d));
+      }
+    } else if (x < real) {
+      yield* _walks[x];
+      if (_toGoal[x] case final m?) yield (end!, m);
+    }
+  }
+
+  late final _Places _places = base?._places ?? _Places(this);
+
+  /// Whether a line runs at a moment: minutes of the day, and 0 for a weekday,
+  /// 1 for Saturday, 2 for Sunday, today and yesterday.
+  bool runs(MetroLine l, (int, int, int) now) {
+    if (!timed) return true;
+    final h = l.hours ?? switch (l.mode) { 't' => const [(330, 1400), (400, 1400), (400, 1400)], _ => const [(330, 1500), (330, 1500), (330, 1500)] };
+    final (t, day, before) = now;
+    bool open((int, int)? o, int t) => o != null && t >= o.$1 - 15 && t <= o.$2 + 5;
+    return open(h[day], t) || open(h[before], t + 1440);
+  }
 
   /// The lines at every station.
   late final List<Set<int>> linesAt = () {
+    if (base case final b?) return [...b.linesAt, for (var i = real; i < stops.length; i++) <int>{}];
     final l = [for (final _ in stops) <int>{}];
     for (final (k, x) in lines.indexed) {
       for (final p in x.paths) {
@@ -149,46 +315,55 @@ class MetroCity {
     return l;
   }();
 
-  /// The best ways between two groups of stations: the fastest, and one with
-  /// fewer changes when there is one.
-  List<MetroWay> ways(List<int> from, List<int> to) {
+  /// The best ways between two groups of stations: the fastest, one with
+  /// fewer changes, and one with less walking, when there are such. [now] is a
+  /// moment as [runs] wants it; without it every line counts.
+  List<MetroWay> ways(List<int> from, List<int> to, {(int, int, int)? now}) {
     if (from.isEmpty || to.isEmpty || from.any(to.contains)) return const [];
+    final on = [for (final l in lines) now == null || runs(l, now)];
     final out = <MetroWay>[];
     for (final extra in const [2.0, 12.0]) {
-      final w = _find(from, to, extra);
+      final w = _find(from, to, extra, 1, on);
       if (w != null && !out.any((x) => x.key == w.key) && (out.isEmpty || w.rides < out.first.rides)) out.add(w);
+    }
+    if (out.isNotEmpty && (begin != null || end != null)) {
+      final w = _find(from, to, 3, 2.6, on);
+      if (w != null && !out.any((x) => x.key == w.key) && w.walked < out.first.walked - 3 && w.minutes < out.first.minutes * 1.5 + 8) out.add(w);
+      // Another line, for those who just missed the first one.
+      if (out.length < 3 && out.first.rides > 0) {
+        final first = {for (final l in out.first.legs) if (l.line case final x?) if (x.quiet) x.badge};
+        if (first.isNotEmpty) {
+          final w = _find(from, to, 3, 1, [for (final (k, l) in lines.indexed) on[k] && !first.contains(l.badge)]);
+          if (w != null && w.rides > 0 && !out.any((x) => x.key == w.key) && w.minutes < out.first.minutes * 1.4 + 6) out.add(w);
+        }
+      }
+      if (begin != null && end != null && out.every((x) => x.rides > 0)) {
+        final km = distanceKm(stops[begin!].at, stops[end!].at);
+        if (km < 2.4) out.add(MetroWay([MetroLeg(null, [begin!, end!], footMinutes(km), end!)], footMinutes(km)));
+      }
     }
     return out;
   }
 
-  /// Dijkstra over stations and the places of every line.
-  MetroWay? _find(List<int> from, List<int> to, double extra) {
-    final n = stops.length;
-    // Every place of every path is a point of its own.
-    final where = <(int, int, int)>[], at = <int>[];
-    final here = [for (var i = 0; i < n; i++) <int>[]];
-    for (final (k, l) in lines.indexed) {
-      for (final (p, path) in l.paths.indexed) {
-        for (final (i, s) in path.indexed) {
-          here[s].add(n + where.length);
-          where.add((k, p, i));
-          at.add(s);
-        }
-      }
-    }
+  /// Dijkstra over stations and the places of every line. [extra] is what a
+  /// change costs in the choice, [foot] how much worse walking is than riding.
+  MetroWay? _find(List<int> from, List<int> to, double extra, double foot, List<bool> on) {
+    final n = stops.length, where = _places.where, at = _places.at, here = _places.here;
     final all = n + where.length;
     // On board, the direction counts: forth in the first half, back in the other.
-    final cost = List.filled(n + 2 * where.length, double.infinity), came = List.filled(n + 2 * where.length, -1);
-    final done = List.filled(cost.length, false), queue = _Heap(), goal = to.toSet();
+    final cost = List.filled(n + 2 * where.length, double.infinity), real = List.filled(cost.length, 0.0), came = List.filled(cost.length, -1);
+    final rode = List.filled(cost.length, false), done = List.filled(cost.length, false), queue = _Heap(), goal = to.toSet();
     for (final s in from) {
       cost[s] = 0;
       queue.add(0, s);
     }
     var end = -1;
-    void go(int a, int b, double c) {
+    void go(int a, int b, double c, double minutes) {
       final t = cost[a] + c;
       if (t < cost[b] - 1e-9) {
         cost[b] = t;
+        real[b] = real[a] + minutes;
+        rode[b] = rode[a] || a >= n;
         came[b] = a;
         queue.add(t, b);
       }
@@ -203,24 +378,27 @@ class MetroCity {
           end = x;
           break;
         }
-        final boarded = came[x] >= 0;
-        for (final p in here[x]) {
-          final l = lines[where[p - n].$1], c = l.pace.$2 + (boarded ? extra : 0);
-          go(x, p, c);
-          go(x, p + where.length, c);
+        if (x < here.length) {
+          for (final q in here[x]) {
+            final k = where[q].$1;
+            if (!on[k]) continue;
+            final l = lines[k], c = l.pace.$2;
+            go(x, n + q, c + (rode[x] ? extra : 0), c + (rode[x] ? 2 : 0));
+            if (!l.quiet) go(x, all + q, c + (rode[x] ? extra : 0), c + (rode[x] ? 2 : 0));
+          }
         }
-        for (final (y, m) in _walks[x]) {
-          go(x, y, m);
+        for (final (y, m) in _onFoot(x)) {
+          go(x, y, m * foot, m);
         }
       } else {
-        final back = x >= all, q = (back ? x - where.length : x) - n;
+        final back = x >= all, q = back ? x - all : x - n;
         final (k, p, i) = where[q];
         final path = lines[k].paths[p];
-        go(x, at[q], .3);
+        go(x, at[q], .3, .3);
         final j = back ? i - 1 : i + 1;
         if (j < 0 || j >= path.length) continue;
-        final d = distanceKm(stops[path[i]].at, stops[path[j]].at);
-        go(x, x + (back ? -1 : 1), math.max(.9, d * 1.12 / lines[k].pace.$1 * 60));
+        final d = distanceKm(stops[path[i]].at, stops[path[j]].at), m = math.max(lines[k].quiet ? .4 : .9, d * 1.12 / lines[k].pace.$1 * 60);
+        go(x, x + (back ? -1 : 1), m, m);
       }
     }
     if (end < 0) return null;
@@ -231,7 +409,14 @@ class MetroCity {
     final l = steps.reversed.toList(), legs = <MetroLeg>[];
     for (var i = 0; i + 1 < l.length;) {
       if (l[i + 1] < n) {
-        legs.add(MetroLeg(null, [l[i], l[i + 1]], cost[l[i + 1]] - cost[l[i]], l[i + 1]));
+        final m = real[l[i + 1]] - real[l[i]];
+        // Two walks one after the other are one.
+        if (legs.isNotEmpty && legs.last.line == null) {
+          final a = legs.removeLast();
+          legs.add(MetroLeg(null, [a.stops.first, l[i + 1]], a.minutes + m, l[i + 1]));
+        } else {
+          legs.add(MetroLeg(null, [l[i], l[i + 1]], m, l[i + 1]));
+        }
         i++;
         continue;
       }
@@ -245,24 +430,22 @@ class MetroCity {
       final path = lines[k].paths[p], ids = [for (final x in ride) at[(back ? x - where.length : x) - n]];
       if (ids.length < 2) continue;
       final ring = path.first == path.last;
-      legs.add(MetroLeg(lines[k], ids, cost[ride.last] - cost[ride.first], ring ? ids[1] : back ? path.first : path.last,
-          ring: ring, also: _also(k, ids)));
+      legs.add(MetroLeg(lines[k], ids, real[ride.last] - real[ride.first], ring ? ids[1] : back ? path.first : path.last,
+          ring: ring, also: _also(k, ids, on)));
     }
     if (legs.isEmpty) return null;
-    // The time of the first wait and of every change belongs to the whole.
-    var minutes = cost[end];
-    minutes -= math.max(0, legs.where((x) => x.line != null).length - 1) * (extra - 2);
-    return MetroWay(legs, minutes);
+    return MetroWay(legs, real[end]);
   }
 
   /// Other lines from the first to the last station of a ride, with no more
   /// than two stops in addition.
-  List<MetroLine> _also(int k, List<int> ids) {
+  List<MetroLine> _also(int k, List<int> ids, List<bool> on) {
     final out = <MetroLine>[];
     for (final (j, l) in lines.indexed) {
-      if (j == k || l.badge == lines[k].badge || !linesAt[ids.first].contains(j) || !linesAt[ids.last].contains(j)) continue;
+      if (j == k || !on[j] || l.badge == lines[k].badge || !linesAt[ids.first].contains(j) || !linesAt[ids.last].contains(j)) continue;
       for (final p in l.paths) {
         final a = p.indexOf(ids.first), b = p.indexOf(ids.last);
+        if (l.quiet && b < a) continue;
         if (a >= 0 && b >= 0 && (a - b).abs() <= ids.length + 1 && (a - b).abs() >= 1 && p.where(ids.contains).length >= ids.length * .6) {
           out.add(l);
           break;
@@ -328,8 +511,27 @@ class Metros {
               e[6] as int, e[7] as int)
       ];
 
-  static Future<MetroCity> city(MetroEntry e) async =>
-      _cities[e.file] ??= MetroCity.fromJson(jsonDecode(await rootBundle.loadString('assets/metro/${e.file}.json')) as Map);
+  /// Cities with every bus, from the open timetable of the city itself.
+  static const buses = {'montreal'};
+
+  static Future<MetroCity> city(MetroEntry e) async => _cities[e.file] ??= MetroCity.fromJson(await _read('metro/${e.file}'),
+      buses.contains(e.file) ? await _read('metro/more/${e.file}') : null);
+
+  static Future<Map> _read(String f) async => jsonDecode(await rootBundle.loadString('assets/$f.json')) as Map;
+
+  static final _spots = <String, List<CitySpot>>{};
+
+  /// Museums, hospitals, churches and other known places of a city.
+  static Future<List<CitySpot>> places(MetroEntry e) async => _spots[e.file] ??= [
+        for (final x in jsonDecode(await rootBundle.loadString('assets/places/${e.file}.json')) as List)
+          CitySpot('${x[0]}', LatLon((x[2] as num).toDouble(), (x[3] as num).toDouble()), english: '${x[1]}', kind: '${x[4]}')
+      ];
+
+  /// The city around a place, the closest one.
+  static Future<MetroEntry?> around(LatLon p, {double km = 45}) async {
+    final l = [for (final e in await list()) if (distanceKm(e.at, p) < km) e]..sort((a, b) => distanceKm(a.at, p).compareTo(distanceKm(b.at, p)));
+    return l.firstOrNull;
+  }
 
   /// The city whose trains go to this airport, by its three letters.
   static Future<MetroEntry?> forAirport(String iata) async {

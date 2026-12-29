@@ -384,7 +384,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         const SizedBox(height: 12),
         BigButton('Choose on the map', () {
           say(tr('Tap a plane, then On board'));
-          nav.currentState!.popUntil((r) => r.isFirst);
+          goHome();
           tab.value = 0;
         }, icon: Icons.map_outlined),
         const SizedBox(height: 10),

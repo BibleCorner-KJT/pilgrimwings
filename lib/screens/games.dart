@@ -3,25 +3,19 @@
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../chess.dart';
 import '../i18n.dart';
 import '../play.dart';
-import '../quiet.dart';
 import '../sound.dart';
 import '../widgets.dart';
 import 'tower.dart';
 import 'traveller.dart';
 import 'voyage.dart';
-
-const _grout = Color(0xFFCCBFA8);
-
 
 /// Games that need no internet and can stop at any moment.
 class GamesScreen extends StatelessWidget {
@@ -57,7 +51,6 @@ class GamesScreen extends StatelessWidget {
           _card('The Missing Traveller', 'A suitcase without its owner, six places in the world, and a riddle behind every clue', null, const TravellerScreen(), picture: const TravellerArt()),
           _card('In the Footsteps of Saint Paul', 'Sail the great sea from harbour to harbour, through wind and storm', a == null ? null : _Strip(a, 3), const PaulScreen()),
           _card('Control Tower', 'Lead every plane safely to its runway, from Beirut to New York', const TowerArt(), const TowerScreen()),
-          _card('Mosaic', 'Lay gold and coloured stones until the picture appears', a == null ? null : _Strip(a, 0), const MosaicList()),
           _card('Chess for two', 'One phone, passed from seat to seat', a == null ? null : _Strip(a, 2), const ChessScreen()),
         ], action: const SoundButton());
       });
@@ -74,12 +67,6 @@ class _Strip extends CustomPainter {
     switch (which) {
       case 3:
         paintHarbour(c, a, 'Caesarea', Offset.zero & z);
-      case 0:
-        final k = z.width / Mosaic.wide;
-        c.scale(k);
-        c.translate(0, -(a.mosaics[2].name.startsWith('Ship') ? 175 : 100).toDouble());
-        c.drawRect(const Rect.fromLTWH(0, 0, Mosaic.wide, Mosaic.high), Paint()..color = _grout);
-        paintStones(c, a.mosaics[2]);
       default:
         final s = z.height * .62;
         for (var x = 0; x * s < z.width; x++) {
@@ -97,409 +84,12 @@ class _Strip extends CustomPainter {
   bool shouldRepaint(_Strip o) => o.which != which;
 }
 
-// ---------------------------------------------------------------- Mosaic
-
-void paintStones(Canvas c, Mosaic m, [List<bool>? laid]) {
-  if (laid == null) {
-    c.drawVertices(ui.Vertices.raw(VertexMode.triangles, m.corners, colors: m.shades), BlendMode.dst, Paint());
-    return;
-  }
-  final n = laid.where((x) => x).length;
-  if (n == 0) return;
-  final p = Float32List(n * 12), s = Int32List(n * 6);
-  var k = 0;
-  for (var i = 0; i < m.n; i++) {
-    if (!laid[i]) continue;
-    p.setRange(k * 12, k * 12 + 12, m.corners, i * 12);
-    s.setRange(k * 6, k * 6 + 6, m.shades, i * 6);
-    k++;
-  }
-  c.drawVertices(ui.Vertices.raw(VertexMode.triangles, p, colors: s), BlendMode.dst, Paint());
-}
+// ---------------------------------------------------------------- Chess
 
 Map<String, dynamic> _saved(String game) {
   final m = store.games[game];
   return m is Map ? Map<String, dynamic>.from(m) : {};
 }
-
-List<bool> _laid(Mosaic m) => Mosaic.unpack(_saved('mosaic')[m.name], m.n);
-
-class MosaicList extends StatefulWidget {
-  const MosaicList({super.key});
-  @override
-  State<MosaicList> createState() => _MosaicListState();
-}
-
-class _MosaicListState extends State<MosaicList> {
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-      future: Art.load(),
-      initialData: Art.now,
-      builder: (context, s) => Page2('Mosaic', [
-            Text(tr('Choose a picture'), style: txt(16, c: pal.muted)),
-            const SizedBox(height: 14),
-            LayoutBuilder(builder: (context, b) {
-              final n = b.maxWidth > 560 ? 3 : 2, w = (b.maxWidth - 14 * (n - 1)) / n;
-              return Wrap(spacing: 14, runSpacing: 18, children: [
-                for (final m in s.data?.mosaics ?? const <Mosaic>[])
-                  () {
-                    final l = _laid(m), k = l.where((x) => x).length;
-                    return SizedBox(
-                        width: w,
-                        child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () async {
-                              await play(MosaicScreen(m));
-                              if (mounted) setState(() {});
-                            },
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: AspectRatio(
-                                      aspectRatio: Mosaic.wide / Mosaic.high,
-                                      child: CustomPaint(painter: _MosaicPainter(m, l, -2)))),
-                              const SizedBox(height: 8),
-                              Text(tr(m.name), style: txt(16, w: 700)),
-                              Text(k == 0 ? tr('{0} stones', [m.n]) : k == m.n ? tr('Finished') : '${k * 100 ~/ m.n}%',
-                                  style: txt(14, c: k == m.n ? pal.accent : pal.muted)),
-                            ])));
-                  }()
-              ]);
-            }),
-          ], action: const SoundButton()));
-}
-
-class _MosaicPainter extends CustomPainter {
-  final Mosaic m;
-  final List<bool> laid;
-
-  /// The colour in the hand, whose places are shown; -1 for none, -2 for a
-  /// pale look at the whole picture.
-  final int hand;
-  final double zoom, shine;
-  final Offset move;
-  final Map<int, double> fresh;
-  final Object? stamp;
-  _MosaicPainter(this.m, this.laid, this.hand, {this.zoom = 1, this.move = Offset.zero, this.fresh = const {}, this.shine = -1, this.stamp});
-
-  @override
-  void paint(Canvas c, Size z) {
-    final k = z.width / Mosaic.wide;
-    c.clipRect(Offset.zero & z);
-    c.translate(move.dx, move.dy);
-    c.scale(k * zoom);
-    const all = Rect.fromLTWH(0, 0, Mosaic.wide, Mosaic.high);
-    c.drawRect(all, Paint()..color = _grout);
-    // Empty places: a pressed hollow, and those for the stone in the hand
-    // show its colour.
-    final p = Float32List(m.n * 12), s = Int32List(m.n * 6);
-    var n = 0;
-    for (var i = 0; i < m.n; i++) {
-      if (laid[i]) continue;
-      p.setRange(n * 12, n * 12 + 12, m.corners, i * 12);
-      final it = m.colour[i] == hand;
-      if (hand == -2) {
-        final v = Color.lerp(m.colours[m.colour[i]], _grout, .42)!.toARGB32();
-        s.fillRange(n * 6, n * 6 + 6, v);
-        n++;
-        continue;
-      }
-      final q = it ? Color.lerp(m.colours[hand], Colors.white, .45)!.toARGB32() : 0xFFB9AA90;
-      final u = it ? Color.lerp(m.colours[hand], Colors.white, .62)!.toARGB32() : 0xFFC3B59C;
-      for (var e = 0; e < 6; e++) {
-        s[n * 6 + e] = e == 0 || e == 3 ? q : u;
-      }
-      n++;
-    }
-    if (n > 0) {
-      c.drawVertices(
-          ui.Vertices.raw(VertexMode.triangles, Float32List.sublistView(p, 0, n * 12), colors: Int32List.sublistView(s, 0, n * 6)),
-          BlendMode.dst, Paint());
-    }
-    paintStones(c, m, laid);
-    // A stone that was just laid lights up for a moment.
-    for (final MapEntry(key: i, value: v) in fresh.entries) {
-      final o = i * 12, l = m.corners;
-      c.drawPath(
-          Path()
-            ..moveTo(l[o], l[o + 1])
-            ..lineTo(l[o + 2], l[o + 3])
-            ..lineTo(l[o + 4], l[o + 5])
-            ..lineTo(l[o + 10], l[o + 11])
-            ..close(),
-          Paint()..color = Colors.white.withValues(alpha: .85 * (1 - v)));
-    }
-    if (shine >= 0 && shine < 1) {
-      final x = -500 + 1900 * shine;
-      c.drawRect(all, Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = ui.Gradient.linear(Offset(x, 0), Offset(x + 260, 190),
-            const [Color(0x00FFE9B0), Color(0x88FFE9B0), Color(0x00FFE9B0)], const [0, .5, 1]));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MosaicPainter o) =>
-      o.stamp != stamp || o.hand != hand || o.zoom != zoom || o.move != move || fresh.isNotEmpty || o.fresh.isNotEmpty || o.shine != shine || o.laid != laid;
-}
-
-class MosaicScreen extends StatefulWidget {
-  final Mosaic m;
-
-  /// How much is laid already, for the test pictures.
-  final double done;
-  const MosaicScreen(this.m, {super.key, this.done = 0});
-  @override
-  State<MosaicScreen> createState() => _MosaicScreenState();
-}
-
-class _MosaicScreenState extends State<MosaicScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
-  late final Mosaic m = widget.m;
-  late List<bool> laid = _laid(m);
-  late final left = List.filled(m.colours.length, 0);
-  late final glow = AnimationController(vsync: this, duration: const Duration(seconds: 1))..addListener(_tick);
-  late final shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
-  final fresh = <int, DateTime>{};
-  var hand = 0, stamp = 0, zoom = 1.0, _zoom0 = 1.0, _two = false;
-  var move = Offset.zero, _from = Offset.zero;
-  Offset? _last;
-  Size box = Size.zero;
-  bool changed = false;
-
-  bool get finished => left.every((x) => x == 0);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    for (var i = 0; i < m.n * widget.done; i++) {
-      laid[(i * 7) % m.n] = true;
-    }
-    _count();
-    hand = left.indexWhere((x) => x > 0).clamp(0, m.colours.length - 1);
-  }
-
-  void _count() {
-    left.fillRange(0, left.length, 0);
-    for (var i = 0; i < m.n; i++) {
-      if (!laid[i]) left[m.colour[i]]++;
-    }
-  }
-
-  void _tick() {
-    final now = DateTime.now();
-    fresh.removeWhere((_, t) => now.difference(t).inMilliseconds > 420);
-    if (fresh.isEmpty) glow.stop();
-    setState(() {});
-  }
-
-  void _save() {
-    if (!changed) return;
-    changed = false;
-    store.games['mosaic'] = _saved('mosaic')..[m.name] = Mosaic.pack(laid);
-    unawaited(store.save());
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) _save();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _save();
-    glow.dispose();
-    shine.dispose();
-    super.dispose();
-  }
-
-  Offset _onMap(Offset p) => (p - move) / (zoom * box.width / Mosaic.wide);
-
-  /// Lays the stones of this colour under the finger. A tap where another
-  /// colour belongs takes that colour in the hand.
-  void _touch(Offset p, {bool tap = false}) {
-    if (finished) return;
-    final o = _onMap(p), r = 17 / (zoom * box.width / Mosaic.wide);
-    var hit = false, near = -1, best = r * r * 2.5;
-    for (var i = 0; i < m.n; i++) {
-      if (laid[i]) continue;
-      final dx = m.x[i] - o.dx, dy = m.y[i] - o.dy, d = dx * dx + dy * dy;
-      if (m.colour[i] == hand) {
-        if (d < r * r) {
-          laid[i] = true;
-          left[hand]--;
-          fresh[i] = DateTime.now();
-          hit = true;
-        }
-      } else if (d < best) {
-        best = d;
-        near = m.colour[i];
-      }
-    }
-    if (hit) {
-      changed = true;
-      stamp++;
-      if (!glow.isAnimating) glow.repeat();
-      Sound.play('stone', volume: .7, vary: .16);
-      if (left[hand] == 0) {
-        _save();
-        Sound.play(finished ? 'finish' : 'colour');
-        if (finished) {
-          shine.forward(from: 0);
-        } else {
-          hand = [for (var k = 1; k < left.length; k++) (hand + k) % left.length].firstWhere((k) => left[k] > 0);
-        }
-      }
-      setState(() {});
-    } else if (tap && near >= 0) {
-      setState(() => hand = near);
-    }
-  }
-
-  void _line(Offset a, Offset b) {
-    final n = ((b - a).distance / 10).ceil().clamp(1, 60);
-    for (var i = 1; i <= n; i++) {
-      final h = hand;
-      _touch(Offset.lerp(a, b, i / n)!);
-      // One stroke lays one colour.
-      if (hand != h) {
-        _last = null;
-        return;
-      }
-    }
-  }
-
-  void _set(double z, Offset at, Offset to) {
-    final k = z.clamp(1.0, 5.0);
-    final o = (at - move) / zoom;
-    zoom = k;
-    move = to - o * k;
-    move = Offset(move.dx.clamp(box.width * (1 - k), 0), move.dy.clamp(box.height * (1 - k), 0));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now(), k = m.n - left.fold(0, (a, b) => a + b);
-    return Scaffold(
-        backgroundColor: pal.surface,
-        body: SafeArea(
-            child: Column(children: [
-          Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(children: [
-                SquareButton(Icons.arrow_back_rounded, tr('Back'), () => Navigator.of(context).pop()),
-                const SizedBox(width: 12),
-                Expanded(child: Text(tr(m.name), maxLines: 2, style: txt(20, w: 700, h: 1.15))),
-                Text('${k * 100 ~/ m.n}%', style: figure(18, c: pal.accent)),
-                const SizedBox(width: 12),
-                const SoundButton(),
-              ])),
-          Expanded(
-              child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Center(
-                      child: AspectRatio(
-                          aspectRatio: Mosaic.wide / Mosaic.high,
-                          child: LayoutBuilder(builder: (context, b) {
-                            box = b.biggest;
-                            return Semantics(
-                                label: tr(m.name),
-                                child: Listener(
-                                    onPointerSignal: (e) {
-                                      if (e is PointerScrollEvent) {
-                                        setState(() => _set(zoom * (e.scrollDelta.dy < 0 ? 1.2 : 1 / 1.2), e.localPosition, e.localPosition));
-                                      }
-                                    },
-                                    child: GestureDetector(
-                                        onTapUp: (d) => _touch(d.localPosition, tap: true),
-                                        onScaleStart: (d) {
-                                          _two = d.pointerCount > 1;
-                                          _zoom0 = zoom;
-                                          _from = d.localFocalPoint;
-                                          _last = _two ? null : d.localFocalPoint;
-                                          if (!_two) _touch(d.localFocalPoint);
-                                        },
-                                        onScaleUpdate: (d) {
-                                          if (d.pointerCount > 1) {
-                                            if (!_two) {
-                                              _two = true;
-                                              _zoom0 = zoom / d.scale;
-                                              _from = d.localFocalPoint;
-                                            }
-                                            _last = null;
-                                            setState(() => _set(_zoom0 * d.scale, _from, d.localFocalPoint));
-                                            _from = d.localFocalPoint;
-                                          } else if (!_two && _last != null) {
-                                            final a = _last!;
-                                            _last = d.localFocalPoint;
-                                            _line(a, d.localFocalPoint);
-                                          }
-                                        },
-                                        onScaleEnd: (_) => _save(),
-                                        child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(12),
-                                            child: AnimatedBuilder(
-                                                animation: shine,
-                                                builder: (_, __) => CustomPaint(
-                                                    size: Size.infinite,
-                                                    painter: _MosaicPainter(m, laid, finished ? -1 : hand,
-                                                        zoom: zoom,
-                                                        move: move,
-                                                        stamp: stamp,
-                                                        shine: shine.isAnimating ? shine.value : -1,
-                                                        fresh: {for (final e in fresh.entries) e.key: (now.difference(e.value).inMilliseconds / 420).clamp(0.0, 1.0)})))))));
-                          }))))),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              child: finished
-                  ? Column(children: [
-                      Text(tr('Beautiful! Every stone is in its place.'), textAlign: TextAlign.center, style: txt(18, w: 700)),
-                      const SizedBox(height: 10),
-                      BigButton('Start this picture again', () => setState(() {
-                            laid = List.filled(m.n, false);
-                            zoom = 1;
-                            move = Offset.zero;
-                            stamp++;
-                            _count();
-                            hand = left.indexWhere((x) => x > 0);
-                            changed = true;
-                            _save();
-                          }), quiet: true),
-                    ])
-                  : Column(children: [
-                      Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-                        for (final (i, c) in m.colours.indexed)
-                          Semantics(
-                              button: true,
-                              selected: i == hand,
-                              label: tr('{0} stones', [left[i]]),
-                              child: GestureDetector(
-                                  onTap: left[i] == 0 ? null : () => setState(() => hand = i),
-                                  child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 160),
-                                      width: 50,
-                                      height: 50,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                          color: left[i] == 0 ? c.withValues(alpha: .25) : c,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: i == hand ? pal.ink : Colors.transparent, width: 3)),
-                                      child: ExcludeSemantics(
-                                          child: left[i] == 0
-                                              ? Icon(Icons.check_rounded, color: pal.ink)
-                                              : Text('${left[i]}',
-                                                  style: figure(13, c: c.computeLuminance() > .36 ? Colors.black : Colors.white)))))),
-                      ]),
-                      const SizedBox(height: 8),
-                      Text(tr('Choose a stone, then draw over its places. Two fingers make it larger.'),
-                          textAlign: TextAlign.center, style: txt(14, c: pal.muted)),
-                    ])),
-        ])));
-  }
-}
-
-// ---------------------------------------------------------------- Chess
 
 Color _square(int k) => k.isEven ? const Color(0xFFD9C49C) : const Color(0xFF3F6A70);
 

@@ -14,6 +14,7 @@ import '../i18n.dart';
 import '../metro.dart';
 import '../ride.dart';
 import '../store.dart';
+import '../vehicles.dart';
 import '../widgets.dart';
 import 'metro.dart';
 import 'metro_map.dart';
@@ -111,7 +112,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
 
   void _tick(double dt) {
     if (mode == RideMode.film && playing && ride != null) {
-      t = math.min(ride!.length, t + dt);
+      t = math.min(ride!.length, t + dt * filmPace[store.filmSpeed]);
       if (t >= ride!.length) playing = false;
       final s = _steps.lastIndexWhere((x) => t >= x.$1 - .001);
       if (s != _step || !playing) setState(() => _step = s);
@@ -249,9 +250,12 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
             builder: (_, __, ___) => SizedBox(
                 height: 26,
                 width: double.infinity,
-                child: CustomPaint(painter: _Pearls(l.stops.length, show.spot?.leg == leg ? show.spot!.u : 0, Color(l.line!.colour), pal.line, pal.surface, pal.ink, Directionality.of(context))))),
-        _small('${l.stops.length == 2 ? tr('1 station') : tr('{0} stations', [l.stops.length - 1])}, ${minutesText(l.minutes)}'),
+                child: CustomPaint(painter: _Pearls(l.stops.length, show.spot?.leg == leg ? show.spot!.u : 0, Color(l.line!.colour), pal.line, pal.surface, pal.ink, Directionality.of(context), l.line!.mode)))),
+        _small('${_count(l)}, ${minutesText(l.minutes)}'),
       ]);
+
+  static bool _bus(MetroLeg l) => l.line?.mode == 'b';
+  static String _count(MetroLeg l) => l.stops.length == 2 ? tr(_bus(l) ? '1 stop' : '1 station') : tr(_bus(l) ? '{0} stops' : '{0} stations', [l.stops.length - 1]);
 
   Widget _onFoot(MetroLeg l, int leg) => Row(key: ValueKey('w$leg'), children: [
         Container(width: 48, height: 48, decoration: BoxDecoration(color: pal.accent, shape: BoxShape.circle), child: Icon(Icons.directions_walk_rounded, color: pal.onAccent, size: 28)),
@@ -306,6 +310,8 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
         const SizedBox(width: 18),
         _round(Icons.skip_next_rounded, tr('Next step'), now >= steps.length - 1 ? null : () => _jump(1)),
       ]),
+      const SizedBox(height: 12),
+      Segments(const ['Slow', 'Normal speed', 'Fast'], store.filmSpeed, (i) => setState(() => store.change(() => store.filmSpeed = i))),
     ]);
   }
 
@@ -326,7 +332,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
           show.follow = true;
           _place();
         });
-    final then = last || ride!.leg(q.leg + 1).line == null ? '' : tr('then change to {0}', [ride!.leg(q.leg + 1).line!.badge]);
+    final then = last || ride!.leg(q.leg + 1).line == null ? '' : tr('then change to {0}', [ride!.leg(q.leg + 1).line!.spoken]);
     final Widget say;
     final List<Widget> keys;
     if (q.arrived) {
@@ -337,12 +343,12 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
       keys = [BigButton('I am there', () => act(q.out))];
     } else if (!q.rolling) {
       say = q.leg > 0 && ride!.leg(q.leg - 1).line != null ? _changing(q.leg - 1) : _onTrain(l, q.leg, text: tr('Get on at {0}', [c.stops[l.stops.first].full]));
-      keys = [BigButton('My train leaves now', () => act(q.leave), icon: Icons.play_arrow_rounded)];
+      keys = [BigButton(_bus(l) ? 'My bus leaves now' : 'My train leaves now', () => act(q.leave), icon: Icons.play_arrow_rounded)];
     } else {
       final n = q.left;
       say = _onTrain(l, q.leg,
           text: [
-            n <= 1 ? tr('Get out at the next station: {0}', [out]) : tr('{0} more stations, get out at {1}', [n, out]),
+            n <= 1 ? tr(_bus(l) ? 'Get out at the next stop: {0}' : 'Get out at the next station: {0}', [out]) : tr(_bus(l) ? '{0} more stops, get out at {1}' : '{0} more stations, get out at {1}', [n, out]),
             if (then.isNotEmpty) then,
           ].join(', '));
       keys = [
@@ -356,7 +362,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
             child: Row(children: [
               Icon(q.rolling && !q.estimated(now) ? Icons.satellite_alt_rounded : Icons.schedule_rounded, size: 17, color: pal.muted),
               const SizedBox(width: 7),
-              Expanded(child: _small(!q.rolling ? tr('Waiting for your train') : q.estimated(now) ? tr('Worked out from the time') : tr('From the satellites'))),
+              Expanded(child: _small(!q.rolling ? tr(q.walking ? 'You begin on foot' : _bus(l) ? 'Waiting for your bus' : 'Waiting for your train') : q.estimated(now) ? tr('Worked out from the time') : tr('From the satellites'))),
             ])),
       _swap(say),
       const SizedBox(height: 12),
@@ -372,7 +378,8 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
       if (way == null)
         _small(tr('Tap two stations, one for the beginning and one for the end.'))
       else ...[
-        Text('${minutesText(way.minutes)}, ${way.changes == 0 ? tr('no change') : way.changes == 1 ? tr('1 change') : tr('{0} changes', [way.changes])}', style: txt(19, w: 750)),
+        Text('${minutesText(way.minutes)}, ${way.rides == 0 ? tr('on foot') : way.changes == 0 ? tr('no change') : way.changes == 1 ? tr('1 change') : tr('{0} changes', [way.changes])}', style: txt(19, w: 750)),
+        if (way.rides > 0) ...[const SizedBox(height: 4), Text(sayWay(c, way), maxLines: 3, overflow: TextOverflow.ellipsis, style: txt(16, w: 600, h: 1.25))],
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: BigButton('Watch', () => _turn(RideMode.film), icon: Icons.play_arrow_rounded)),
@@ -380,7 +387,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
           Expanded(child: BigButton('Go with me', () => _turn(RideMode.live), quiet: true, icon: Icons.near_me_rounded)),
         ]),
       ],
-      if (near != null && near != plan.from && plan.fromPort == null) ...[
+      if (near != null && near != plan.from && plan.fromPort == null && plan.fromSpot == null) ...[
         const SizedBox(height: 10),
         BigButton(tr('Begin at {0}', [c.stops[near].label]), () => plan.set(true, stop: near), quiet: true),
       ],
@@ -438,7 +445,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
                     child: Align(alignment: AlignmentDirectional.centerStart, child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(color: pal.surface.withValues(alpha: .88), borderRadius: BorderRadius.circular(18)),
-                        child: Text(ends, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: txt(15, w: 700))))),
+                        child: Text(ends, maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: txt(15, w: 700))))),
                 const SizedBox(width: 10),
                 Column(children: [
                   if (Platform.isAndroid) SquareButton(gps ? Icons.my_location_rounded : Icons.location_searching_rounded, gps ? tr('Stop using my location') : tr('Where am I?'), () => gps ? _stopGps() : _locate(), on: gps),
@@ -448,7 +455,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
             PositionedDirectional(
                 end: 12,
                 top: pad.top + 72,
-                child: SquareButton(Icons.train_rounded, tr('Back to the train'), () => setState(() => show.follow = true), on: true)),
+                child: SquareButton(ride != null && show.spot != null && ride!.leg(show.spot!.leg).line == null ? Icons.directions_walk_rounded : modeIcon(show.spot == null ? '' : ride?.leg(show.spot!.leg).line?.mode ?? '') ?? Icons.train_rounded, tr('Back to the train'), () => setState(() => show.follow = true), on: true)),
           Align(alignment: wide ? AlignmentDirectional.bottomStart : Alignment.bottomCenter, child: panel),
         ])));
   }
@@ -460,7 +467,8 @@ class _Pearls extends CustomPainter {
   final double u;
   final Color line, rest, paper, ink;
   final TextDirection way;
-  const _Pearls(this.n, this.u, this.line, this.rest, this.paper, this.ink, this.way);
+  final String mode;
+  const _Pearls(this.n, this.u, this.line, this.rest, this.paper, this.ink, this.way, this.mode);
   @override
   void paint(Canvas c, Size z) {
     if (way == TextDirection.rtl) {
@@ -477,10 +485,10 @@ class _Pearls extends CustomPainter {
       c.drawCircle(Offset(x(i.toDouble()), y), end ? 8 : small, Paint()..color = end ? ink : i <= u + .02 ? Colors.white : ink.withValues(alpha: .7));
       if (end) c.drawCircle(Offset(x(i.toDouble()), y), 4.6, Paint()..color = i <= u + .02 ? line : paper);
     }
-    final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x(u), y), width: 26, height: 15), const Radius.circular(7.5));
-    c.drawRRect(r.inflate(2.4), Paint()..color = line);
-    c.drawRRect(r, Paint()..color = Colors.white);
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(r.right - 9, y - 4.5, 5, 9), const Radius.circular(2)), Paint()..color = const Color(0xFF17324A));
+    c.save();
+    c.translate(x(u), mode == 'b' ? y + 9 : y);
+    mode == 'b' ? paintBus(c, line, x(u), size: .72) : paintCar(c, carsOf(mode).first, line, mode == 'l' ? .9 : 1.15, 0);
+    c.restore();
   }
 
   @override

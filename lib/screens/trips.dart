@@ -133,7 +133,7 @@ final pastTrips = ValueNotifier<bool>(false);
 
 void openTrips({bool past = false}) {
   pastTrips.value = past;
-  nav.currentState!.popUntil((r) => r.isFirst);
+  goHome();
   tab.value = tripsTab;
 }
 
@@ -744,7 +744,7 @@ class _RouteScreenState extends State<RouteScreen> {
                 });
                 selected.value = null;
                 tab.value = 0;
-                nav.currentState!.popUntil((r) => r.isFirst);
+                goHome();
                 mainCamera.fit(greatCircle(from!.at, to!.at), closest: 7, side: 50);
               }, quiet: true, icon: Icons.map_outlined),
               FlightFacts(from: from, to: to),

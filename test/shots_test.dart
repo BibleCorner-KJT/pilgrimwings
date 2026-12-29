@@ -18,6 +18,8 @@ import 'package:safe_travels/screens/metro_map.dart';
 import 'package:safe_travels/screens/traveller.dart';
 import 'package:safe_travels/screens/rail.dart';
 import 'package:safe_travels/screens/metro.dart';
+import 'package:safe_travels/screens/take_me.dart';
+import 'package:safe_travels/vehicles.dart';
 import 'package:safe_travels/traveller.dart';
 import 'package:safe_travels/metro.dart';
 import 'package:safe_travels/app.dart';
@@ -120,6 +122,29 @@ Uint8List? _block(int z, int x, int y) {
 
 ScrollableState tester0(WidgetTester t) => t.state<ScrollableState>(find.byType(Scrollable).first);
 
+class _AllVehicles extends CustomPainter {
+  @override
+  void paint(Canvas c, Size z) {
+    c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF2C3A47));
+    for (final (i, (m, col)) in const [('m', Color(0xFF069037)), ('l', Color(0xFF84BD00)), ('t', Color(0xFFE0566A)), ('r', Color(0xFFD9A400)), ('b', Color(0xFF009EE0))].indexed) {
+      c.save();
+      c.translate(m == 'b' ? 190 : 310, 60 + i * 98.0);
+      if (m == 'b') {
+        paintBus(c, col, 0, size: 2.4);
+      } else {
+        for (final (n, car) in carsOf(m).indexed) {
+          if (n > 0) c.translate(-(carsOf(m)[n - 1].long + car.long) / 2 * 2.4 - 4, 0);
+          paintCar(c, car, col, 2.4, 1);
+        }
+      }
+      c.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
+}
+
 void main() {
   late Directory d;
   setUpAll(() async {
@@ -218,7 +243,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     if (page != null) {
       // Games lie over the whole screen.
-      name.startsWith(RegExp('91-mosaic|92-tower-|98-sail|98-end|93-tale|00-store-[478]')) ? unawaited(play(page)) : go(page);
+      name.startsWith(RegExp('92-tower-|98-sail|98-end|93-tale|77-film|00-store-[478]')) ? unawaited(play(page)) : go(page);
       await t.pump();
       await t.pump(const Duration(seconds: 1));
     }
@@ -523,9 +548,6 @@ void main() {
   const town = Town('Jounieh', 'LB', LatLon(33.98, 35.62), []);
   Future<void> art(WidgetTester t) async => t.runAsync(Art.load);
   testWidgets('games', (t) async { await art(t); await shoot(t, '90-games', page: const GamesScreen(), size: const Size(390, 900)); });
-  testWidgets('mosaics', (t) async { await art(t); await shoot(t, '90-mosaics', page: const MosaicList(), size: const Size(390, 1500)); });
-  testWidgets('mosaic', (t) async { await art(t); await shoot(t, '91-mosaic', page: MosaicScreen(Art.now!.mosaics[5], done: .6)); });
-  testWidgets('mosaic finished', (t) async { await art(t); await shoot(t, '91-mosaic-done', page: MosaicScreen(Art.now!.mosaics[4], done: 1)); });
   testWidgets('tower list', (t) => shoot(t, '92-towers', page: const TowerScreen(), size: const Size(390, 1150)));
   for (final (n, l) in const [('eight', (Needle.unsure, false)), ('metal', (Needle.wrong, true)), ('good', (Needle.good, false))]) {
     testWidgets('compass $n', (t) => shoot(t, '90-compass-$n', before: busySky, theme: n == 'metal' ? 'light' : 'dark',
@@ -741,7 +763,6 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
     await t.pump(const Duration(milliseconds: 300));
   }));
-  testWidgets('store mosaic', (t) async { await art(t); await shoot(t, '00-store-7-mosaic', size: wide, page: const MosaicList(), before: () => store.games['mosaic'] = {for (final m in Art.now!.mosaics.take(4)) m.name: Mosaic.pack(List.filled(m.n, true))}); });
   testWidgets('paul', (t) async { await seaArt(t); await shoot(t, '98-paul', page: const PaulScreen(), size: const Size(390, 1500), before: () => store.games['paul'] = {'0': 3, '1': 2, '3': 3, '4': 1}); });
   testWidgets('sail', (t) async { await seaArt(t); await shoot(t, '98-sail', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[4], at: .45))); });
   testWidgets('sail short', (t) async { await seaArt(t); await shoot(t, '98-sail-short', page: Builder(builder: (_) => SailScreen(Sea.now!.legs[17], at: .2))); });
@@ -769,9 +790,93 @@ void main() {
   for (final (n, from, to) in const [('Montreal', LatLon(45.514, -73.683), LatLon(45.597, -73.536)), ('London', LatLon(51.5308, -.1238), LatLon(51.4706, -.4619)), ('Tokyo', LatLon(35.6896, 139.7006), LatLon(35.7100, 139.8107)), ('Paris', LatLon(48.8443, 2.3743), LatLon(49.0097, 2.5479))]) {
     testWidgets('metro $n', (t) async {
       final (e, c) = await metro(t, n);
-      await shoot(t, '76-metro-$n', page: MetroScreen(e, ready: c, from: from, to: to), size: const Size(390, 1500));
+      await shoot(t, '76-metro-$n', page: MetroScreen(e, ready: c, from: from, to: to, leave: 720), size: const Size(390, 1500));
     });
   }
+  const yul = LatLon(45.4706, -73.7408);
+  const peel = CitySpot('1200 Rue Peel, Ville-Marie', LatLon(45.4987, -73.5725), kind: 'a');
+  const home = CitySpot('Your place', LatLon(45.5850, -73.6400), kind: 'me');
+  const stadium = CitySpot('Stade olympique', LatLon(45.5580, -73.5517), kind: 't');
+  for (final (n, leave, theme) in const [('day', 720, 'dark'), ('night', 180, 'light')]) {
+    testWidgets('way $n', (t) async {
+      final (e, c) = await metro(t, 'Montreal');
+      await shoot(t, '77-way-$n', theme: theme, page: MetroScreen(e, ready: c, from: yul, goal: peel, leave: leave), size: const Size(390, 1900));
+    });
+  }
+  testWidgets('way home', (t) async {
+    final (e, c) = await metro(t, 'Montreal');
+    await shoot(t, '77-way-home', page: MetroScreen(e, ready: c, here: home, goal: stadium, leave: 720), size: const Size(390, 2100));
+  });
+  testWidgets('way pick', (t) async {
+    final (e, c) = await metro(t, 'Montreal');
+    await t.runAsync(() => Metros.places(e));
+    await shoot(t, '77-pick', page: PickMetro(c, 'To', entry: e), size: const Size(390, 1300));
+  });
+  testWidgets('way pick typed', (t) async {
+    final (e, c) = await metro(t, 'Montreal');
+    await t.runAsync(() => Metros.places(e));
+    await shoot(t, '77-pick-typed', page: PickMetro(c, 'To', entry: e, typed: 'orthodox'), size: const Size(390, 1300));
+    await shoot(t, '77-pick-street', page: PickMetro(c, 'To', entry: e, typed: 'sherbrooke'), size: const Size(390, 1300));
+  });
+  testWidgets('way point', (t) async {
+    final (_, c) = await metro(t, 'Montreal');
+    await shoot(t, '77-point', page: PointPicker(c));
+  });
+  testWidgets('way start', (t) => shoot(t, '77-take-me', page: const TakeMe(still: 'The app knows no buses or trains where you are.')));
+  testWidgets('way buses', (t) async {
+    final (_, c) = await metro(t, 'Montreal');
+    await shoot(t, '77-buses', page: BusesScreen(c));
+  });
+  for (final (n, still, a, b, x, y, size, theme) in const [
+    ('bus', 5.0, yul, null, null, peel, Size(390, 844), 'dark'),
+    ('bus-light', 3.0, yul, null, null, peel, Size(390, 844), 'light'),
+    ('rem', 5.0, LatLon(45.4470, -73.4680), LatLon(45.5005, -73.5690), null, null, Size(390, 844), 'dark'),
+    ('exo', 4.0, LatLon(45.6390, -73.8350), LatLon(45.4740, -73.6040), null, null, Size(390, 844), 'dark'),
+    ('foot', .9, null, null, home, stadium, Size(390, 844), 'dark'),
+    ('arrived', 99.0, null, null, home, stadium, Size(390, 844), 'dark'),
+  ]) {
+    testWidgets('way film $n', (t) async {
+      final (_, c) = await metro(t, 'Montreal');
+      await shoot(t, '77-film-$n', theme: theme, page: RidePage(MetroPlan(c, a: a, b: b, fromSpot: x, toSpot: y, leave: 720), start: RideMode.film, still: still), size: size, after: () async {
+        for (var i = 0; i < 70; i++) {
+          await t.pump(const Duration(milliseconds: 40));
+        }
+      });
+    });
+  }
+  testWidgets('store trains', (t) async {
+    final (_, c) = await metro(t, 'Montreal');
+    await shoot(t, '00-store-7-way', theme: 'light', page: RidePage(MetroPlan(c, a: yul, toSpot: stadium, leave: 720), start: RideMode.film, still: 9.5), size: const Size(1600, 1000), after: () async {
+      for (var i = 0; i < 70; i++) {
+        await t.pump(const Duration(milliseconds: 40));
+      }
+    });
+  });
+  testWidgets('window details open in front of a whole screen', (t) async {
+    await t.pumpWidget(MaterialApp(home: Navigator(key: nav, onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const Text('home')))));
+    Future<void> rest() async {
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+    }
+
+    unawaited(play(const Text('whole screen')));
+    await rest();
+    go(const Text('details'));
+    await rest();
+    expect(find.text('details').hitTestable(), findsOneWidget);
+    expect(nav.currentState!.canPop(), isFalse);
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await rest();
+    expect(find.text('whole screen').hitTestable(), findsOneWidget);
+    goHome();
+    await rest();
+    expect(find.text('home').hitTestable(), findsOneWidget);
+    go(const Text('details'));
+    await rest();
+    expect(nav.currentState!.canPop(), isTrue);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('vehicles', (t) => shoot(t, '77-vehicles', page: Scaffold(body: CustomPaint(size: Size.infinite, painter: _AllVehicles())), size: const Size(390, 520)));
   testWidgets('metro whole map', (t) async {
     final (_, c) = await metro(t, 'Montreal');
     await shoot(t, '76-metro-map', page: Scaffold(body: MetroMap(c)));
@@ -787,7 +892,7 @@ void main() {
   ]) {
     testWidgets('metro ride $n', (t) async {
       final (_, c) = await metro(t, city);
-      await shoot(t, '76-ride-$n', page: RidePage(MetroPlan(c, a: from, b: to), start: mode, still: still), size: size, after: () async {
+      await shoot(t, '76-ride-$n', page: RidePage(MetroPlan(c, a: from, b: to, leave: 720), start: mode, still: still), size: size, after: () async {
         for (var i = 0; i < 70; i++) {
           await t.pump(const Duration(milliseconds: 40));
         }
@@ -797,7 +902,7 @@ void main() {
   for (final (n, theme, lang) in const [('light', 'light', 'en'), ('ar', 'dark', 'ar')]) {
     testWidgets('metro ride $n', (t) async {
       final (_, c) = await metro(t, 'Montreal');
-      await shoot(t, '76-ride-$n', theme: theme, before: () => store.language = lang, page: RidePage(MetroPlan(c, a: const LatLon(45.514, -73.683), b: const LatLon(45.597, -73.536)), start: RideMode.film, still: 10.6), after: () async {
+      await shoot(t, '76-ride-$n', theme: theme, before: () => store.language = lang, page: RidePage(MetroPlan(c, a: const LatLon(45.514, -73.683), b: const LatLon(45.597, -73.536), leave: 720), start: RideMode.film, still: 10.6), after: () async {
         for (var i = 0; i < 60; i++) {
           await t.pump(const Duration(milliseconds: 40));
         }

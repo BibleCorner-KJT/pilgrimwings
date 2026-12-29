@@ -44,6 +44,7 @@ class MetroLayer {
   factory MetroLayer.of(MetroCity c) {
     final m = <(int, int), List<int>>{};
     for (final l in c.lines) {
+      if (l.quiet) continue;
       for (final p in l.paths) {
         for (var i = 1; i < p.length; i++) {
           final v = m[p[i - 1] < p[i] ? (p[i - 1], p[i]) : (p[i], p[i - 1])] ??= [];
@@ -51,6 +52,8 @@ class MetroLayer {
         }
       }
     }
-    return MetroLayer([for (final s in c.stops) project(s.at.lat, s.at.lon)], [for (final s in c.stops) s.label], m);
+    // The stops of the many buses are left out: the map would be full of them.
+    final n = c.linesAt.lastIndexWhere((x) => x.any((k) => !c.lines[k].quiet)) + 1;
+    return MetroLayer([for (final s in c.stops.take(n)) project(s.at.lat, s.at.lon)], [for (final (i, s) in c.stops.take(n).indexed) c.linesAt[i].any((k) => !c.lines[k].quiet) ? s.label : ''], m);
   }
 }

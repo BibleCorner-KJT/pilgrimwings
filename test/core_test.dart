@@ -13,6 +13,7 @@ import 'package:safe_travels/traveller.dart';
 import 'package:safe_travels/rail.dart';
 import 'package:safe_travels/radio.dart';
 import 'package:safe_travels/net.dart';
+import 'package:safe_travels/address.dart';
 import 'package:safe_travels/metro.dart';
 import 'package:safe_travels/cockpit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +22,6 @@ import 'package:safe_travels/app.dart';
 import 'package:safe_travels/chess.dart';
 import 'package:safe_travels/cities.dart';
 import 'package:safe_travels/clash.dart';
-import 'package:safe_travels/play.dart';
 import 'package:safe_travels/road.dart';
 import 'package:safe_travels/streets.dart';
 import 'package:safe_travels/town.dart';
@@ -237,7 +237,7 @@ void main() {
     final l = Live(offline, paused: true);
     l.ingest(jsonEncode({'ac': [
       {'hex': 'a00001', 'lat': 45.0, 'lon': 10.0, 'gs': 450, 'track': 90, 'alt_baro': 35000, 'alt_geom': 36000, 'seen_pos': 200},
-      {'hex': 'a00002', 'lat': 45.0, 'lon': 10.0, 'gs': 150, 'track': 90, 'alt_baro': 3000, 'seen_pos': 200},
+      {'hex': 'a00002', 'lat': 45.0, 'lon': 10.0, 'gs': 150, 'track': 90, 'alt_baro': 3000, 'seen_pos': 260},
       {'hex': 'a00003', 'lat': 45.0, 'lon': 10.0, 'gs': 450, 'track': 90, 'alt_baro': 35000, 'seen_pos': 20},
     ]}));
     expect(l.planes['a00001']!.geomFt, 36000);
@@ -1633,20 +1633,6 @@ void main() {
     expect(await Roads.towns('x'), isEmpty);
   });
 
-  test('games', () async {
-    final a = await Art.load();
-    expect(a.mosaics.length, 8);
-    for (final m in a.mosaics) {
-      expect(m.colour.every((c) => c < m.colours.length), true);
-      for (var c = 0; c < m.colours.length; c++) {
-        expect(m.colour.contains(c), true, reason: '${m.name} $c');
-      }
-    }
-    final l = [for (var i = 0; i < 900; i++) i % 3 == 0];
-    expect(Mosaic.unpack(Mosaic.pack(l), 900), l);
-    expect(Mosaic.unpack('broken', 9), List.filled(9, false));
-  });
-
   test('control tower: every airfield can be won, and nothing leaves its place', () async {
     for (final (i, f0) in airfields.indexed) {
       expect(offline.airport(f0.airport), isNotNull, reason: f0.airport);
@@ -1969,7 +1955,7 @@ void main() {
     expect(l.length, greaterThan(80));
     for (final e in l) {
       final c = await Metros.city(e);
-      expect(c.lines.length, e.lines, reason: e.name);
+      expect(c.lines.length, c.timed ? greaterThan(e.lines) : e.lines, reason: e.name);
       for (final x in c.lines) {
         expect(x.badge, isNotEmpty, reason: e.name);
         for (final p in x.paths) {
@@ -1978,7 +1964,7 @@ void main() {
       }
     }
     Future<MetroCity> city(String n) async => Metros.city(l.firstWhere((e) => e.name == n));
-    int stop(MetroCity c, String n) => [for (var i = 0; i < c.stops.length; i++) if (plainStop(c.stops[i].name) == plainStop(n) || plainStop(c.stops[i].english) == plainStop(n)) i]
+    int stop(MetroCity c, String n) => [for (var i = 0; i < c.stops.length; i++) if (plainStop(c.stops[i].name) == plainStop(n) || plainStop(c.stops[i].english) == plainStop(n)) if (c.linesAt[i].any((k) => !c.lines[k].quiet)) i]
         .reduce((a, b) => c.linesAt[a].length >= c.linesAt[b].length ? a : b);
     final m = await city('Montreal');
     final w = m.ways([stop(m, 'Côte-Vertu')], [stop(m, 'Honoré-Beaugrand')]).first;
@@ -2092,10 +2078,73 @@ void main() {
     }
   });
 
+  test('from any place to any other, by bus and metro, at every hour', () async {
+    final l = await Metros.list(), e = l.firstWhere((e) => e.name == 'Montreal'), m = await Metros.city(e);
+    expect(m.timed, isTrue);
+    expect(m.lines.where((l) => l.quiet).length, greaterThan(150));
+    expect(m.lines.where((l) => l.mode == 't').length, 5);
+    const noon = (12 * 60, 0, 0), night = (3 * 60, 0, 0);
+    // The airport to the middle of the city: the bus 747 first.
+    final port = m.atAirport(offline.airport('YUL')!.at).stops;
+    final peel = CitySpot('Peel', const LatLon(45.5007, -73.5747));
+    final c = m.withEnds(null, peel), a = c.ways(port, [c.end!], now: noon);
+    expect(a.first.legs.firstWhere((l) => l.line != null).line!.spoken, 'Bus 747');
+    expect(a.first.minutes, inInclusiveRange(20, 75));
+    // The same at night, when the metro sleeps.
+    final n = c.ways(port, [c.end!], now: night);
+    expect(n, isNotEmpty);
+    for (final w in n) {
+      expect(w.legs.every((l) => l.line == null || l.line!.mode == 'b'), isTrue);
+    }
+    // By day no night bus is offered.
+    final north = CitySpot('home', const LatLon(45.5850, -73.6400)), stadium = CitySpot('stadium', const LatLon(45.5580, -73.5517));
+    final d = m.withEnds(north, stadium), took = Stopwatch()..start();
+    final ways = d.ways([d.begin!], [d.end!], now: noon);
+    debugPrint('ways ${took.elapsedMilliseconds} ms: ${[for (final w in ways) '${w.minutes.round()} ${w.key}']}');
+    expect(ways, isNotEmpty);
+    for (final w in ways) {
+      expect(w.legs.first.stops.first, d.begin);
+      expect(w.legs.last.stops.last, d.end);
+      expect(w.minutes, closeTo(w.legs.fold(0.0, (a, l) => a + l.minutes), 40));
+      for (final (i, l) in w.legs.indexed) {
+        if (i > 0) expect(l.line == null && w.legs[i - 1].line == null, isFalse);
+        if (l.line?.quiet ?? false) {
+          expect(int.parse(l.line!.ref), isNot(inInclusiveRange(350, 382)));
+          // A bus goes only in its own direction.
+          expect(l.line!.paths.any((p) => p.join(',').contains(l.stops.join(','))), isTrue);
+        }
+      }
+    }
+    // Next door one walks.
+    final near = m.withEnds(peel, CitySpot('x', const LatLon(45.5030, -73.5720)));
+    expect(near.ways([near.begin!], [near.end!], now: noon).any((w) => w.rides == 0), isTrue);
+    // Other cities have no buses, but any place can be asked for.
+    final p = await Metros.city(l.firstWhere((e) => e.name == 'Paris'));
+    final q = p.withEnds(CitySpot('a', const LatLon(48.8606, 2.3376)), CitySpot('b', const LatLon(48.8867, 2.3431)));
+    expect(q.ways([q.begin!], [q.end!]).first.rides, greaterThan(0));
+    expect(taxiMinutes(20), inInclusiveRange(20, 45));
+    // Every city has its known places.
+    for (final e in l) {
+      final all = await Metros.places(e);
+      expect(all.length, greaterThan(4), reason: e.name);
+      expect(all.every((x) => x.name.isNotEmpty && distanceKm(x.at, e.at) < 60), isTrue, reason: e.name);
+    }
+  });
+
+  test('an address search says only what was typed, and the city', () {
+    final u = Addresses.question(' 1200 Peel ', const LatLon(45.53, -73.65));
+    expect(u.host, Addresses.site);
+    expect(u.queryParameters.keys.toSet(), {'q', 'format', 'limit', 'bounded', 'viewbox'});
+    expect(u.queryParameters['q'], '1200 Peel');
+    final l = Addresses.read('[{"lat":"45.5","lon":"-73.57","display_name":"1200, Rue Peel, Ville-Marie, Montréal, Québec"},{"lat":"x","lon":"1","display_name":"?"},{"lat":"45.49","lon":"-73.6","display_name":"Oratoire Saint-Joseph, Chemin Queen-Mary, Montréal"}]');
+    expect([for (final x in l) x.name], ['1200 Rue Peel, Ville-Marie', 'Oratoire Saint-Joseph, Chemin Queen-Mary']);
+    expect(Addresses.read('{}'), isEmpty);
+  });
+
   test('a way can be watched and followed', () async {
     final l = await Metros.list();
     final m = await Metros.city(l.firstWhere((e) => e.name == 'Montreal'));
-    int stop(String n) => m.stops.indexWhere((s) => s.name == n && m.linesAt[m.stops.indexOf(s)].isNotEmpty);
+    int stop(String n) => m.stops.indexWhere((s) => s.name == n && m.linesAt[m.stops.indexOf(s)].any((k) => !m.lines[k].quiet));
     final way = m.ways([stop('Côte-Vertu')], [stop('Honoré-Beaugrand')]).first, r = Ride(m, way);
     // The film goes only forward and ends at the goal.
     var leg = 0, u = 0.0;

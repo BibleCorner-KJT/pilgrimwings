@@ -17,8 +17,8 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 | ![Home, with the next trip](flatpak/screens/2-home.png) | ![A gate on the map of the airport](flatpak/screens/3-gate.png) |
 | **The sky above you** | **Holy places of the Bible** |
 | ![The sky view](flatpak/screens/5-sky.png) | ![The journeys of Saint Paul on the map](flatpak/screens/6-holy.png) |
-| **Sail with Saint Paul** | **Mosaic** |
-| ![The sailing game](flatpak/screens/4-sail.png) | ![The mosaics](flatpak/screens/7-mosaic.png) |
+| **Sail with Saint Paul** | **The way by bus and metro** |
+| ![The sailing game](flatpak/screens/4-sail.png) | ![Bus and metro in Montreal](flatpak/screens/7-way.png) |
 | **Control Tower** | |
 | ![Planes landing at Sydney](flatpak/screens/8-tower.png) | |
 
@@ -38,6 +38,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 
 **Trains**
 - Trains and metro of 98 cities, offline: which line, which direction, where to change, and the way to the airport
+- Take me there: the best way from where you are, on foot, by bus, metro and train, offline; every city bus in Montreal
 - The way as a little film, and a companion that counts the stations with you
 
 **Airports**
@@ -47,7 +48,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 
 **Faith and play**
 - Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible
-- Games for the journey, offline: The Missing Traveller, Sail with Saint Paul, Control Tower, Mosaic and Chess for two
+- Games for the journey, offline: The Missing Traveller, Sail with Saint Paul, Control Tower and Chess for two
 
 **Private and secure**
 - Private mode: one switch, and the app asks nobody anything. One button deletes everything

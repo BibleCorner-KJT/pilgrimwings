@@ -169,7 +169,7 @@ class _FindScreenState extends State<FindScreen> {
               });
               seeTheWorld();
               tab.value = 0;
-              nav.currentState!.popUntil((r) => r.isFirst);
+              goHome();
             }),
       if (nothing)
         Padding(
@@ -363,7 +363,7 @@ class FilterScreen extends StatelessWidget {
                       () {
                         if (filter.worldwide && filter.fleet.isNotEmpty) seeTheWorld();
                         tab.value = 0;
-                        nav.currentState!.popUntil((r) => r.isFirst);
+                        goHome();
                       })),
             ]),
           ]));

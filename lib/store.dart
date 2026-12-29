@@ -519,6 +519,12 @@ class Store extends ChangeNotifier {
   /// May the street map be shown, to choose the place where one starts?
   bool streets = false;
 
+  /// Whether street addresses may be looked up on the internet.
+  bool addresses = false;
+
+  /// How fast the film of a way runs: slow, normal or fast.
+  int filmSpeed = 1;
+
   /// The language of the names on the street map: 'app', 'local' or a language.
   String mapNames = 'app';
 
@@ -982,6 +988,8 @@ class Store extends ChangeNotifier {
         'updates': updates,
         'roads': roads,
         'streets': streets,
+        'addresses': addresses,
+        'film': filmSpeed,
         'mapNames': mapNames,
         'skyPlaces': skyPlaces.toList(),
         'homePort': homePort,
@@ -1034,6 +1042,8 @@ class Store extends ChangeNotifier {
     updates = j['updates'] != false;
     roads = j['roads'] == true;
     streets = j['streets'] == true;
+    addresses = j['addresses'] == true;
+    filmSpeed = const [0, 1, 2].contains(j['film']) ? j['film'] as int : 1;
     mapNames = const ['app', 'local', 'en', 'fr', 'es', 'it', 'de', 'ar', 'el'].contains(j['mapNames']) ? j['mapNames'] as String : 'app';
     skyPlaces = {for (final x in j['skyPlaces'] is List ? j['skyPlaces'] as List : const []) '$x'};
     homePort = j['homePort'] is String ? j['homePort'] as String : '';

@@ -293,8 +293,21 @@ String clock(DateTime t) =>
 /// The lock stays open for a few minutes while a file or the camera is used.
 void waitForReturn() => store.awayUntil = DateTime.now().add(const Duration(minutes: 5));
 
-void go(Widget page) => nav.currentState!
-    .push(MaterialPageRoute<void>(builder: (_) => page));
+/// Opens a page above the one that is in front: inside the bar of the app, or
+/// over a page that fills the whole screen.
+void go(Widget page) => _front.push(MaterialPageRoute<void>(builder: (_) => page));
+
+NavigatorState get _front {
+  final whole = nav.currentContext == null ? null : Navigator.maybeOf(nav.currentContext!, rootNavigator: true);
+  return whole != null && whole != nav.currentState && whole.canPop() ? whole : nav.currentState!;
+}
+
+/// Back to the first page, also from one that fills the whole screen.
+void goHome() {
+  final whole = nav.currentContext == null ? null : Navigator.maybeOf(nav.currentContext!, rootNavigator: true);
+  if (whole != null && whole != nav.currentState) whole.popUntil((r) => r.isFirst);
+  nav.currentState?.popUntil((r) => r.isFirst);
+}
 
 /// A short word at the bottom. It leaves by itself, by its X, or by a swipe.
 void _banner(String s, {int seconds = 4, VoidCallback? back}) {

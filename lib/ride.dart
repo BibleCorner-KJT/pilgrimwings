@@ -7,6 +7,9 @@ import 'dart:ui' show Offset;
 import 'geo.dart';
 import 'metro.dart';
 
+/// How much slower or faster than one second in a second the film runs.
+const filmPace = [.38, .62, 1.0];
+
 enum Doing { ride, change, arrived }
 
 /// A place on a way: on part [leg], [u] stations after its beginning.

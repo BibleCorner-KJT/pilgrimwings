@@ -13,6 +13,7 @@ import '../geo.dart';
 import '../metro.dart';
 import '../ride.dart';
 import '../touch.dart';
+import '../vehicles.dart';
 import 'metro.dart' show onLine;
 
 /// What moves on the map: the train of the film or of real life, and the
@@ -38,14 +39,21 @@ class MetroMap extends StatefulWidget {
   final int? from, to;
   final void Function(int)? onStop;
   final RideShow? show;
-  const MetroMap(this.c, {super.key, this.way, this.from, this.to, this.onStop, this.show});
+
+  /// Where the middle of the picture is, after it moved.
+  final void Function(LatLon)? onFrame;
+  const MetroMap(this.c, {super.key, this.way, this.from, this.to, this.onStop, this.show, this.onFrame});
   @override
   State<MetroMap> createState() => MetroMapState();
 }
 
 class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin {
-  late final List<Offset> at = planOf(widget.c);
-  late final segments = _segments(widget.c);
+  late List<Offset> at = planOf(widget.c);
+  late var segments = _segments(widget.c);
+
+  /// How many lines stop at each station, without the many buses of a city.
+  late List<int> rail = _rail(widget.c);
+  static List<int> _rail(MetroCity c) => [for (final l in c.linesAt) l.where((k) => !c.lines[k].quiet).length];
   Ride? ride;
 
   /// The middle of the picture on the plan, and points for each kilometre.
@@ -84,7 +92,12 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
       o.show?.removeListener(_again);
       widget.show?.addListener(_again);
     }
-    if (o.way?.key != widget.way?.key) {
+    if (o.c != widget.c) {
+      at = planOf(widget.c);
+      if ((o.c.base ?? o.c) != (widget.c.base ?? widget.c)) segments = _segments(widget.c);
+      rail = _rail(widget.c);
+    }
+    if (o.way?.key != widget.way?.key || o.c != widget.c && widget.way != null) {
       _set = false;
       _ride();
     }
@@ -146,6 +159,7 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
   static Map<(int, int), List<int>> _segments(MetroCity c) {
     final m = <(int, int), List<int>>{};
     for (final (k, l) in c.lines.indexed) {
+      if (l.quiet) continue;
       for (final p in l.paths) {
         for (var i = 1; i < p.length; i++) {
           final v = m[p[i - 1] < p[i] ? (p[i - 1], p[i]) : (p[i], p[i - 1])] ??= [];
@@ -158,7 +172,7 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
 
   (Offset, double) _fitted() {
     final w = widget.way, z = _free.size;
-    final pts = w == null ? [for (final p in at) if (p.distance < 9) p] : [for (final l in w.legs) for (final s in l.stops) at[s]];
+    final pts = w == null ? [for (final (i, p) in at.indexed) if (p.distance < 9 && rail[i] > 0) p] : [for (final l in w.legs) for (final s in l.stops) at[s]];
     final use = pts.length < 2 ? at : pts;
     var r = Rect.fromPoints(use.first, use.first);
     for (final p in use) {
@@ -166,6 +180,9 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
     }
     return (r.center, math.min((z.width - 90) / math.max(r.width, .6), (z.height - 90) / math.max(r.height, .6)).clamp(3.0, 400.0));
   }
+
+  /// The place in the middle of the picture.
+  LatLon get place => LatLon(widget.c.at.lat - mid.dy / 111.2, widget.c.at.lon + mid.dx / (111.2 * math.cos(widget.c.at.lat * math.pi / 180)));
 
   /// Shows the whole way, or the middle of the city.
   void fit() {
@@ -193,12 +210,14 @@ class MetroMapState extends State<MetroMap> with SingleTickerProviderStateMixin 
     k = (k * f).clamp(3.0, 600.0);
     mid = q - (p - middle) / k;
     frame.value++;
+    widget.onFrame?.call(place);
   }
 
   void _tap(Offset p) {
     int? best;
     var far = 26.0;
     for (final (i, q) in at.indexed) {
+      if (i >= widget.c.real || rail[i] == 0 && k < 90) continue;
       final m = ((q - mid) * k + middle - p).distance;
       if (m < far) (best, far) = (i, m);
     }
@@ -302,8 +321,8 @@ class _MetroPainter extends CustomPainter {
       final base = s.base(k, look, (c0, k0) {
         _lines(c0, (i) => s.at[i] * k0, _width(k0), .2, null);
         for (var i = 0; i < s.at.length; i++) {
-          final n = c.linesAt[i].length;
-          if (k0 < 13 && n < 3) continue;
+          final n = s.rail[i];
+          if (n == 0 || k0 < 13 && n < 3) continue;
           final r = (n > 2 ? 4.4 : n > 1 ? 3.7 : 2.5) * (k0 / 26).clamp(.75, 1.4);
           c0.drawCircle(s.at[i] * k0, r, Paint()..color = ink.withValues(alpha: .26));
           c0.drawCircle(s.at[i] * k0, r * .58, Paint()..color = land);
@@ -329,7 +348,14 @@ class _MetroPainter extends CustomPainter {
     for (var i = 0; i < s.at.length; i++) {
       final q = p(i);
       if (!area.contains(q)) continue;
-      final n = c.linesAt[i].length, key = i == s.widget.from || i == s.widget.to;
+      final n = s.rail[i], key = i == s.widget.from || i == s.widget.to;
+      if (n == 0 && !key) {
+        // The stops of the buses, when one looks closely.
+        if (k < 90 || i >= c.real) continue;
+        canvas.drawCircle(q, 3, Paint()..color = ink.withValues(alpha: .55));
+        if (k > 170) names.add((i, 0));
+        continue;
+      }
       if (k < 13 && n < 3 && !key) continue;
       final r = key ? 7.5 : (n > 2 ? 4.4 : n > 1 ? 3.7 : 2.5) * (k / 26).clamp(.75, 1.4);
       canvas.drawCircle(q, r, Paint()..color = key ? look.accent : ink);
@@ -340,6 +366,7 @@ class _MetroPainter extends CustomPainter {
     final taken = <Rect>[];
     for (final (i, rank) in names) {
       if (k < 14 && rank < 3 || k < 40 && rank < 2) continue;
+      if (taken.length > 90) break;
       _name(canvas, z, p(i), _text(c.stops[i].label, rank >= 100 ? 15 : 11.5, rank > 1 ? 700 : 560, ink, edge: land), taken, 8);
     }
   }
@@ -386,7 +413,7 @@ class _MetroPainter extends CustomPainter {
       for (final (more, a) in const [(20.0, .07), (13.0, .10), (8.0, .14)]) {
         canvas.drawPath(path, line..strokeWidth = w + more..color = col.withValues(alpha: a));
       }
-      canvas.drawPath(path, line..strokeWidth = w + 4..color = paper);
+      canvas.drawPath(path, line..strokeWidth = w + (l.line!.mode == 'b' ? 7 : 4)..color = paper);
     }
     for (final (i, l) in ride.way.legs.indexed) {
       final pts = legs[i];
@@ -400,6 +427,23 @@ class _MetroPainter extends CustomPainter {
         continue;
       }
       final col = Color(l.line!.colour), path = Path()..addPolygon(pts, false);
+      if (l.line!.mode == 'b') {
+        // A bus drives on a road: dark, with dashes in the middle and the
+        // colour of the line along its sides.
+        void road(List<Offset> on, bool lit) {
+          final q = Path()..addPolygon(on, false);
+          canvas.drawPath(q, line..strokeWidth = w + 5..color = lit ? _seen(col) : Color.lerp(_seen(col), land, .5)!);
+          canvas.drawPath(q, line..strokeWidth = w + 1..color = lit ? const Color(0xFF2B343D) : Color.lerp(const Color(0xFF2B343D), land, .35)!);
+        }
+
+        road(pts, spot == null);
+        if (spot != null && (i < spot.leg || i == spot.leg && spot.u > 0)) {
+          final behind = i < spot.leg ? pts : [...pts.take((spot.u * fine).floor() + 1), at(i, spot.u)];
+          if (behind.length > 1) road(behind, true);
+        }
+        _dashes(canvas, pts, z);
+        continue;
+      }
       canvas.drawPath(path, line..strokeWidth = w..color = spot == null ? col : Color.lerp(col, land, .5)!);
       if (spot != null && (i < spot.leg || i == spot.leg && spot.u > 0)) {
         final behind = i < spot.leg ? pts : [...pts.take((spot.u * fine).floor() + 1), at(i, spot.u)];
@@ -412,8 +456,22 @@ class _MetroPainter extends CustomPainter {
       _light(canvas, pts, w, time + i * .37, spot == null ? 0 : i < spot.leg ? 9e9 : i == spot.leg ? spot.u * fine : 0);
     }
     // The stations of the way.
-    final taken = <Rect>[if (spot != null && spot.doing != Doing.arrived) Rect.fromCircle(center: at(spot.leg, spot.u), radius: 21)], late = <void Function()>[];
+    final taken = <Rect>[if (spot != null && spot.doing != Doing.arrived) ride.leg(spot.leg).line?.mode == 'b' ? Rect.fromCenter(center: at(spot.leg, spot.u) - const Offset(0, 14), width: 78, height: 52) : Rect.fromCircle(center: at(spot.leg, spot.u), radius: 21)], late = <void Function()>[];
     final last = ride.way.legs.length - 1;
+    // Where one starts or arrives on foot.
+    for (final (i, n) in {(0, 0), (last, ride.stops(last) - 1)}) {
+      if (ride.leg(i).line != null) continue;
+      final q = legs[i][n * fine], goal = n > 0, there = spot?.doing == Doing.arrived;
+      canvas.drawCircle(q, 9.5, Paint()..color = ink);
+      canvas.drawCircle(q, 7.2, Paint()..color = paper);
+      canvas.drawCircle(q, 4, Paint()..color = look.accent);
+      if (goal) _flag(canvas, q, there ? math.sin(time * 5).abs() * 5 : 0);
+      final t = _text(c.stops[ride.leg(i).stops[n]].label, 15.5, 750, ink, edge: land);
+      late.add(() {
+        if (goal) taken.add(Rect.fromLTRB(q.dx - 12, q.dy - 42, q.dx + 12, q.dy));
+        _name(canvas, z, q, t, taken, 14, of: -1 - n);
+      });
+    }
     for (final (i, l) in ride.way.legs.indexed) {
       if (l.line == null) continue;
       final col = Color(l.line!.colour);
@@ -425,6 +483,8 @@ class _MetroPainter extends CustomPainter {
           final r = (w * .62).clamp(3.0, 5.4);
           canvas.drawCircle(q, r, Paint()..color = gone ? Colors.white : paper);
           canvas.drawCircle(q, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = gone ? col : ink);
+          // A bus stops at every corner: only the next names are written.
+          if (l.line!.mode == 'b' && l.stops.length > 9 && (spot == null || spot.leg != i || (n - spot.u).abs() > 2.6)) continue;
           late.add(() => _name(canvas, z, q, _text(c.stops[l.stops[n]].label, 12.5, 650, ink, edge: land), taken, 10, of: l.stops[n]));
           continue;
         }
@@ -458,8 +518,24 @@ class _MetroPainter extends CustomPainter {
     if (spot.doing != Doing.arrived) _train(canvas, ride, spot, legs[spot.leg], fine);
   }
 
-  /// A colour that glows: very dark ones are lifted a little.
-  static Color _seen(Color c) => c.computeLuminance() < .06 ? Color.lerp(c, Colors.white, .35)! : c;
+  static Color _seen(Color c) => seen(c);
+
+  /// The white dashes in the middle of a road.
+  void _dashes(Canvas canvas, List<Offset> pts, Size z) {
+    const gap = 15.0, long = 7.0;
+    final p = Paint()..strokeWidth = 1.7..strokeCap = StrokeCap.round..color = Colors.white.withValues(alpha: .85), area = (Offset.zero & z).inflate(20);
+    var left = gap / 2;
+    for (var i = 1; i < pts.length; i++) {
+      final a = pts[i - 1], b = pts[i], d = (b - a).distance;
+      if (d < .01) continue;
+      while (left < d) {
+        final q = Offset.lerp(a, b, left / d)!;
+        if (area.contains(q)) canvas.drawLine(q, q + (b - a) / d * long, p);
+        left += gap;
+      }
+      left -= d;
+    }
+  }
 
   /// Small lights that run along a line in the direction of the journey.
   void _light(Canvas canvas, List<Offset> pts, double w, double time, double after) {
@@ -497,7 +573,7 @@ class _MetroPainter extends CustomPainter {
     }
   }
 
-  /// A white train of three cars with its lights on, or somebody on foot.
+  /// The bus, the train of this line with its lights on, or somebody on foot.
   void _train(Canvas canvas, Ride ride, RideSpot spot, List<Offset> pts, int fine) {
     final leg = ride.leg(spot.leg);
     final long = [0.0];
@@ -522,31 +598,31 @@ class _MetroPainter extends CustomPainter {
       t.paint(canvas, q - Offset(t.width / 2, t.height / 2));
       return;
     }
-    final col = Color(leg.line!.colour), size = (s.k / 42).clamp(.85, 1.3), l = 19 * size, w = 12.5 * size;
-    for (var n = 2; n >= 0; n--) {
-      final y = x - n * (l + 2.5);
-      if (y < 0 && n > 0) continue;
-      final (q, u) = place(math.max(0, y));
+    final col = Color(leg.line!.colour), size = (s.k / 42).clamp(.85, 1.3);
+    if (leg.line!.mode == 'b') {
+      // The bus is drawn from the side, upright, and leans with the road.
+      final (q, u) = place(x);
+      canvas.save();
+      canvas.translate(q.dx, q.dy + 2);
+      if (u.dx < 0) canvas.scale(-1, 1);
+      canvas.rotate(math.atan2(u.dy, u.dx.abs()).clamp(-.3, .3));
+      paintBus(canvas, col, x, size: math.max(.95, size));
+      canvas.restore();
+      return;
+    }
+    final cars = carsOf(leg.line!.mode);
+    var gone = 0.0;
+    final spots = <(double, Car)>[];
+    for (final (n, car) in cars.indexed) {
+      if (n > 0) gone += (cars[n - 1].long + car.long) / 2 * size + 2.5;
+      if (n == 0 || x - gone >= 0) spots.add((math.max(0, x - gone), car));
+    }
+    for (final (y, car) in spots.reversed) {
+      final (q, u) = place(y);
       canvas.save();
       canvas.translate(q.dx, q.dy);
       canvas.rotate(u.direction);
-      if (n == 0) {
-        // The light of the lamps on the track ahead.
-        final far = (s.k / 42).clamp(.4, 1.0);
-        canvas.drawPath(Path()..moveTo(l * .4, 0)..lineTo(l * .4 + 58 * far, -21 * far)..quadraticBezierTo(l * .4 + 68 * far, 0, l * .4 + 58 * far, 21 * far)..close(),
-            Paint()..shader = ui.Gradient.radial(Offset(l * .4, 0), 66 * far, [const Color(0xFFFFF3C4).withValues(alpha: .6), const Color(0x00FFF3C4)]));
-      }
-      final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: l, height: w), Radius.circular(n == 0 ? w * .46 : w * .28));
-      canvas.drawRRect(box.shift(const Offset(0, 2)).inflate(1.5), Paint()..color = const Color(0x40000000));
-      canvas.drawRRect(box.inflate(1.6), Paint()..color = _seen(col));
-      canvas.drawRRect(box, Paint()..color = Colors.white);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(n == 0 ? -l * .1 : 0, 0), width: l * .56, height: w * .5), Radius.circular(w * .2)), Paint()..color = _seen(col).withValues(alpha: .85));
-      if (n == 0) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(l * .24, -w * .32, l * .4, w * .32), Radius.circular(w * .16)), Paint()..color = const Color(0xFF17324A));
-        for (final y in [-w * .3, w * .3]) {
-          canvas.drawCircle(Offset(l * .46, y), 1.5 * size, Paint()..color = const Color(0xFFFFE27A));
-        }
-      }
+      paintCar(canvas, car, col, size, (s.k / 42).clamp(.4, 1.0));
       canvas.restore();
     }
   }
@@ -558,7 +634,7 @@ class _MetroPainter extends CustomPainter {
 
   /// "4 > 1": the line one leaves and the one one takes.
   void _bubble(Canvas canvas, Size z, Offset q, MetroLine a, MetroLine b, List<Rect> taken) {
-    final x = _text(_short(a.badge), 13, 750, onLine(a.colour)), y = _text(_short(b.badge), 13, 750, onLine(b.colour)), arrow = _icon(Icons.arrow_forward_rounded, ink, 15);
+    final x = _text(_short(a.spoken), 13, 750, onLine(a.colour)), y = _text(_short(b.spoken), 13, 750, onLine(b.colour)), arrow = _icon(Icons.arrow_forward_rounded, ink, 15);
     final wa = math.max(24.0, x.width + 12), wb = math.max(24.0, y.width + 12), all = wa + wb + 32;
     for (final d in [Offset(-all / 2, 20), Offset(-all / 2, -54), Offset(16, 14), Offset(-all - 16, 14), Offset(-all / 2, 42)]) {
       final r = (q + d) & Size(all, 34);

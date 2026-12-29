@@ -137,7 +137,8 @@ class Cover {
       final age = now - seen[k];
       if (age <= (quiet[k] == 1 ? old * 3 : old) || taken.contains(k)) continue;
       // What was never seen comes before what is only old.
-      var w = weight[k] * (seen[k] == never || age > 300000 ? 1.6 : 1);
+      // Crowded skies come first, and the empty sea last.
+      var w = weight[k] * math.sqrt(weight[k]) * (seen[k] == never || age > 300000 ? 1.6 : 1);
       if (mid != null) w *= 1.5 - .5 * math.min(1, distanceKm(mid, at(k)) / far);
       need[k] = w;
     }
