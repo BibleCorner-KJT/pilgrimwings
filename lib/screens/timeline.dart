@@ -35,8 +35,10 @@ enum Phase { before, soon, airport, air, arrived, over }
 
 bool isAbroad(Trip t) => offline.airport(t.from)?.country != offline.airport(t.to)?.country;
 
-/// How long before departure to be at the airport.
-int leadMinutes(Trip t) => isAbroad(t) ? 180 : 120;
+/// How long before departure to be at the airport: as chosen for this flight,
+/// or for all, or as most airlines advise.
+int leadMinutes(Trip t) => switch (t.lead ?? store.lead) { > 0 && final n => n, _ => usualLead(t) };
+int usualLead(Trip t) => isAbroad(t) ? 180 : 120;
 
 /// The way to the airport with the safety margin; null if it is not set.
 int? roadMinutes(Trip t) => t.home == null ? null : t.home! + store.margin;

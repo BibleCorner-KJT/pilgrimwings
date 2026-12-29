@@ -58,6 +58,7 @@ import 'package:safe_travels/play.dart';
 import 'package:safe_travels/road.dart';
 import 'package:safe_travels/streets.dart';
 import 'package:safe_travels/update.dart';
+import 'package:safe_travels/screens/emergency.dart';
 import 'package:safe_travels/screens/onboard.dart';
 import 'package:safe_travels/screens/receiver.dart';
 import 'package:safe_travels/ground.dart';
@@ -304,6 +305,13 @@ void main() {
   testWidgets('filters', (t) => shoot(t, '06-filters', page: const FilterScreen()));
   testWidgets('find', (t) => shoot(t, '07-find', page: const FindScreen()));
   testWidgets('favourites', (t) => shoot(t, '08-favourites', at: 2));
+  testWidgets('emergencies', (t) async {
+    Aircraft a(String cs, String type, String q, double la, double lo, dynamic alt) => Aircraft('e$cs')..update({'flight': cs, 't': type, 'squawk': q, 'lat': la, 'lon': lo, 'gs': 420, 'track': 80, 'alt_baro': alt, 'seen_pos': 1}, DateTime.now());
+    await shoot(t, '64-emergency', page: EmergencyScreen(still: [a('DLH456', 'A359', '7700', 50.2, 8.1, 9000), a('RYR81CV', 'B738', '7600', 41.2, 2.3, 21000), a('AFR11', 'B77W', '7700', 48.9, 2.4, 'ground')]), size: const Size(390, 1000));
+    await shoot(t, '64-emergency-none', page: const EmergencyScreen(still: []), size: const Size(390, 700));
+  });
+  testWidgets('notice choice', (t) => shoot(t, '64-notice', page: const Scaffold(body: Padding(padding: EdgeInsets.all(20), child: NoticeChoice())), size: const Size(390, 500)));
+  testWidgets('early at the airport', (t) => shoot(t, '64-early', page: Scaffold(body: ListView(padding: const EdgeInsets.all(20), children: const [ReachCard(Trip('MEA202', '2026-12-31', '13:45', '20:35', 'EGLL', 'OLBA', home: 45, lead: 120))])), size: const Size(390, 800)));
   testWidgets('settings', (t) => shoot(t, '09-settings', page: const SettingsScreen(), size: const Size(390, 1150)));
   testWidgets('airports', (t) => shoot(t, '10-airports', at: 1));
   testWidgets('colourful map', (t) => shoot(t, '20-colour', theme: 'colour'));

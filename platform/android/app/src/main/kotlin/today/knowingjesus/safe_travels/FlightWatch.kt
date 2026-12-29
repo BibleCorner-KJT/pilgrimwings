@@ -361,6 +361,9 @@ class FlightWatch : Service() {
                 NotificationChannel("flights", Words.get(c, "Flights you follow"), NotificationManager.IMPORTANCE_DEFAULT)
             )
             m.createNotificationChannel(
+                NotificationChannel("flight", Words.get(c, "Your next flight"), NotificationManager.IMPORTANCE_LOW)
+            )
+            m.createNotificationChannel(
                 NotificationChannel("watching", Words.get(c, "Watching in the background"), NotificationManager.IMPORTANCE_LOW)
             )
         }

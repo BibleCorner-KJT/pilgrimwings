@@ -22,6 +22,8 @@ import 'trips.dart';
 const _by = {'car': Icons.directions_car_rounded, 'bike': Icons.directions_bike_rounded, 'foot': Icons.directions_walk_rounded};
 
 /// How long the way to the airport takes, and when to leave.
+String _hours(int m) => m % 60 == 0 ? tr('{0} h', [m ~/ 60]) : leftText(Duration(minutes: m));
+
 class ReachCard extends StatelessWidget {
   final Trip trip;
   const ReachCard(this.trip, {super.key});
@@ -56,12 +58,28 @@ class ReachCard extends StatelessWidget {
           for (final m in const [0, 10, 20, 30, 45, 60])
             Chip2(m == 0 ? tr('None') : tr('{0} min', [m]), store.margin == m, () => store.change(() => store.margin = m)),
         ]),
-        if (leave != null)
+      ],
+      Heading(tr('How early do you want to be at the airport?')),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final m in const [0, 60, 90, 120, 150, 180, 240])
+          Chip2(m == 0 ? tr('As advised: {0}', [_hours(usualLead(t))]) : _hours(m),
+              (t.lead ?? store.lead) == m, () => store.setTrip(t.copy(lead: m))),
+      ]),
+      if ((t.lead ?? store.lead) != store.lead)
+        Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+                onPressed: () => store.change(() => store.lead = t.lead!),
+                child: Text(tr('Use this for all flights'), style: txt(15, w: 700, c: pal.accent)))),
+      if (leadMinutes(t) < usualLead(t))
+        Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Look up when your airline closes the luggage desk and the gate.'), style: txt(14, c: pal.muted))),
+      if (leave != null)
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(tr('Leave home at {0}', [clock(zoneTime(a!, leave) ?? leave)]),
                   style: txt(20, w: 700, c: pal.accent))),
-      ],
     ]);
   }
 }

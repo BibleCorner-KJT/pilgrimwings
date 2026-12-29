@@ -55,6 +55,7 @@ const androidWords = [
   'Watching for you',
   'Watching in the background',
   'Your flight is today',
+  'Your next flight',
   'Your plane is at {0}',
   '{0} has landed',
   '{0} has probably landed',

@@ -1492,6 +1492,29 @@ void main() {
     expect(feastsAround(DateTime(2027, 8, 1), home: false, trips: const [Trip('MEA1', '2027-08-16', '10:00', '12:00', 'LGAV', 'OLBA')]).where((x) => x.$1.place.name == 'Balamand'), isEmpty);
   });
 
+  test('how early at the airport: the flight, then all flights, then the usual', () {
+    store.lead = 0;
+    const abroad = Trip('MEA202', '2026-12-31', '13:45', '20:35', 'EGLL', 'OLBA'), inside = Trip('OAL1', '2026-12-31', '13:45', '14:35', 'LGAV', 'LGTS');
+    expect((leadMinutes(abroad), leadMinutes(inside)), (180, 120));
+    store.lead = 90;
+    expect((leadMinutes(abroad), leadMinutes(abroad.copy(lead: 0)), leadMinutes(abroad.copy(lead: 240))), (90, 180, 240));
+    store.lead = 0;
+    expect(Trip.fromJson(abroad.copy(lead: 90).toJson())!.lead, 90);
+    expect(Trip.fromJson(abroad.toJson())!.lead, isNull);
+  });
+
+  test('the notification of a flight says when, where and how early', () {
+    store.lead = 0;
+    const t = Trip('MEA202', '2026-12-31', '13:45', '20:35', 'EGLL', 'OLBA', gate: 'B12', seat: '14A', home: 45);
+    final d = departure(t)!, c = Watcher.flightCard(t, '', offline.airport('EGLL')!, d, d.add(const Duration(minutes: 20)), '');
+    expect(c['title'], 'ME 202: London to Beirut');
+    expect(c['body'], 'Thu 31 Dec, 13:45, Gate B12');
+    expect(c['more'], contains('10:45'));
+    expect(c['more'], contains('Seat 14A'));
+    expect(c['when'], d.millisecondsSinceEpoch);
+    expect(jsonDecode(jsonEncode(c))['id'], t.key);
+  });
+
   test('the kinds of holy places can be mixed', () {
     final one = pilgrim.shown({'pilgrim'}, {'monastery'}), two = pilgrim.shown({'pilgrim'}, {'monastery', 'bible'});
     expect({for (final h in one) h.kind}, {'monastery'});

@@ -169,6 +169,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text(
                       tr('Shows a small notification while it watches, and stops after landing'),
                       style: txt(14, c: pal.muted))),
+            if (Platform.isAndroid && store.background) const NoticeChoice(),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: store.prayers,
@@ -434,4 +435,22 @@ class SpeedScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text('$s   $net + $read ms   ${size ~/ 1024} kB   $n', style: figure(14, bold: false))),
           ]));
+}
+
+/// How early a flight appears among the notifications of the phone.
+class NoticeChoice extends StatelessWidget {
+  const NoticeChoice({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('Your flight among the notifications'), style: txt(16, w: 700)),
+        Text(tr('It stays there with a countdown, the time and the gate. How early?'), style: txt(14, c: pal.muted)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final n in const [0, 1, 2, 3, 7])
+            Chip2(n == 0 ? tr('Never') : n == 1 ? tr('1 day before') : tr('{0} days before', [n]), store.notice == n, () => store.change(() => store.notice = n)),
+        ]),
+      ]));
 }

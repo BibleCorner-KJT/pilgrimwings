@@ -12,6 +12,7 @@ import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
 import '../live.dart';
+import '../offline.dart';
 import '../people.dart';
 import '../store.dart';
 import '../widgets.dart';
@@ -148,13 +149,46 @@ class Watcher extends ChangeNotifier {
         }
       }
     }
+    // The flight itself, to be seen at any time. It needs no internet.
+    if (store.background && store.notice > 0) {
+      for (final (t, all) in together(store.trips)) {
+        final d = departure(t), a = offline.airport(t.from);
+        if (d == null || a == null || !t.alert || t.dep.isEmpty) continue;
+        final until = d.add(const Duration(minutes: 20));
+        if (until.isBefore(now)) continue;
+        l.add({'at': d.subtract(Duration(days: store.notice)).millisecondsSinceEpoch, 'card': flightCard(t, whoText(all), a, d, until, news[t.key]?.lateText ?? '')});
+      }
+    }
     final s = '$l';
-    if (s == _planned || (l.isEmpty && _planned.isEmpty)) return;
+    if (s == _planned) return;
     _planned = s;
     Native.plan(l, store.backup);
   }
 
-  String _planned = '';
+  /// What the notification of a flight says, on the clock of its airport.
+  static Map<String, dynamic> flightCard(Trip t, String who, Airport a, DateTime d, DateTime until, String late) {
+    String at(DateTime x) => clock(zoneTime(a, x) ?? x);
+    final to = offline.airport(t.to)?.place ?? t.to, day = DateTime.parse(t.day);
+    final gate = t.gate.isEmpty ? '' : tr('Gate {0}', [t.gate]), seat = t.seat.isEmpty ? '' : tr('Seat {0}', [t.seat]);
+    final port = tr('Be at {0}', [a.shortName]);
+    return {
+      'id': t.key,
+      'when': d.millisecondsSinceEpoch,
+      'until': until.millisecondsSinceEpoch,
+      'title': '${offline.flightLabel(t.callsign)}: ${tr('{0} to {1}', [a.place, to])}',
+      'body': [shortDay(day), at(d), gate, late].where((x) => x.isNotEmpty).join(', '),
+      'more': [
+        '${shortDay(day)}, ${at(d)}${who.isEmpty ? '' : ' ($who)'}',
+        [gate, seat].where((x) => x.isNotEmpty).join(', '),
+        late,
+        if (t.home != null) '${tr('Leave home')}: ${at(d.subtract(Duration(minutes: leadMinutes(t) + roadMinutes(t)!)))}',
+        '$port: ${at(d.subtract(Duration(minutes: leadMinutes(t))))}',
+      ].where((x) => x.isNotEmpty).join('\n'),
+    };
+  }
+
+  /// Null until the first time: a card from before may still be there.
+  String? _planned;
 
   Map<String, dynamic> _tripItem(Trip t, DateTime d) {
     final a = offline.airport(t.from), b = offline.airport(t.to);

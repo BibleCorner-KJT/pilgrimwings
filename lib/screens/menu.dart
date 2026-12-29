@@ -23,6 +23,7 @@ import 'onboard.dart';
 import 'passport.dart';
 import 'people.dart';
 import 'pilgrim.dart';
+import 'emergency.dart';
 import 'planes.dart';
 import 'receiver.dart';
 import 'privacy.dart';
@@ -100,6 +101,7 @@ class _MoreScreenState extends State<MoreScreen> {
     ]),
     (tr('Look around'), [
       (Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),
+      (Icons.warning_amber_rounded, tr('Emergencies now'), tr('Planes in the whole world that send an emergency signal'), () => go(const EmergencyScreen())),
       (Icons.lightbulb_outline_rounded, tr('Facts about planes'), tr('The first, the fastest, the largest'), () => go(const CoolFacts())),
       (Icons.alt_route_rounded, tr('Search by route'), tr('Every flight from one city to another'), () => go(const RouteScreen())),
       (Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),

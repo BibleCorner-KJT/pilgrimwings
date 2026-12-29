@@ -108,7 +108,7 @@ class Boot : BroadcastReceiver() {
                 val late = now - x.getLong("at")
                 val item = x.optJSONObject("item")
                 when {
-                    late < 0 -> later.put(x)
+                    late < 0 || x.optJSONObject("card")?.let { it.getLong("until") > now } == true -> later.put(x)
                     // Missed while the phone was off, but still useful.
                     item != null && late < 20 * 3600_000L -> watch.put(item)
                     x.has("title") && late < 10 * 3600_000L ->

@@ -1091,6 +1091,24 @@ class Live extends ChangeNotifier {
     return l ?? const [];
   }
 
+  /// Every plane on earth that sends an emergency signal now; null when no
+  /// network answered. Both networks are asked at the [first] look, later only
+  /// the one without a daily limit.
+  Future<List<Aircraft>?> emergencies({bool first = false}) async {
+    final out = <String, Aircraft>{};
+    var heard = false;
+    for (final code in const ['7700', '7600', '7500']) {
+      final l = await _ask((s) => s.find('sqk', code), must: first && code == '7700');
+      if (l == null) continue;
+      heard = true;
+      for (final a in l) {
+        if (a.emergency != null) out[a.hex] = a;
+      }
+    }
+    notifyListeners();
+    return heard ? out.values.toList() : null;
+  }
+
   /// Several flight numbers in one question, wherever they are.
   Future<List<Aircraft>> byCallsigns(Iterable<String> cs) async => cs.isEmpty
       ? const []

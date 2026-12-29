@@ -520,7 +520,7 @@ class _TripEditState extends State<TripEdit> {
           final old = [for (final x in group) if (x.who == who) x].firstOrNull ?? widget.trip;
           return Trip(callsign, d, dep, arr, from!.icao, to!.icao,
               who: who, alert: alert, gate: old?.gate ?? '', gateIn: old?.gateIn ?? '',
-              seat: _seat(who).text.trim().toUpperCase(), home: _t?.home,
+              seat: _seat(who).text.trim().toUpperCase(), home: _t?.home, lead: _t?.lead,
               ref: ref.text.trim().toUpperCase());
         }()
     ];

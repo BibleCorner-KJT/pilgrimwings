@@ -96,19 +96,23 @@ class Trip {
   final String seat;
   final int? home;
 
+  /// How many minutes before departure to be at the airport: 0 lets the app
+  /// decide, null follows the choice for all flights.
+  final int? lead;
+
   /// The airline's booking reference, as printed on the ticket.
   final String ref;
   const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
       {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
-      this.seat = '', this.home, this.ref = ''});
+      this.seat = '', this.home, this.lead, this.ref = ''});
 
   Trip copy({String? day, String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
-          String? who, String? seat}) =>
+          String? who, String? seat, int? lead}) =>
       Trip(callsign, day ?? this.day, dep ?? this.dep, arr ?? this.arr, from, to,
           who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
-          seat: seat ?? this.seat, home: home ?? this.home, ref: ref ?? this.ref);
+          seat: seat ?? this.seat, home: home ?? this.home, lead: lead ?? this.lead, ref: ref ?? this.ref);
   Trip renamed(String callsign) => Trip(callsign, day, dep, arr, from, to,
-      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, ref: ref);
+      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref);
 
   /// The same flight on the same day, whoever sits in it.
   bool together(Trip o) => callsign == o.callsign && day == o.day && from == o.from && to == o.to;
@@ -122,6 +126,7 @@ class Trip {
         if (gateIn.isNotEmpty) 'h': gateIn,
         if (seat.isNotEmpty) 'e': seat,
         if (home != null) 'v': home,
+        if (lead != null) 'q': lead,
         if (ref.isNotEmpty) 'b': ref,
       };
   static Trip? fromJson(dynamic j) {
@@ -130,7 +135,7 @@ class Trip {
     if (s('c').isEmpty && s('f').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null) return null;
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
         who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
-        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, ref: s('b'));
+        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, lead: j['q'] is int ? (j['q'] as int).clamp(0, 600) : null, ref: s('b'));
   }
 }
 
@@ -537,6 +542,14 @@ class Store extends ChangeNotifier {
   String homePort = '';
   String travelBy = 'car';
   int margin = 20;
+
+  /// How many minutes before departure to be at the airport, for all flights;
+  /// 0 lets the app decide.
+  int lead = 0;
+
+  /// How many days before a flight it appears among the notifications of the
+  /// phone and stays there; 0 for never.
+  int notice = 2;
 
   /// The person's own key for official flight data, and where it is from.
   String dataKey = '', dataFrom = 'market';
@@ -1006,6 +1019,8 @@ class Store extends ChangeNotifier {
         'homePort': homePort,
         'by': travelBy,
         'margin': margin,
+        'lead': lead,
+        'notice': notice,
         'sounds': sounds,
         'games': games,
         'labels': labels.toList(),
@@ -1063,6 +1078,8 @@ class Store extends ChangeNotifier {
     dataKey = j['dataKey'] is String ? j['dataKey'] as String : '';
     dataFrom = j['dataFrom'] == 'rapid' ? 'rapid' : 'market';
     travelBy = const ['car', 'bike', 'foot'].contains(j['by']) ? j['by'] as String : 'car';
+    lead = j['lead'] is int ? (j['lead'] as int).clamp(0, 600) : 0;
+    notice = j['notice'] is int ? (j['notice'] as int).clamp(0, 7) : 2;
     margin = j['margin'] is int ? (j['margin'] as int).clamp(0, 120) : 20;
     sounds = j['sounds'] == true;
     games = j['games'] is Map ? Map<String, dynamic>.from(j['games'] as Map) : {};
