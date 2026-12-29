@@ -180,6 +180,9 @@ def main():
                 continue
             L.append(dict(r=r['r'], n=r['n'], c=r['c'], m=mode, p=paths, v=round(min(80, max(8, statistics.median(r['v'] or [16])))), w=round(min(60, max(2, statistics.median(r['w'])))),
                           o=[[min(x), max(x)] if x else 0 for x in r['o']]))
+    # Never put half a city in the place of a whole one.
+    if sum(x['m'] == 'b' for x in L) < 150 or sum(x['m'] == 't' for x in L) < 5:
+        sys.exit(f'too few lines: {len(L)}')
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'montreal.json').write_text(json.dumps(dict(d=str(datetime.date.today()), s=S, l=L, h={k: [[min(x), max(x)] if x else 0 for x in v] for k, v in HOURS.items()}), ensure_ascii=False, separators=(',', ':')) + '\n')
     print(len(S), 'stops', len(L), 'lines', (OUT / 'montreal.json').stat().st_size)
