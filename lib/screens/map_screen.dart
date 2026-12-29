@@ -21,6 +21,7 @@ import 'airport.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'gate.dart';
+import 'lists.dart';
 import 'onboard.dart';
 import 'timeline.dart';
 import 'menu.dart';
@@ -106,6 +107,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      watcher.again();
       _load();
     } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
       live.rest();

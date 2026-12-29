@@ -273,6 +273,13 @@ class Watcher extends ChangeNotifier {
     Native.watch(l, store.backup);
   }
 
+  /// The app is in front again: the notification of the flight is put back, also
+  /// after somebody has just allowed notifications.
+  void again() {
+    _planned = null;
+    hand();
+  }
+
   final Set<String> checked = {};
   Timer? _t;
   int _i = 0;
