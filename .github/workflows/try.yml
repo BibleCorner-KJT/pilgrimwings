@@ -75,7 +75,7 @@ jobs:
           press Map; sleep 6; adb shell input tap $((W*58/100)) $((H*483/1000)); sleep 3; adb exec-out screencap -p > out/android-3-tapped.png
           top() { for n in 1 2 3; do adb shell input swipe 500 600 500 1900 150; sleep 1; done; }
           # Scrolls down until the words are there.
-          find_it() { for n in 1 2 3 4 5; do press "$1"; [ -n "$P" ] && break; adb shell input swipe 500 1700 500 900 400; sleep 1; done; }
+          find_it() { for n in 1 2 3 4 5 6 7 8 9; do press "$1"; [ -n "$P" ] && break; adb shell input swipe 500 1700 500 900 400; sleep 1; done; }
           press Close; press Map; press More; adb exec-out screencap -p > out/android-5-menu.png
           press "Map look"; press Colourful; adb exec-out screencap -p > out/android-6-look.png
           adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > out/android-7-colour.png
