@@ -182,7 +182,10 @@ class _MorrisScreenState extends State<MorrisScreen> with SingleTickerProviderSt
 }
 
 void paintStone(Canvas c, Offset p, double r, bool light) {
-  c.drawCircle(p + Offset(r * .1, r * .2), r * 1.03, Paint()..color = const Color(0x55000000)..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .18));
+  // The shadow is a gradient, not a blur: a blur for each stone asks too much
+  // of the graphics of small phones.
+  final sh = p + Offset(r * .1, r * .2);
+  c.drawCircle(sh, r * 1.25, Paint()..shader = ui.Gradient.radial(sh, r * 1.25, const [Color(0x66000000), Color(0x66000000), Color(0x00000000)], const [0, .7, 1]));
   c.drawCircle(p, r, Paint()..shader = ui.Gradient.radial(p - Offset(r * .35, r * .4), r * 1.7, light ? const [Color(0xFFFFFBEF), Color(0xFFE6D8B6), Color(0xFFB9A578)] : const [Color(0xFF5F6B75), Color(0xFF2A333B), Color(0xFF12181D)], const [0, .55, 1]));
   for (final k in const [.72, .4]) {
     c.drawCircle(p, r * k, Paint()..style = PaintingStyle.stroke..strokeWidth = r * .07..color = light ? const Color(0x66866F3F) : const Color(0x55B8C6D1));
