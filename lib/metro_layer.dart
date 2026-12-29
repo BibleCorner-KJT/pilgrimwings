@@ -42,18 +42,20 @@ class MetroLayer {
   }
 
   factory MetroLayer.of(MetroCity c) {
+    // The stops of the many buses are left out: the map would be full of them.
+    final kept = [for (var i = 0; i < c.stops.length; i++) if (c.linesAt[i].any((k) => !c.lines[k].quiet)) i];
+    final no = {for (final (k, i) in kept.indexed) i: k};
     final m = <(int, int), List<int>>{};
     for (final l in c.lines) {
       if (l.quiet) continue;
       for (final p in l.paths) {
         for (var i = 1; i < p.length; i++) {
-          final v = m[p[i - 1] < p[i] ? (p[i - 1], p[i]) : (p[i], p[i - 1])] ??= [];
+          final x = no[p[i - 1]]!, y = no[p[i]]!;
+          final v = m[x < y ? (x, y) : (y, x)] ??= [];
           if (!v.contains(l.colour)) v.add(l.colour);
         }
       }
     }
-    // The stops of the many buses are left out: the map would be full of them.
-    final n = c.linesAt.lastIndexWhere((x) => x.any((k) => !c.lines[k].quiet)) + 1;
-    return MetroLayer([for (final s in c.stops.take(n)) project(s.at.lat, s.at.lon)], [for (final (i, s) in c.stops.take(n).indexed) c.linesAt[i].any((k) => !c.lines[k].quiet) ? s.label : ''], m);
+    return MetroLayer([for (final i in kept) project(c.stops[i].at.lat, c.stops[i].at.lon)], [for (final i in kept) c.stops[i].label], m);
   }
 }
