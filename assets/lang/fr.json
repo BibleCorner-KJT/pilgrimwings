@@ -1892,7 +1892,6 @@
 "In the air by the timetable": "En vol selon l’horaire",
 "No internet, so nobody can say": "Pas d’internet, on ne peut pas savoir",
 "No signal now: on the ground or out of reach": "Pas de signal : au sol ou hors de portée",
-"I am on this flight": "Je suis sur ce vol",
 "Now in your trips": "Maintenant dans tes voyages",
 "The satellites say you are {0} from {1}. That does not fit this flight; near some countries they are disturbed on purpose. So you see the plane where it should be.": "Les satellites disent que tu es à {0} de {1}. Cela ne correspond pas à ce vol ; près de certains pays, ils sont brouillés exprès. Tu vois donc l’avion là où il devrait être.",
 "The plane stays here until you say that it took off, or the satellites see it.": "L’avion reste ici jusqu’à ce que tu dises qu’il a décollé, ou que les satellites le voient.",
@@ -1973,5 +1972,13 @@
 "Estimate: {0}": "Estimation : {0}",
 "Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "Près de moi, sous Trouver une église orthodoxe, fonctionne de même : seulement quand vous le touchez, et seulement sur cet appareil.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "Côtes, frontières et fleuves : Natural Earth, domaine public.",
-"The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "L’annuaire de Knowing Jesus Today (knowingjesus.today), à partir d’OpenStreetMap : © les contributeurs d’OpenStreetMap, sous Open Database License (openstreetmap.org/copyright)."
+"The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "L’annuaire de Knowing Jesus Today (knowingjesus.today), à partir d’OpenStreetMap : © les contributeurs d’OpenStreetMap, sous Open Database License (openstreetmap.org/copyright).",
+"With you: {0}": "Avec vous : {0}",
+"Are you on this flight?": "Êtes-vous sur ce vol ?",
+"Landing, time in {0}": "Atterrissage, heure de {0}",
+"That is before the take-off.": "C’est avant le décollage.",
+"Landed at {0}, time in {1}": "Atterri à {0}, heure de {1}",
+"Lands at about {0}, time in {1}": "Atterrit vers {0}, heure de {1}",
+"Your own time. Tap to let the app work it out again.": "Votre propre heure. Touchez pour que l’application la recalcule.",
+"Set the landing time": "Régler l’heure d’atterrissage"
 }

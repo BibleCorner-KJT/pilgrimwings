@@ -1892,7 +1892,6 @@
 "In the air by the timetable": "في الجو بحسب الجدول",
 "No internet, so nobody can say": "لا يوجد إنترنت، فلا يمكن المعرفة",
 "No signal now: on the ground or out of reach": "لا إشارة الآن: على الأرض أو خارج النطاق",
-"I am on this flight": "أنا على هذه الرحلة",
 "Now in your trips": "أصبحت في رحلاتك",
 "The satellites say you are {0} from {1}. That does not fit this flight; near some countries they are disturbed on purpose. So you see the plane where it should be.": "تقول الأقمار الصناعية إنك على بعد {0} من {1}. هذا لا يناسب هذه الرحلة؛ قرب بعض البلدان يُشوَّش عليها عمدًا. لذلك ترى الطائرة حيث يجب أن تكون.",
 "The plane stays here until you say that it took off, or the satellites see it.": "تبقى الطائرة هنا حتى تقول إنها أقلعت، أو تراها الأقمار الصناعية.",
@@ -1973,5 +1972,13 @@
 "Estimate: {0}": "تقدير: {0}",
 "Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "يعمل «بالقرب مني» ضمن «ابحث عن كنيسة أرثوذكسية» بالطريقة نفسها: فقط عندما تضغط عليه، وعلى هذا الجهاز فقط.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "السواحل والحدود والأنهار: Natural Earth، ملكية عامة.",
-"The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "دليل Knowing Jesus Today (knowingjesus.today)، من OpenStreetMap: © مساهمو OpenStreetMap، برخصة Open Database License (openstreetmap.org/copyright)."
+"The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "دليل Knowing Jesus Today (knowingjesus.today)، من OpenStreetMap: © مساهمو OpenStreetMap، برخصة Open Database License (openstreetmap.org/copyright).",
+"With you: {0}": "معك: {0}",
+"Are you on this flight?": "هل أنت على هذه الرحلة؟",
+"Landing, time in {0}": "الهبوط، بتوقيت {0}",
+"That is before the take-off.": "هذا قبل الإقلاع.",
+"Landed at {0}, time in {1}": "هبطت في {0}، بتوقيت {1}",
+"Lands at about {0}, time in {1}": "تهبط حوالي {0}، بتوقيت {1}",
+"Your own time. Tap to let the app work it out again.": "وقتك أنت. اضغط ليحسبه التطبيق من جديد.",
+"Set the landing time": "حدّد وقت الهبوط"
 }

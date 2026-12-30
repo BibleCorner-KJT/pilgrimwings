@@ -526,7 +526,7 @@ class _TripEditState extends State<TripEdit> {
               who: who, alert: alert, gate: old?.gate ?? '', gateIn: old?.gateIn ?? '',
               seat: _seat(who).text.trim().toUpperCase(), home: _t?.home, lead: _t?.lead, term: _t?.term ?? '', termIn: _t?.termIn ?? '',
               ref: ref.text.trim().toUpperCase(),
-              off: _same ? _t!.off : 0, due: _same ? _t!.due : 0, landed: _same ? _t!.landed : 0, wait: _same ? _t!.wait : 0);
+              off: _same ? _t!.off : 0, due: _same ? _t!.due : 0, landed: _same ? _t!.landed : 0, wait: _same ? _t!.wait : 0, said: _same && _t!.said);
         }()
     ];
     final out = {for (final x in group) x.key, if (widget.trip != null) widget.trip!.key, for (final x in l) x.key};

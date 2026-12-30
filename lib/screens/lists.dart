@@ -492,7 +492,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
         // The flights of the trips stand here by themselves, and only once.
         final own = [for (final t in store.trips) if (t.who.isEmpty && !const {Phase.before, Phase.over}.contains(phaseOf(t, now))) t]
           ..sort((a, b) => departure(a)!.compareTo(departure(b)!));
-        final theirs = {for (final t in store.trips) if (t.who.isNotEmpty && !const {Phase.before, Phase.over}.contains(phaseOf(t, now))) '${t.callsign} ${t.who}': t}.values.toList();
+        final theirs = {for (final t in store.trips) if (t.who.isNotEmpty && !own.any((o) => o.callsign == t.callsign && o.day == t.day && o.from == t.from) && !const {Phase.before, Phase.over}.contains(phaseOf(t, now))) '${t.callsign} ${t.who}': t}.values.toList();
         final once = {for (final t in own) t.callsign, for (final t in theirs) t.callsign};
         final all = [for (final f in of(FavKind.flight)) if (!once.contains(f.id)) f], planes = of(FavKind.plane);
         final loved = [for (final f in all) if (f.who.isNotEmpty) f], flights = [for (final f in all) if (f.who.isEmpty) f];
@@ -615,11 +615,11 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                             onPressed: () => locate(f, trip: trip),
                             icon: Icon(Icons.travel_explore_rounded, size: 20, color: pal.accent),
                             label: Text(tr('Where is it?'), style: txt(15, w: 700, c: pal.accent))),
-                        if (trip == null && f.kind == FavKind.flight && f.who.isEmpty)
+                        if (trip == null && f.kind == FavKind.flight && f.who.isEmpty && !flyingNow(now))
                           TextButton.icon(
                               onPressed: () => _mine(f, a),
                               icon: Icon(Icons.airline_seat_recline_normal_rounded, size: 20, color: pal.accent),
-                              label: Text(tr('I am on this flight'), style: txt(15, w: 700, c: pal.accent))),
+                              label: Text(tr('Are you on this flight?'), style: txt(15, w: 700, c: pal.accent))),
                       ])),
                 ]))));
   }

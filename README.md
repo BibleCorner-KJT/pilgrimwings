@@ -64,5 +64,5 @@ GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the
 
 The real KJT PilgrimWings comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). The code is free for everybody under the GPL. The name, the KJT name and the icon are not: a changed version needs its own name and icon. See [TRADEMARK.md](TRADEMARK.md).
 
-Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps and train maps © OpenStreetMap contributors (ODbL); buses and trains from open timetables. Data credits are in the app under Settings.
+Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps, train maps and the church directory © OpenStreetMap contributors (ODbL); buses and trains from open timetables. Data credits are in the app under Settings.
 Not for navigation.

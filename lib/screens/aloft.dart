@@ -10,6 +10,7 @@ import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
 import '../live.dart';
+import '../offline.dart' show Airport;
 import '../store.dart';
 import '../ticket.dart' show dayKey;
 import '../widgets.dart';
@@ -103,10 +104,11 @@ Trip learn(Trip t, Air? s, LatLon p, DateTime now, {double? kmh}) {
       final due = _s(now) + ((flownMinutes(distanceKm(p, b.at), kmh) + 2) * 60).round();
       // Small corrections are not worth writing.
       if (t.off > 0 && t.landed == 0 && (t.due - due).abs() < 240) return t;
-      return t.copy(off: off, due: due, landed: 0);
+      if (t.said && t.due > _s(now)) return t.off > 0 && t.landed == 0 ? t : t.copy(off: off, landed: 0);
+      return t.copy(off: off, due: due, landed: 0, said: false);
     case Air.ground when now.isAfter(d.subtract(const Duration(minutes: 5))):
       if (t.off == 0 && t.landed == 0 && _s(now) - t.wait < 120) return t;
-      return t.copy(wait: _s(now), off: 0, due: 0, landed: 0);
+      return t.copy(wait: _s(now), off: 0, due: 0, landed: 0, said: false);
     case Air.landed when t.landed == 0 && now.isAfter(d.add(const Duration(minutes: 20))):
       return t.copy(landed: _s(now), off: t.off > 0 ? t.off : math.max(_s(d), _s(now) - (flownMinutes(distanceKm(a.at, b.at)) * 60).round()));
     default:
@@ -129,8 +131,8 @@ void heard(Aircraft p, DateTime now) {
   }
 }
 
-void sayOff(Trip t, DateTime at) => store.setTrip(currentTrip(t).copy(off: _s(at), due: 0, wait: 0, landed: 0));
-void sayNotYet(Trip t) => store.setTrip(currentTrip(t).copy(off: 0, due: 0, landed: 0, wait: _s(DateTime.now())));
+void sayOff(Trip t, DateTime at) => store.setTrip(currentTrip(t).copy(off: _s(at), due: currentTrip(t).said ? null : 0, wait: 0, landed: 0));
+void sayNotYet(Trip t) => store.setTrip(currentTrip(t).copy(off: 0, due: 0, landed: 0, said: false, wait: _s(DateTime.now())));
 
 /// The place of a flight by what is known, without internet.
 Here? placeOf(Trip t, DateTime now) {
@@ -159,6 +161,68 @@ Future<void> askOff(BuildContext context, Trip t) async {
   var d = airportMoment(a, dayKey(today), '${two(x.hour)}:${two(x.minute)}') ?? n;
   if (d.isAfter(n.add(const Duration(minutes: 2)))) d = d.subtract(const Duration(days: 1));
   sayOff(t, d);
+}
+
+/// The moment a clock at [b] shows [hour] and [minute], the one closest to [near].
+DateTime? clockNear(Airport b, int hour, int minute, DateTime near) {
+  final z = zoneTime(b, near) ?? near;
+  String two(int n) => '$n'.padLeft(2, '0');
+  DateTime? best;
+  for (final i in const [-1, 0, 1]) {
+    final m = airportMoment(b, dayKey(DateTime(z.year, z.month, z.day + i)), '${two(hour)}:${two(minute)}');
+    if (m != null && (best == null || m.difference(near).abs() < best.difference(near).abs())) best = m;
+  }
+  return best;
+}
+
+/// The landing as the person says it: earlier or later than planned, on the
+/// clock of the place where one lands. What the pilot says beats every sum.
+Trip sayLand(Trip t, DateTime at, DateTime now) => at.isAfter(now)
+    ? t.copy(due: _s(at), said: true, landed: 0, wait: 0, off: t.off > 0 ? t.off : _s(departure(t)!) + untilOff * 60)
+    : t.copy(landed: _s(at), off: t.off > 0 ? t.off : _s(departure(t)!) + untilOff * 60);
+
+Future<void> askLand(BuildContext context, Trip t) async {
+  final b = offline.airport(t.to), now = DateTime.now(), l = landingOf(currentTrip(t));
+  if (b == null || l == null) return;
+  final was = zoneTime(b, l) ?? l;
+  final x = await showTimePicker(context: context, initialTime: TimeOfDay(hour: was.hour, minute: was.minute), helpText: tr('Landing, time in {0}', [b.place]));
+  if (x == null) return;
+  final at = clockNear(b, x.hour, x.minute, l), off = offOf(currentTrip(t)) ?? departure(t);
+  if (at == null) return;
+  if (off != null && at.isBefore(off.add(const Duration(minutes: 10)))) {
+    say(tr('That is before the take-off.'));
+    return;
+  }
+  store.setTrip(sayLand(currentTrip(t), at, now));
+}
+
+/// When it lands or landed, to be put right by hand.
+class LandingRow extends StatelessWidget {
+  final Trip trip;
+  const LandingRow(this.trip, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final t = currentTrip(trip), b = offline.airport(t.to), l = landingOf(t);
+    if (b == null || l == null) return const SizedBox.shrink();
+    final at = clock(zoneTime(b, l) ?? l);
+    return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.flight_land_rounded, color: pal.accent, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Text(t.landed > 0 ? tr('Landed at {0}, time in {1}', [at, b.place]) : tr('Lands at about {0}, time in {1}', [at, b.place]), style: txt(18, w: 700))),
+            TextButton(onPressed: () => askLand(context, t), child: Text(tr('Change'), style: txt(15, w: 700, c: pal.accent))),
+          ]),
+          if (t.said && t.landed == 0)
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => store.setTrip(currentTrip(t).copy(due: 0, said: false)),
+                    child: Text(tr('Your own time. Tap to let the app work it out again.'), style: txt(15, w: 600, c: pal.muted)))),
+        ]));
+  }
 }
 
 /// On board, but is it flying? One tap answers; the satellites can do it too.
@@ -206,10 +270,13 @@ class TakeOffCard extends StatelessWidget {
             Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(tr('{0} later than planned. All times have moved with it.', [leftText(late)]), style: txt(15, c: pal.muted))),
+          if (s == Air.air && !landing) LandingRow(t),
           if (landing) ...[
             const SizedBox(height: 12),
             _two(BigButton('Yes', () => store.setTrip(t.copy(landed: _s(DateTime.now())))),
-                BigButton('Not yet', () => store.setTrip(t.copy(due: _s(DateTime.now()) + 900, off: t.off > 0 ? t.off : _s(departure(t)!) + untilOff * 60)), quiet: true)),
+                BigButton('Not yet', () => store.setTrip(t.copy(due: _s(DateTime.now()) + 900, said: false, off: t.off > 0 ? t.off : _s(departure(t)!) + untilOff * 60)), quiet: true)),
+            const SizedBox(height: 10),
+            BigButton('Set the landing time', () => askLand(context, t), quiet: true),
           ] else if (s != Air.air) ...[
             if (s == Air.ground && a != null)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Your plane is still at {0}.', [a.shortName]), style: txt(15, c: pal.muted))),
@@ -233,6 +300,12 @@ class TakeOffCard extends StatelessWidget {
 }
 
 /// One's own flight as a large card, before, in and after it.
+/// Those who travel on the same plane as oneself.
+List<String> withMe(Trip t) => {for (final x in store.trips) if (x.who.isNotEmpty && x.callsign == t.callsign && x.day == t.day && x.from == t.from) x.who}.toList();
+
+/// At the airport or in the air with a flight of one's own: nobody is on two.
+bool flyingNow(DateTime now) => store.trips.any((t) => t.who.isEmpty && const {Phase.airport, Phase.air}.contains(phaseOf(t, now)));
+
 class MyFlightCard extends StatelessWidget {
   final Trip trip;
   const MyFlightCard(this.trip, {super.key});
@@ -266,6 +339,7 @@ class MyFlightCard extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text(head, style: txt(24, w: 700, c: pal.accent, h: 1.15)),
                       Text('${offline.flightLabel(t.callsign)}: ${tr('{0} to {1}', [a.place, b.place])}', style: txt(16, w: 600)),
+                      if (withMe(t) case final w when w.isNotEmpty) Text(tr('With you: {0}', [w.join(', ')]), style: txt(16, w: 600, c: pal.muted)),
                       const SizedBox(height: 12),
                       RouteLine(r, done, offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'), size: 28),
                       const SizedBox(height: 10),
@@ -281,6 +355,7 @@ class MyFlightCard extends StatelessWidget {
                       if (s == Air.air && plane == null)
                         Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('No signal from the plane here: worked out from the time you took off.'), style: txt(14, c: pal.muted))),
                       TakeOffCard(t),
+                      if (t.landed > 0) LandingRow(t),
                       if (p == Phase.arrived && s == Air.landed) ...[
                         const SizedBox(height: 12),
                         BigButton('Luggage and exit', open, icon: Icons.luggage_rounded),

@@ -1173,6 +1173,35 @@ void main() {
     expect(lookAlong(offline.airport('NRT')!, offline.airport('JFK')!).length, lessThanOrEqualTo(6));
   });
 
+  test('a landing time typed by hand stays, early or late', () {
+    final b = offline.airport('OLBA')!, dep = DateTime.utc(2026, 12, 29, 13, 45);
+    const plan = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA');
+    final now = dep.add(const Duration(hours: 2)), planned = landingOf(plan)!;
+    // 21:10 there is 35 minutes late.
+    final at = clockNear(b, 21, 10, planned)!, t = sayLand(plan, at, now);
+    expect(landingOf(t)!.difference(planned).inMinutes, 35);
+    expect(Trip.fromJson(t.toJson())!.said, isTrue);
+    // Seen in the air: the typed time stays.
+    final half = unproject(greatCircle(offline.airport('EGLL')!.at, b.at, steps: 10)[4]);
+    expect(landingOf(learn(t, Air.air, half, now, kmh: 850)), landingOf(t));
+    // Earlier than planned works too, and a time that is over means landed.
+    expect(landingOf(sayLand(plan, planned.subtract(const Duration(minutes: 20)), now))!.isBefore(planned), isTrue);
+    expect(sayLand(plan, planned, planned.add(const Duration(minutes: 5))).landed, greaterThan(0));
+    // Just after midnight belongs to the next day.
+    expect(clockNear(b, 0, 10, DateTime.utc(2026, 12, 29, 21, 30))!.isAfter(DateTime.utc(2026, 12, 29, 21, 30)), isTrue);
+  });
+
+  test('one is on one flight, together with those on the same plane', () {
+    final now = DateTime.now().toUtc(), d = now.subtract(const Duration(hours: 2)), z = zoneTime(offline.airport('EGLL')!, d)!;
+    String two(int n) => '$n'.padLeft(2, '0');
+    final day = '${z.year}-${two(z.month)}-${two(z.day)}', t = Trip('MEA202', day, '${two(z.hour)}:${two(z.minute)}', '', 'EGLL', 'OLBA');
+    store.trips = [t, Trip(t.callsign, day, t.dep, '', 'EGLL', 'OLBA', who: 'Anna'), Trip('BAW1', day, t.dep, '', 'EGLL', 'OLBA', who: 'Mum')];
+    expect(withMe(t), ['Anna']);
+    expect(flyingNow(now), isTrue);
+    store.trips = [];
+    expect(flyingNow(now), isFalse);
+  });
+
   test('two houses side by side both stay, the same place is shown once', () {
     final all = pilgrim.shown({'pilgrim', 'catholic'});
     expect(all.where((h) => h.name.contains('Harissa')).length, 2);

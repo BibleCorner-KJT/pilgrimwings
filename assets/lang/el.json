@@ -1892,7 +1892,6 @@
 "In the air by the timetable": "Στον αέρα σύμφωνα με το πρόγραμμα",
 "No internet, so nobody can say": "Χωρίς ίντερνετ δεν μπορούμε να ξέρουμε",
 "No signal now: on the ground or out of reach": "Χωρίς σήμα τώρα: στο έδαφος ή εκτός εμβέλειας",
-"I am on this flight": "Είμαι σε αυτή την πτήση",
 "Now in your trips": "Τώρα στα ταξίδια σου",
 "The satellites say you are {0} from {1}. That does not fit this flight; near some countries they are disturbed on purpose. So you see the plane where it should be.": "Οι δορυφόροι λένε ότι είσαι {0} από {1}. Αυτό δεν ταιριάζει με την πτήση· κοντά σε μερικές χώρες παρεμβάλλονται επίτηδες. Γι’ αυτό βλέπεις το αεροπλάνο εκεί που θα έπρεπε να είναι.",
 "The plane stays here until you say that it took off, or the satellites see it.": "Το αεροπλάνο μένει εδώ μέχρι να πεις ότι απογειώθηκε, ή να το δουν οι δορυφόροι.",
@@ -1973,5 +1972,13 @@
 "Estimate: {0}": "Εκτίμηση: {0}",
 "Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "Το «Κοντά μου», στο «Βρείτε ορθόδοξη εκκλησία», λειτουργεί το ίδιο: μόνο όταν το πατάτε και μόνο σε αυτή τη συσκευή.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "Ακτές, σύνορα και ποτάμια: Natural Earth, κοινό κτήμα.",
-"The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "Ο κατάλογος του Knowing Jesus Today (knowingjesus.today), από το OpenStreetMap: © συνεισφέροντες του OpenStreetMap, με άδεια Open Database License (openstreetmap.org/copyright)."
+"The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "Ο κατάλογος του Knowing Jesus Today (knowingjesus.today), από το OpenStreetMap: © συνεισφέροντες του OpenStreetMap, με άδεια Open Database License (openstreetmap.org/copyright).",
+"With you: {0}": "Μαζί σας: {0}",
+"Are you on this flight?": "Είστε σε αυτή την πτήση;",
+"Landing, time in {0}": "Προσγείωση, ώρα: {0}",
+"That is before the take-off.": "Αυτό είναι πριν από την απογείωση.",
+"Landed at {0}, time in {1}": "Προσγειώθηκε στις {0}, ώρα: {1}",
+"Lands at about {0}, time in {1}": "Προσγειώνεται γύρω στις {0}, ώρα: {1}",
+"Your own time. Tap to let the app work it out again.": "Δική σας ώρα. Πατήστε για να την υπολογίσει ξανά η εφαρμογή.",
+"Set the landing time": "Ορισμός ώρας προσγείωσης"
 }

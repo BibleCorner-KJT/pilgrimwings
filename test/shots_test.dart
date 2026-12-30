@@ -503,7 +503,7 @@ void main() {
     ('landing', () => late(320).copy(off: ago(300), due: ago(2))), ('landed', () => late(320).copy(off: ago(300), landed: ago(4))),
   ]) {
     testWidgets('fly $n on board', (t) => shoot(t, '47-$n-onboard', size: const Size(390, 1500), page: OnboardScreen(trip: f()), before: () => store.trips = [f()]));
-    testWidgets('fly $n favourites', (t) => shoot(t, '47-$n-fav', at: 2, size: const Size(390, 1500), before: () => store.trips = [f(), soon(const Duration(hours: -1), who: 'Mum')]));
+    testWidgets('fly $n favourites', (t) => shoot(t, '47-$n-fav', at: 2, size: const Size(390, 1500), before: () => store.trips = [f(), f().copy(who: 'Anna'), soon(const Duration(hours: -1), who: 'Mum')]));
     testWidgets('fly $n home', (t) => shoot(t, '47-$n-home', at: 4, size: const Size(390, 1100), before: () => store.trips = [f()]));
   }
   testWidgets('fly timeline waiting', (t) => shoot(t, '47-line-ask', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(40)]));
