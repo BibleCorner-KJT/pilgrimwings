@@ -1877,6 +1877,43 @@ void main() {
     store.trips = before;
   });
 
+  test('one\'s own plane is found under another number, and the last sure place counts', () {
+    final from = offline.airport('OTHH')!, to = offline.airport('EGLL')!, now = DateTime.now();
+    Aircraft plane(String hex, String cs, double lat, double lon, {int alt = 37000, double track = 310}) => Aircraft(hex)
+      ..update({'flight': cs, 't': 'B77W', 'lat': lat, 'lon': lon, 'track': track, 'gs': 470, 'alt_baro': alt, 'category': 'A5'}, now);
+    const near = LatLon(44.0, 26.0);
+    final mine = plane('06a001', 'QTR94K', 44.5, 25.0), far = plane('06a002', 'QTR88L', 39.0, 36.5), next = plane('06a003', 'QTR77X', 43.6, 26.9);
+    final back = plane('06a004', 'QTR66Y', 44.1, 26.1, track: 125), other = plane('06a005', 'MEA201', 44, 26), low = plane('06a006', 'QTR55Z', 44, 26, alt: 9000);
+    Aircraft? pick(List<Aircraft> l, [double reach = 400]) => pickMine(l, 'QTR7', from, to, near, reach, now);
+    expect(pick([far, back, other, low, mine])?.hex, '06a001');
+    expect(pick([mine, next]), isNull, reason: 'two could be it');
+    expect(pick([mine], 50), isNull, reason: 'too far from the last sure place');
+    expect(pick([back, other, low]), isNull);
+    // Where it was last seen counts, also north of the straight way.
+    final z = zoneTime(from, now.subtract(const Duration(hours: 3)))!;
+    String two(int n) => '$n'.padLeft(2, '0');
+    int s(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
+    final t = Trip('QTR7', dayKey(z), '${two(z.hour)}:${two(z.minute)}', '', 'OTHH', 'EGLL', off: s(now) - 10000);
+    const seen = LatLon(47.5, 30.0);
+    final u = learn(t, Air.air, seen, now, kmh: 850);
+    expect(distanceKm(placeOf(u, now)!.at, seen), lessThan(20));
+    final later = placeOf(u, now.add(const Duration(minutes: 30)))!.at;
+    expect(distanceKm(later, seen), inInclusiveRange(250, 550));
+    expect(distanceKm(later, to.at), lessThan(distanceKm(seen, to.at) - 250));
+    final v = Trip.fromJson(jsonDecode(jsonEncode(u.toJson())))!;
+    expect((v.fix, v.fixAt), (u.fix, u.fixAt));
+    expect(u.copy(landed: s(now)).fix, isNull, reason: 'forgotten after the landing');
+    // On the map it gets the name, with "probably"; the satellites may say no.
+    final trips = store.trips;
+    store.trips = [u];
+    watcher.guess(watcher.asFav(u), mine);
+    expect(Mine.of(mine), isNotNull);
+    expect(Mine.label(u, by: mine), endsWith('probably'));
+    watcher.doubt(const LatLon(52, 5), now);
+    expect(watcher.isPlane(u, mine), isFalse);
+    store.trips = trips;
+  });
+
   test('the flight knows whether it flies', () {
     const t = Trip('MEA202', '2026-12-28', '13:45', '20:35', 'EGLL', 'OLBA');
     final a = offline.airport('EGLL')!.at, b = offline.airport('OLBA')!.at;

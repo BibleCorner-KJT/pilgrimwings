@@ -53,13 +53,16 @@ Duration airTime(double km) => Duration(minutes: (km / 800 * 60 + 18).round());
 
 /// The likely place on the shortest way, [gone] after take-off.
 Here alongRoute(Airport a, Airport b, Duration gone, {Duration? whole}) {
-  final km = distanceKm(a.at, b.at);
-  final f = (gone.inSeconds / math.max(60, (whole ?? airTime(km)).inSeconds)).clamp(0.0, 1.0);
-  final g = greatCircle(a.at, b.at, steps: 200);
+  return between(a.at, b.at, gone.inSeconds / math.max(60, (whole ?? airTime(distanceKm(a.at, b.at))).inSeconds));
+}
+
+/// The place after the part [part] of the shortest way from [a] to [b].
+Here between(LatLon a, LatLon b, double part) {
+  final f = part.clamp(0.0, 1.0), g = greatCircle(a, b, steps: 200);
   final x = f * (g.length - 1), i = math.min(x.floor(), math.max(0, g.length - 2));
   final p = g.length < 2 ? g.first : Offset.lerp(g[i], g[i + 1], x - i)!;
   final at = unproject(p);
-  return Here(at, track: f >= 1 ? null : bearing(at, b.at), measured: false);
+  return Here(at, track: f >= 1 ? null : bearing(at, b), measured: false);
 }
 
 enum Side { ahead, left, right, below, behind }

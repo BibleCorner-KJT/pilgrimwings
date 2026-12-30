@@ -104,6 +104,11 @@ class Trip {
   /// was last said or seen to be still on the ground.
   final int off, due, landed, wait;
 
+  /// Where it was last found for sure in the air, and when: from there the app
+  /// counts on while nobody hears it. Forgotten after the landing.
+  final (double, double)? fix;
+  final int fixAt;
+
   /// The landing time was typed by the person, so nothing worked out replaces it.
   final bool said;
 
@@ -115,16 +120,17 @@ class Trip {
   final String ref;
   const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
       {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
-      this.seat = '', this.home, this.lead, this.ref = '', this.term = '', this.termIn = '', this.off = 0, this.due = 0, this.landed = 0, this.wait = 0, this.said = false});
+      this.seat = '', this.home, this.lead, this.ref = '', this.term = '', this.termIn = '', this.off = 0, this.due = 0, this.landed = 0, this.wait = 0, this.said = false, this.fix, this.fixAt = 0});
 
   Trip copy({String? day, String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
-          String? who, String? seat, int? lead, String? term, String? termIn, int? off, int? due, int? landed, int? wait, bool? said}) =>
+          String? who, String? seat, int? lead, String? term, String? termIn, int? off, int? due, int? landed, int? wait, bool? said, (double, double)? fix, int? fixAt}) =>
       Trip(callsign, day ?? this.day, dep ?? this.dep, arr ?? this.arr, from, to,
           who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
           seat: seat ?? this.seat, home: home ?? this.home, lead: lead ?? this.lead, ref: ref ?? this.ref, term: term ?? this.term, termIn: termIn ?? this.termIn,
-          off: off ?? this.off, due: due ?? this.due, landed: landed ?? this.landed, wait: wait ?? this.wait, said: said ?? this.said);
+          off: off ?? this.off, due: due ?? this.due, landed: landed ?? this.landed, wait: wait ?? this.wait, said: said ?? this.said,
+          fix: (landed ?? this.landed) > 0 ? null : fix ?? this.fix, fixAt: (landed ?? this.landed) > 0 ? 0 : fixAt ?? this.fixAt);
   Trip renamed(String callsign) => Trip(callsign, day, dep, arr, from, to,
-      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref, term: term, termIn: termIn, off: off, due: due, landed: landed, wait: wait, said: said);
+      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref, term: term, termIn: termIn, off: off, due: due, landed: landed, wait: wait, said: said, fix: fix, fixAt: fixAt);
 
   /// The same flight on the same day, whoever sits in it.
   bool together(Trip o) => callsign == o.callsign && day == o.day && from == o.from && to == o.to;
@@ -146,6 +152,7 @@ class Trip {
         if (said) 'xs': 1,
         if (landed > 0) 'xl': landed,
         if (wait > 0) 'xw': wait,
+        if (fix case final p? when fixAt > 0) 'xp': [p.$1, p.$2, fixAt],
         if (ref.isNotEmpty) 'b': ref,
       };
   static Trip? fromJson(dynamic j) {
@@ -153,9 +160,11 @@ class Trip {
     String s(String k) => j[k] is String ? j[k] as String : '';
     if (s('c').isEmpty && s('f').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null) return null;
     int n(String k) => j[k] is int && (j[k] as int) > 0 ? j[k] as int : 0;
+    final x = switch (j['xp']) { [final num a, final num b, final int c] when a.abs() <= 90 && b.abs() <= 180 && c > 0 => (a.toDouble(), b.toDouble(), c), _ => null };
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
         who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
-        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, lead: j['q'] is int ? (j['q'] as int).clamp(0, 600) : null, ref: s('b'), term: s('tm'), termIn: s('tn'), off: n('xo'), due: n('xd'), said: j['xs'] == 1, landed: n('xl'), wait: n('xw'));
+        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, lead: j['q'] is int ? (j['q'] as int).clamp(0, 600) : null, ref: s('b'), term: s('tm'), termIn: s('tn'), off: n('xo'), due: n('xd'), said: j['xs'] == 1, landed: n('xl'), wait: n('xw'),
+        fix: x == null ? null : (x.$1, x.$2), fixAt: x?.$3 ?? 0);
   }
 }
 

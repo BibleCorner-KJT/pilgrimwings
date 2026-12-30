@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -313,6 +314,7 @@ class Watcher extends ChangeNotifier {
     hand();
     if (_busy || store.state != StoreState.ready) return;
     final now = DateTime.now();
+    findMine(now);
     final l = [
       for (final f in store.favs) if (f.kind != FavKind.airport) f,
       for (final (t, _) in together(store.trips))
@@ -411,6 +413,40 @@ class Watcher extends ChangeNotifier {
   /// The planes of flights found by their way and not by their number.
   final Map<String, String> guessed = {};
   bool isGuess(Favourite f) => guessed.containsKey('${f.kind.name}:${f.id}');
+
+  /// The plane found for this flight, although it calls itself something else.
+  bool isPlane(Trip t, Aircraft a) => guessed['${FavKind.flight.name}:${t.callsign}'] == a.hex;
+  final Set<String> _not = {};
+
+  /// One's own plane under another number: among the planes that are loaded
+  /// already, the only one of the same airline that is close to where it should
+  /// be and flies the same way. Nobody is asked for it.
+  void findMine(DateTime now) {
+    for (final t in store.trips) {
+      if (t.who.isNotEmpty || t.callsign.length < 4 || airOf(t, now) != Air.air) continue;
+      final f = asFav(t), old = of(f), a = offline.airport(t.from), b = offline.airport(t.to), h = placeOf(t, now);
+      if (old != null && !quiet(old, now) || a == null || b == null || h == null) continue;
+      final sure = t.fixAt > 0 ? now.difference(DateTime.fromMillisecondsSinceEpoch(t.fixAt * 1000)).inMinutes.abs() : 999;
+      final m = pickMine(live.planes.values.where((p) => !_not.contains(p.hex)), t.callsign, a, b, h.at, math.min(400, 80 + 2.0 * sure), now);
+      if (m == null) continue;
+      guess(f, m);
+      heard(m, now);
+    }
+  }
+
+  /// The satellites know better: the plane that was taken for one's own is
+  /// somewhere else.
+  void doubt(LatLon me, DateTime now) {
+    for (final t in store.trips) {
+      final k = '${FavKind.flight.name}:${t.callsign}', a = found[k];
+      if (t.who.isNotEmpty || a == null || guessed[k] != a.hex || quiet(a, now) || distanceKm(a.atTime(now), me) < 100) continue;
+      _not.add(a.hex);
+      guessed.remove(k);
+      found.remove(k);
+      store.lastSeen.remove(k);
+      notifyListeners();
+    }
+  }
 
   void guess(Favourite f, Aircraft a) {
     final k = '${f.kind.name}:${f.id}';

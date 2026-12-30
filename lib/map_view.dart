@@ -1741,7 +1741,7 @@ class PlanesPainter extends CustomPainter {
       if (!area.contains(c)) continue;
       ring(c);
       plane(a, c, math.max(k, .9) * 1.15, a.emergency != null ? alarm : (Paint()..color = p.accent));
-      badge(c, Mine.label(t, ground: a.onGround));
+      badge(c, Mine.label(t, ground: a.onGround, by: a));
     }
     // A small map in a page points at the place by itself.
     if (!only && identical(cam, bigCamera)) {
@@ -1766,7 +1766,7 @@ class PlanesPainter extends CustomPainter {
       if (own != null) ring(cam.toScreen(project(q.lat, q.lon)));
       final c = cam.toScreen(project(q.lat, q.lon));
       plane(sel, c, math.max(k, .9) * 1.25, sel.emergency != null ? alarm : (Paint()..color = p.accent));
-      final name = own != null ? Mine.label(own) : sel.callsign.isEmpty ? sel.reg : offline.flightLabel(sel.callsign);
+      final name = own != null ? Mine.label(own, by: sel) : sel.callsign.isEmpty ? sel.reg : offline.flightLabel(sel.callsign);
       if (name.isNotEmpty && !only) {
         final t = _label(name,
             TextStyle(fontFamily: 'B612', fontWeight: FontWeight.w700, fontSize: 13, color: p.onAccent),

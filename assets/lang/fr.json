@@ -2021,5 +2021,6 @@
 "Cancelled: {0} to {1}": "Annulé : {0} – {1}",
 "Put in my new flight": "Mettre mon nouveau vol",
 "Off the map, without reminders": "Retiré de la carte, sans rappels",
-"Lands between {0} and {1}, time in {2}": "Atterrit entre {0} et {1}, heure de {2}"
+"Lands between {0} and {1}, time in {2}": "Atterrit entre {0} et {1}, heure de {2}",
+"probably": "probablement"
 }

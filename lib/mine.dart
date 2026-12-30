@@ -59,8 +59,9 @@ class Mine {
     return r == null || r.to.icao == t.to || r.from.icao == t.from ? t : null;
   }
 
-  static String label(Trip t, {bool ground = false}) {
+  static String label(Trip t, {bool ground = false, Aircraft? by}) {
     final n = offline.flightLabel(t.callsign), s = t.who.isEmpty ? '${tr('My flight')} $n' : '${t.who}: $n';
+    if (by != null && !ground && watcher.isPlane(t, by)) return '$s, ${tr('probably')}';
     return ground ? '$s, ${tr('on the ground')}' : s;
   }
 

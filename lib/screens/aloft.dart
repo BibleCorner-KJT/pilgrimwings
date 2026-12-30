@@ -133,9 +133,10 @@ Trip learn(Trip t, Air? s, LatLon p, DateTime now, {double? kmh}) {
       final off = t.off > 0 ? t.off : _s(now) - (flownMinutes(distanceKm(a.at, p), kmh) * 60).round();
       final due = _s(foreseen(t.copy(off: off, wait: 0), p, Pace.add(kmh, now), now)!);
       // Small corrections are not worth writing.
-      if (t.off > 0 && t.landed == 0 && (t.due - due).abs() < 240) return t;
-      if (t.said && t.due > _s(now)) return t.off > 0 && t.landed == 0 ? t : t.copy(off: off, landed: 0);
-      return t.copy(off: off, due: due, landed: 0, said: false);
+      final fresh = (_s(now) - t.fixAt).abs() < 240, x = fresh ? t : t.copy(landed: 0, fix: (p.lat, p.lon), fixAt: _s(now));
+      if (t.off > 0 && t.landed == 0 && (t.due - due).abs() < 240) return x;
+      if (t.said && t.due > _s(now)) return t.off > 0 && t.landed == 0 ? x : x.copy(off: off, landed: 0);
+      return x.copy(off: off, due: due, landed: 0, said: false);
     case Air.ground when now.isAfter(d.subtract(const Duration(minutes: 5))):
       if (t.off == 0 && t.landed == 0 && _s(now) - t.wait < 120) return t;
       return t.copy(wait: _s(now), off: 0, due: 0, landed: 0, said: false);
@@ -155,7 +156,7 @@ void _keep(Trip was, Trip t) {
 void heard(Aircraft p, DateTime now) {
   for (final t in [...store.trips]) {
     final d = departure(t);
-    if (t.callsign != p.callsign || d == null || now.isBefore(d.subtract(const Duration(minutes: 20))) || !activeTrip(t, now)) continue;
+    if (t.callsign != p.callsign && !watcher.isPlane(t, p) || d == null || now.isBefore(d.subtract(const Duration(minutes: 20))) || !activeTrip(t, now)) continue;
     if (t.landed > 0 || now.difference(p.seen).inMinutes.abs() > 3) continue;
     _keep(t, learn(t, readPlace(t, p.at, altM: p.onGround ? 0 : 9000, kmh: p.onGround ? 0 : math.max(200, (p.speedKt ?? 0) * 1.852)), p.at, now));
   }
@@ -173,6 +174,10 @@ Here? placeOf(Trip t, DateTime now) {
     Air.landed => Here(b.at, measured: false, ground: true),
     Air.air => () {
         final off = offOf(t) ?? d.add(const Duration(minutes: untilOff));
+        // From the last place that is sure, straight on to the goal.
+        if (t.fix case final f? when t.fixAt >= _s(off) && !_d(t.fixAt).isAfter(now) && t.fixAt < _s(land)) {
+          return between(LatLon(f.$1, f.$2), b.at, now.difference(_d(t.fixAt)).inSeconds / (_s(land) - t.fixAt));
+        }
         final gone = now.difference(off);
         return alongRoute(a, b, gone.isNegative ? Duration.zero : gone, whole: t.due > 0 ? _d(t.due).difference(off) : null);
       }(),
@@ -272,6 +277,7 @@ class MyFix {
     here = h;
     at = DateTime.now().subtract(Duration(seconds: raw != null && raw.length > 5 && raw[5].isFinite ? raw[5].round() : 0));
     if (raw != null) within = raw.length > 6 && raw[6].isFinite ? raw[6] : null;
+    watcher.doubt(h.at, DateTime.now());
   }
 
   /// Green, yellow or red, and the same in words: whether one's own place has

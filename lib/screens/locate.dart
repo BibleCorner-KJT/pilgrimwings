@@ -41,6 +41,19 @@ bool couldBe(Aircraft a, String airline, Airport from, Airport to) {
   return d2 < 120 || a.track == null || turn(a.track!, bearing(a.at, to.at)) < 35;
 }
 
+/// The one plane of [l] that must be the flight: high and fast, of the same
+/// airline, on the same way, within [reach] km of where it should be. When a
+/// second one is not much farther away nobody can say, so there is none.
+Aircraft? pickMine(Iterable<Aircraft> l, String flight, Airport from, Airport to, LatLon likely, double reach, DateTime now) {
+  final c = [
+    for (final a in l)
+      if ((a.altFt ?? 0) > 20000 && (a.speedKt ?? 0) > 300 && now.difference(a.seen).inMinutes.abs() < 2 && couldBe(a, flight, from, to))
+        (distanceKm(a.atTime(now), likely), a)
+  ]..sort((x, y) => x.$1.compareTo(y.$1));
+  if (c.isEmpty || c.first.$1 > reach || c.length > 1 && c[1].$1 < math.max(150, c.first.$1 * 2.5)) return null;
+  return c.first.$2;
+}
+
 /// Where to look along the way: circles of 250 sea miles, the likely place first.
 List<LatLon> lookAlong(Airport from, Airport to, {LatLon? likely, int most = 6}) {
   const reach = 440.0;
