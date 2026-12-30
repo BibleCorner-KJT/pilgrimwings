@@ -12,6 +12,6 @@ Exec=safe_travels
 Icon=today.knowingjesus.SafeTravels
 Terminal=false
 Categories=Education;Geography;
-Keywords=flight;plane;airport;travel;trip;gate;ticket;pilgrim;holy;chess;game;
+Keywords=flight;plane;airport;travel;trip;gate;ticket;train;metro;bus;gps;pilgrim;holy;church;chess;sudoku;game;
 StartupWMClass=today.knowingjesus.SafeTravels
 X-Purism-FormFactor=Workstation;Mobile;

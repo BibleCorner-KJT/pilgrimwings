@@ -2046,5 +2046,6 @@
 "The way you fly": "Votre trajet en vol",
 "Your way is kept on this phone, also with the screen off. It ends after the landing.": "Votre trajet est gardé sur ce téléphone, même écran éteint. Cela s’arrête après l’atterrissage.",
 "Record my flight with the screen off": "Enregistrer mon vol écran éteint",
-"Starts only when you tap the location sign on your own flight, and ends after the landing. Stop in the notification ends it for this flight only.": "Ne commence que si vous touchez le signe de position pendant votre propre vol, et s’arrête après l’atterrissage. « Arrêter » dans la notification ne vaut que pour ce vol."
+"Starts only when you tap the location sign on your own flight, and ends after the landing. Stop in the notification ends it for this flight only.": "Ne commence que si vous touchez le signe de position pendant votre propre vol, et s’arrête après l’atterrissage. « Arrêter » dans la notification ne vaut que pour ce vol.",
+"About {0} planes in the air worldwide": "Environ {0} avions en vol dans le monde"
 }

@@ -194,6 +194,8 @@ class WayWatch : Service() {
             val l = Kept.read(c, "way")?.optJSONArray("items") ?: JSONArray()
             l.put(JSONArray().put(key).put(place))
             Kept.save(c, "way", l.toString(), false)
+            // Only that it happened, never where.
+            android.util.Log.i("WayWatch", "kept one place")
         }
 
         /** Hands the places to the app, which keeps them with the trip from then on. */
@@ -201,6 +203,7 @@ class WayWatch : Service() {
         fun take(c: Context): String {
             val l = Kept.read(c, "way")?.optJSONArray("items") ?: return "[]"
             Kept.clear(c, "way")
+            android.util.Log.i("WayWatch", "handed over ${l.length()}")
             return l.toString()
         }
     }

@@ -84,6 +84,7 @@ import 'package:safe_travels/store.dart';
 import 'package:safe_travels/churches.dart';
 import 'package:safe_travels/rivers.dart';
 import 'package:safe_travels/screens/locate.dart';
+import 'package:safe_travels/planet.dart' show Planet;
 import 'package:safe_travels/way.dart' show MyWay;
 import 'package:safe_travels/globe.dart';
 import 'package:safe_travels/ruler.dart';
@@ -2001,6 +2002,15 @@ void main() {
     MyFix.set(const Here(LatLon(50, 10), kmh: 900, track: 270), [50, 10, 0, 0, 0, 60, 10]);
     expect(distanceKm(MyFix.fresh(DateTime.now())!.at, const LatLon(50, 10)), closeTo(15, 1));
     MyFix.here = null;
+  });
+
+  test('how many fly worldwide is always known, about', () {
+    final p = Planet(), at = DateTime.utc(2026, 12, 30, 17);
+    expect(p.about(at), 10500, reason: 'before the first answer: what is usual');
+    p.read({'planes': 7783, 'at': at.millisecondsSinceEpoch ~/ 1000 - 600, 'day': [for (var i = 0; i < 12; i++) i == 8 ? 0 : 6149]});
+    expect(p.about(at), 7800);
+    expect(p.about(at.add(const Duration(hours: 5))), 6100, reason: 'an old count gives way');
+    expect(p.about(at.add(const Duration(hours: 24))), 7800, reason: 'no hole in the day');
   });
 
   test('the flight knows whether it flies', () {

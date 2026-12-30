@@ -8,6 +8,8 @@ Until version 0.11.2 this app was called Safe Travels.
 
 KJT PilgrimWings goes with you from your front door to the baggage belt. Watch the planes live, keep every trip in one place, find your gate on the map of the airport, and know what lies below your window. There is no account, no advertising, no subscription and no tracking: the only things it follows are planes.
 
+Trains, metro and buses in 98 cities are inside too, with trains between cities, your place by GPS even in flight mode, holy places and Orthodox churches, and a shelf of games for the wait.
+
 Native and open source, for Android phones, Linux PCs and Linux phones. In seven languages: English, Arabic, French, German, Greek, Italian and Spanish.
 
 ![Live planes over Europe and the Mediterranean](flatpak/screens/1-map.png)
@@ -28,6 +30,11 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - Sky view: hold up the phone and see which plane that is (with the camera on Android)
 - Follow and tag flights, aircraft and airports; filters by route, airline, aircraft and altitude
 
+**On board**
+- The app finds your own plane, also when it uses another number on the radio, and says how long it still takes
+- GPS on Android: where you are, also in flight mode and with the screen off, and the way you really flew, kept only on your phone
+- What lies below your window, a cockpit for each kind of plane, and Wake me before landing
+
 **Trips**
 - Read a ticket from a PDF, a photo, a boarding pass code or an email, on the device itself
 - Prepare the Way: every step from packing to arriving, with a verse for each
@@ -36,7 +43,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 - Photographs of the cities you fly between, a digital passport, and trips to share with the family
 - Trains beside the flights of the same journey, with the time you have to change
 
-**Trains**
+**Trains, metro and buses**
 - Trains and metro of 98 cities, offline: which line, which direction, where to change, and the way to the airport
 - Take me there: the best way from where you are, on foot, by bus, metro and train, offline; every city bus in Montreal, and the buses of 31 more cities
 - From city to city by train in ten places of Europe and Asia, with the way through both cities
@@ -49,6 +56,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 
 **Faith and play**
 - Prayers and Scripture for travellers, and Pilgrim Mode with the holy places of the Bible, their feast days and walks for pilgrims; Catholic holy places too, with a switch
+- More than 65,000 Orthodox churches, close to you, to a town or to the end of your trip, without internet
 - Games for the journey, offline: The Missing Traveller, Sail with Saint Paul, Control Tower, Chess against the app or for two, Nine Men's Morris, Sudoku, Word search and Solitaire
 
 **Private and secure**

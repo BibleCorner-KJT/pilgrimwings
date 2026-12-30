@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -269,6 +271,10 @@ class Vault {
       'm': base64Encode(b.mac.bytes)
     };
   }
+
+  /// A long text is locked beside the main thread, so that nothing stutters.
+  static Future<Map<String, dynamic>> sealAside(String text, List<int> key) =>
+      text.length < 40000 ? seal(text, key) : Isolate.run(() => seal(text, key));
 
   static Future<String> open(Map<String, dynamic> j, List<int> key) async {
     final clear = await _aes.decrypt(
@@ -1318,12 +1324,27 @@ class Store extends ChangeNotifier {
       final j = {
         'v': 1,
         if (_salt != null) ...{'s': _salt, 'k': lockKind, if (_mixed) 'd': 1},
-        ...await Vault.seal(_write(), _key!)
+        ...await Vault.sealAside(_write(), _key!)
       };
       final tmp = File('${_file.path}.new');
       await tmp.writeAsString(jsonEncode(j), flush: true);
       await tmp.rename(_file.path);
     });
+  }
+
+  /// For small things that only one place on the screen shows: written a little
+  /// later, and the rest of the app is not drawn anew.
+  Timer? _later;
+  void soon() {
+    _later?.cancel();
+    _later = Timer(const Duration(seconds: 3), flush);
+  }
+
+  void flush() {
+    if (_later == null) return;
+    _later?.cancel();
+    _later = null;
+    save();
   }
 
   void change(void Function() f) {

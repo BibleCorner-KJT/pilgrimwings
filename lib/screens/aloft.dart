@@ -519,7 +519,11 @@ class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
               button: true,
               expanded: open,
               child: InkWell(
-                  onTap: () => store.change(() => store.strip = !open),
+                  // Only this strip is drawn anew, at once.
+                  onTap: () {
+                    setState(() => store.strip = !open);
+                    store.soon();
+                  },
                   child: Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
                       child: Row(children: [

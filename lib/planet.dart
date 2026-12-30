@@ -18,7 +18,8 @@ class Planet extends ChangeNotifier {
       'https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/planes/planes.json';
 
   /// What is usual at each even hour of the day, UTC, until the first answer.
-  List<int> day = const [];
+  /// These were counted on the last days of 2026.
+  List<int> day = const [6100, 5000, 5200, 5200, 5000, 4700, 7400, 7900, 10500, 6600, 8600, 7500];
   int planes = 0;
   DateTime at = DateTime(2000), _asked = DateTime(2000);
 
@@ -30,7 +31,6 @@ class Planet extends ChangeNotifier {
 
   /// The last count, or what was counted at this time of day when that is old.
   int about(DateTime now) {
-    if (planes == 0) return 0;
     var n = planes;
     if (now.difference(at).inMinutes > 150 && day.length == 12) {
       final h = now.toUtc().hour ~/ 2;
@@ -39,6 +39,9 @@ class Planet extends ChangeNotifier {
     // Rounded, because nobody can hear every plane.
     return (n / 100).round() * 100;
   }
+
+  /// No answer: once more in two minutes, not in half an hour.
+  void _again(DateTime now) => _asked = now.subtract(const Duration(minutes: 28));
 
   Future<void> look() async {
     final now = DateTime.now();
@@ -58,13 +61,14 @@ class Planet extends ChangeNotifier {
     try {
       Net.ask(Uri.parse(_url));
       final res = await (await http.getUrl(Uri.parse(_url))).close().timeout(const Duration(seconds: 12));
-      if (res.statusCode != 200) return;
+      if (res.statusCode != 200) return _again(now);
       final s = await res.transform(utf8.decoder).join();
       read(jsonDecode(s) as Map);
       store.setAside('planet', s);
       notifyListeners();
     } catch (_) {
-      // Shown again when there is internet.
+      // Until there is internet, what is usual at this hour stands there.
+      _again(now);
     } finally {
       http.close(force: true);
     }
@@ -74,13 +78,16 @@ class Planet extends ChangeNotifier {
 final planet = Planet();
 
 class WorldCount extends StatelessWidget {
-  const WorldCount({super.key});
+  /// The whole sentence, on one line.
+  final bool whole;
+  const WorldCount({super.key, this.whole = false});
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) => planet.look());
     final n = planet.about(DateTime.now());
-    return n == 0
-        ? const SizedBox.shrink()
+    if (n == 0) return const SizedBox.shrink();
+    return whole
+        ? FittedBox(fit: BoxFit.scaleDown, child: Text(tr('About {0} planes in the air worldwide', [thousands(n)]), maxLines: 1, style: txt(14, w: 700)))
         : Text(tr('About {0} worldwide', [thousands(n)]), style: txt(14, w: 600, c: pal.muted));
   }
 }

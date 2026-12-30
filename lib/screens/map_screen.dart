@@ -134,6 +134,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       _load();
     } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden) {
       live.rest();
+      store.flush();
       if (_place?.isActive ?? false) store.save();
       _remember();
     }
@@ -300,9 +301,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                           () => go(const MapOptions()), badge: filter.count),
                                     ]),
                                     const SizedBox(height: 10),
-                                    // In the air one's own numbers matter more than how many planes there are.
-                                    if (AloftNow.of(DateTime.now()) != null) ...[const AloftStrip(), if (live.problem != null) const SizedBox(height: 8)],
-                                    if (live.problem != null || AloftNow.of(DateTime.now()) == null) _status(),
+                                    // In the air one's own numbers matter more than those of the map.
+                                    if (AloftNow.of(DateTime.now()) != null) ...[const AloftStrip(), const SizedBox(height: 6), _status(aloft: true)] else _status(),
                                     const GroundFilter(),
                                     if (mapExtra.value != null)
                                       Padding(
@@ -380,7 +380,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         ]);
       });
 
-  Widget _status() {
+  Widget _status({bool aloft = false}) {
     final fleet = filter.worldwide && filter.fleet.isNotEmpty
         ? tr('{0} {1}planes found{2}', [thousands(live.planes.values.where(filter.shows).length), filter.airlines.length == 1 ? '${offline.airlines[filter.airlines.first]?.name ?? ''} ' : '', live.fleetDone < live.fleetTotal ? tr(', still looking') : ''])
         : null;
@@ -400,10 +400,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         child: ListenableBuilder(
             listenable: planet,
             builder: (_, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  if (s != null) Text(s, style: txt(14, w: 600)),
-                  if (fleet == null && n > 0)
-                    Text(tr('{0} planes in the air on your map', [thousands(n)]), style: txt(14, w: 700)),
-                  if (s == null || n == 0) const WorldCount(),
+                  if (s != null && (!aloft || live.problem != null || fleet != null)) Text(s, style: txt(14, w: 600)),
+                  // How many there are on the whole earth stands here always.
+                  const WorldCount(whole: true),
+                  if (fleet == null && n > 0 && !aloft)
+                    Text(tr('{0} planes in the air on your map', [thousands(n)]), style: txt(14, w: 600, c: pal.muted)),
                 ])));
   }
 }
