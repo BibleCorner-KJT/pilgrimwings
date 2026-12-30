@@ -1293,6 +1293,15 @@ void main() {
     }
     useLanguage('en');
     expect(l.every((r) => r.from >= 2.6), isTrue);
+    for (final (l2, names) in const [('en', ['Sea of Galilee', 'Dead Sea', 'Lake Victoria', 'Lake Baikal', 'Lake Superior', 'Lake Van']), ('fr', ['Lac Léman', 'Lac de Tibériade', 'Lac Supérieur']), ('de', ['Bodensee', 'See Genezareth'])]) {
+      useLanguage(l2);
+      expect({for (final x in Lake.all) x.name}, containsAll(names));
+    }
+    useLanguage('en');
+    for (final x in Lake.all) {
+      final p = unproject(x.pos);
+      expect(p.lat.abs() < 80 && p.lon.abs() <= 180, isTrue);
+    }
   });
 
   test('the church directory: close ones first, nothing personal in it', () async {

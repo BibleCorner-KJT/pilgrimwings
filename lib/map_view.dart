@@ -922,6 +922,25 @@ class BasePainter extends CustomPainter {
     }
   }
 
+  /// The great lakes by their names, on the water.
+  void _lakeNames(Canvas canvas, Size size, double z, bool Function(Rect) free) {
+    if (!store.layers.contains('rivers') || Rivers.ready(() => mapRedraw.value++) == null) return;
+    final area = Offset.zero & size;
+    for (final l in Lake.all) {
+      if (z < l.from) continue;
+      final c = cam.toScreen(l.pos);
+      if (!area.contains(c)) continue;
+      final t = _label(l.name, TextStyle(fontFamily: wordFont, fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'], fontSize: 12.5, fontStyle: FontStyle.italic, color: Color.lerp(_water, p.ink, .35), fontVariations: const [FontVariation('wght', 700)]), ratio);
+      // In the middle, or a little above or below when a city stands there.
+      for (final y in const [0.0, 16.0, -16.0, 30.0]) {
+        final o = c - Offset(t.width / 2, t.height / 2 - y);
+        if (!free(o & t.size)) continue;
+        t.paint(canvas, o);
+        break;
+      }
+    }
+  }
+
   /// The name of a river, once, where it is longest on the screen.
   void _riverNames(Canvas canvas, Size size, double z, bool Function(Rect) free) {
     if (!store.layers.contains('rivers') || z < 3.8) return;
@@ -1270,6 +1289,7 @@ class BasePainter extends CustomPainter {
       }
     }
     if (!plain) _metro(canvas, area, z);
+    if (!plain) _lakeNames(canvas, size, z, free);
     if (!plain) _landmarks(canvas, area, z, free, icons);
     if (!plain) _churches(canvas, area, z, free);
     if (!plain) _riverNames(canvas, size, z, free);

@@ -51,6 +51,17 @@ class River {
   double get from => const [2.6, 2.6, 3.0, 3.7, 4.3, 5.0, 5.6, 6.6][rank.clamp(0, 7)];
 }
 
+/// The name of a lake, and where on the water it stands.
+class Lake {
+  final Offset pos;
+  final double from;
+  final List _names;
+  const Lake(this.pos, this.from, this._names);
+  static List<String> _langs = const [];
+  static List<Lake> all = const [];
+  String get name => '${_names[3 + _langs.indexOf(lang).clamp(0, 6)]}';
+}
+
 class Rivers {
   static List<River>? _all;
   static bool _asked = false;
@@ -67,6 +78,9 @@ class Rivers {
   static Future<List<River>> load() async {
     final j = jsonDecode(utf8.decode((await rootBundle.load('assets/rivers.json')).buffer.asUint8List())) as Map, names = j['names'] as Map;
     River._langs = [for (final l in j['langs'] as List) '$l'];
+    final w = jsonDecode(utf8.decode((await rootBundle.load('assets/lakes.json')).buffer.asUint8List())) as Map;
+    Lake._langs = [for (final l in w['langs'] as List) '$l'];
+    Lake.all = [for (final x in w['lakes'] as List) Lake(project((x[1] as num).toDouble(), (x[0] as num).toDouble()), (x[2] as num).toDouble(), x as List)];
     return _all = [for (final r in j['rivers'] as List) River('${r[0]}', r[1] as int, r[2] as List, names[r[0]] as List?)];
   }
 }

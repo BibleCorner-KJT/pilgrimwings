@@ -319,7 +319,7 @@ void main() {
         await t.pump();
         await t.pump(const Duration(milliseconds: 400));
       }));
-  for (final (n, z, p, th) in const [('world', 3.1, LatLon(25, 20), 'colour'), ('levant', 5.6, LatLon(34, 42), 'dark'), ('levant-near', 7.2, LatLon(32.5, 36), 'light'), ('europe', 5.0, LatLon(48, 14), 'colour'), ('america', 4.2, LatLon(0, -60), 'light'), ('canada', 6.2, LatLon(46.5, -73), 'dark')]) {
+  for (final (n, z, p, th) in const [('world', 3.1, LatLon(25, 20), 'colour'), ('levant', 5.6, LatLon(34, 42), 'dark'), ('levant-near', 7.2, LatLon(32.5, 36), 'light'), ('europe', 5.0, LatLon(48, 14), 'colour'), ('america', 4.2, LatLon(0, -60), 'light'), ('canada', 6.2, LatLon(46.5, -73), 'dark'), ('lakes', 4.8, LatLon(45, -84), 'light'), ('africa', 4.6, LatLon(-2, 31), 'colour'), ('galilee', 8.2, LatLon(32.4, 35.6), 'colour')]) {
     testWidgets('rivers $n', (t) => shoot(t, 'r2-rivers-$n', theme: th, zoom: z, at0: p));
   }
   for (final (n, z, th) in const [('far', 9.4, 'light'), ('near', 12.8, 'dark')]) {
