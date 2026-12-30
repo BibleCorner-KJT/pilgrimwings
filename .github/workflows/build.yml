@@ -33,7 +33,9 @@ jobs:
           tool/prepare.sh > log/prepare.txt 2>&1; echo "prepare $?" > log/result.txt
           flutter analyze --no-fatal-infos --no-fatal-warnings > log/analyze.txt 2>&1; echo "analyze $?" >> log/result.txt
           timeout 300 flutter test --reporter expanded test/core_test.dart > log/test.txt 2>&1; echo "test $?" >> log/result.txt
-          timeout 960 flutter test --update-goldens test/shots_test.dart > log/shots.txt 2>&1; echo "shots $?" >> log/result.txt
+          # The pictures in three parts at the same time.
+          for n in 0 1 2; do (timeout 1500 flutter test --no-pub --update-goldens --total-shards 3 --shard-index $n test/shots_test.dart > log/shots$n.txt 2>&1; echo $? > log/shots$n.code) & done; wait
+          cat log/shots?.txt > log/shots.txt; echo "shots $(cat log/shots?.code | sort -n | tail -1)" >> log/result.txt; rm -f log/shots?.txt log/shots?.code
           timeout 480 flutter test test/live_services.dart > log/live.txt 2>&1; echo "live services $? (for information)" >> log/live.txt
           cat log/*.txt
       - name: Keep the results
