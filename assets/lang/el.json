@@ -2041,5 +2041,6 @@
 "Open the map in PilgrimWings and switch on your location before take-off. Then it is found much faster in the air.": "Άνοιξε τον χάρτη στο PilgrimWings και βάλε σε λειτουργία την τοποθεσία σου πριν την απογείωση. Έτσι στον αέρα βρίσκεται πολύ πιο γρήγορα.",
 "Looking for your place. Under the open sky it takes a few seconds, inside some minutes.": "Αναζήτηση της θέσης σου. Σε ανοιχτό ουρανό θέλει λίγα δευτερόλεπτα, μέσα μερικά λεπτά.",
 "Landing now": "Προσγειώνεται τώρα",
-"Lands at about {0}, in {1}": "Προσγειώνεται περίπου στις {0}, σε {1}"
+"Lands at about {0}, in {1}": "Προσγειώνεται περίπου στις {0}, σε {1}",
+"GPS: {0} satellites heard, {1} of them well. Four are needed": "GPS: ακούγονται {0} δορυφόροι, οι {1} καλά. Χρειάζονται τέσσερις"
 }

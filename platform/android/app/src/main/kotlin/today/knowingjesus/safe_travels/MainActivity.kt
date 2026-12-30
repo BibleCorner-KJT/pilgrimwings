@@ -240,6 +240,15 @@ class MainActivity : FlutterActivity() {
             }
             "signer" -> result.success(signer())
             "skyNorth" -> result.success(sky!!.north(call.argument<Double>("lat")!!, call.argument<Double>("lon")!!))
+            // How many satellites are heard, and how many of them well enough.
+            "heard" -> result.success(listOf(heard, strong))
+            // While the satellites are searched the screen stays on: a search that stops begins anew.
+            "awake" -> {
+                val on = call.argument<Boolean>("on") == true
+                if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                result.success(null)
+            }
             "locateStop" -> {
                 locateStop()
                 result.success(null)
@@ -265,6 +274,14 @@ class MainActivity : FlutterActivity() {
     private var asking: MethodChannel.Result? = null
     private var fix: Location? = null
     private var searching = false
+    private var heard = 0
+    private var strong = 0
+    private val stars = object : android.location.GnssStatus.Callback() {
+        override fun onSatelliteStatusChanged(s: android.location.GnssStatus) {
+            heard = (0 until s.satelliteCount).count { s.getCn0DbHz(it) > 5f }
+            strong = (0 until s.satelliteCount).count { s.getCn0DbHz(it) > 20f }
+        }
+    }
     private val places by lazy { getSystemService(Context.LOCATION_SERVICE) as LocationManager }
     private val listener = object : LocationListener {
         override fun onLocationChanged(l: Location) {
@@ -294,6 +311,12 @@ class MainActivity : FlutterActivity() {
         if (!searching) {
             places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, listener, mainLooper)
             searching = true
+            if (Build.VERSION.SDK_INT >= 24) try {
+                @Suppress("DEPRECATION")
+                places.registerGnssStatusCallback(stars)
+            } catch (_: Exception) {
+                // Then they are simply not counted.
+            }
         }
         val l = fix ?: return result.success(null)
         val none = Double.NaN
@@ -329,6 +352,9 @@ class MainActivity : FlutterActivity() {
 
     private fun locateStop() {
         if (searching) places.removeUpdates(listener)
+        if (searching && Build.VERSION.SDK_INT >= 24) places.unregisterGnssStatusCallback(stars)
+        heard = 0
+        strong = 0
         searching = false
         fix = null
     }

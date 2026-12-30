@@ -2041,5 +2041,6 @@
 "Open the map in PilgrimWings and switch on your location before take-off. Then it is found much faster in the air.": "Ouvrez la carte dans PilgrimWings et activez votre position avant le décollage. Elle est alors trouvée bien plus vite en l’air.",
 "Looking for your place. Under the open sky it takes a few seconds, inside some minutes.": "Recherche de votre position. À ciel ouvert, quelques secondes ; à l’intérieur, quelques minutes.",
 "Landing now": "Atterrissage en cours",
-"Lands at about {0}, in {1}": "Atterrit vers {0}, dans {1}"
+"Lands at about {0}, in {1}": "Atterrit vers {0}, dans {1}",
+"GPS: {0} satellites heard, {1} of them well. Four are needed": "GPS : {0} satellites captés, dont {1} bien. Il en faut quatre"
 }

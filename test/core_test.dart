@@ -1181,6 +1181,9 @@ void main() {
     final now = DateTime.now();
     MyFix.here = null;
     expect(MyFix.light(now).$2, contains('not found'));
+    MyFix.sats = (7, 2);
+    expect(MyFix.light(now).$2, 'GPS: 7 satellites heard, 2 of them well. Four are needed');
+    MyFix.sats = null;
     MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 1, 18]);
     expect(MyFix.light(now).$2, 'GPS: your place is found, exact to 20 m');
     MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 1, 400]);

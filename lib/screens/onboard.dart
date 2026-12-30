@@ -178,7 +178,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   final extra = ValueNotifier<MapExtra?>(null);
   Timer? _t;
   Here? here;
-  bool gps = false, asking = false, moved = false, _rests = false;
+  bool gps = false, asking = false, moved = false, _rests = false, _lit = false;
   List<double>? raw;
 
   /// Whose satellites were already switched on: the page remembers it while the app runs.
@@ -244,6 +244,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     _t?.cancel();
     if (gps) Native.locateStop();
+    if (_lit) unawaited(Native.awake(false));
     extra.dispose();
     _beat.dispose();
     super.dispose();
@@ -302,8 +303,13 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
             }
           }
         } else {
-          note = tr('Looking for satellites. Hold the phone at the window; it can take a few minutes.');
+          final (n, good) = await Native.heard();
+          note = n > 0
+              ? tr('GPS: {0} satellites heard, {1} of them well. Four are needed', [n, good])
+              : tr('Looking for satellites. Hold the phone at the window; it can take a few minutes.');
         }
+        // A search that stops with the screen begins anew, so the screen stays on.
+        if (_lit != (h == null)) unawaited(Native.awake(_lit = h == null));
       } catch (e) {
         gps = false;
         note = e == 'off'
@@ -380,6 +386,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
 
   void _satellites() {
     if (gps) Native.locateStop();
+    if (_lit) unawaited(Native.awake(_lit = false));
     setState(() { gps = !gps; note = ''; here = null; moved = false; });
     _asksFor = gps ? _key ?? '' : '';
     if (mine != null) me.turn(gps, here: false);

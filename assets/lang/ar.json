@@ -2041,5 +2041,6 @@
 "Open the map in PilgrimWings and switch on your location before take-off. Then it is found much faster in the air.": "افتح الخريطة في PilgrimWings وشغّل موقعك قبل الإقلاع. عندها يُعثر عليه في الجو أسرع بكثير.",
 "Looking for your place. Under the open sky it takes a few seconds, inside some minutes.": "يجري البحث عن مكانك. تحت السماء المكشوفة يستغرق بضع ثوانٍ، وفي الداخل بضع دقائق.",
 "Landing now": "يهبط الآن",
-"Lands at about {0}, in {1}": "تهبط نحو {0}، بعد {1}"
+"Lands at about {0}, in {1}": "تهبط نحو {0}، بعد {1}",
+"GPS: {0} satellites heard, {1} of them well. Four are needed": "GPS: يُسمع {0} من الأقمار، منها {1} جيدًا. المطلوب أربعة"
 }

@@ -373,6 +373,9 @@ class MyFix {
   static DateTime at = DateTime(2000);
   /// How exact the last one was, in metres, and when the search began.
   static double? within;
+
+  /// While it is searched: how many satellites are heard, and how many well.
+  static (int, int)? sats;
   static void set(Here h, [List<double>? raw]) {
     here = h;
     at = DateTime.now().subtract(Duration(seconds: raw != null && raw.length > 5 && raw[5].isFinite ? raw[5].round() : 0));
@@ -384,7 +387,12 @@ class MyFix {
   /// been found, and how good it is.
   static (Color, String) light(DateTime now) {
     final age = now.difference(at).inSeconds.abs(), m = within;
-    if (here == null || age > 150) return (const Color(0xFFE5484D), tr('GPS: not found yet. Hold the phone at the window'));
+    if (here == null || age > 150) {
+      return (
+        const Color(0xFFE5484D),
+        (sats?.$1 ?? 0) > 0 ? tr('GPS: {0} satellites heard, {1} of them well. Four are needed', [sats!.$1, sats!.$2]) : tr('GPS: not found yet. Hold the phone at the window')
+      );
+    }
     final how = m == null ? '' : ', ${tr('exact to {0}', [m < 995 ? '${math.max(5, (m / 5).round() * 5)} m' : '${(m / 1000).round()} km'])}';
     if (age > 75) return (const Color(0xFFE0A100), tr('GPS: last place {0} s ago', [age]));
     return m != null && m > 100 ? (const Color(0xFFE0A100), '${tr('GPS: weak')}$how') : (const Color(0xFF2FA84F), '${tr('GPS: your place is found')}$how');

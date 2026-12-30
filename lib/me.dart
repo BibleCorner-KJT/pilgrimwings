@@ -34,14 +34,28 @@ class Me extends ChangeNotifier {
     _t?.cancel();
     _next = DateTime(2000);
     if (v) {
+      _since = DateTime.now();
       if (here) look();
       _t = Timer.periodic(const Duration(seconds: 4), (_) => tick());
       if (here) tick();
     } else {
       MyFix.here = null;
+      MyFix.sats = null;
+      _light(false);
       rest();
     }
     notifyListeners();
+  }
+
+  /// The first search can take ten minutes. Until then the screen stays on, and
+  /// the search goes on while one looks at other pages.
+  static const longest = 20;
+  DateTime _since = DateTime(2000);
+  bool _lit = false;
+  bool _seeking(DateTime now) => on && MyFix.here == null && now.difference(_since).inMinutes < longest;
+  void _light(bool v) {
+    if (_lit != v) unawaited(Native.awake(v));
+    _lit = v;
   }
 
   void rest() {
@@ -52,11 +66,15 @@ class Me extends ChangeNotifier {
   Future<void> tick() async {
     if (!on || _asking) return;
     final now = DateTime.now();
-    if (now.difference(_looked).inSeconds > 14 || WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return rest();
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return rest();
+    final seek = _seeking(now) && (_searching || now.difference(_looked).inSeconds <= 14);
+    _light(seek);
+    if (now.difference(_looked).inSeconds > 14 && !seek) return rest();
     if (now.isBefore(_next)) return notifyListeners();
     _asking = _searching = true;
     try {
       final l = await Native.locate();
+      MyFix.sats = l == null ? await Native.heard() : null;
       if (!on) return;
       if (l != null && (l.length < 6 || l[5] < 60)) {
         double? v(int i) => l[i].isNaN ? null : l[i];
@@ -77,6 +95,7 @@ class Me extends ChangeNotifier {
       }
     } catch (e) {
       on = false;
+      _light(false);
       _t?.cancel();
       note = e == 'off' ? tr('Location is switched off on this phone') : tr('No permission for the location');
     } finally {

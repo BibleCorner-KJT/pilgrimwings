@@ -481,6 +481,27 @@ class Native {
     }
   }
 
+  /// How many satellites are heard, and how many well: some windows of planes
+  /// let nothing through.
+  static Future<(int, int)> heard() async {
+    if (!Platform.isAndroid) return (0, 0);
+    try {
+      final l = await _ch.invokeMethod<List<dynamic>>('heard');
+      return l == null ? (0, 0) : (l[0] as int, l[1] as int);
+    } catch (_) {
+      return (0, 0);
+    }
+  }
+
+  static Future<void> awake(bool on) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _ch.invokeMethod<void>('awake', {'on': on});
+    } catch (_) {
+      // The screen then goes dark as always.
+    }
+  }
+
   static Future<void> locateStop() async {
     if (Platform.isAndroid) await _ch.invokeMethod<void>('locateStop');
   }
