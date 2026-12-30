@@ -1176,6 +1176,19 @@ void main() {
     expect(lookAlong(offline.airport('NRT')!, offline.airport('JFK')!).length, lessThanOrEqualTo(6));
   });
 
+  test('the light says whether the place is found', () {
+    final now = DateTime.now();
+    MyFix.here = null;
+    expect(MyFix.light(now).$2, contains('not found'));
+    MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 1, 18]);
+    expect(MyFix.light(now).$2, 'GPS: your place is found, exact to 20 m');
+    MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 1, 400]);
+    expect(MyFix.light(now).$2, startsWith('GPS: weak'));
+    MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 60, 10]);
+    expect(MyFix.light(now).$2, contains(' s ago'));
+    MyFix.here = null;
+  });
+
   test('a landing time typed by hand stays, early or late', () {
     final b = offline.airport('OLBA')!, dep = DateTime.utc(2026, 12, 29, 13, 45);
     const plan = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA');

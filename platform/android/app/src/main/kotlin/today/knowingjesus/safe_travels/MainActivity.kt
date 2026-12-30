@@ -304,7 +304,9 @@ class MainActivity : FlutterActivity() {
                 if (l.hasSpeed()) l.speed.toDouble() else none,
                 if (l.hasBearing()) l.bearing.toDouble() else none,
                 // How many seconds ago it was received: under the ground the last one grows old.
-                (android.os.SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1e9
+                (android.os.SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1e9,
+                // How exact it is, in metres.
+                if (l.hasAccuracy()) l.accuracy.toDouble() else none
             )
         )
     }

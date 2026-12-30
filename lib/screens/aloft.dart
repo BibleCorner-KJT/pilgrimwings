@@ -232,9 +232,22 @@ class LandingRow extends StatelessWidget {
 class MyFix {
   static Here? here;
   static DateTime at = DateTime(2000);
-  static void set(Here h) {
+  /// How exact the last one was, in metres, and when the search began.
+  static double? within;
+  static void set(Here h, [List<double>? raw]) {
     here = h;
-    at = DateTime.now();
+    at = DateTime.now().subtract(Duration(seconds: raw != null && raw.length > 5 && raw[5].isFinite ? raw[5].round() : 0));
+    if (raw != null) within = raw.length > 6 && raw[6].isFinite ? raw[6] : null;
+  }
+
+  /// Green, yellow or red, and the same in words: whether one's own place has
+  /// been found, and how good it is.
+  static (Color, String) light(DateTime now) {
+    final age = now.difference(at).inSeconds.abs(), m = within;
+    if (here == null || age > 150) return (const Color(0xFFE5484D), tr('GPS: not found yet. Hold the phone at the window'));
+    final how = m == null ? '' : ', ${tr('exact to {0}', [m < 995 ? '${math.max(5, (m / 5).round() * 5)} m' : '${(m / 1000).round()} km'])}';
+    if (age > 30) return (const Color(0xFFE0A100), tr('GPS: last place {0} s ago', [age]));
+    return m != null && m > 100 ? (const Color(0xFFE0A100), '${tr('GPS: weak')}$how') : (const Color(0xFF2FA84F), '${tr('GPS: your place is found')}$how');
   }
 
   static Here? fresh(DateTime now) => here != null && now.difference(at).inSeconds.abs() < 150 ? here : null;
@@ -265,6 +278,19 @@ class AloftNow {
     // Without a signal: the usual speed of this flight, a little more than its average.
     final usual = min < 20 ? null : distanceKm(a.at, b.at) / math.max(20, min - 14) * 60;
     return AloftNow(t, h, distanceKm(h.at, b.at), distanceKm(a.at, h.at), h.kmh ?? usual?.clamp(300, 980).toDouble(), fix != null || heard != null);
+  }
+}
+
+/// Has my place been found? One coloured dot, and the answer beside it.
+class GpsLight extends StatelessWidget {
+  const GpsLight({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final (c, s) = MyFix.light(DateTime.now());
+    return Row(children: [
+      Container(width: 12, height: 12, margin: const EdgeInsetsDirectional.only(end: 7), decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+      Expanded(child: Text(s, style: txt(13, w: 600))),
+    ]);
   }
 }
 
@@ -318,13 +344,11 @@ class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
         if (readPlace(t, h.at, altM: h.altM, kmh: h.kmh) == Air.ask) {
           note = tr('The satellites are disturbed here');
         } else {
-          MyFix.set(h);
+          MyFix.set(h, l);
           note = '';
           final x = learn(t, readPlace(t, h.at, altM: h.altM, kmh: h.kmh), h.at, DateTime.now(), kmh: h.kmh);
           if (!identical(x, t)) store.setTrip(x);
         }
-      } else if (MyFix.fresh(DateTime.now()) == null) {
-        note = tr('Looking for satellites. Hold the phone at the window.');
       }
     } catch (e) {
       gps = false;
@@ -353,7 +377,6 @@ class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
       Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(13, c: pal.muted)),
       FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(v, style: figure(18))),
     ]));
-    final sat = gps && MyFix.fresh(DateTime.now()) != null;
     return Material(
         color: pal.surface,
         elevation: 3,
@@ -374,8 +397,10 @@ class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
                       const SizedBox(width: 8),
                       fact(tr('Flown'), distText(n.flown)),
                     ]),
-                    Text(note.isNotEmpty ? note : '${offline.flightLabel(n.trip.callsign)}: ${sat ? tr('from your satellites') : n.real ? tr('from the plane') : tr('Estimate')}',
-                        style: txt(13, w: 600, c: n.real ? pal.accent : pal.muted)),
+                    if (gps && note.isEmpty)
+                      const GpsLight()
+                    else
+                      Text(note.isNotEmpty ? note : '${offline.flightLabel(n.trip.callsign)}: ${n.real ? tr('from the plane') : tr('Estimate')}', style: txt(13, w: 600, c: n.real ? pal.accent : pal.muted)),
                   ])),
                   if (Platform.isAndroid || widget.still != null)
                     IconButton(
@@ -469,7 +494,10 @@ bool flyingNow(DateTime now) => store.trips.any((t) => t.who.isEmpty && const {P
 
 class MyFlightCard extends StatelessWidget {
   final Trip trip;
-  const MyFlightCard(this.trip, {super.key});
+
+  /// Among the trips a tap opens the trip itself, and its menu is at hand.
+  final Widget? menu;
+  const MyFlightCard(this.trip, {super.key, this.menu});
 
   static List<Widget> _facts(List<(String, String)> l) => [
         for (var i = 0; i < l.length; i += 2) Padding(padding: const EdgeInsets.only(bottom: 8), child: Stats(l.sublist(i, math.min(i + 2, l.length)))),
@@ -486,7 +514,7 @@ class MyFlightCard extends StatelessWidget {
         : inside ? tr('You are on this flight') : '${offline.flightLabel(t.callsign)} ${untilText(d, now)}';
     final r = FlightRoute(a, b), whole = distanceKm(a.at, b.at);
     final done = h == null || whole == 0 ? 0.0 : s == Air.air ? (distanceKm(a.at, h.at) / whole).clamp(0.0, 1.0) : s == Air.landed ? 1.0 : 0.0;
-    void open() => go(s == Air.landed ? GateScreen.trip(t, arriving: true) : inside ? OnboardScreen(trip: t) : TimelineScreen(t.key));
+    void open() => go(menu != null ? TimelineScreen(t.key) : s == Air.landed ? GateScreen.trip(t, arriving: true) : inside ? OnboardScreen(trip: t) : TimelineScreen(t.key));
     return Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Material(
@@ -498,7 +526,7 @@ class MyFlightCard extends StatelessWidget {
                 child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(head, style: txt(24, w: 700, c: pal.accent, h: 1.15)),
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Text(head, style: txt(24, w: 700, c: pal.accent, h: 1.15))), if (menu != null) menu!]),
                       Text('${offline.flightLabel(t.callsign)}: ${tr('{0} to {1}', [a.place, b.place])}', style: txt(16, w: 600)),
                       if (withMe(t) case final w when w.isNotEmpty) Text(tr('With you: {0}', [w.join(', ')]), style: txt(16, w: 600, c: pal.muted)),
                       const SizedBox(height: 12),
@@ -507,6 +535,7 @@ class MyFlightCard extends StatelessWidget {
                       ..._facts([
                         if (!inside && s != Air.landed) (tr('Leaves'), t.dep),
                         if (s == Air.air) (tr('Lands in about'), leftText(land.isBefore(now) ? Duration.zero : land.difference(now))),
+                        if (s == Air.air && h != null) (tr('To go'), distText(distanceKm((AloftNow.of(now)?.here ?? h).at, b.at))),
                         if (s == Air.air && h != null) (tr('Below you'), belowText(h.at)),
                         if (there != null && inside) (tr('Time in {0}', [b.place]), clock(there)),
                         if (t.seat.isNotEmpty && s != Air.landed) (tr('Seat'), t.seat),
@@ -519,7 +548,7 @@ class MyFlightCard extends StatelessWidget {
                       if (t.landed > 0) LandingRow(t),
                       if (p == Phase.arrived && s == Air.landed) ...[
                         const SizedBox(height: 12),
-                        BigButton('Luggage and exit', open, icon: Icons.luggage_rounded),
+                        BigButton('Luggage and exit', () => go(GateScreen.trip(t, arriving: true)), icon: Icons.luggage_rounded),
                         DoorButton(b),
                       ],
                     ])))));

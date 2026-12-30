@@ -175,6 +175,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   Timer? _t;
   Here? here;
   bool gps = false, asking = false, moved = false;
+  List<double>? raw;
 
   /// Whose satellites were already switched on: the page remembers it while the app runs.
   static String _asksFor = '';
@@ -268,7 +269,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     } else if (gps) {
       asking = true;
       try {
-        final l = await Native.locate();
+        final l = raw = await Native.locate();
         if (l != null) {
           double? v(int i) => l[i].isNaN ? null : l[i];
           // An old place is no place: the phone may have lost the satellites.
@@ -301,7 +302,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         asking = false;
       }
       if (!mounted) return;
-      if (h case final x? when mine != null && gps && !x.ground) MyFix.set(x);
+      if (h case final x? when mine != null && gps && !x.ground) MyFix.set(x, raw);
       if (mine == null) h ??= gps ? here : null;
     }
     if (h == null && !other && mine != null) h = placeOf(mine!, now);
@@ -686,6 +687,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
             if (a != null) (tr('Flown'), distText(distanceKm(a.at, h.at))),
           ]),
           const SizedBox(height: 8),
+          if (gps && !other && mine != null) const Padding(padding: EdgeInsets.only(bottom: 8), child: GpsLight()),
           Stats([
             if (left != null && !left.isNegative) (tr('Lands in about'), leftText(left)),
             if (h.altM != null) (tr('Altitude'), altText((h.altM! / .3048).round())),

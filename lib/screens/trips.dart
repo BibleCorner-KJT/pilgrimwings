@@ -31,6 +31,7 @@ import 'people.dart';
 import 'seats.dart';
 import 'share.dart';
 import 'ticket.dart';
+import 'aloft.dart';
 import 'timeline.dart';
 
 /// Flight numbers of the same airline that usually bring the aircraft in
@@ -181,20 +182,31 @@ class TripsScreen extends StatelessWidget {
         final gone = {for (final t in flown(now)) t.key};
         final next = [for (final t in store.trips) if (!gone.contains(t.key)) t];
         final rails = [for (final r in store.rails) if (!railOver(r, now)) r];
+        final current = [for (final t in store.trips) if (t.who.isEmpty && const {Phase.airport, Phase.air, Phase.arrived}.contains(phaseOf(t, now))) t]
+          ..sort((a, b) => departure(a)!.compareTo(departure(b)!));
+        final rest = [for (final t in next) if (!current.any((c) => identical(c, t) || c.together(t))) t];
         return Page2(past ? tr('My history') : tr('Trips'), [
-          Segments([tr('Upcoming'), tr('Past flights')], past ? 1 : 0, (i) => pastTrips.value = i == 1),
+          Segments([tr('My trips'), tr('Past flights')], past ? 1 : 0, (i) => pastTrips.value = i == 1),
           const SizedBox(height: 14),
           ClashCard(past ? flown(now) : next),
           if (past)
             const HistoryView()
           else ...[
-            if (next.isEmpty && rails.isEmpty)
+            if (next.isEmpty && rails.isEmpty && current.isEmpty)
               Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 16),
                   child: Text(
                       tr('Add a flight from your ticket. You are reminded the evening before, and told when your plane is at the airport.'),
                       style: txt(17, c: pal.muted))),
-            ...mixedRows(next, rails),
+            // What one is in the middle of comes first, as one card.
+            if (current.isNotEmpty) const Heading('Now'),
+            for (final t in current) ...[
+              MyFlightCard(t, menu: TripMenu(t, [for (final x in store.trips) if (x.together(t)) x])),
+              if (!current.any((x) => x != t && connectionsOf(store.trips).any((c) => c.$1.key == t.key && c.$2.key == x.key)))
+                if ([for (final (x, y) in connectionsOf(store.trips)) if (x.key == t.key) y].firstOrNull case final y?) ChangeRow(t, y),
+            ],
+            if (current.isNotEmpty && (rest.isNotEmpty || rails.isNotEmpty)) const Heading('Next trips'),
+            ...mixedRows(rest, rails),
             const SizedBox(height: 18),
             BigButton(tr('Add a trip'), () => addTrip(context), icon: Icons.add_rounded, quiet: next.isNotEmpty),
             if (next.length > 1) ...[

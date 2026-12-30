@@ -2005,10 +2005,15 @@
 "Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Νείλος, Ιορδάνης, Τίγρης, η Θάλασσα της Γαλιλαίας και τα άλλα μεγάλα",
 "Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "Το «Κοντά μου», στο «Βρείτε ορθόδοξη εκκλησία», και το σήμα δορυφόρου στον χάρτη όσο πετάτε λειτουργούν το ίδιο: μόνο όταν τα πατάτε και μόνο σε αυτή τη συσκευή.",
 "Flown": "Διανύθηκαν",
-"from your satellites": "από τους δορυφόρους σας",
 "from the plane": "από το αεροπλάνο",
 "The satellites are disturbed here": "Οι δορυφόροι παρεμποδίζονται εδώ",
-"Looking for satellites. Hold the phone at the window.": "Αναζήτηση δορυφόρων. Κρατήστε το τηλέφωνο στο παράθυρο.",
 "Location is switched off on this phone": "Η τοποθεσία είναι κλειστή σε αυτό το τηλέφωνο",
-"No permission for the location": "Χωρίς άδεια για την τοποθεσία"
+"No permission for the location": "Χωρίς άδεια για την τοποθεσία",
+"My trips": "Τα ταξίδια μου",
+"exact to {0}": "ακρίβεια {0}",
+"GPS: not found yet. Hold the phone at the window": "GPS: δεν βρέθηκε ακόμη. Κρατήστε το τηλέφωνο στο παράθυρο",
+"GPS: last place {0} s ago": "GPS: τελευταία θέση πριν από {0} δ",
+"GPS: weak": "GPS: ασθενές",
+"GPS: your place is found": "GPS: η θέση σας βρέθηκε",
+"Next trips": "Επόμενα ταξίδια"
 }

@@ -2005,10 +2005,15 @@
 "Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nilo, Jordán, Tigris, el mar de Galilea y los otros grandes",
 "Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "Cerca de mí, en Buscar una iglesia ortodoxa, y el signo de satélite del mapa durante el vuelo funcionan igual: solo cuando los tocas y solo en este dispositivo.",
 "Flown": "Recorrido",
-"from your satellites": "de tus satélites",
 "from the plane": "del avión",
 "The satellites are disturbed here": "Aquí los satélites están perturbados",
-"Looking for satellites. Hold the phone at the window.": "Buscando satélites. Acerca el teléfono a la ventanilla.",
 "Location is switched off on this phone": "La ubicación está apagada en este teléfono",
-"No permission for the location": "Sin permiso para la ubicación"
+"No permission for the location": "Sin permiso para la ubicación",
+"My trips": "Mis viajes",
+"exact to {0}": "con una precisión de {0}",
+"GPS: not found yet. Hold the phone at the window": "GPS: aún no encontrado. Acerca el teléfono a la ventanilla",
+"GPS: last place {0} s ago": "GPS: último lugar hace {0} s",
+"GPS: weak": "GPS: débil",
+"GPS: your place is found": "GPS: tu lugar está encontrado",
+"Next trips": "Próximos viajes"
 }
