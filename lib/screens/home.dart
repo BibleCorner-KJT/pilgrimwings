@@ -169,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(child: Text('${x.place}: ${w == null ? tr('no weather report') : weatherText(w)}', style: txt(15))),
         ]));
     final shape = offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'), seen = CityBand.has(a, b);
-    return _card(top: seen ? CityBand(a, b, t.dep, t.arr, PlaneIcon(shape, size: 38, turn: 90, color: Colors.white)) : null, [
+    return _card(top: seen ? CityBand(a, b, bandTimes(t, t).$1, bandTimes(t, t).$2, PlaneIcon(shape, size: 38, turn: 90, color: Colors.white)) : null, [
       Text(head, style: txt(26, w: 700, h: 1.15, c: pal.accent)),
       // The number is always there: it is what one needs at the airport.
       if (p != Phase.before && p != Phase.soon) Text(offline.flightLabel(t.callsign), style: figure(22)),
@@ -245,7 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (store.dataKey.isNotEmpty && p != Phase.before && t.callsign.isNotEmpty) OfficialCard(t, key: ValueKey(t.key)),
       if (next != null) ChangeRow(t, next),
       const SizedBox(height: 12),
-      BigButton(tr('Prepare the Way'), () => go(TimelineScreen(t.key)),
+      BigButton(tr(underway([t], now) ? 'On the way' : 'Prepare the Way'), () => go(TimelineScreen(t.key)),
           quiet: true, icon: Icons.timeline_rounded),
     ]);
   }

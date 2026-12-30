@@ -605,6 +605,26 @@ class Store extends ChangeNotifier {
   /// Flights that are over. They stay on this device and are never synced.
   List<Trip> past = [];
 
+  /// Flights the airline has cancelled: nowhere else in the app, until the new
+  /// flight is put in or the trip is given up.
+  List<Trip> called = [];
+
+  void callOff(List<Trip> l) => change(() {
+        final keys = {for (final t in l) t.key};
+        called = [...called.where((t) => !keys.contains(t.key)), ...trips.where((t) => keys.contains(t.key))];
+        trips = [for (final t in trips) if (!keys.contains(t.key)) t];
+      });
+
+  /// The new flight is in: the old one goes, and what was packed for it stays packed.
+  void replaced(List<Trip> old, Trip now) => change(() {
+        final keys = {for (final t in old) t.key};
+        called = [for (final t in called) if (!keys.contains(t.key)) t];
+        packed = {
+          for (final p in packed)
+            if (p.split('|') case [final k, final what] when keys.contains(k)) '${now.key}|$what' else p
+        };
+      });
+
   /// The kinds of holy places on the map and in the list; empty means all.
   Set<String> holy = {};
 
@@ -1072,6 +1092,7 @@ class Store extends ChangeNotifier {
         'layers': layers.toList(),
         'trips': [for (final t in trips) t.toJson()],
         'past': [for (final t in past) t.toJson()],
+        if (called.isNotEmpty) 'called': [for (final t in called) t.toJson()],
         'rails': [for (final r in rails) r.toJson()],
         if (holy.isNotEmpty) 'holy': holy.toList(),
         if (doors.isNotEmpty) 'doors': doors,
@@ -1110,6 +1131,11 @@ class Store extends ChangeNotifier {
     private = Net.off = j['private'] == true;
     prayers = j['prayers'] != false;
     globe = j['globe'] == true;
+    called = [
+      for (final t in (j['called'] is List ? j['called'] as List : const []))
+        // Two weeks later nobody waits for another flight.
+        if (t is Map) if (Trip.fromJson(t as Map<String, dynamic>) case final x? when !(DateTime.tryParse(x.day)?.isBefore(DateTime.now().subtract(const Duration(days: 14))) ?? true)) x
+    ];
     askNetwork = j['network'] is! bool && j['backup'] == false;
     backup = j['network'] is bool ? j['network'] as bool : j['backup'] != false;
     lockAfter = j['lockAfter'] is int ? j['lockAfter'] as int : 1;

@@ -543,6 +543,7 @@ void main() {
   testWidgets('fly timeline air', (t) => shoot(t, '47-line-air', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(150).copy(off: ago(95))]));
   testWidgets('fly map at the gate', (t) => shoot(t, '47-map-gate', zoom: 8, at0: const LatLon(51.3, .2), before: () => store.trips = [late(40)]));
   testWidgets('fly map estimate', (t) => shoot(t, '47-map-air', zoom: 4.6, theme: 'light', at0: const LatLon(46, 14), before: () => store.trips = [late(150).copy(off: ago(95))]));
+  testWidgets('trips cancelled', (t) => shoot(t, 'g4-cancelled', at: 3, before: () => store.called = [soon(const Duration(hours: 30)), soon(const Duration(hours: 30), who: 'Mum')]));
   testWidgets('home, no trip', (t) => shoot(t, '50-home', at: 4, size: const Size(390, 1250), before: () => store.trips = []));
   testWidgets('home, tomorrow', (t) => shoot(t, '51-home-soon', at: 4, theme: 'royal', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: 20))]));
   testWidgets('home, at the airport', (t) => shoot(t, '52-home-airport', at: 4, theme: 'light', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(minutes: 95), gate: 'B36')]));

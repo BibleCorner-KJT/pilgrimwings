@@ -192,7 +192,7 @@ class TripsScreen extends StatelessWidget {
           if (past)
             const HistoryView()
           else ...[
-            if (next.isEmpty && rails.isEmpty && current.isEmpty)
+            if (next.isEmpty && rails.isEmpty && current.isEmpty && store.called.isEmpty)
               Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 16),
                   child: Text(
@@ -205,6 +205,7 @@ class TripsScreen extends StatelessWidget {
               if (!current.any((x) => x != t && connectionsOf(store.trips).any((c) => c.$1.key == t.key && c.$2.key == x.key)))
                 if ([for (final (x, y) in connectionsOf(store.trips)) if (x.key == t.key) y].firstOrNull case final y?) ChangeRow(t, y),
             ],
+            for (final (t, all) in together(store.called)) CalledOff(t, all),
             if (current.isNotEmpty && (rest.isNotEmpty || rails.isNotEmpty)) const Heading('Next trips'),
             ...mixedRows(rest, rails),
             const SizedBox(height: 18),
@@ -338,11 +339,56 @@ class ClashCard extends StatelessWidget {
 }
 
 /// Change, share or delete, behind the three dots of a flight.
+/// A flight that the airline called off: one quiet line, until the new one is in.
+class CalledOff extends StatelessWidget {
+  final Trip t;
+  final List<Trip> all;
+  const CalledOff(this.t, this.all, {super.key});
+
+  Future<void> _new() async {
+    final x = await Navigator.of(nav.currentContext!).push(MaterialPageRoute<Trip>(
+        builder: (_) => TripEdit(draft: Trip('', t.day, '', '', t.from, t.to, who: t.who, alert: t.alert, home: t.home, lead: t.lead, ref: t.ref), people: [for (final x in all) x.who])));
+    if (x != null) store.replaced(all, x);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final who = whoText(all);
+    return Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: pal.line, width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Cancelled: {0} to {1}', [offline.airport(t.from)?.place ?? t.from, offline.airport(t.to)?.place ?? t.to]), style: txt(17, w: 700, c: pal.muted)),
+          Text([offline.flightLabel(t.callsign), tripWhen(t), if (who.isNotEmpty) who].join(', '), style: txt(15, c: pal.muted)),
+          Wrap(spacing: 4, children: [
+            TextButton(onPressed: _new, child: Text(tr('Put in my new flight'), style: txt(15, w: 700, c: pal.accent))),
+            TextButton(
+                onPressed: () {
+                  final was = store.called, keys = {for (final x in all) x.key};
+                  store.change(() => store.called = [for (final x in was) if (!keys.contains(x.key)) x]);
+                  sayUndo(tr('Removed'), () => store.change(() => store.called = was));
+                },
+                child: Text(tr('Remove'), style: txt(15, w: 700, c: pal.muted))),
+          ]),
+        ]));
+  }
+}
+
 class TripMenu extends StatelessWidget {
   final Trip t;
   final List<Trip> all;
   final bool past;
   const TripMenu(this.t, this.all, {super.key, this.past = false});
+
+  void _off() {
+    store.callOff(all);
+    sayUndo(tr('Off the map, without reminders'), () => store.change(() {
+          final keys = {for (final x in all) x.key};
+          store.called = [for (final x in store.called) if (!keys.contains(x.key)) x];
+          store.trips = [...store.trips, ...all];
+        }));
+  }
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<int>(
@@ -352,12 +398,14 @@ class TripMenu extends StatelessWidget {
       onSelected: (i) => switch (i) {
             0 => go(TripEdit(trip: t, past: past)),
             1 => go(ShareTrips(all)),
+            3 => _off(),
             _ => removeTrips(context, all, past: past),
           },
       itemBuilder: (_) => [
             for (final (i, icon, s) in [
               (0, Icons.edit_outlined, tr('Change')),
               (1, Icons.share_rounded, tr('Share')),
+              if (!past) (3, Icons.event_busy_rounded, tr('Cancelled by the airline')),
               (2, Icons.delete_outline_rounded, tr('Delete')),
             ])
               PopupMenuItem(
@@ -436,7 +484,10 @@ class TripEdit extends StatefulWidget {
   final bool past;
   /// What was read from a ticket; not saved yet.
   final Trip? draft;
-  const TripEdit({super.key, this.trip, this.past = false, this.draft});
+
+  /// Everybody who takes it, when that is known already.
+  final List<String>? people;
+  const TripEdit({super.key, this.trip, this.past = false, this.draft, this.people});
   @override
   State<TripEdit> createState() => _TripEditState();
 }
@@ -447,7 +498,7 @@ class _TripEditState extends State<TripEdit> {
   late final List<Trip> group = widget.trip == null
       ? const []
       : [for (final x in widget.past ? store.past : store.trips) if (x.together(widget.trip!)) x];
-  late Set<String> people = widget.trip == null ? {_t?.who ?? ''} : {for (final x in group) x.who, widget.trip!.who};
+  late Set<String> people = widget.people != null ? {...widget.people!} : widget.trip == null ? {_t?.who ?? ''} : {for (final x in group) x.who, widget.trip!.who};
   final Map<String, TextEditingController> _seats = {};
   TextEditingController _seat(String who) => _seats[who] ??= TextEditingController(
       text: [for (final x in group) if (x.who == who) x.seat].firstOrNull ?? (who == _t?.who ? _t?.seat ?? '' : ''));
@@ -555,7 +606,7 @@ class _TripEditState extends State<TripEdit> {
         const SizedBox(height: 10),
         TextField(
             controller: number,
-            autofocus: _t == null,
+            autofocus: callsign.isEmpty && !widget.past,
             autocorrect: false,
             enableSuggestions: false,
             textCapitalization: TextCapitalization.characters,

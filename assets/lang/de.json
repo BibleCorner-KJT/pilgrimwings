@@ -2015,5 +2015,10 @@
 "GPS: last place {0} s ago": "GPS: letzter Ort vor {0} s",
 "GPS: weak": "GPS: schwach",
 "GPS: your place is found": "GPS: Standort gefunden",
-"Next trips": "Nächste Reisen"
+"Next trips": "Nächste Reisen",
+"{0} of {1} things are ready": "{0} von {1} Dingen sind bereit",
+"Cancelled by the airline": "Von der Airline gestrichen",
+"Cancelled: {0} to {1}": "Gestrichen: {0} nach {1}",
+"Put in my new flight": "Neuen Flug eintragen",
+"Off the map, without reminders": "Von der Karte genommen, ohne Erinnerungen"
 }

@@ -1189,6 +1189,35 @@ void main() {
     MyFix.here = null;
   });
 
+  test('in the air there is nothing to prepare, and the picture has the real times', () {
+    const t = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA');
+    final d = DateTime.utc(2026, 12, 29, 13, 45);
+    expect(underway(const [t], d.subtract(const Duration(hours: 5))), isFalse);
+    final up = t.copy(off: d.millisecondsSinceEpoch ~/ 1000 + 3600);
+    expect(underway([up], d.add(const Duration(hours: 2))), isTrue);
+    expect(bandTimes(t, t), ('13:45', '20:35'));
+    expect(bandTimes(up, up).$1, '14:45');
+    expect(bandTimes(up, up).$2, isNot('20:35'));
+  });
+
+  test('a cancelled flight is nowhere, and the new one takes over what was ready', () {
+    final day = DateTime.now().add(const Duration(days: 1)).toIso8601String().substring(0, 10);
+    final a = Trip('MEA202', day, '13:45', '20:35', 'EGLL', 'OLBA', ref: 'ABC123'), b = a.copy(who: 'Anna');
+    store.trips = [a, b];
+    store.packed = {'${a.key}|Icon', 'other|Book'};
+    store.callOff([a, b]);
+    expect(store.trips, isEmpty);
+    expect(store.past.any((t) => t.key == a.key), isFalse);
+    expect(store.called.length, 2);
+    final again = Store()..readBack(store.written);
+    expect(again.called.length, 2);
+    final n = Trip('BAW1', day, '18:00', '', 'EGLL', 'OLBA');
+    store.replaced([a, b], n);
+    expect(store.called, isEmpty);
+    expect(store.packed, {'${n.key}|Icon', 'other|Book'});
+    store.packed = {};
+  });
+
   test('a landing time typed by hand stays, early or late', () {
     final b = offline.airport('OLBA')!, dep = DateTime.utc(2026, 12, 29, 13, 45);
     const plan = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA');

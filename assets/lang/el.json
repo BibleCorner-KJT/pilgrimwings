@@ -2015,5 +2015,10 @@
 "GPS: last place {0} s ago": "GPS: τελευταία θέση πριν από {0} δ",
 "GPS: weak": "GPS: ασθενές",
 "GPS: your place is found": "GPS: η θέση σας βρέθηκε",
-"Next trips": "Επόμενα ταξίδια"
+"Next trips": "Επόμενα ταξίδια",
+"{0} of {1} things are ready": "{0} από {1} πράγματα είναι έτοιμα",
+"Cancelled by the airline": "Ακυρώθηκε από την εταιρεία",
+"Cancelled: {0} to {1}": "Ακυρώθηκε: {0} – {1}",
+"Put in my new flight": "Βάλτε τη νέα μου πτήση",
+"Off the map, without reminders": "Εκτός χάρτη, χωρίς υπενθυμίσεις"
 }

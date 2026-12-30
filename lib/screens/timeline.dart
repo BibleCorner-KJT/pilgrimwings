@@ -242,6 +242,20 @@ List<Moment> withRails(List<Moment> m, List<Trip> l) {
   return out;
 }
 
+/// The times on the picture of a trip: those of the ticket, and once one has
+/// taken off the real ones.
+(String, String) bandTimes(Trip first, Trip last) {
+  final a = offline.airport(first.from), b = offline.airport(last.to), off = offOf(first), land = landingOf(last);
+  final up = off != null && (last.off > 0 || last.landed > 0);
+  return (
+    off == null || a == null ? first.dep : clock(zoneTime(a, off) ?? off),
+    !up || b == null || land == null ? last.arr : clock(zoneTime(b, land) ?? land)
+  );
+}
+
+/// Whether the journey has begun: from then on there is nothing to prepare.
+bool underway(List<Trip> l, DateTime now) => l.any((t) => const {Phase.air, Phase.arrived, Phase.over}.contains(phaseOf(t, now)));
+
 /// A journey in two halves: what to prepare, and every step of the way.
 class TimelineScreen extends StatefulWidget {
   final String tripKey;
@@ -266,18 +280,19 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final from = offline.airport(first.from), to = offline.airport(l.last.to), d = departure(first);
         final at = half ?? (d != null && d.difference(now).inHours < 24 ? 1 : 0);
         final (done, all) = preparation(l, now);
+        final going = underway(l, now), church = churchText(l);
         final everybody = [for (final x in [...store.trips, ...store.past]) if (l.any(x.together)) x];
         final who = whoText([for (final x in everybody) if (x.together(first)) x]);
         final refs = {for (final x in everybody) if (x.ref.isNotEmpty) x.ref};
-        return Page2(tr('Prepare the Way'), [
-          Text(tr('What to do before and during your trip'), style: txt(16, c: pal.muted)),
+        return Page2(tr(going ? 'On the way' : 'Prepare the Way'), [
+          if (!going) Text(tr('What to do before and during your trip'), style: txt(16, c: pal.muted)),
           const SizedBox(height: 10),
           if (from != null && to != null && CityBand.has(from, to))
             Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: ClipRRect(
                     borderRadius: BorderRadius.circular(22),
-                    child: CityBand(from, to, first.dep, l.last.arr, const Icon(Icons.east_rounded, color: Colors.white, size: 30), height: 178)))
+                    child: CityBand(from, to, bandTimes(first, l.last).$1, bandTimes(first, l.last).$2, const Icon(Icons.east_rounded, color: Colors.white, size: 30), height: 178)))
           else
             Text(tr('{0} to {1}', [from?.place ?? first.from, to?.place ?? l.last.to]), style: txt(23, w: 700)),
           Text([tripWhen(first), if (l.length > 1) tr('{0} flights', [l.length]), if (who.isNotEmpty) who].join(', '),
@@ -289,9 +304,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
           // In the air: how far, how fast, at once.
           if (AloftNow.of(now) case final n? when l.any((t) => t.key == n.trip.key)) const Padding(padding: EdgeInsets.only(top: 12), child: AloftStrip()),
           const SizedBox(height: 14),
-          Segments([tr('Get Ready'), tr('Step by Step')], at, (i) => setState(() => half = i)),
-          const SizedBox(height: 16),
-          if (at == 0) ..._ready(l, now, done, all) else ..._way(l, now),
+          if (!going) ...[
+            Segments([tr('Get Ready'), tr('Step by Step')], at, (i) => setState(() => half = i)),
+            const SizedBox(height: 16),
+          ],
+          if (at == 0 && !going) ..._ready(l, now, done, all) else ..._way(l, now),
           for (final r in railsOf(l)) ...[
             if (nextAfterRail(r, l, const [])?.flight case final f?)
               if (offline.airport(f.from) case final p?) RailToPort(LatLon(r.lat2, r.lon2), p, toPort: true),
@@ -301,7 +318,24 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (from != null) MetroButton(from, to: true),
           if (to != null) MetroButton(to),
           if (to != null) DoorButton(to),
-          if (to != null) ...[const SizedBox(height: 10), BigButton('Orthodox churches nearby', () => go(churchesAt(to)), quiet: true, icon: Icons.church_outlined)],
+          if (to != null && church.isEmpty) ...[const SizedBox(height: 10), BigButton('Orthodox churches nearby', () => go(churchesAt(to)), quiet: true, icon: Icons.church_outlined)],
+          if (to != null && church.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Material(
+                    color: pal.raised,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => go(churchesAt(to)),
+                        child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              const CrossIcon(size: 28),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(church, style: txt(16, w: 600))),
+                              Icon(Icons.chevron_right_rounded, color: pal.muted),
+                            ]))))),
           for (final (f, d, _) in feastsAround(now, trips: [l.last], home: false).take(3)) FeastRow(f, d),
           const SizedBox(height: 10),
           BigButton('Add a train', () => go(const RailEdit()), quiet: true, icon: Icons.train_rounded),
@@ -330,18 +364,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
             child: Text(
                 done == all
                     ? tr('Everything is ready')
-                    : days > 1 ? tr('{0} days to go', [days]) : tr('Almost time to go'),
+                    : '${days > 1 ? tr('{0} days to go', [days]) : tr('Almost time to go')}\n${tr('{0} of {1} things are ready', [done, all])}',
                 style: txt(19, w: 700))),
       ]),
-      WayLine(days < 2 ? 'night' : 'pack', seed: l.first.key),
-      if (churchText(l) case final c when c.isNotEmpty)
-        Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const CrossIcon(size: 24),
-              const SizedBox(width: 12),
-              Expanded(child: Text(c, style: txt(16))),
-            ])),
+      // The word for the night comes in the evening before, not in the morning.
+      WayLine(d != null && d.difference(now).inHours < 24 && now.hour >= 17 ? 'night' : 'pack', seed: l.first.key),
       for (final t in l)
         if (t.callsign.isNotEmpty) ...[
           DelayCard(t, key: ValueKey('d${t.key}')),
@@ -417,7 +444,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         }(),
       ],
       if (store.prayers) ...[
-        BigButton('Prayer before a journey', () => go(const PrayerScreen('')), quiet: true),
+        if (!underway(l, now)) BigButton('Prayer before a journey', () => go(const PrayerScreen('')), quiet: true),
         const PrayFor(),
         const SizedBox(height: 16),
       ],
