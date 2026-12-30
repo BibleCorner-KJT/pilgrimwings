@@ -249,6 +249,23 @@ class MainActivity : FlutterActivity() {
                 else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 result.success(null)
             }
+            "way" -> {
+                val i = Intent(this, WayWatch::class.java)
+                val key = call.argument<String>("key") ?: ""
+                if (key.isEmpty()) {
+                    stopService(i)
+                    result.success(false)
+                } else try {
+                    i.putExtra("key", key).putExtra("name", call.argument<String>("name"))
+                        .putExtra("until", call.argument<Number>("until")!!.toLong())
+                    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+                    result.success(true)
+                } catch (_: Exception) {
+                    result.success(false)
+                }
+            }
+            "wayOn" -> result.success(WayWatch.running)
+            "wayTake" -> result.success(WayWatch.take(this))
             "locateStop" -> {
                 locateStop()
                 result.success(null)
@@ -318,7 +335,8 @@ class MainActivity : FlutterActivity() {
                 // Then they are simply not counted.
             }
         }
-        val l = fix ?: return result.success(null)
+        // What was found while the screen was off is there at once.
+        val l = fix ?: WayWatch.last ?: return result.success(null)
         val none = Double.NaN
         result.success(
             listOf(

@@ -12,6 +12,7 @@ import '../rail.dart';
 import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
+import '../way.dart';
 import '../live.dart';
 import '../offline.dart';
 import '../people.dart';
@@ -329,6 +330,7 @@ class Watcher extends ChangeNotifier {
     live.useBackup = store.backup;
     live.useWeather = store.weather;
     hand();
+    if (Platform.isAndroid && store.state == StoreState.ready) MyWay.take(await Native.wayTake(), DateTime.now());
     if (_busy || store.state != StoreState.ready) return;
     final now = DateTime.now();
     findMine(now);

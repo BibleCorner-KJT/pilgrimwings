@@ -43,6 +43,9 @@ String tr(String s, [List<Object?> a = const []]) {
 
 /// What Android says by itself while the app is closed.
 const androidWords = [
+  'Stop',
+  'The way you fly',
+  'Your way is kept on this phone, also with the screen off. It ends after the landing.',
   '10 more minutes',
   'Wake me before landing',
   'Flights you follow',

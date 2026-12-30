@@ -5,10 +5,12 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'app.dart';
 import 'geo.dart';
 import 'i18n.dart';
 import 'screens/aloft.dart';
 import 'screens/onboard.dart' show Here;
+import 'screens/timeline.dart';
 import 'store.dart';
 
 /// One's own place on the map, from the satellites of the phone, only while it
@@ -39,6 +41,7 @@ class Me extends ChangeNotifier {
       _t = Timer.periodic(const Duration(seconds: 4), (_) => tick());
       if (here) tick();
     } else {
+      noDark();
       MyFix.here = null;
       MyFix.sats = null;
       _light(false);
@@ -58,6 +61,28 @@ class Me extends ChangeNotifier {
     _lit = v;
   }
 
+  String _kept = '';
+  bool dark = false;
+
+  /// With the screen off the way goes on, once for each tap on the location
+  /// sign: whoever stops it in the notification has stopped it for this flight.
+  Future<void> keep(DateTime now) async {
+    final t = ownFlight(now), land = t == null ? null : landingOf(t);
+    if (!on || !store.wayDark || t == null || land == null || _kept == t.key) return;
+    _kept = t.key;
+    await Native.askNotify();
+    dark = await Native.way(t.key, offline.flightLabel(t.callsign), land.add(const Duration(hours: 2)));
+    // Not allowed at this moment, for example because the app was just closed.
+    if (!dark) _kept = '';
+  }
+
+  /// Off for good, from the settings.
+  void noDark() {
+    _kept = '';
+    dark = false;
+    unawaited(Native.way());
+  }
+
   void rest() {
     if (_searching) unawaited(Native.locateStop());
     _searching = false;
@@ -68,7 +93,9 @@ class Me extends ChangeNotifier {
     final now = DateTime.now();
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return rest();
     final seek = _seeking(now) && (_searching || now.difference(_looked).inSeconds <= 14);
-    _light(seek);
+    // What goes on in the dark needs no light.
+    if (dark) dark = await Native.wayOn();
+    _light(seek && !dark);
     if (now.difference(_looked).inSeconds > 14 && !seek) return rest();
     if (now.isBefore(_next)) return notifyListeners();
     _asking = _searching = true;
@@ -76,6 +103,7 @@ class Me extends ChangeNotifier {
       final l = await Native.locate();
       MyFix.sats = l == null ? await Native.heard() : null;
       if (!on) return;
+      unawaited(keep(now));
       if (l != null && (l.length < 6 || l[5] < 60)) {
         double? v(int i) => l[i].isNaN ? null : l[i];
         final h = Here(LatLon(l[0], l[1]), altM: v(2), kmh: v(3) == null ? null : v(3)! * 3.6, track: v(4));

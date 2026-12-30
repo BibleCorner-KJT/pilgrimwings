@@ -502,6 +502,36 @@ class Native {
     }
   }
 
+  /// Keeps the way of a flight with the screen off, until [until]; without a key
+  /// it stops.
+  static Future<bool> way([String key = '', String name = '', DateTime? until]) async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _ch.invokeMethod<bool>('way', {'key': key, 'name': name, 'until': until?.millisecondsSinceEpoch ?? 0}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> wayOn() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _ch.invokeMethod<bool>('wayOn') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The places found meanwhile. They are handed over once.
+  static Future<String> wayTake() async {
+    if (!Platform.isAndroid) return '[]';
+    try {
+      return await _ch.invokeMethod<String>('wayTake') ?? '[]';
+    } catch (_) {
+      return '[]';
+    }
+  }
+
   static Future<void> locateStop() async {
     if (Platform.isAndroid) await _ch.invokeMethod<void>('locateStop');
   }
@@ -590,6 +620,9 @@ class Store extends ChangeNotifier {
 
   /// The numbers of one's own flight on the map: one line, or all of them.
   bool strip = false;
+
+  /// Goes on with the way of one's own flight when the screen is off.
+  bool wayDark = true;
   void network(bool on) => change(() {
         backup = on;
         askNetwork = false;
@@ -1128,6 +1161,7 @@ class Store extends ChangeNotifier {
         if (!askNetwork) 'network': backup,
         if (globe) 'globe': true,
         if (strip) 'strip': true,
+        if (!wayDark) 'wayDark': false,
         'lockAfter': lockAfter,
         'weather': weather,
         'updates': updates,
@@ -1193,6 +1227,7 @@ class Store extends ChangeNotifier {
     prayers = j['prayers'] != false;
     globe = j['globe'] == true;
     strip = j['strip'] == true;
+    wayDark = j['wayDark'] != false;
     called = [
       for (final t in (j['called'] is List ? j['called'] as List : const []))
         // Two weeks later nobody waits for another flight.

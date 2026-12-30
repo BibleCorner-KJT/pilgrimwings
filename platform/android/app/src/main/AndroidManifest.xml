@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <!-- The way of one's own flight with the screen off: only started from the open app, with a notification, and it can be switched off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- "Wake me before landing" trembles. -->
     <uses-permission android:name="android.permission.VIBRATE"/>
@@ -72,6 +74,7 @@
         <service android:name=".FlightWatch" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Tells the user when a flight they follow takes off or lands"/>
         </service>
+        <service android:name=".WayWatch" android:exported="false" android:foregroundServiceType="location"/>
         <service android:name=".WakeRing" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Wakes the user before the landing, at the time they chose"/>
         </service>

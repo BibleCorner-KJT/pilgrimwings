@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+import 'dart:convert';
 import 'dart:ui' show Offset;
 
 import 'geo.dart';
 import 'i18n.dart';
 import 'map_view.dart';
+import 'screens/aloft.dart';
 import 'screens/map_screen.dart';
 import 'app.dart';
 import 'store.dart';
@@ -36,6 +38,35 @@ class MyWay {
     final keys = {for (final x in [...store.trips, ...store.past, ...store.called]) x.key, t.key};
     store.ways.removeWhere((k, _) => !keys.contains(k));
     return true;
+  }
+
+  /// What was found while the screen was off: [[trip, [lat, lon, second, km/h, m]], ...].
+  static bool take(String found, DateTime now) {
+    final Object? j;
+    try {
+      j = jsonDecode(found);
+    } catch (_) {
+      return false;
+    }
+    if (j is! List) return false;
+    var any = false;
+    (Trip, LatLon, DateTime, double?, double?)? newest;
+    for (final x in j) {
+      if (x case [final String key, [final num a, final num b, final num s, final Object? v, final Object? m]] when a.abs() <= 90 && b.abs() <= 180) {
+        final at = DateTime.fromMillisecondsSinceEpoch(s.toInt() * 1000), p = LatLon(a.toDouble(), b.toDouble());
+        final t = [...store.trips, ...store.past].where((t) => t.key == key && t.who.isEmpty).firstOrNull;
+        if (t == null || at.isAfter(now.add(const Duration(minutes: 5)))) continue;
+        final kmh = v is num ? v.toDouble() : null, high = m is num ? m.toDouble() : null;
+        if (readPlace(t, p, altM: high, kmh: kmh) != Air.air) continue;
+        any = add(t, p, at) || any;
+        newest = (t, p, at, kmh, high);
+      }
+    }
+    if (newest case (final t, final p, final at, final kmh, _) when store.trips.contains(t) && t.landed == 0 && at.millisecondsSinceEpoch ~/ 1000 > t.fixAt) {
+      seenAt(t, Air.air, p, at, kmh: kmh);
+    }
+    if (any) store.change(() {});
+    return any;
   }
 
   static (String, List<List<Offset>>, List<List<Offset>>) _last = ('', const [], const []);

@@ -1971,6 +1971,19 @@ void main() {
     expect(store.ways.containsKey(t.key), isFalse, reason: 'deleted with the trip');
     store.ways = {};
     store.trips = trips;
+    // Found with the screen off: only this flight, only real places in the air.
+    store.trips = [t];
+    store.ways = {};
+    String kept(List<(String, double, int, double?)> l) => jsonEncode([for (final (k, f, n, v) in l) [k, [p(f).lat, p(f).lon, s(m(n)), v, null]]]);
+    expect(MyWay.take(kept([(t.key, .30, 0, 850), (t.key, .33, 10, 860), ('other', .4, 20, 850), (t.key, .36, 20, 20)]), now), isTrue);
+    expect(store.ways[t.key]!.length, 2);
+    expect(store.trips.first.fixAt, s(m(10)), reason: 'the landing follows the newest place');
+    expect(MyWay.take(kept([(t.key, .30, 0, 850)]), now), isFalse, reason: 'nothing twice');
+    for (final bad in ['', '[]', '{}', '[[1]]', '[["x",[1]]]', '[["${t.key}",[999,0,1,900,null]]]']) {
+      expect(MyWay.take(bad, now), isFalse);
+    }
+    store.ways = {};
+    store.trips = trips;
     // Wake me: planned, moved with the landing, once only.
     final (w, no) = wakeOf(t.copy(wake: 60), now);
     expect((no, w.wakeAt), (false, s(landingOf(t)!) - 3600));

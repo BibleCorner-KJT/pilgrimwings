@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../i18n.dart';
+import '../me.dart';
 import '../shell.dart';
 import '../speed.dart';
 import '../store.dart';
@@ -172,6 +173,18 @@ class SettingsScreen extends StatelessWidget {
                       tr('Shows a small notification while it watches, and stops after landing'),
                       style: txt(14, c: pal.muted))),
             if (Platform.isAndroid && store.background) const NoticeChoice(),
+            if (Platform.isAndroid)
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: store.wayDark,
+                  onChanged: (v) {
+                    store.change(() => store.wayDark = v);
+                    if (!v) me.noDark();
+                  },
+                  title: Text(tr('Record my flight with the screen off'), style: txt(16, w: 700)),
+                  subtitle: Text(
+                      tr('Starts only when you tap the location sign on your own flight, and ends after the landing. Stop in the notification ends it for this flight only.'),
+                      style: txt(14, c: pal.muted))),
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: store.prayers,

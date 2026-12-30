@@ -283,6 +283,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       _rests = false;
       try {
         final l = raw = await Native.locate();
+        unawaited(me.keep(now));
         if (l != null) {
           double? v(int i) => l[i].isNaN ? null : l[i];
           // An old place is no place: the phone may have lost the satellites.
@@ -309,7 +310,8 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
               : tr('Looking for satellites. Hold the phone at the window; it can take a few minutes.');
         }
         // A search that stops with the screen begins anew, so the screen stays on.
-        if (_lit != (h == null)) unawaited(Native.awake(_lit = h == null));
+        final lit = h == null && !me.dark;
+        if (_lit != lit) unawaited(Native.awake(_lit = lit));
       } catch (e) {
         gps = false;
         note = e == 'off'
