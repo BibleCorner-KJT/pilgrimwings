@@ -151,7 +151,7 @@ class FlightRoute {
     // Small planes keep their own speed; for the others see [minutesLeft].
     final d = distanceKm(p, to.at), kmh = climbing(a) ? math.max(v * 1.852, 780.0) : v * 1.852;
     if (kmh < 550) return Duration(minutes: (math.max(0.0, d - 200) / kmh * 60 + math.min(d, 200.0) / 8 + 3).round());
-    return Duration(minutes: minutesLeft(d, km, kmh).round());
+    return Duration(minutes: minutesLeft(d, km, kmh, usualWind(p, to.at)).round());
   }
 
   static bool climbing(Aircraft a) =>

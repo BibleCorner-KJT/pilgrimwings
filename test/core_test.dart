@@ -1224,7 +1224,16 @@ void main() {
     expect(slow, lessThan(old - 25));
     expect(slow, greaterThan(minutesLeft(7000, 10400, 900)));
     // Read from the screen of a real plane: 6086 km to go at 796 km/h, 7 h 22 min.
-    expect(minutesLeft(6086, 10440, 796), closeTo(442, 8));
+    const baltic = LatLon(54.6, 14), montreal = LatLon(45.47, -73.74);
+    final west = usualWind(baltic, montreal), east = usualWind(montreal, baltic);
+    expect(minutesLeft(6086, 10440, 796, west), closeTo(442, 8));
+    // The high winds blow from west to east: against them there, with them back.
+    expect(west, inInclusiveRange(-45, -8));
+    expect(east, inInclusiveRange(8, 45));
+    expect(minutesLeft(6086, 10440, null, west), greaterThan(minutesLeft(6086, 10440, null, east) + 8));
+    // Close to the equator, and straight to the south, hardly any.
+    expect(usualWind(const LatLon(1, 104), const LatLon(-1, 37)).abs(), lessThan(1));
+    expect(usualWind(const LatLon(50, 10), const LatLon(35, 10)).abs(), lessThan(2));
     // Close to the goal only the measured speed counts.
     expect(minutesLeft(700, 10400, 760), closeTo(500 / 760 * 60 + 28, 1));
     expect(minutesLeft(150, 10400, 500), closeTo(21.75, .1));

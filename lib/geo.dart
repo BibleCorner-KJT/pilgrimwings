@@ -94,13 +94,37 @@ String compass(num deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
 /// The usual speed over the ground of a flight of this length. A long one is
 /// flown by a larger and faster plane.
-double usualKmh(double whole) => whole > 5000 ? 880 : whole > 2000 ? 835 : 790;
+double usualKmh(double whole) => whole > 5000 ? 905 : whole > 2000 ? 855 : 800;
+
+/// The usual wind along the way in km/h: more than 0 pushes, less than 0
+/// brakes. Between about 30 and 60 degrees north and south the high winds blow
+/// from west to east, so the way to the east is the faster one; close to the
+/// equator there is hardly any.
+double usualWind(LatLon a, LatLon b) {
+  List<double> v(LatLon p) {
+    final la = p.lat * math.pi / 180, lo = p.lon * math.pi / 180;
+    return [math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)];
+  }
+
+  if (distanceKm(a, b) < 50) return 0;
+  final p = v(a), q = v(b);
+  var sum = 0.0;
+  for (var i = 0; i < 8; i++) {
+    // Even steps on the straight line below the ground are near enough.
+    final f = (i + .5) / 8, w = [for (var k = 0; k < 3; k++) p[k] * (1 - f) + q[k] * f];
+    final at = LatLon(math.atan2(w[2], math.sqrt(w[0] * w[0] + w[1] * w[1])) * 180 / math.pi,
+        math.atan2(w[1], w[0]) * 180 / math.pi);
+    final belt = (1 - (at.lat.abs() - 43).abs() / 25).clamp(0.0, 1.0);
+    sum += 60 * belt * math.sin(bearing(at, b) * math.pi / 180);
+  }
+  return sum / 8;
+}
 
 /// Minutes until the landing. The speed of this moment holds for the next
 /// hour; the wind of later nobody on board knows, so farther on the usual
-/// speed counts more and more.
-double minutesLeft(double km, double whole, [double? kmh]) {
-  final usual = usualKmh(whole), low = math.min(km, 200.0) / 8 + 3;
+/// speed counts more and more, with the [usualWind] of the way.
+double minutesLeft(double km, double whole, [double? kmh, double wind = 0]) {
+  final usual = usualKmh(whole) + wind, low = math.min(km, 200.0) / 8 + 3;
   var left = math.max(0.0, km - 200);
   if ((kmh ?? 0) < 400) return left / usual * 60 + low;
   final now = kmh!.clamp(550.0, 1200.0), near = math.min(left, now);

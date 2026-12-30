@@ -116,7 +116,7 @@ Air? readPlace(Trip t, LatLon p, {double? altM, double? kmh}) {
 DateTime? foreseen(Trip t, LatLon p, double? kmh, DateTime now) {
   final a = offline.airport(t.from), b = offline.airport(t.to);
   if (a == null || b == null) return null;
-  final whole = distanceKm(a.at, b.at), km = distanceKm(p, b.at), own = minutesLeft(km, whole, kmh);
+  final whole = distanceKm(a.at, b.at), km = distanceKm(p, b.at), own = minutesLeft(km, whole, kmh, usualWind(p, b.at));
   final plan = arrival(t)?.add(shiftOf(t)).subtract(const Duration(minutes: 8)).difference(now).inMinutes;
   // A timetable that is far off is no help: another day, or a wrong time.
   final w = plan == null || (plan - own).abs() > math.max(45, own * .2) ? 0.0 : .4 * math.min(1, km / whole);

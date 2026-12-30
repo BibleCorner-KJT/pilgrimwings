@@ -649,7 +649,8 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         ? null
         : t != null && !other ? landingOf(t)?.difference(now)
         : h!.measured || other
-            ? Duration(minutes: minutesLeft(togo, a == null || b == null ? togo : distanceKm(a.at, b.at), v).round())
+            ? Duration(minutes: minutesLeft(togo, a == null || b == null ? togo : distanceKm(a.at, b.at), v,
+                usualWind(h.at, b!.at)).round())
             : off!.add(airTime(distanceKm(a!.at, b!.at))).difference(DateTime.now());
     final there = b == null ? null : zoneTime(b, DateTime.now());
     final src = h == null ? null : _source(h);
