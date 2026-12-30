@@ -534,6 +534,8 @@ void main() {
   ]) {
     testWidgets('fly $n on board', (t) => shoot(t, '47-$n-onboard', size: const Size(390, 1500), page: OnboardScreen(trip: f()), before: () => store.trips = [f()]));
     testWidgets('fly $n favourites', (t) => shoot(t, '47-$n-fav', at: 2, size: const Size(390, 1500), before: () => store.trips = [f(), f().copy(who: 'Anna'), soon(const Duration(hours: -1), who: 'Mum')]));
+    testWidgets('fly $n map', (t) => shoot(t, '47-$n-map', zoom: 4.4, at0: const LatLon(42, 18), before: () => store.trips = [f()]));
+    testWidgets('fly $n trip', (t) async { final x = f(); await shoot(t, '47-$n-trip', page: TimelineScreen(x.key), before: () => store.trips = [x]); });
     testWidgets('fly $n home', (t) => shoot(t, '47-$n-home', at: 4, size: const Size(390, 1100), before: () => store.trips = [f()]));
   }
   testWidgets('fly timeline waiting', (t) => shoot(t, '47-line-ask', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(40)]));

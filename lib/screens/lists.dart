@@ -253,13 +253,16 @@ class Watcher extends ChangeNotifier {
     final today = DateTime.now();
     _plan(today);
     final l = <Map<String, dynamic>>[];
+    // Whoever sits in the plane need not be told that it flies.
+    final inside = {for (final t in store.trips) if (t.who.isEmpty && airOf(t, today) == Air.air) t.callsign};
     if (store.watching) {
       for (final (t, _) in together(store.trips)) {
+        if (inside.contains(t.callsign)) continue;
         final d = departure(t);
         if (d != null && t.alert && activeTrip(t, today)) l.add(_tripItem(t, d));
       }
       for (final f in store.favs) {
-        if (!f.alert || f.kind == FavKind.airport || l.any((x) => x['id'] == f.id)) continue;
+        if (!f.alert || f.kind == FavKind.airport || inside.contains(f.id) || l.any((x) => x['id'] == f.id)) continue;
         final a = of(f), r = a == null ? null : live.routeOf(a);
         final flight = f.kind == FavKind.flight;
         l.add({

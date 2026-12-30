@@ -1253,6 +1253,14 @@ void main() {
     final day = '${z.year}-${two(z.month)}-${two(z.day)}', t = Trip('MEA202', day, '${two(z.hour)}:${two(z.minute)}', '', 'EGLL', 'OLBA');
     store.trips = [t, Trip(t.callsign, day, t.dep, '', 'EGLL', 'OLBA', who: 'Anna'), Trip('BAW1', day, t.dep, '', 'EGLL', 'OLBA', who: 'Mum')];
     expect(withMe(t), ['Anna']);
+    // In the air: what is left and what is flown make the whole way.
+    store.trips = [t.copy(off: d.millisecondsSinceEpoch ~/ 1000 + 900), ...store.trips.skip(1)];
+    final n = AloftNow.of(now)!;
+    expect(n.toGo + n.flown, closeTo(distanceKm(offline.airport('EGLL')!.at, offline.airport('OLBA')!.at), 40));
+    expect((n.real, n.kmh! > 300 && n.kmh! < 1000), (false, true));
+    MyFix.set(Here(n.here.at, kmh: 905));
+    expect((AloftNow.of(now)!.real, AloftNow.of(now)!.kmh), (true, 905));
+    MyFix.here = null;
     expect(flyingNow(now), isTrue);
     store.trips = [];
     expect(flyingNow(now), isFalse);

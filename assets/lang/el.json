@@ -1966,7 +1966,6 @@
 "Where it should be": "Πού θα πρέπει να είναι",
 "Look again": "Ψάξτε ξανά",
 "Estimate: {0}": "Εκτίμηση: {0}",
-"Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "Το «Κοντά μου», στο «Βρείτε ορθόδοξη εκκλησία», λειτουργεί το ίδιο: μόνο όταν το πατάτε και μόνο σε αυτή τη συσκευή.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "Ακτές, σύνορα και ποτάμια: Natural Earth, κοινό κτήμα.",
 "The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "Ο κατάλογος του Knowing Jesus Today (knowingjesus.today), από το OpenStreetMap: © συνεισφέροντες του OpenStreetMap, με άδεια Open Database License (openstreetmap.org/copyright).",
 "With you: {0}": "Μαζί σας: {0}",
@@ -2003,5 +2002,13 @@
 "Assisi, Loreto, Guadalupe and others, with a plain cross": "Ασίζη, Λορέτο, Γουαδελούπη και άλλα, με απλό σταυρό",
 "Start again": "Από την αρχή",
 "Rivers and lakes": "Ποτάμια και λίμνες",
-"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Νείλος, Ιορδάνης, Τίγρης, η Θάλασσα της Γαλιλαίας και τα άλλα μεγάλα"
+"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Νείλος, Ιορδάνης, Τίγρης, η Θάλασσα της Γαλιλαίας και τα άλλα μεγάλα",
+"Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "Το «Κοντά μου», στο «Βρείτε ορθόδοξη εκκλησία», και το σήμα δορυφόρου στον χάρτη όσο πετάτε λειτουργούν το ίδιο: μόνο όταν τα πατάτε και μόνο σε αυτή τη συσκευή.",
+"Flown": "Διανύθηκαν",
+"from your satellites": "από τους δορυφόρους σας",
+"from the plane": "από το αεροπλάνο",
+"The satellites are disturbed here": "Οι δορυφόροι παρεμποδίζονται εδώ",
+"Looking for satellites. Hold the phone at the window.": "Αναζήτηση δορυφόρων. Κρατήστε το τηλέφωνο στο παράθυρο.",
+"Location is switched off on this phone": "Η τοποθεσία είναι κλειστή σε αυτό το τηλέφωνο",
+"No permission for the location": "Χωρίς άδεια για την τοποθεσία"
 }

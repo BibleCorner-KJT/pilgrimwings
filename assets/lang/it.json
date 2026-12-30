@@ -1966,7 +1966,6 @@
 "Where it should be": "Dove dovrebbe essere",
 "Look again": "Cerca di nuovo",
 "Estimate: {0}": "Stima: {0}",
-"Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "Vicino a me, in Trova una chiesa ortodossa, funziona allo stesso modo: solo quando lo tocchi e solo su questo dispositivo.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "Coste, confini e fiumi: Natural Earth, pubblico dominio.",
 "The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "L’elenco di Knowing Jesus Today (knowingjesus.today), da OpenStreetMap: © contributori di OpenStreetMap, con Open Database License (openstreetmap.org/copyright).",
 "With you: {0}": "Con te: {0}",
@@ -2003,5 +2002,13 @@
 "Assisi, Loreto, Guadalupe and others, with a plain cross": "Assisi, Loreto, Guadalupe e altri, con una croce semplice",
 "Start again": "Ricomincia",
 "Rivers and lakes": "Fiumi e laghi",
-"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nilo, Giordano, Tigri, il Mare di Galilea e gli altri grandi"
+"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nilo, Giordano, Tigri, il Mare di Galilea e gli altri grandi",
+"Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "Vicino a me, in Trova una chiesa ortodossa, e il segno del satellite sulla mappa in volo funzionano allo stesso modo: solo quando li tocchi e solo su questo dispositivo.",
+"Flown": "Percorsi",
+"from your satellites": "dai tuoi satelliti",
+"from the plane": "dall’aereo",
+"The satellites are disturbed here": "Qui i satelliti sono disturbati",
+"Looking for satellites. Hold the phone at the window.": "Ricerca dei satelliti. Tieni il telefono al finestrino.",
+"Location is switched off on this phone": "La posizione è spenta su questo telefono",
+"No permission for the location": "Nessun permesso per la posizione"
 }

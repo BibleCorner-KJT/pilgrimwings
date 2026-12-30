@@ -1966,7 +1966,6 @@
 "Where it should be": "أين يُفترض أن تكون",
 "Look again": "ابحث مرة أخرى",
 "Estimate: {0}": "تقدير: {0}",
-"Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "يعمل «بالقرب مني» ضمن «ابحث عن كنيسة أرثوذكسية» بالطريقة نفسها: فقط عندما تضغط عليه، وعلى هذا الجهاز فقط.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "السواحل والحدود والأنهار: Natural Earth، ملكية عامة.",
 "The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "دليل Knowing Jesus Today (knowingjesus.today)، من OpenStreetMap: © مساهمو OpenStreetMap، برخصة Open Database License (openstreetmap.org/copyright).",
 "With you: {0}": "معك: {0}",
@@ -2003,5 +2002,13 @@
 "Assisi, Loreto, Guadalupe and others, with a plain cross": "أسيزي ولوريتو وغوادالوبي وغيرها، بصليب بسيط",
 "Start again": "ابدأ من جديد",
 "Rivers and lakes": "الأنهار والبحيرات",
-"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "النيل والأردن ودجلة وبحر الجليل وسائرها الكبرى"
+"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "النيل والأردن ودجلة وبحر الجليل وسائرها الكبرى",
+"Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "يعمل «بالقرب مني» ضمن «ابحث عن كنيسة أرثوذكسية» وعلامة القمر الصناعي على الخريطة أثناء الطيران بالطريقة نفسها: فقط عندما تضغط عليهما، وعلى هذا الجهاز فقط.",
+"Flown": "قُطعت",
+"from your satellites": "من أقمارك",
+"from the plane": "من الطائرة",
+"The satellites are disturbed here": "الأقمار مشوَّشة هنا",
+"Looking for satellites. Hold the phone at the window.": "جارٍ البحث عن الأقمار. ضع الهاتف عند النافذة.",
+"Location is switched off on this phone": "الموقع مُطفأ على هذا الهاتف",
+"No permission for the location": "لا إذن للموقع"
 }

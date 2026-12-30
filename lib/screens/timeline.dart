@@ -286,6 +286,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
             Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: SelectableText(tr('Booking reference {0}', [refs.join(', ')]), style: figure(17))),
+          // In the air: how far, how fast, at once.
+          if (AloftNow.of(now) case final n? when l.any((t) => t.key == n.trip.key)) const Padding(padding: EdgeInsets.only(top: 12), child: AloftStrip()),
           const SizedBox(height: 14),
           Segments([tr('Get Ready'), tr('Step by Step')], at, (i) => setState(() => half = i)),
           const SizedBox(height: 16),

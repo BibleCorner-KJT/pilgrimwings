@@ -1966,7 +1966,6 @@
 "Where it should be": "Wo es sein sollte",
 "Look again": "Noch einmal suchen",
 "Estimate: {0}": "Schätzung: {0}",
-"Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "„In meiner Nähe“ unter „Eine orthodoxe Kirche finden“ geht genauso: nur beim Antippen und nur auf diesem Gerät.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "Küsten, Grenzen und Flüsse: Natural Earth, gemeinfrei.",
 "The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "Das Verzeichnis von Knowing Jesus Today (knowingjesus.today), aus OpenStreetMap: © OpenStreetMap-Mitwirkende, unter der Open Database License (openstreetmap.org/copyright).",
 "With you: {0}": "Mit dabei: {0}",
@@ -2003,5 +2002,13 @@
 "Assisi, Loreto, Guadalupe and others, with a plain cross": "Assisi, Loreto, Guadalupe und andere, mit einem schlichten Kreuz",
 "Start again": "Neu beginnen",
 "Rivers and lakes": "Flüsse und Seen",
-"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nil, Jordan, Tigris, der See Genezareth und die anderen großen"
+"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nil, Jordan, Tigris, der See Genezareth und die anderen großen",
+"Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "„In meiner Nähe“ unter „Eine orthodoxe Kirche finden“ und das Satellitenzeichen auf der Karte im Flug gehen genauso: nur beim Antippen und nur auf diesem Gerät.",
+"Flown": "Geflogen",
+"from your satellites": "von den Satelliten",
+"from the plane": "vom Flugzeug",
+"The satellites are disturbed here": "Die Satelliten sind hier gestört",
+"Looking for satellites. Hold the phone at the window.": "Suche Satelliten. Das Telefon ans Fenster halten.",
+"Location is switched off on this phone": "Der Standort ist auf diesem Telefon ausgeschaltet",
+"No permission for the location": "Keine Erlaubnis für den Standort"
 }

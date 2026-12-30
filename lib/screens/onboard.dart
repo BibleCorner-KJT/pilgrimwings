@@ -301,6 +301,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         asking = false;
       }
       if (!mounted) return;
+      if (h case final x? when mine != null && gps && !x.ground) MyFix.set(x);
       if (mine == null) h ??= gps ? here : null;
     }
     if (h == null && !other && mine != null) h = placeOf(mine!, now);
@@ -678,6 +679,19 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
           TakeOffCard(t, satellites: gps ? null : _satellites),
           const SizedBox(height: 14),
         ],
+        if (h != null && !ground) ...[
+          Stats([
+            if (togo != null && togo > 5) (tr('To go'), distText(togo)),
+            if (h.kmh ?? (mine == null ? null : AloftNow.of(now)?.kmh) case final v?) (tr('Speed'), speedText(v / 1.852)),
+            if (a != null) (tr('Flown'), distText(distanceKm(a.at, h.at))),
+          ]),
+          const SizedBox(height: 8),
+          Stats([
+            if (left != null && !left.isNegative) (tr('Lands in about'), leftText(left)),
+            if (h.altM != null) (tr('Altitude'), altText((h.altM! / .3048).round())),
+          ]),
+          const SizedBox(height: 14),
+        ],
         if (h != null && !ground) ..._pane(h),
         ClipRRect(
             borderRadius: BorderRadius.circular(20),
@@ -706,12 +720,6 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
             ]))),
           ]),
           const SizedBox(height: 14),
-          Stats([
-            if (h.altM != null && !ground) (tr('Altitude'), altText((h.altM! / .3048).round())),
-            if (h.kmh != null && !ground) (tr('Speed'), speedText(h.kmh! / 1.852)),
-            if (togo != null && togo > 5) (tr('To go'), distText(togo)),
-            if (left != null && !left.isNegative) (tr('Lands in about'), leftText(left)),
-          ]),
           if (there != null) ...[
             const SizedBox(height: 10),
             Text(tr('It is {0} in {1}', [clock(there), b!.place]), style: txt(16, w: 600)),

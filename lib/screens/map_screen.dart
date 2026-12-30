@@ -24,6 +24,7 @@ import 'gate.dart';
 import 'lists.dart';
 import 'onboard.dart';
 import 'timeline.dart';
+import 'aloft.dart';
 import 'menu.dart';
 import '../ruler.dart';
 
@@ -258,7 +259,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                           () => go(const MapOptions()), badge: filter.count),
                                     ]),
                                     const SizedBox(height: 10),
-                                    _status(),
+                                    // In the air one's own numbers matter more than how many planes there are.
+                                    if (AloftNow.of(DateTime.now()) != null) const AloftStrip(),
+                                    if (AloftNow.of(DateTime.now()) == null || live.problem != null || live.filling) _status(),
                                     const GroundFilter(),
                                     if (mapExtra.value != null)
                                       Padding(

@@ -1966,7 +1966,6 @@
 "Where it should be": "Où il devrait être",
 "Look again": "Chercher encore",
 "Estimate: {0}": "Estimation : {0}",
-"Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.": "Près de moi, sous Trouver une église orthodoxe, fonctionne de même : seulement quand vous le touchez, et seulement sur cet appareil.",
 "Coasts, borders and rivers: Natural Earth, public domain.": "Côtes, frontières et fleuves : Natural Earth, domaine public.",
 "The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).": "L’annuaire de Knowing Jesus Today (knowingjesus.today), à partir d’OpenStreetMap : © les contributeurs d’OpenStreetMap, sous Open Database License (openstreetmap.org/copyright).",
 "With you: {0}": "Avec vous : {0}",
@@ -2003,5 +2002,13 @@
 "Assisi, Loreto, Guadalupe and others, with a plain cross": "Assise, Lorette, Guadalupe et d’autres, avec une croix simple",
 "Start again": "Recommencer",
 "Rivers and lakes": "Fleuves et lacs",
-"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nil, Jourdain, Tigre, le lac de Tibériade et les autres grands"
+"Nile, Jordan, Tigris, the Sea of Galilee and the other great ones": "Nil, Jourdain, Tigre, le lac de Tibériade et les autres grands",
+"Near me, under Find an Orthodox church, and the satellite sign on the map while you fly work the same way: only when you tap them, and only on this device.": "Près de moi, sous Trouver une église orthodoxe, et le signe de satellite sur la carte pendant le vol fonctionnent de même : seulement quand vous les touchez, et seulement sur cet appareil.",
+"Flown": "Parcouru",
+"from your satellites": "par vos satellites",
+"from the plane": "de l’avion",
+"The satellites are disturbed here": "Les satellites sont brouillés ici",
+"Looking for satellites. Hold the phone at the window.": "Recherche de satellites. Tenez le téléphone au hublot.",
+"Location is switched off on this phone": "La localisation est désactivée sur ce téléphone",
+"No permission for the location": "Pas d’autorisation pour la localisation"
 }

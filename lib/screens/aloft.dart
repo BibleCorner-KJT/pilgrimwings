@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -18,6 +19,7 @@ import 'gate.dart';
 import 'home.dart' show untilText;
 import 'rail.dart' show DoorButton;
 import 'lists.dart';
+import 'map_screen.dart' show tab;
 import 'onboard.dart';
 import 'timeline.dart';
 import 'trips.dart';
@@ -222,6 +224,165 @@ class LandingRow extends StatelessWidget {
                     onPressed: () => store.setTrip(currentTrip(t).copy(due: 0, said: false)),
                     child: Text(tr('Your own time. Tap to let the app work it out again.'), style: txt(15, w: 600, c: pal.muted)))),
         ]));
+  }
+}
+
+/// One's own place from the satellites of the phone, for the map and for On
+/// board. Kept in the memory only, and read only while one asks for it.
+class MyFix {
+  static Here? here;
+  static DateTime at = DateTime(2000);
+  static void set(Here h) {
+    here = h;
+    at = DateTime.now();
+  }
+
+  static Here? fresh(DateTime now) => here != null && now.difference(at).inSeconds.abs() < 150 ? here : null;
+}
+
+/// What one wants to know in the air: how far it still is, how fast one flies
+/// and how far one has come.
+class AloftNow {
+  final Trip trip;
+  final Here here;
+  final double toGo, flown;
+  final double? kmh;
+
+  /// From the satellites or from the plane itself, not worked out.
+  final bool real;
+  const AloftNow(this.trip, this.here, this.toGo, this.flown, this.kmh, this.real);
+
+  static AloftNow? of(DateTime now) {
+    final t = store.trips.where((t) => t.who.isEmpty && airOf(t, now) == Air.air).firstOrNull;
+    if (t == null) return null;
+    final a = offline.airport(t.from), b = offline.airport(t.to), d = departure(t), land = landingOf(t);
+    if (a == null || b == null || d == null || land == null) return null;
+    final fix = MyFix.fresh(now), p = watcher.of(watcher.asFav(t));
+    final heard = p != null && !p.onGround && !Watcher.quiet(p, now) ? Here(p.atTime(now), kmh: (p.speedKt ?? 0) * 1.852, track: p.track) : null;
+    final h = fix ?? heard ?? placeOf(t, now);
+    if (h == null) return null;
+    final off = offOf(t) ?? d.add(const Duration(minutes: untilOff)), min = land.difference(off).inMinutes;
+    // Without a signal: the usual speed of this flight, a little more than its average.
+    final usual = min < 20 ? null : distanceKm(a.at, b.at) / math.max(20, min - 14) * 60;
+    return AloftNow(t, h, distanceKm(h.at, b.at), distanceKm(a.at, h.at), h.kmh ?? usual?.clamp(300, 980).toDouble(), fix != null || heard != null);
+  }
+}
+
+/// The strip on the map while one flies.
+class AloftStrip extends StatefulWidget {
+  /// For the test pictures.
+  final AloftNow? still;
+  const AloftStrip({super.key, this.still});
+  @override
+  State<AloftStrip> createState() => _AloftStripState();
+}
+
+class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
+  Timer? _t;
+  static bool gps = false;
+  bool _asking = false;
+  String note = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _t = Timer.periodic(const Duration(seconds: 10), (_) => _tick());
+    if (gps) _tick();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _t?.cancel();
+    if (gps) unawaited(Native.locateStop());
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (gps && s == AppLifecycleState.paused) unawaited(Native.locateStop());
+  }
+
+  Future<void> _tick() async {
+    if (!mounted) return;
+    setState(() {});
+    // Nobody looks at the map: the receiver rests.
+    if (!gps || _asking || tab.value != 0 && ModalRoute.of(context)?.isFirst != false || WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return;
+    _asking = true;
+    try {
+      final l = await Native.locate(), t = AloftNow.of(DateTime.now())?.trip;
+      if (l != null && t != null && (l.length < 6 || l[5] < 60)) {
+        double? v(int i) => l[i].isNaN ? null : l[i];
+        final h = Here(LatLon(l[0], l[1]), altM: v(2), kmh: v(3) == null ? null : v(3)! * 3.6, track: v(4));
+        if (readPlace(t, h.at, altM: h.altM, kmh: h.kmh) == Air.ask) {
+          note = tr('The satellites are disturbed here');
+        } else {
+          MyFix.set(h);
+          note = '';
+          final x = learn(t, readPlace(t, h.at, altM: h.altM, kmh: h.kmh), h.at, DateTime.now(), kmh: h.kmh);
+          if (!identical(x, t)) store.setTrip(x);
+        }
+      } else if (MyFix.fresh(DateTime.now()) == null) {
+        note = tr('Looking for satellites. Hold the phone at the window.');
+      }
+    } catch (e) {
+      gps = false;
+      note = e == 'off' ? tr('Location is switched off on this phone') : tr('No permission for the location');
+    } finally {
+      _asking = false;
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _satellites() {
+    setState(() {
+      gps = !gps;
+      note = '';
+      if (!gps) MyFix.here = null;
+    });
+    gps ? _tick() : unawaited(Native.locateStop());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.still ?? AloftNow.of(DateTime.now());
+    if (n == null) return const SizedBox.shrink();
+    Widget fact(String name, String v) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(13, c: pal.muted)),
+      FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(v, style: figure(18))),
+    ]));
+    final sat = gps && MyFix.fresh(DateTime.now()) != null;
+    return Material(
+        color: pal.surface,
+        elevation: 3,
+        shadowColor: Colors.black45,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => go(OnboardScreen(trip: n.trip)),
+            child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 4, 9),
+                child: Row(children: [
+                  Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      fact(tr('To go'), distText(n.toGo)),
+                      const SizedBox(width: 8),
+                      fact(tr('Speed'), n.kmh == null ? '–' : speedText(n.kmh! / 1.852)),
+                      const SizedBox(width: 8),
+                      fact(tr('Flown'), distText(n.flown)),
+                    ]),
+                    Text(note.isNotEmpty ? note : '${offline.flightLabel(n.trip.callsign)}: ${sat ? tr('from your satellites') : n.real ? tr('from the plane') : tr('Estimate')}',
+                        style: txt(13, w: 600, c: n.real ? pal.accent : pal.muted)),
+                  ])),
+                  if (Platform.isAndroid || widget.still != null)
+                    IconButton(
+                        onPressed: _satellites,
+                        tooltip: gps ? tr('Stop using my location') : tr('Use my location'),
+                        icon: Icon(gps ? Icons.my_location_rounded : Icons.location_searching_rounded, color: gps ? pal.accent : pal.muted)),
+                ]))));
   }
 }
 
