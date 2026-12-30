@@ -1911,6 +1911,15 @@ void main() {
     expect(Mine.label(u, by: mine), endsWith('probably'));
     watcher.doubt(const LatLon(52, 5), now);
     expect(watcher.isPlane(u, mine), isFalse);
+    // Without any sure place it finds the plane by itself, once.
+    final g = LatLon(placeOf(t, now)!.at.lat + 1.2, placeOf(t, now)!.at.lon), own = plane('06a007', 'QTR22M', g.lat, g.lon, track: bearing(g, to.at));
+    store.trips = [t];
+    live.planes['06a007'] = own;
+    watcher.findMine(now);
+    expect(watcher.isPlane(t, own), isTrue, reason: '${airOf(t, now)}');
+    expect(store.trips.first.fixAt, greaterThan(0));
+    live.planes.remove('06a007');
+    watcher.doubt(const LatLon(10, 60), now);
     store.trips = trips;
   });
 

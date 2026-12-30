@@ -20,6 +20,7 @@ import 'gate.dart';
 import 'home.dart' show untilText;
 import 'rail.dart' show DoorButton;
 import 'lists.dart';
+import 'locate.dart';
 import 'map_screen.dart' show tab;
 import 'onboard.dart';
 import 'timeline.dart';
@@ -582,8 +583,15 @@ class MyFlightCard extends StatelessWidget {
                         if (!inside && s != Air.landed && t.gate.isNotEmpty) (tr('Gate'), t.gate),
                         if ((inside || s == Air.landed) && t.gateIn.isNotEmpty) (tr('Gate where you arrive'), t.gateIn),
                       ]),
-                      if (s == Air.air && plane == null)
-                        Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('No signal from the plane here: worked out from the time you took off.'), style: txt(14, c: pal.muted))),
+                      if (s == Air.air && (plane == null || Watcher.quiet(plane, now))) ...[
+                        Padding(padding: const EdgeInsets.only(top: 8), child: Text(t.fixAt > 0 ? tr('No signal from the plane here: worked out from the last place that was sure.') : tr('No signal from the plane here: worked out from the time you took off.'), style: txt(14, c: pal.muted))),
+                        Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                                onPressed: () => go(LocateScreen(watcher.asFav(t), trip: t)),
+                                icon: Icon(Icons.travel_explore_rounded, size: 20, color: pal.accent),
+                                label: Text(tr('Where is it?'), style: txt(15, w: 700, c: pal.accent)))),
+                      ],
                       TakeOffCard(t),
                       if (t.landed > 0) LandingRow(t),
                       if (p == Phase.arrived && s == Air.landed) ...[

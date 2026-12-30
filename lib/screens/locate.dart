@@ -149,6 +149,7 @@ class _LocateScreenState extends State<LocateScreen> {
             for (final m in maybe.take(5))
               PlaneRow(m, onTap: () {
                 watcher.guess(f, m);
+                heard(m, DateTime.now());
                 showOnMap(m);
               }),
           ] else ...[

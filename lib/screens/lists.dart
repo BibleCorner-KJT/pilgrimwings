@@ -427,7 +427,8 @@ class Watcher extends ChangeNotifier {
       final f = asFav(t), old = of(f), a = offline.airport(t.from), b = offline.airport(t.to), h = placeOf(t, now);
       if (old != null && !quiet(old, now) || a == null || b == null || h == null) continue;
       final sure = t.fixAt > 0 ? now.difference(DateTime.fromMillisecondsSinceEpoch(t.fixAt * 1000)).inMinutes.abs() : 999;
-      final m = pickMine(live.planes.values.where((p) => !_not.contains(p.hex)), t.callsign, a, b, h.at, math.min(400, 80 + 2.0 * sure), now);
+      // On a long way the estimate can be hundreds of kilometres off.
+      final m = pickMine(live.planes.values.where((p) => !_not.contains(p.hex)), t.callsign, a, b, h.at, math.min((distanceKm(a.at, b.at) * .06).clamp(300.0, 650.0), 80 + 2.0 * sure), now);
       if (m == null) continue;
       guess(f, m);
       heard(m, now);
