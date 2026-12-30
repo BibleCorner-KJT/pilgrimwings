@@ -284,7 +284,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final everybody = [for (final x in [...store.trips, ...store.past]) if (l.any(x.together)) x];
         final who = whoText([for (final x in everybody) if (x.together(first)) x]);
         final refs = {for (final x in everybody) if (x.ref.isNotEmpty) x.ref};
-        return Page2(tr(going ? 'On the way' : 'Prepare the Way'), [
+        final over = l.every((t) => phaseOf(t, now) == Phase.over);
+        return Page2(over ? tr('{0} to {1}', [from?.place ?? first.from, to?.place ?? l.last.to]) : tr(going ? 'On the way' : 'Prepare the Way'), [
           if (!going) Text(tr('What to do before and during your trip'), style: txt(16, c: pal.muted)),
           const SizedBox(height: 10),
           if (from != null && to != null && CityBand.has(from, to))
