@@ -1,0 +1,304 @@
+// SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../geo.dart';
+import '../i18n.dart';
+import '../live.dart';
+import '../store.dart';
+import '../ticket.dart' show dayKey;
+import '../widgets.dart';
+import 'gate.dart';
+import 'home.dart' show untilText;
+import 'rail.dart' show DoorButton;
+import 'lists.dart';
+import 'onboard.dart';
+import 'timeline.dart';
+import 'trips.dart';
+
+/// What is really known about a flight. The timetable alone never puts one's
+/// own plane into the air: [ask] means that it should have left, and that
+/// nobody has said or seen yet whether it did.
+enum Air { ground, ask, air, landed }
+
+int _s(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
+DateTime _d(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000);
+
+/// A plane is usually off the ground a quarter of an hour after its gate time.
+const untilOff = 15;
+
+DateTime? offOf(Trip t) => t.off > 0 ? _d(t.off) : null;
+
+/// The take-off on the clock of the airport it left from, the same everywhere.
+String offText(Trip t) {
+  final a = offline.airport(t.from), d = offOf(t);
+  return d == null ? '' : clock((a == null ? null : zoneTime(a, d)) ?? d);
+}
+
+/// How much later or earlier than planned it left, or will leave at best.
+Duration shiftOf(Trip t) {
+  final d = departure(t);
+  if (d == null) return Duration.zero;
+  final plan = d.add(const Duration(minutes: untilOff));
+  if (t.off > 0) {
+    final x = _d(t.off).difference(plan);
+    return x < const Duration(minutes: -30) ? const Duration(minutes: -30) : x;
+  }
+  if (t.wait > 0) {
+    final x = _d(t.wait).add(const Duration(minutes: 10)).difference(plan);
+    return x.isNegative ? Duration.zero : x;
+  }
+  return Duration.zero;
+}
+
+Air airOf(Trip t, DateTime now) {
+  if (t.landed > 0) return Air.landed;
+  final d = departure(t), land = landingOf(t);
+  if (d == null || land == null) return Air.ground;
+  if (t.off > 0) return now.isBefore(land.add(const Duration(minutes: 25))) ? Air.air : Air.landed;
+  if (now.isBefore(d.subtract(const Duration(minutes: 20)))) return Air.ground;
+  final a = offline.airport(t.from), b = offline.airport(t.to), p = watcher.of(watcher.asFav(t));
+  if (p != null && a != null && b != null && now.difference(p.seen).inMinutes.abs() < 10) {
+    if (!p.onGround) return Air.air;
+    if (distanceKm(p.at, b.at) < 10) return Air.landed;
+    if (distanceKm(p.at, a.at) < 10) return Air.ground;
+  }
+  if (now.isBefore(d)) return Air.ground;
+  if (t.who.isNotEmpty) return now.isBefore(d.add(const Duration(minutes: untilOff))) ? Air.ground : now.isBefore(land) ? Air.air : Air.landed;
+  if (t.wait > 0 && now.difference(_d(t.wait)).inMinutes < 20) return Air.ground;
+  return now.isBefore(land) || t.wait > 0 && now.difference(_d(t.wait)).inHours < 6 ? Air.ask : Air.landed;
+}
+
+/// Minutes in the air after [km], with the slow climb at the beginning.
+double flownMinutes(double km, [double? kmh]) =>
+    math.max(0, km - 200) / ((kmh ?? 0) > 400 ? kmh! : 800) * 60 + math.min(km, 200) / 8 + 1;
+
+/// What a position says about a flight. Null: it says nothing for sure.
+/// [Air.ask] stands for a place that cannot belong to this flight.
+Air? readPlace(Trip t, LatLon p, {double? altM, double? kmh}) {
+  final a = offline.airport(t.from), b = offline.airport(t.to);
+  if (a == null || b == null) return null;
+  final da = distanceKm(a.at, p), db = distanceKm(b.at, p), whole = distanceKm(a.at, b.at);
+  final fast = kmh != null && kmh >= 180, slow = kmh != null && kmh < 100, high = (altM ?? 0) > 2800;
+  if (fast || kmh == null && high) return da + db > whole * 1.5 + 300 ? Air.ask : Air.air;
+  if (da < 8 && (slow || kmh == null)) return Air.ground;
+  if (db < 8 && (slow || kmh == null)) return Air.landed;
+  if (slow || kmh == null) return Air.ask;
+  return null;
+}
+
+/// Keeps what was seen with the trip: from where the plane is, back to when it
+/// left, and forward to when it lands.
+Trip learn(Trip t, Air? s, LatLon p, DateTime now, {double? kmh}) {
+  final a = offline.airport(t.from), b = offline.airport(t.to), d = departure(t);
+  if (a == null || b == null || d == null) return t;
+  switch (s) {
+    case Air.air:
+      final off = t.off > 0 ? t.off : _s(now) - (flownMinutes(distanceKm(a.at, p), kmh) * 60).round();
+      final due = _s(now) + ((flownMinutes(distanceKm(p, b.at), kmh) + 2) * 60).round();
+      // Small corrections are not worth writing.
+      if (t.off > 0 && t.landed == 0 && (t.due - due).abs() < 240) return t;
+      return t.copy(off: off, due: due, landed: 0);
+    case Air.ground when now.isAfter(d.subtract(const Duration(minutes: 5))):
+      if (t.off == 0 && t.landed == 0 && _s(now) - t.wait < 120) return t;
+      return t.copy(wait: _s(now), off: 0, due: 0, landed: 0);
+    case Air.landed when t.landed == 0 && now.isAfter(d.add(const Duration(minutes: 20))):
+      return t.copy(landed: _s(now), off: t.off > 0 ? t.off : math.max(_s(d), _s(now) - (flownMinutes(distanceKm(a.at, b.at)) * 60).round()));
+    default:
+      return t;
+  }
+}
+
+Trip currentTrip(Trip t) => store.trips.where((x) => x.key == t.key).firstOrNull ?? t;
+void _keep(Trip was, Trip t) {
+  if (!identical(was, t)) store.setTrip(t);
+}
+
+/// A plane that volunteers hear tells about every trip with its number.
+void heard(Aircraft p, DateTime now) {
+  for (final t in [...store.trips]) {
+    final d = departure(t);
+    if (t.callsign != p.callsign || d == null || now.isBefore(d.subtract(const Duration(minutes: 20))) || !activeTrip(t, now)) continue;
+    if (t.landed > 0 || now.difference(p.seen).inMinutes.abs() > 3) continue;
+    _keep(t, learn(t, readPlace(t, p.at, altM: p.onGround ? 0 : 9000, kmh: p.onGround ? 0 : math.max(200, (p.speedKt ?? 0) * 1.852)), p.at, now));
+  }
+}
+
+void sayOff(Trip t, DateTime at) => store.setTrip(currentTrip(t).copy(off: _s(at), due: 0, wait: 0, landed: 0));
+void sayNotYet(Trip t) => store.setTrip(currentTrip(t).copy(off: 0, due: 0, landed: 0, wait: _s(DateTime.now())));
+
+/// The place of a flight by what is known, without internet.
+Here? placeOf(Trip t, DateTime now) {
+  final a = offline.airport(t.from), b = offline.airport(t.to), d = departure(t), land = landingOf(t);
+  if (a == null || b == null || d == null || land == null) return null;
+  return switch (airOf(t, now)) {
+    Air.ground || Air.ask => Here(a.at, measured: false, ground: true),
+    Air.landed => Here(b.at, measured: false, ground: true),
+    Air.air => () {
+        final off = offOf(t) ?? d.add(const Duration(minutes: untilOff));
+        final gone = now.difference(off);
+        return alongRoute(a, b, gone.isNegative ? Duration.zero : gone, whole: t.due > 0 ? _d(t.due).difference(off) : null);
+      }(),
+  };
+}
+
+/// "Took off", asked for on the phone's clock.
+Future<void> askOff(BuildContext context, Trip t) async {
+  final a = offline.airport(t.from), n = DateTime.now();
+  if (a == null) return;
+  final m = offOf(currentTrip(t)) ?? n, was = zoneTime(a, m) ?? m, today = zoneTime(a, n) ?? n;
+  final x = await showTimePicker(
+      context: context, initialTime: TimeOfDay(hour: was.hour, minute: was.minute), helpText: tr('Take-off, time in {0}', [a.place]));
+  if (x == null) return;
+  String two(int n) => '$n'.padLeft(2, '0');
+  var d = airportMoment(a, dayKey(today), '${two(x.hour)}:${two(x.minute)}') ?? n;
+  if (d.isAfter(n.add(const Duration(minutes: 2)))) d = d.subtract(const Duration(days: 1));
+  sayOff(t, d);
+}
+
+/// On board, but is it flying? One tap answers; the satellites can do it too.
+class TakeOffCard extends StatelessWidget {
+  final Trip trip;
+
+  /// Shown when the page can ask the satellites.
+  final VoidCallback? satellites;
+  const TakeOffCard(this.trip, {super.key, this.satellites});
+
+  static bool needed(Trip t, DateTime now) {
+    final d = departure(t), l = landingOf(t);
+    if (t.who.isNotEmpty || d == null || l == null) return false;
+    if (t.landed > 0) return false;
+    if (now.isBefore(d.subtract(const Duration(minutes: 10))) || now.isAfter(l.add(const Duration(hours: 3)))) return false;
+    final s = airOf(t, now);
+    return s != Air.landed || t.off > 0;
+  }
+
+  Widget _two(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = currentTrip(trip), now = DateTime.now(), s = airOf(t, now), a = offline.airport(t.from), late = shiftOf(t);
+    if (!needed(t, now)) return const SizedBox.shrink();
+    final land = landingOf(t)!, off = offOf(t);
+    final landing = s == Air.landed || s == Air.air && now.isAfter(land);
+    final title = landing
+        ? tr('Have you landed?')
+        : s == Air.air
+            ? (off == null ? tr('In the air') : tr('Took off at {0}, time in {1}', [offText(t), a?.place ?? '']))
+            : s == Air.ask ? tr('Have you taken off?') : tr('On board, not taken off yet');
+    return Container(
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: pal.accent.withValues(alpha: .6), width: 1.5)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(landing ? Icons.flight_land_rounded : s == Air.air ? Icons.flight_rounded : Icons.flight_takeoff_rounded, color: pal.accent, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Text(title, style: txt(18, w: 700))),
+            if (s == Air.air && !landing) TextButton(onPressed: () => askOff(context, t), child: Text(tr('Change'), style: txt(15, w: 700, c: pal.accent))),
+          ]),
+          if (!landing && late.inMinutes >= 10)
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(tr('{0} later than planned. All times have moved with it.', [leftText(late)]), style: txt(15, c: pal.muted))),
+          if (landing) ...[
+            const SizedBox(height: 12),
+            _two(BigButton('Yes', () => store.setTrip(t.copy(landed: _s(DateTime.now())))),
+                BigButton('Not yet', () => store.setTrip(t.copy(due: _s(DateTime.now()) + 900, off: t.off > 0 ? t.off : _s(departure(t)!) + untilOff * 60)), quiet: true)),
+          ] else if (s != Air.air) ...[
+            if (s == Air.ground && a != null)
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Your plane is still at {0}.', [a.shortName]), style: txt(15, c: pal.muted))),
+            const SizedBox(height: 12),
+            _two(BigButton(s == Air.ask ? 'Yes, just now' : 'Just took off', () => sayOff(t, DateTime.now())),
+                BigButton('Earlier', () => askOff(context, t), quiet: true)),
+            if (s == Air.ask) ...[const SizedBox(height: 10), BigButton('Not yet', () => sayNotYet(t), quiet: true)],
+          ] else if (t.off > 0) ...[
+            Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => sayNotYet(t), child: Text(tr('No, still on the ground'), style: txt(15, w: 600, c: pal.muted)))),
+          ],
+          if (satellites != null && Platform.isAndroid && s != Air.air && !landing) ...[
+            const SizedBox(height: 10),
+            BigButton('Let the satellites tell', satellites!, quiet: true, icon: Icons.satellite_alt_rounded),
+          ],
+        ]));
+  }
+}
+
+/// One's own flight as a large card, before, in and after it.
+class MyFlightCard extends StatelessWidget {
+  final Trip trip;
+  const MyFlightCard(this.trip, {super.key});
+
+  static List<Widget> _facts(List<(String, String)> l) => [
+        for (var i = 0; i < l.length; i += 2) Padding(padding: const EdgeInsets.only(bottom: 8), child: Stats(l.sublist(i, math.min(i + 2, l.length)))),
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = trip, now = DateTime.now(), p = phaseOf(t, now), s = airOf(t, now);
+    final a = offline.airport(t.from)!, b = offline.airport(t.to)!, d = departure(t)!, land = landingOf(t)!;
+    final h = placeOf(t, now), there = zoneTime(b, now), plane = watcher.of(watcher.asFav(t));
+    final inside = now.isAfter(d) && s != Air.landed || s == Air.air;
+    final head = s == Air.landed
+        ? tr('Arrived in {0}', [b.place])
+        : inside ? tr('You are on this flight') : '${offline.flightLabel(t.callsign)} ${untilText(d, now)}';
+    final r = FlightRoute(a, b), whole = distanceKm(a.at, b.at);
+    final done = h == null || whole == 0 ? 0.0 : s == Air.air ? (distanceKm(a.at, h.at) / whole).clamp(0.0, 1.0) : s == Air.landed ? 1.0 : 0.0;
+    void open() => go(s == Air.landed ? GateScreen.trip(t, arriving: true) : inside ? OnboardScreen(trip: t) : TimelineScreen(t.key));
+    return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Material(
+            color: pal.raised,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                onTap: open,
+                child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text(head, style: txt(24, w: 700, c: pal.accent, h: 1.15)),
+                      Text('${offline.flightLabel(t.callsign)}: ${tr('{0} to {1}', [a.place, b.place])}', style: txt(16, w: 600)),
+                      const SizedBox(height: 12),
+                      RouteLine(r, done, offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'), size: 28),
+                      const SizedBox(height: 10),
+                      ..._facts([
+                        if (!inside && s != Air.landed) (tr('Leaves'), t.dep),
+                        if (s == Air.air) (tr('Lands in about'), leftText(land.isBefore(now) ? Duration.zero : land.difference(now))),
+                        if (s == Air.air && h != null) (tr('Below you'), belowText(h.at)),
+                        if (there != null && inside) (tr('Time in {0}', [b.place]), clock(there)),
+                        if (t.seat.isNotEmpty && s != Air.landed) (tr('Seat'), t.seat),
+                        if (!inside && s != Air.landed && t.gate.isNotEmpty) (tr('Gate'), t.gate),
+                        if ((inside || s == Air.landed) && t.gateIn.isNotEmpty) (tr('Gate where you arrive'), t.gateIn),
+                      ]),
+                      if (s == Air.air && plane == null)
+                        Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('No signal from the plane here: worked out from the time you took off.'), style: txt(14, c: pal.muted))),
+                      TakeOffCard(t),
+                      if (p == Phase.arrived && s == Air.landed) ...[
+                        const SizedBox(height: 12),
+                        BigButton('Luggage and exit', open, icon: Icons.luggage_rounded),
+                        DoorButton(b),
+                      ],
+                    ])))));
+  }
+}
+
+/// A trip out of a followed flight, as far as it is known.
+Trip? tripFrom(String callsign, Aircraft? p, DateTime now) {
+  final r = p == null ? null : live.routeOf(p), l = offline.routes.find(callsign);
+  final from = r?.from.icao ?? (l.length > 1 ? l.first : ''), to = r?.to.icao ?? (l.length > 1 ? l.last : '');
+  final a = offline.airport(from);
+  if (a == null || offline.airport(to) == null) return null;
+  final flying = p != null && !p.onGround;
+  final left = flying ? now.subtract(Duration(minutes: flownMinutes(distanceKm(a.at, p.at)).round() + untilOff)) : now;
+  final z = zoneTime(a, left) ?? left;
+  return Trip(callsign, dayKey(z), flying ? '${'${z.hour}'.padLeft(2, '0')}:${'${z.minute}'.padLeft(2, '0')}' : '', '', from, to,
+      off: flying ? _s(left) + untilOff * 60 : 0);
+}

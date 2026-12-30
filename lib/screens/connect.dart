@@ -12,7 +12,9 @@ import '../map_view.dart';
 import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'aloft.dart';
 import 'gate.dart';
+import 'timeline.dart';
 import 'lists.dart';
 import 'trips.dart';
 
@@ -53,7 +55,8 @@ class Change {
   const Change(this.a, this.b, this.time, this.isLive);
 
   static Change of(Trip a, Trip b, DateTime now, {Aircraft? plane}) {
-    var at = arrival(a);
+    final moved = shiftOf(a) != Duration.zero || a.landed > 0 || a.due > 0;
+    var at = moved ? landingOf(a) : arrival(a);
     var isLive = false;
     if (plane != null && !plane.onGround) {
       final r = live.routeOf(plane);
@@ -135,10 +138,8 @@ class ConnectionScreen extends StatelessWidget {
           ],
           const SizedBox(height: 18),
           for (final (label, gate, on) in [
-            (tr('You arrive at'), a.gateIn, () => go(GateScreen(port, gate: a.gateIn,
-                keep: (s) => store.setTrip((_trip(first) ?? a).withGates(gateIn: s))))),
-            (tr('You leave from'), b.gate, () => go(GateScreen(port, gate: b.gate, from: a.gateIn,
-                keep: (s) => store.setTrip((_trip(second) ?? b).withGates(gate: s))))),
+            (tr('You arrive at'), a.gateIn, () => go(GateScreen.trip(b))),
+            (tr('You leave from'), b.gate, () => go(GateScreen.trip(b))),
           ])
             InkWell(
                 onTap: on,

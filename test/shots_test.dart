@@ -324,6 +324,25 @@ void main() {
   testWidgets('places inside an airport', (t) => shoot(t, '40-places', theme: 'colour', zoom: 16.5, at0: LatLon(offline.airport('CDG')!.lat - .005, offline.airport('CDG')!.lon + .02)));
   testWidgets('gate', (t) => shoot(t, '41-gate', page: GateScreen(offline.airport('CDG')!, gate: 'K41'), size: const Size(390, 1150)));
   testWidgets('gate from the entrance', (t) => shoot(t, '41-gate-trip', page: GateScreen(offline.airport('YUL')!, gate: '53', keep: (_) {}), size: const Size(390, 1150)));
+  for (final (n, t, arriving, first) in const [
+    ('unknown', Trip('MEA202', '2026-12-31', '13:45', '20:35', 'EGLL', 'OLBA'), false, <Trip>[]),
+    ('terminal', Trip('MEA202', '2026-12-31', '13:45', '20:35', 'EGLL', 'OLBA', term: '4'), false, <Trip>[]),
+    ('known', Trip('AFR566', '2026-12-31', '13:45', '20:35', 'LFPG', 'OLBA', gate: 'K41'), false, <Trip>[]),
+    ('landed', Trip('MEA211', '2026-12-31', '08:45', '12:35', 'OLBA', 'LFPG', gateIn: 'K41'), true, <Trip>[]),
+    ('landed-unknown', Trip('MEA211', '2026-12-31', '08:45', '12:35', 'OLBA', 'LFPG'), true, <Trip>[]),
+    ('change', Trip('AFR344', '2026-12-31', '15:45', '17:35', 'LFPG', 'CYUL', gate: 'M24'), false, [Trip('MEA211', '2026-12-31', '08:45', '12:35', 'OLBA', 'LFPG', gateIn: 'K41')]),
+    ('change-unknown', Trip('AFR344', '2026-12-31', '15:45', '17:35', 'LFPG', 'CYUL'), false, [Trip('MEA211', '2026-12-31', '08:45', '12:35', 'OLBA', 'LFPG')]),
+  ]) {
+    testWidgets('gate by trip $n', (tester) => shoot(tester, '41-trip-$n', page: GateScreen.trip(t, arriving: arriving), before: () => store.trips = [...first, t], size: const Size(390, 1500)));
+  }
+  for (final theme in const ['dark', 'light']) {
+    testWidgets('my flight on the map $theme', (t) => shoot(t, '41-mine-$theme', theme: theme, zoom: 5.2, at0: const LatLon(45, 14), before: () {
+      final d = zoneTime(offline.airport('EGLL')!, DateTime.now().toUtc().subtract(const Duration(hours: 2)))!;
+      store.trips = [Trip('MEA202', d.toIso8601String().substring(0, 10), '${d.hour}'.padLeft(2, '0') + ':' + '${d.minute}'.padLeft(2, '0'), '', 'EGLL', 'OLBA')];
+      live.planes['mine01'] = Aircraft('mine01')..update({'flight': 'MEA202', 't': 'A321', 'lat': 46.0, 'lon': 12.0, 'gs': 460, 'track': 118, 'alt_baro': 37000, 'seen_pos': 1}, DateTime.now());
+    }));
+  }
+  testWidgets('no flight of mine again', (t) async => live.planes.remove('mine01'));
   testWidgets('choose where you are', (t) async {
     final a = offline.airport('CDG')!, m = world.airMap('LFPG', () {})!;
     await shoot(t, '41-pick', page: PickStop(a, m, 'Where are you?', null, start: true), size: const Size(390, 1150));
@@ -443,10 +462,24 @@ void main() {
     final z = DateTime.now().toUtc().add(d);
     return Trip('MEA202', '${z.year}-${p2(z.month)}-${p2(z.day)}', '${p2(z.hour)}:${p2(z.minute)}', '', 'EGLL', 'OLBA', gate: gate, seat: seat, who: who, home: 45);
   }
+  int ago(int m) => DateTime.now().millisecondsSinceEpoch ~/ 1000 - m * 60;
+  Trip late(int m) => soon(Duration(minutes: -m), gate: 'B36');
+  for (final (n, f) in <(String, Trip Function())>[
+    ('ask', () => late(40)), ('waiting', () => late(40).copy(wait: ago(1))), ('air', () => late(150).copy(off: ago(95), gateIn: '7')),
+    ('landing', () => late(320).copy(off: ago(300), due: ago(2))), ('landed', () => late(320).copy(off: ago(300), landed: ago(4))),
+  ]) {
+    testWidgets('fly $n on board', (t) => shoot(t, '47-$n-onboard', size: const Size(390, 1500), page: OnboardScreen(trip: f()), before: () => store.trips = [f()]));
+    testWidgets('fly $n favourites', (t) => shoot(t, '47-$n-fav', at: 2, size: const Size(390, 1500), before: () => store.trips = [f(), soon(const Duration(hours: -1), who: 'Mum')]));
+    testWidgets('fly $n home', (t) => shoot(t, '47-$n-home', at: 4, size: const Size(390, 1100), before: () => store.trips = [f()]));
+  }
+  testWidgets('fly timeline waiting', (t) => shoot(t, '47-line-ask', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(40)]));
+  testWidgets('fly timeline air', (t) => shoot(t, '47-line-air', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(150).copy(off: ago(95))]));
+  testWidgets('fly map at the gate', (t) => shoot(t, '47-map-gate', zoom: 8, at0: const LatLon(51.3, .2), before: () => store.trips = [late(40)]));
+  testWidgets('fly map estimate', (t) => shoot(t, '47-map-air', zoom: 4.6, theme: 'light', at0: const LatLon(46, 14), before: () => store.trips = [late(150).copy(off: ago(95))]));
   testWidgets('home, no trip', (t) => shoot(t, '50-home', at: 4, size: const Size(390, 1250), before: () => store.trips = []));
   testWidgets('home, tomorrow', (t) => shoot(t, '51-home-soon', at: 4, theme: 'royal', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: 20))]));
   testWidgets('home, at the airport', (t) => shoot(t, '52-home-airport', at: 4, theme: 'light', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(minutes: 95), gate: 'B36')]));
-  testWidgets('home, in the air', (t) => shoot(t, '53-home-air', at: 4, theme: 'midnight', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: -2))]));
+  testWidgets('home, in the air', (t) => shoot(t, '53-home-air', at: 4, theme: 'midnight', size: const Size(390, 1000), before: () => store.trips = [soon(const Duration(hours: -2)).copy(off: ago(100))]));
   void busySky() => live.ingest(jsonEncode({'ac': [
         for (final (i, x) in const [('MEA202', 'A21N', 40.0, 14.0, 210.0, 9000), ('SIA317', 'A388', 62.0, 32.0, 300.0, 36000), ('BAW304', 'A320', 25.0, 22.0, 90.0, 16000),
               ('UAE1', 'B77W', 48.0, 55.0, 130.0, 38000), ('N123AB', 'C172', 33.0, 9.0, 20.0, 4000), ('DLH4', 'B748', 71.0, 48.0, 250.0, 34000)].indexed)

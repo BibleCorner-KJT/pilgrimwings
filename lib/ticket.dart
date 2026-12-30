@@ -852,7 +852,13 @@ List<Trip> readTicketText(String raw, DateTime now, {Vague? vague}) {
   out.sort((a, b) => '${a.day} ${a.dep}'.compareTo('${b.day} ${b.dep}'));
   // A seat is believed only when there is one flight and one seat.
   final seats = {for (final m in RegExp(r'(?:SEAT|ASIENTO|SIÈGE|POSTO|SITZ)[ :]{1,3}0?([1-9][0-9]?[A-K])(?![A-Z0-9])').allMatches(t)) m[1]!};
-  if (out.length == 1 && seats.length == 1) return [out.first.copy(seat: seats.first)];
+  if (out.length == 1) {
+    // Two terminals for one flight are always written in the order of the way.
+    // One alone could be either, so it is left out.
+    final terms = [for (final m in RegExp(r'(?<![A-Z])TERMINAL[ :]{1,3}([1-9][0-9]?[A-Z]?|[A-Z])(?![A-Z0-9])').allMatches(t)) m[1]!];
+    final two = terms.length == 2 && terms[0] != terms[1];
+    return [out.first.copy(seat: seats.length == 1 ? seats.first : null, term: two ? terms[0] : null, termIn: two ? terms[1] : null)];
+  }
   return out;
 }
 

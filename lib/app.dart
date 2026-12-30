@@ -287,6 +287,10 @@ const _short = ['Jan', 'Feb', 'Mar', 'Apr', 'May (short)', 'Jun', 'Jul', 'Aug', 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 String dayText(DateTime d) => '${d.day} ${tr(_months[d.month - 1])} ${d.year}';
 String shortDay(DateTime d) => '${tr(_days[d.weekday - 1])} ${d.day} ${tr(_short[d.month - 1]).replaceAll(' (short)', '')}';
+/// The same moment on the clock of this phone. A time with a zone has its own
+/// toLocal(), and that one gives world time.
+DateTime phoneTime(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch);
+
 String clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 

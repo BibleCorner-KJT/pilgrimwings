@@ -15,7 +15,9 @@ import '../live.dart';
 import '../offline.dart';
 import '../people.dart';
 import '../store.dart';
+import '../ticket.dart' show dayKey;
 import '../widgets.dart';
+import 'aloft.dart';
 import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
@@ -122,7 +124,7 @@ class Watcher extends ChangeNotifier {
       for (final r in store.rails) {
         final d = railLeaves(r);
         if (d == null) continue;
-        for (final (at, soon) in [(DateTime(d.toLocal().year, d.toLocal().month, d.toLocal().day - 1, 18), false), (d.subtract(const Duration(minutes: 60)), true)]) {
+        for (final (at, soon) in [(DateTime(phoneTime(d).year, phoneTime(d).month, phoneTime(d).day - 1, 18), false), (d.subtract(const Duration(minutes: 60)), true)]) {
           if (at.isBefore(now)) continue;
           l.add({
             'at': at.millisecondsSinceEpoch,
@@ -134,7 +136,7 @@ class Watcher extends ChangeNotifier {
       for (final (t, all) in together(store.trips)) {
         final d = departure(t);
         if (d == null || !t.alert || d.isBefore(now)) continue;
-        final eve = DateTime(d.toLocal().year, d.toLocal().month, d.toLocal().day - 1, 18);
+        final eve = DateTime(phoneTime(d).year, phoneTime(d).month, phoneTime(d).day - 1, 18);
         final n = offline.flightLabel(t.callsign), to = offline.airport(t.to)?.place ?? t.to;
         if (eve.isAfter(now)) {
           l.add({
@@ -375,6 +377,7 @@ class Watcher extends ChangeNotifier {
     } else {
       _other.remove(k);
     }
+    heard(a, DateTime.now());
     notifyListeners();
   }
 
@@ -402,7 +405,14 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
         bool ok(Favourite f) => tag == null || f.tags.contains(tag);
         List<Favourite> of(FavKind k) =>
             [for (final f in store.favs) if (f.kind == k && ok(f)) f];
-        final flights = of(FavKind.flight), planes = of(FavKind.plane);
+        final now = DateTime.now();
+        // The flights of the trips stand here by themselves, and only once.
+        final own = [for (final t in store.trips) if (t.who.isEmpty && !const {Phase.before, Phase.over}.contains(phaseOf(t, now))) t]
+          ..sort((a, b) => departure(a)!.compareTo(departure(b)!));
+        final theirs = {for (final t in store.trips) if (t.who.isNotEmpty && !const {Phase.before, Phase.over}.contains(phaseOf(t, now))) '${t.callsign} ${t.who}': t}.values.toList();
+        final once = {for (final t in own) t.callsign, for (final t in theirs) t.callsign};
+        final all = [for (final f in of(FavKind.flight)) if (!once.contains(f.id)) f], planes = of(FavKind.plane);
+        final loved = [for (final f in all) if (f.who.isNotEmpty) f], flights = [for (final f in all) if (f.who.isEmpty) f];
         final ports = of(FavKind.airport);
         return Page2('Favourites', [
           if (used.isNotEmpty)
@@ -413,13 +423,20 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                   for (final t in used)
                     Chip2(t, tag == t, () => setState(() => tag = t)),
                 ])),
-          if (store.favs.isEmpty)
+          if (tag == null && own.isNotEmpty) ...[
+            Heading(own.length == 1 ? 'My flight' : 'My flights'),
+            for (final t in own) MyFlightCard(t),
+          ],
+          if (store.favs.isEmpty && own.isEmpty && theirs.isEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 24),
                 child: Text(
                     tr('Tap a plane on the map and choose Follow. Flights, aircraft and airports you follow are kept here, only on this phone.'),
                     style: txt(17, c: pal.muted))),
-          if (flights.isNotEmpty) const Heading('Flights'),
+          if (loved.isNotEmpty || tag == null && theirs.isNotEmpty) const Heading('Family and friends'),
+          if (tag == null) for (final t in theirs) _fav(context, watcher.asFav(t), trip: t),
+          for (final f in loved) _fav(context, f),
+          if (flights.isNotEmpty) Heading(once.isEmpty && loved.isEmpty ? 'Flights' : 'Other flights'),
           for (final f in flights) _fav(context, f),
           if (planes.isNotEmpty) const Heading('Planes'),
           for (final f in planes) _fav(context, f),
@@ -434,7 +451,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                 on: true));
       });
 
-  Widget _fav(BuildContext context, Favourite f) {
+  Widget _fav(BuildContext context, Favourite f, {Trip? trip}) {
     final a = watcher.of(f);
     final r = a == null ? null : live.routeOf(a);
     final left = a == null ? null : r?.timeLeft(a, a.atTime(DateTime.now()));
@@ -444,12 +461,20 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
         : f.id;
     final pickup = a == null ? '' : pickupText(f, a, DateTime.now());
     final status = a == null
-        ? (watcher.looked(f) ? tr('Not in the air') : tr('Checking'))
+        ? trip != null
+            ? switch (airOf(trip, DateTime.now())) {
+                Air.landed => tr('Arrived in {0}', [offline.airport(trip.to)?.place ?? trip.to]),
+                Air.air => tr('In the air by the timetable'),
+                _ => tripWhen(trip),
+              }
+            : live.problem != null ? tr('No internet, so nobody can say')
+            : watcher.looked(f) ? tr('No signal now: on the ground or out of reach') : tr('Checking')
         : a.onGround ? tr('On the ground')
         : left == null ? tr('In the air') : tr('Lands in about {0}', [leftText(left)]);
     return Dismissible(
-        key: ValueKey('${f.kind.name}${f.id}'),
-        direction: DismissDirection.endToStart,
+        key: ValueKey('${f.kind.name}${f.id}${f.who}'),
+        // The flight of a trip belongs to the trip.
+        direction: trip != null ? DismissDirection.none : DismissDirection.endToStart,
         background: Container(
             alignment: Alignment.centerRight,
             child: Text(tr('Remove'), style: txt(16, w: 700))),
@@ -459,8 +484,8 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
           sayUndo(tr('Removed'), () => store.change(() => store.favs.insert(at.clamp(0, store.favs.length), f)));
         },
         child: InkWell(
-            onTap: () => a == null ? _edit(context, f) : go(FlightScreen(a)),
-            onLongPress: () => _edit(context, f),
+            onTap: () => a != null ? go(FlightScreen(a)) : trip != null ? go(TimelineScreen(trip.key)) : _edit(context, f),
+            onLongPress: trip != null ? null : () => _edit(context, f),
             child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
@@ -496,7 +521,22 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                             child: Text(lateText(r.to, f.arr, DateTime.now().add(left)),
                                 style: txt(15, w: 700, c: pal.accent)))),
                   if (pickup.isNotEmpty) PickupNote(pickup),
+                  if (trip == null && f.kind == FavKind.flight && f.who.isEmpty)
+                    Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                            onPressed: () => _mine(f, a),
+                            icon: Icon(Icons.airline_seat_recline_normal_rounded, size: 20, color: pal.accent),
+                            label: Text(tr('I am on this flight'), style: txt(15, w: 700, c: pal.accent)))),
                 ]))));
+  }
+
+  /// Into the trips with it. What nobody knows is asked on the page.
+  Future<void> _mine(Favourite f, Aircraft? a) async {
+    final t = tripFrom(f.id, a, DateTime.now());
+    if (t == null || t.dep.isEmpty) return go(TripEdit(draft: t ?? Trip(f.id, dayKey(DateTime.now()), '', f.arr, '', '')));
+    final n = await saveChecked(context, [t]);
+    if (n != null) say(tr('Now in your trips'));
   }
 
   void _edit(BuildContext context, Favourite f) => showModalBottomSheet<void>(

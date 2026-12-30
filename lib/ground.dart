@@ -110,6 +110,30 @@ List<(GroundPlace, double)> closestPlaces(Airport a, AirMap m, Offset from) {
   return best.values.toList()..sort((x, y) => x.$2.compareTo(y.$2));
 }
 
+final _termName = RegExp(r'(?:Terminal|Terminale|Terminál|Aérogare)\s*([0-9]{1,2}[A-Z]?|[A-Z])\b', caseSensitive: false);
+
+/// "2E" of "Terminal 2E - Hall K"; empty for a building without a number.
+String termOf(String building) => _termName.firstMatch(building)?[1]?.toUpperCase() ?? '';
+
+/// "Terminal 2" is also right for 2A and 2B, as London writes them.
+bool sameTerm(String building, String term) {
+  final b = termOf(building), t = term.toUpperCase().replaceAll(RegExp('^T(?:ERMINAL)? ?(?=[0-9])'), '');
+  return b.isNotEmpty && t.isNotEmpty && (b == t || RegExp(r'^\d+$').hasMatch(t) && RegExp('^$t[A-Z]\$').hasMatch(b));
+}
+
+/// The terminals from which planes leave, when there is more than one.
+List<String> termsOf(AirMap m) {
+  final l = {for (final g in m.gates) termOf(m.terminalAt(g.$2))}..remove('');
+  final out = [for (final t in l) if (!RegExp(r'^\d+[A-Z]$').hasMatch(t) || !l.contains(t.substring(0, t.length - 1))) t];
+  // A terminal whose gates are not on the map yet is still a terminal.
+  for (final (n, _) in m.buildings) {
+    final t = termOf(n);
+    if (t.isNotEmpty && !out.any((x) => x == t || sameTerm('Terminal $t', x) || sameTerm('Terminal $x', t))) out.add(t);
+  }
+  out.sort(gateOrder);
+  return out.length > 1 ? out : const [];
+}
+
 /// Walking time between two places at one airport.
 int walkBetween(Airport a, AirMap m, Offset p, Offset q) =>
     walkMinutes(groundMetres(a, p, q), other: m.buildingAt(p) != m.buildingAt(q));

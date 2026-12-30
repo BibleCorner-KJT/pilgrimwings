@@ -126,8 +126,9 @@ class Officials extends ChangeNotifier {
         } else {
           known[id] = o;
           final x = store.trips.where((x) => x.together(t)).firstOrNull;
-          if (x != null && (o.gate.isNotEmpty || o.gateIn.isNotEmpty)) {
-            store.setTrip(x.withGates(gate: o.gate.isEmpty ? null : o.gate, gateIn: o.gateIn.isEmpty ? null : o.gateIn));
+          if (x != null) {
+            String? v(String s) => s.isEmpty ? null : s;
+            store.setTrip(x.copy(gate: v(o.gate), gateIn: v(o.gateIn), term: v(o.terminal), termIn: v(o.terminalIn)));
           }
         }
       }

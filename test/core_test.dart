@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:safe_travels/screens/aloft.dart';
 import 'package:safe_travels/screens/official.dart';
 import 'package:safe_travels/ride.dart';
 import 'package:safe_travels/traveller.dart';
@@ -39,6 +40,7 @@ import 'package:safe_travels/screens/way.dart';
 import 'package:safe_travels/cover.dart';
 import 'package:safe_travels/feasts.dart';
 import 'package:safe_travels/geo.dart';
+import 'package:safe_travels/mine.dart';
 import 'package:safe_travels/ground.dart';
 import 'package:safe_travels/pilgrim.dart';
 import 'package:safe_travels/screens/passport.dart';
@@ -827,7 +829,10 @@ void main() {
     expect(phaseOf(t, at(20, 12)), Phase.before);
     expect(phaseOf(t, at(27, 20)), Phase.soon);
     expect(phaseOf(t, at(28, 11)), Phase.airport);
-    expect(phaseOf(t, at(28, 16)), Phase.air);
+    // One's own plane stays on the ground until it is known to have left.
+    expect((phaseOf(t, at(28, 16)), airOf(t, at(28, 16))), (Phase.airport, Air.ask));
+    expect(phaseOf(t.copy(who: 'Mum'), at(28, 16)), Phase.air);
+    expect(phaseOf(t.copy(off: at(28, 14).millisecondsSinceEpoch ~/ 1000), at(28, 16)), Phase.air);
     expect(phaseOf(t, at(28, 19)), Phase.arrived);
     expect(phaseOf(t, at(29, 5)), Phase.over);
     final s = store.trips;
@@ -1513,6 +1518,84 @@ void main() {
     expect(c['more'], contains('Seat 14A'));
     expect(c['when'], d.millisecondsSinceEpoch);
     expect(jsonDecode(jsonEncode(c))['id'], t.key);
+  });
+
+  test('terminals: names on the map, on the ticket and with the trip', () async {
+    expect((termOf('Terminal 2E - Hall K'), termOf('Heathrow Terminal 5B'), termOf('Main building')), ('2E', '5B', ''));
+    expect((sameTerm('Terminal 2B', '2'), sameTerm('Terminal 2B', 'T2'), sameTerm('Terminal 2B', '2B'), sameTerm('Terminal 3', '2'), sameTerm('Terminal 3', '')), (true, true, true, false, false));
+    expect(termsOf((await world.readMap('LFPG'))!), containsAll(['1', '3']));
+    expect(termsOf((await world.readMap('EGLL'))!), containsAll(['3', '4', '5']));
+    const t = Trip('MEA202', '2026-12-31', '13:45', '20:35', 'EGLL', 'OLBA', term: '4', termIn: '1');
+    final u = Trip.fromJson(jsonDecode(jsonEncode(t.toJson())))!;
+    expect((u.term, u.termIn, u.copy(gate: '7').term), ('4', '1', '4'));
+    expect(passportBetween(t), isTrue);
+    expect(passportBetween(const Trip('AFR1', '2026-12-31', '13:45', '', 'LFPG', 'EDDF')), isFalse);
+    expect(passportBetween(const Trip('AFR1', '2026-12-31', '13:45', '', 'LFPG', 'LFMN')), isFalse);
+  });
+
+  test('my flight is found among the planes, that of yesterday is not', () {
+    final now = DateTime.now().toUtc(), before = store.trips;
+    Trip at(DateTime d) {
+      final z = zoneTime(offline.airport('EGLL')!, d)!;
+      return Trip('MEA202', dayKey(z), '${z.hour}'.padLeft(2, '0') + ':' + '${z.minute}'.padLeft(2, '0'), '', 'EGLL', 'OLBA');
+    }
+    final a = Aircraft('74807a')..update({'flight': 'MEA202', 'lat': 47.0, 'lon': 12.0, 'gs': 460, 'track': 110, 'alt_baro': 37000, 'seen_pos': 1}, DateTime.now());
+    store.trips = [at(now.subtract(const Duration(hours: 1)))];
+    expect(Mine.of(a), isNotNull);
+    expect(Mine.label(store.trips.first), 'My flight ME 202');
+    store.trips = [at(now.add(const Duration(hours: 4)))];
+    expect(Mine.of(a), isNull);
+    store.trips = [];
+    expect(Mine.of(a), isNull);
+    store.trips = before;
+  });
+
+  test('the flight knows whether it flies', () {
+    const t = Trip('MEA202', '2026-12-28', '13:45', '20:35', 'EGLL', 'OLBA');
+    final a = offline.airport('EGLL')!.at, b = offline.airport('OLBA')!.at;
+    DateTime at(int h, [int m = 0]) => DateTime.utc(2026, 12, 28, h, m);
+    int s(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
+    // At the gate, long after the planned time: never over the sea.
+    expect(placeOf(t, at(15))!.ground, isTrue);
+    expect(distanceKm(placeOf(t, at(15))!.at, a), lessThan(1));
+    // "Not yet" at 14:30 moves everything.
+    final w = t.copy(wait: s(at(14, 30)));
+    expect((airOf(w, at(14, 40)), airOf(w, at(14, 55))), (Air.ground, Air.ask));
+    expect(shiftOf(w), const Duration(minutes: 40));
+    expect(landingOf(w)!.difference(landingOf(t)!), const Duration(minutes: 40));
+    // One take-off time, on the clock of the airport it left from.
+    const g = Trip('QTR1', '2026-12-28', '08:00', '', 'OTHH', 'EGLL');
+    final flown = g.copy(off: s(at(5, 30)));
+    expect(offText(flown), '08:30');
+    expect(phoneTime(departure(g)!).millisecondsSinceEpoch, departure(g)!.millisecondsSinceEpoch);
+    expect(phoneTime(departure(g)!).isUtc, isFalse);
+    final steps = momentsOf([flown], at(6)), took = steps.firstWhere((x) => x.title.contains('took off'));
+    expect((took.at.toUtc(), took.note), (at(5, 30), 'Planned 08:00'));
+    final waits = momentsOf([g], at(5, 20)).firstWhere((x) => x.title.contains('leaves'));
+    expect((waits.at.isAfter(at(5, 20)), waits.note), (true, 'Planned 08:00, not taken off yet'));
+    // What the satellites say.
+    expect(readPlace(t, a, kmh: 12), Air.ground);
+    expect(readPlace(t, b, kmh: 0), Air.landed);
+    const alps = LatLon(47.0, 12.0), sea = LatLon(34.0, 30.0);
+    expect(readPlace(t, alps, kmh: 850, altM: 11000), Air.air);
+    expect(readPlace(t, sea, kmh: 3), Air.ask, reason: 'standing still in the sea');
+    expect(readPlace(t, const LatLon(60, -30), kmh: 850), Air.ask, reason: 'off the way');
+    // From where the plane is, back to the take-off and on to the landing.
+    final f = learn(w, Air.air, alps, at(16, 30), kmh: 850);
+    expect(offOf(f)!.toUtc().isAfter(at(14, 50)) && offOf(f)!.toUtc().isBefore(at(15, 20)), isTrue, reason: '${offOf(f)}');
+    expect(landingOf(f)!.toUtc().isAfter(at(18, 30)) && landingOf(f)!.toUtc().isBefore(at(20)), isTrue, reason: '${landingOf(f)}');
+    expect(airOf(f, at(17)), Air.air);
+    expect(distanceKm(placeOf(f, at(16, 30))!.at, alps), lessThan(400));
+    expect(identical(learn(f, Air.air, alps, at(16, 31), kmh: 850), f), isTrue, reason: 'not written again and again');
+    final l = learn(f, Air.landed, b, at(19, 10));
+    expect((airOf(l, at(19, 20)), phaseOf(l, at(19, 20))), (Air.landed, Phase.arrived));
+    // Back at the gate: the flight had not left after all.
+    expect(learn(f, Air.ground, a, at(14, 58)).off, 0);
+    // At home the evening before, the position says nothing about the flight.
+    expect(identical(learn(t, Air.ground, a, at(9)), t), isTrue);
+    expect(Trip.fromJson(jsonDecode(jsonEncode(f.toJson())))!.due, f.due);
+    // A flight that nobody asked about is over in the end.
+    expect(phaseOf(w, DateTime.utc(2026, 12, 29, 6)), Phase.over);
   });
 
   test('the kinds of holy places can be mixed', () {

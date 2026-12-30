@@ -17,13 +17,17 @@ import 'islands.dart';
 import 'live.dart';
 import 'looks.dart';
 import 'metro_layer.dart';
+import 'mine.dart';
 import 'offline.dart';
 import 'pilgrim.dart';
 import 'radio.dart';
+import 'screens/map_screen.dart' show bigCamera;
+import 'screens/onboard.dart' show OnboardScreen;
 import 'screens/pilgrim.dart';
 import 'screens/spot.dart';
 import 'speed.dart';
 import 'sprites.dart';
+import 'store.dart' show Trip;
 import 'world.dart';
 
 /// Raised when something on the map itself changed: weather that came in, an
@@ -259,12 +263,17 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     Aircraft? best;
     var near = 30.0;
     for (final a in live.planes.values) {
-      if (a != widget.selected && !filter.shows(a)) continue;
+      if (a != widget.selected && !filter.shows(a) && Mine.of(a) == null) continue;
       final q = a.atTime(now);
       final d = (cam.toScreen(project(q.lat, q.lon)) - p).distance;
       if (d < near) {
         near = d;
         best = a;
+      }
+    }
+    if (best == null && identical(cam, bigCamera)) {
+      for (final (t, h) in Mine.ghosts) {
+        if ((cam.toScreen(project(h.at.lat, h.at.lon)) - p).distance < 34) return go(OnboardScreen(trip: t));
       }
     }
     if (best != null && widget.onPlane != null) return widget.onPlane!(best);
@@ -1282,7 +1291,7 @@ class PlanesPainter extends CustomPainter {
       ..color = p.sea
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
-    final shown = <(Aircraft, Offset)>[];
+    final shown = <(Aircraft, Offset)>[], mine = <(Aircraft, Offset, Trip)>[];
     if (!only) {
       // Far off the screen is seen at a glance, before anything is worked out.
       final mid = cam.centre, tl = unproject(cam.fromScreen(Offset.zero)), br = unproject(cam.fromScreen(size.bottomRight(Offset.zero)));
@@ -1290,7 +1299,14 @@ class PlanesPainter extends CustomPainter {
       for (final a in live.planes.values) {
         if ((a.lat - mid.lat).abs() > high + 8 || a.lat > tl.lat + 1 || a.lat < br.lat - 1) continue;
         if (wide < 170 && wrapLon(a.lon - mid.lon).abs() > wide) continue;
-        if (a == sel || !filter.shows(a)) continue;
+        if (a == sel) continue;
+        // One's own flight is always there, whatever is filtered.
+        if (Mine.of(a) case final t?) {
+          final q = a.atTime(now);
+          mine.add((a, cam.toScreen(project(q.lat, q.lon)), t));
+          continue;
+        }
+        if (!filter.shows(a)) continue;
         if (a.onGround && z < 9) continue;
         final q = a.atTime(now);
         final c = cam.toScreen(project(q.lat, q.lon));
@@ -1349,11 +1365,65 @@ class PlanesPainter extends CustomPainter {
         t.paint(canvas, o);
       }
     }
+    void ring(Offset c) {
+      // A calm wave, and a ring that stays.
+      final t = now.millisecondsSinceEpoch % 2400 / 2400;
+      canvas.drawCircle(c, 24, Paint()..color = p.accent.withValues(alpha: .18));
+      canvas.drawCircle(c, 24, Paint()
+        ..color = p.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4);
+      canvas.drawCircle(c, 24 + 20 * t, Paint()
+        ..color = p.accent.withValues(alpha: .7 * (1 - t))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2);
+    }
+
+    void badge(Offset c, String name) {
+      final t = _label(name, TextStyle(fontFamily: 'B612', fontWeight: FontWeight.w700, fontSize: 13, color: p.onAccent), ratio);
+      // On the other side when there is no room.
+      final left = c.dx + 26 + t.width + 18 > size.width;
+      // Or above it, never cut off by the edge.
+      final tight = left && c.dx - 26 - t.width - 18 < 6;
+      final x = tight ? math.max(6.0, math.min(c.dx - t.width / 2 - 9, size.width - t.width - 24)) : left ? c.dx - 26 - t.width - 18 : c.dx + 26;
+      final r = Rect.fromLTWH(x, c.dy - (tight ? 56 : 40), t.width + 18, t.height + 8);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(8)), Paint()..color = p.accent);
+      t.paint(canvas, r.topLeft + const Offset(9, 4));
+    }
+
+    for (final (a, c, t) in mine) {
+      if (Mine.goal(t) case final to? when !a.onGround) {
+        _line(canvas, greatCircle(a.atTime(now), to.at), Paint()..color = p.accent.withValues(alpha: .75), dotted: true);
+      }
+      if (!area.contains(c)) continue;
+      ring(c);
+      plane(a, c, math.max(k, .9) * 1.15, a.emergency != null ? alarm : (Paint()..color = p.accent));
+      badge(c, Mine.label(t, ground: a.onGround));
+    }
+    // A small map in a page points at the place by itself.
+    if (!only && identical(cam, bigCamera)) {
+      for (final (t, h) in Mine.ghosts) {
+        final c = cam.toScreen(project(h.at.lat, h.at.lon));
+        final to = Mine.goal(t);
+        if (to != null && !h.ground) _line(canvas, greatCircle(h.at, to.at), Paint()..color = p.accent.withValues(alpha: .6), dotted: true);
+        if (!area.contains(c)) continue;
+        ring(c);
+        final s = offline.shapeFor('', 'A3');
+        canvas.save();
+        canvas.translate(c.dx, c.dy);
+        canvas.rotate((h.track ?? (to == null ? 0 : bearing(h.at, to.at))) * math.pi / 180);
+        canvas.scale(math.max(k, .9) * 1.15);
+        canvas.drawPath(s.path, Paint()..color = p.accent.withValues(alpha: h.ground ? 1 : .75));
+        canvas.restore();
+        badge(c, h.ground ? Mine.label(t, ground: true) : '${Mine.label(t)}, ${tr('estimate')}');
+      }
+    }
     if (sel != null) {
-      final q = sel.atTime(now);
+      final q = sel.atTime(now), own = only ? null : Mine.of(sel);
+      if (own != null) ring(cam.toScreen(project(q.lat, q.lon)));
       final c = cam.toScreen(project(q.lat, q.lon));
       plane(sel, c, math.max(k, .9) * 1.25, sel.emergency != null ? alarm : (Paint()..color = p.accent));
-      final name = sel.callsign.isEmpty ? sel.reg : offline.flightLabel(sel.callsign);
+      final name = own != null ? Mine.label(own) : sel.callsign.isEmpty ? sel.reg : offline.flightLabel(sel.callsign);
       if (name.isNotEmpty && !only) {
         final t = _label(name,
             TextStyle(fontFamily: 'B612', fontWeight: FontWeight.w700, fontSize: 13, color: p.onAccent),

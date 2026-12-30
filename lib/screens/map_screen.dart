@@ -28,6 +28,15 @@ import 'menu.dart';
 
 /// Shared so other screens can point the map somewhere.
 late MapCamera mainCamera;
+
+/// The same, or null before the app has made it.
+MapCamera? get bigCamera {
+  try {
+    return mainCamera;
+  } on Error {
+    return null;
+  }
+}
 final selected = ValueNotifier<Aircraft?>(null);
 
 /// The first page. Its number comes last because the map has always been 0.

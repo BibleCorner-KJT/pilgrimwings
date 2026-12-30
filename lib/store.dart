@@ -96,6 +96,14 @@ class Trip {
   final String seat;
   final int? home;
 
+  /// The terminal it leaves from and the one it arrives at, such as "2E".
+  final String term, termIn;
+
+  /// What really happened, in seconds since 1970; 0 when nobody knows: when it
+  /// took off, when it is due by where it was seen, when it landed, and when it
+  /// was last said or seen to be still on the ground.
+  final int off, due, landed, wait;
+
   /// How many minutes before departure to be at the airport: 0 lets the app
   /// decide, null follows the choice for all flights.
   final int? lead;
@@ -104,15 +112,16 @@ class Trip {
   final String ref;
   const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
       {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
-      this.seat = '', this.home, this.lead, this.ref = ''});
+      this.seat = '', this.home, this.lead, this.ref = '', this.term = '', this.termIn = '', this.off = 0, this.due = 0, this.landed = 0, this.wait = 0});
 
   Trip copy({String? day, String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
-          String? who, String? seat, int? lead}) =>
+          String? who, String? seat, int? lead, String? term, String? termIn, int? off, int? due, int? landed, int? wait}) =>
       Trip(callsign, day ?? this.day, dep ?? this.dep, arr ?? this.arr, from, to,
           who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
-          seat: seat ?? this.seat, home: home ?? this.home, lead: lead ?? this.lead, ref: ref ?? this.ref);
+          seat: seat ?? this.seat, home: home ?? this.home, lead: lead ?? this.lead, ref: ref ?? this.ref, term: term ?? this.term, termIn: termIn ?? this.termIn,
+          off: off ?? this.off, due: due ?? this.due, landed: landed ?? this.landed, wait: wait ?? this.wait);
   Trip renamed(String callsign) => Trip(callsign, day, dep, arr, from, to,
-      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref);
+      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref, term: term, termIn: termIn, off: off, due: due, landed: landed, wait: wait);
 
   /// The same flight on the same day, whoever sits in it.
   bool together(Trip o) => callsign == o.callsign && day == o.day && from == o.from && to == o.to;
@@ -127,15 +136,22 @@ class Trip {
         if (seat.isNotEmpty) 'e': seat,
         if (home != null) 'v': home,
         if (lead != null) 'q': lead,
+        if (term.isNotEmpty) 'tm': term,
+        if (termIn.isNotEmpty) 'tn': termIn,
+        if (off > 0) 'xo': off,
+        if (due > 0) 'xd': due,
+        if (landed > 0) 'xl': landed,
+        if (wait > 0) 'xw': wait,
         if (ref.isNotEmpty) 'b': ref,
       };
   static Trip? fromJson(dynamic j) {
     if (j is! Map) return null;
     String s(String k) => j[k] is String ? j[k] as String : '';
     if (s('c').isEmpty && s('f').isEmpty || DateTime.tryParse('${s('d')} ${s('p')}'.trim()) == null) return null;
+    int n(String k) => j[k] is int && (j[k] as int) > 0 ? j[k] as int : 0;
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
         who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
-        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, lead: j['q'] is int ? (j['q'] as int).clamp(0, 600) : null, ref: s('b'));
+        seat: s('e'), home: j['v'] is int ? j['v'] as int : null, lead: j['q'] is int ? (j['q'] as int).clamp(0, 600) : null, ref: s('b'), term: s('tm'), termIn: s('tn'), off: n('xo'), due: n('xd'), landed: n('xl'), wait: n('xw'));
   }
 }
 
@@ -594,7 +610,7 @@ class Store extends ChangeNotifier {
           x.key == t.key
               ? t
               : x.together(t)
-                  ? x.copy(dep: t.dep, arr: t.arr, gate: t.gate, gateIn: t.gateIn, home: t.home)
+                  ? x.copy(dep: t.dep, arr: t.arr, gate: t.gate, gateIn: t.gateIn, home: t.home, term: t.term, termIn: t.termIn, off: t.off, due: t.due, landed: t.landed, wait: t.wait)
                   : x
       ];
     });

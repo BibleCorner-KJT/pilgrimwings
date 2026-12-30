@@ -16,6 +16,7 @@ import '../offline.dart';
 import '../people.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../ticket.dart' show dayKey;
 import '../world.dart';
 import 'connect.dart';
 import 'find.dart';
@@ -401,9 +402,9 @@ class TripRow extends StatelessWidget {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   if (r != null) Chip2(tr('See this flight'), true, () => go(FlightScreen(plane!))),
                   if (a != null && world.mapped.contains(a.icao))
-                    Chip2(t.gate.isEmpty ? tr('Find my gate') : tr('Gate {0}', [t.gate]), false,
-                        () => go(GateScreen(a, gate: t.gate,
-                            keep: (s) => store.setTrip(t.withGates(gate: s, gateIn: t.gateIn))))),
+                    Chip2(t.gate.isEmpty ? tr('Find my gate') : tr('Gate {0}', [t.gate]), false, () => go(GateScreen.trip(t))),
+                  if (phaseOf(t, now) == Phase.arrived && world.mapped.contains(offline.airport(t.to)?.icao))
+                    Chip2(tr('Luggage and exit'), true, () => go(GateScreen.trip(t, arriving: true))),
                   if (t.seat.isEmpty) Chip2(tr('Where to sit'), false, () => go(SeatScreen(trip: t))),
                   if (activeTrip(t, now)) Chip2(tr('On board'), false, () => go(OnboardScreen(trip: t))),
                 ]),
@@ -448,6 +449,9 @@ class _TripEditState extends State<TripEdit> {
   late Airport? from = _t == null ? null : offline.airport(_t!.from);
   late Airport? to = _t == null ? null : offline.airport(_t!.to);
   late bool alert = _t?.alert ?? true;
+
+  /// What is known of the flight itself stays, while its times stay.
+  bool get _same => _t != null && _t!.dep == dep && _t!.callsign == callsign && _t!.day == dayKey(day);
 
   @override
   void dispose() {
@@ -520,8 +524,9 @@ class _TripEditState extends State<TripEdit> {
           final old = [for (final x in group) if (x.who == who) x].firstOrNull ?? widget.trip;
           return Trip(callsign, d, dep, arr, from!.icao, to!.icao,
               who: who, alert: alert, gate: old?.gate ?? '', gateIn: old?.gateIn ?? '',
-              seat: _seat(who).text.trim().toUpperCase(), home: _t?.home, lead: _t?.lead,
-              ref: ref.text.trim().toUpperCase());
+              seat: _seat(who).text.trim().toUpperCase(), home: _t?.home, lead: _t?.lead, term: _t?.term ?? '', termIn: _t?.termIn ?? '',
+              ref: ref.text.trim().toUpperCase(),
+              off: _same ? _t!.off : 0, due: _same ? _t!.due : 0, landed: _same ? _t!.landed : 0, wait: _same ? _t!.wait : 0);
         }()
     ];
     final out = {for (final x in group) x.key, if (widget.trip != null) widget.trip!.key, for (final x in l) x.key};

@@ -38,7 +38,7 @@ class _OfficialCardState extends State<OfficialCard> {
               child: BigButton('Official times and gate', () => go(const OfficialScreen()), quiet: true, icon: Icons.verified_outlined));
         }
         final o = officials.of(t), a = offline.airport(t.from), b = offline.airport(t.to);
-        String time(DateTime? d, bool there) => d == null ? '' : clock(zoneTime((there ? b : a)!, d) ?? d.toLocal());
+        String time(DateTime? d, bool there) => d == null ? '' : clock(zoneTime((there ? b : a)!, d) ?? phoneTime(d));
         final late = o?.late?.inMinutes ?? 0;
         final lines = <(IconData, String, bool)>[
           if (o != null && a != null && b != null) ...[

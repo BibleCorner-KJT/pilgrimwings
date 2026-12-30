@@ -16,6 +16,7 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
+import 'aloft.dart';
 import 'city.dart';
 import 'connect.dart';
 import 'family.dart';
@@ -35,6 +36,13 @@ enum Phase { before, soon, airport, air, arrived, over }
 
 bool isAbroad(Trip t) => offline.airport(t.from)?.country != offline.airport(t.to)?.country;
 
+/// Between the countries of the Schengen area nobody looks at the passport.
+const _schengen = {
+  'AT', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IS', 'IT', 'LI', 'LT', 'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK' //
+};
+bool passportBetween(Trip t) =>
+    isAbroad(t) && !(_schengen.contains(offline.airport(t.from)?.country) && _schengen.contains(offline.airport(t.to)?.country));
+
 /// How long before departure to be at the airport: as chosen for this flight,
 /// or for all, or as most airlines advise.
 int leadMinutes(Trip t) => switch (t.lead ?? store.lead) { > 0 && final n => n, _ => usualLead(t) };
@@ -52,15 +60,23 @@ double distanceOf(Trip t) {
 DateTime? landingOf(Trip t) {
   final d = departure(t), a = offline.airport(t.from), b = offline.airport(t.to);
   if (d == null || a == null || b == null) return null;
-  return arrival(t) ?? d.add(airTime(distanceOf(t)) + const Duration(minutes: 20));
+  // Seen beats said, and said beats planned.
+  if (t.landed > 0) return DateTime.fromMillisecondsSinceEpoch(t.landed * 1000);
+  if (t.off > 0 && t.due > 0) return DateTime.fromMillisecondsSinceEpoch(t.due * 1000);
+  return (arrival(t) ?? d.add(airTime(distanceOf(t)) + const Duration(minutes: 20))).add(shiftOf(t));
 }
 
 Phase phaseOf(Trip t, DateTime now) {
   final d = departure(t), l = landingOf(t);
   if (d == null || l == null) return Phase.before;
   if (now.isAfter(l.add(const Duration(hours: 3)))) return Phase.over;
-  if (now.isAfter(l)) return Phase.arrived;
-  if (now.isAfter(d.add(const Duration(minutes: 15)))) return Phase.air;
+  switch (airOf(t, now)) {
+    case Air.landed:
+      return Phase.arrived;
+    case Air.air:
+      return Phase.air;
+    default:
+  }
   if (now.isAfter(d.subtract(Duration(minutes: leadMinutes(t) + 15)))) return Phase.airport;
   if (now.isAfter(d.subtract(const Duration(hours: 36)))) return Phase.soon;
   return Phase.before;
@@ -150,12 +166,16 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
         note: t.gate.isEmpty ? tr('Look for your gate') : tr('Gate {0}', [t.gate]),
         page: !world.mapped.contains(a.icao)
             ? null
-            : () => GateScreen(a, gate: t.gate,
-                keep: (s) => store.setTrip((store.trips.where((x) => x.key == t.key).firstOrNull ?? t).withGates(gate: s)))));
+            : () => GateScreen.trip(t)));
     out.add(Moment(before(doorCloses), a, tr('Gate usually closes'), Icons.door_front_door_outlined, part: flight, way: 'close'));
-    out.add(Moment(d, a, tr('{0} leaves {1}', [name, a.place]), Icons.flight_takeoff_rounded,
+    // Not ticked off before it has really left.
+    final air = airOf(t, now), left = offOf(t), held = left == null && !now.isBefore(d) && (air == Air.ground || air == Air.ask);
+    final plan = tr('Planned {0}', [clock(zoneTime(a, d) ?? d)]);
+    out.add(Moment(left ?? (held ? now.add(const Duration(minutes: 1)) : d), a,
+        left != null ? tr('{0} took off from {1}', [name, a.place]) : tr('{0} leaves {1}', [name, a.place]), Icons.flight_takeoff_rounded,
         certain: true, part: flight, way: watcher.news[t.key]?.lateText.isNotEmpty ?? false ? 'late' : 'off',
         note: [
+          if (left != null) plan else if (held) '$plan, ${tr('not taken off yet')}',
           if (t.seat.isNotEmpty) tr('Seat {0}', [t.seat]),
           if (watcher.news[t.key]?.lateText case final s? when s.isNotEmpty) s
         ].join('. '),
@@ -183,6 +203,7 @@ List<Moment> momentsOf(List<Trip> l, DateTime now) {
     } else {
       out.add(Moment(land.add(Duration(minutes: abroad ? 40 : 25)), b,
           abroad ? tr('Passport and luggage, usually done') : tr('Luggage, usually there'), Icons.luggage_rounded, way: 'bags',
+          page: world.mapped.contains(b.icao) ? () => GateScreen.trip(t, arriving: true) : null,
           part: tr('In {0}', [b.place]), partIcon: Icons.place_rounded));
     }
   }

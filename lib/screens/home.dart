@@ -25,6 +25,7 @@ import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
 import 'games.dart';
+import 'aloft.dart';
 import 'gate.dart';
 import 'history.dart';
 import 'lists.dart';
@@ -88,7 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
         final others = [
           for (final f in store.favs)
             if (f.kind != FavKind.airport)
-              if (watcher.of(f) case final a? when !a.onGround) (f, a)
+              // One's own flight has its card above.
+              if (t == null || f.id != t.callsign)
+                if (watcher.of(f) case final a? when !a.onGround) (f, a)
         ];
         return Page2('KJT PilgrimWings™\u200E', [
           const UpdateNote(),
@@ -142,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final everybody = whoText([for (final x in store.trips) if (x.together(t)) x]);
     final head = switch (p) {
       Phase.before || Phase.soon => '${offline.flightLabel(t.callsign)} ${untilText(d, now)}',
-      Phase.airport => d.isAfter(now) ? tr('Leaves {0}', [untilText(d, now)]) : tr('Leaving now'),
+      Phase.airport => d.isAfter(now) ? tr('Leaves {0}', [untilText(d, now)]) : t.who.isEmpty ? tr('You are on this flight') : tr('Leaving now'),
       Phase.air => tr('In the air'),
       _ => tr('Arrived in {0}', [b.place]),
     };
@@ -173,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _port(b, t.arr, true),
       ]),
       ],
+      TakeOffCard(t),
       if (t.ref.isNotEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -195,10 +199,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         Phase.airport => [
             const SizedBox(height: 14),
+            if (now.isAfter(d) && t.who.isEmpty) ...[
+              BigButton('On board', () => go(OnboardScreen(trip: t)), icon: Icons.airline_seat_recline_normal_rounded),
+              const SizedBox(height: 10),
+            ],
             if (world.mapped.contains(a.icao))
               BigButton(t.gate.isEmpty ? tr('Find my gate') : tr('Way to gate {0}', [t.gate]),
-                  () => go(GateScreen(a, gate: t.gate, keep: (s) => store.setTrip(t.withGates(gate: s)))),
-                  icon: Icons.door_front_door_outlined),
+                  () => go(GateScreen.trip(t)),
+                  quiet: now.isAfter(d) && t.who.isEmpty, icon: Icons.door_front_door_outlined),
             sky(b, wb),
           ],
         Phase.air => [
@@ -216,6 +224,10 @@ class _HomeScreenState extends State<HomeScreen> {
               BigButton('Tell them I arrived safely', () async {
                 if (!await Native.share(tr('I have arrived safely in {0}. Thank God.', [b.place]))) say(tr('Copied. Paste it in a message.'));
               }, icon: Icons.send_rounded),
+            if (next == null && world.mapped.contains(b.icao)) ...[
+              const SizedBox(height: 10),
+              BigButton('Luggage and exit', () => go(GateScreen.trip(t, arriving: true)), quiet: true, icon: Icons.luggage_rounded),
+            ],
             if (t.who.isEmpty) DoorButton(b, now: true),
           ],
       },
@@ -407,7 +419,7 @@ class _DayCardState extends State<DayCard> {
   Widget build(BuildContext context) {
     final t = widget.t, a = widget.a, d = widget.leaves;
     String at(int before) => clock(zoneTime(a, d.subtract(Duration(minutes: before))) ?? d);
-    void gate() => go(GateScreen(a, gate: t.gate, keep: (s) => store.setTrip((store.trips.where((x) => x.key == t.key).firstOrNull ?? t).withGates(gate: s))));
+    void gate() => go(GateScreen.trip(t));
     final mapped = world.mapped.contains(a.icao);
     final l = <(IconData, String, String, VoidCallback?)>[
       if (widget.phase == Phase.soon)
