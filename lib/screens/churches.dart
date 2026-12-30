@@ -113,7 +113,7 @@ class _ChurchRow extends StatelessWidget {
               if (c.times.isNotEmpty) Text(churchTimes(c.times), maxLines: 2, overflow: TextOverflow.ellipsis, style: txt(14, w: 600, c: pal.accent)),
             ])),
             const SizedBox(width: 10),
-            Text(distText(d), style: figure(15)),
+            Text(nearText(d), style: figure(15)),
           ])));
 }
 

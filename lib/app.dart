@@ -205,6 +205,12 @@ String distText(double km) =>
       'mi' => '${thousands(km / 1.609344)} mi',
       _ => '${thousands(km)} km'
     };
+/// Close by, a tenth counts.
+String nearText(double km) {
+  final (k, u) = switch (store.unit('distance')) { 'nm' => (1.852, 'nm'), 'mi' => (1.609344, 'mi'), _ => (1.0, 'km') };
+  return km / k < 10 ? '${(km / k).toStringAsFixed(1)} $u' : distText(km);
+}
+
 String climbText(double? fpm) => fpm == null || fpm.abs() < 150
     ? tr('Level')
     : '${fpm > 0 ? tr('Up') : tr('Down')} ${store.unit('height') == 'm' ? '${(fpm.abs() * .00508).toStringAsFixed(0)} m/s' : '${thousands(fpm.abs())} ft/min'}';

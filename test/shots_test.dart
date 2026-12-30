@@ -340,7 +340,7 @@ void main() {
   });
   for (final (n, z, p, th, l) in const [
     ('space', 2.0, LatLon(30, 25), 'dark', ''), ('space-light', 2.0, LatLon(20, -60), 'light', ''), ('space-colour', 2.2, LatLon(35, 60), 'colour', ''),
-    ('north', 2.4, LatLon(75, 20), 'colour', ''), ('europe', 4.0, LatLon(47, 14), 'colour', ''), ('levant', 5.0, LatLon(34, 40), 'dark', ''),
+    ('south', 2.4, LatLon(-75, 20), 'dark', ''), ('south2', 2.4, LatLon(-75, 20), 'colour', ''), ('north', 2.4, LatLon(75, 20), 'colour', ''), ('europe', 4.0, LatLon(47, 14), 'colour', ''), ('levant', 5.0, LatLon(34, 40), 'dark', ''),
     ('near', 5.7, LatLon(46, 12), 'light', ''), ('ruler', 2.0, LatLon(48, -20), 'dark', 'r'), //
   ]) {
     testWidgets('globe $n', (t) => shoot(t, 'g1-$n', theme: th, zoom: z, at0: p, before: () {

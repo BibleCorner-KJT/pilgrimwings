@@ -84,7 +84,7 @@ class RulerCard extends StatelessWidget {
                                 Text(kmText(km), style: figure(28, c: pal.accent)),
                                 Text(tr('{0} miles, {1} sea miles', [thousands(km / 1.609344), thousands(km / 1.852)]), style: txt(15, w: 600)),
                                 if (km > 250) Text(tr('About {0} by plane', [leftText(airTime(km))]), style: txt(15)),
-                                Text(l.length == 2 ? tr('{0} to {1}', names) : names.join(' – '), maxLines: 2, overflow: TextOverflow.ellipsis, style: txt(14, c: pal.muted)),
+                                if (l.any((m) => m.$2.isNotEmpty)) Text(l.length == 2 ? tr('{0} to {1}', names) : names.join(' – '), maxLines: 2, overflow: TextOverflow.ellipsis, style: txt(14, c: pal.muted)),
                               ])),
                     IconButton(onPressed: () => ruler.value = null, tooltip: tr('Put the ruler away'), icon: Icon(Icons.close_rounded, color: pal.muted)),
                   ]),

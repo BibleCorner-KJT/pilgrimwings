@@ -793,6 +793,9 @@ class BasePainter extends CustomPainter {
     final rec = PictureRecorder(), c = Canvas(rec);
     c.scale(k);
     BasePainter(flat, p, ratio, plain: true)._flat(c, size);
+    // The flat map ends before the South Pole, but the land does not.
+    final south = (project(-84.4, 0).dy - box.top) * w;
+    if (south < size.height) c.drawRect(Rect.fromLTRB(0, south, size.width, size.height), Paint()..color = p.fills?[3] ?? p.land);
     final pic = rec.endRecording(), im = pic.toImageSync(math.max(1, (size.width * k).round()), math.max(1, (size.height * k).round()));
     pic.dispose();
     return Skin(im, box, _skinKey, zoom);
