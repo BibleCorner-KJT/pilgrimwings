@@ -91,3 +91,20 @@ double turn(double a, double b) => (((a - b) % 360 + 540) % 360 - 180).abs();
 
 String compass(num deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
     [(((deg % 360) / 45).round()) % 8];
+
+/// The usual speed over the ground of a flight of this length. A long one is
+/// flown by a larger and faster plane.
+double usualKmh(double whole) => whole > 5000 ? 880 : whole > 2000 ? 835 : 790;
+
+/// Minutes until the landing. The speed of this moment holds for the next
+/// hour; the wind of later nobody on board knows, so farther on the usual
+/// speed counts more and more.
+double minutesLeft(double km, double whole, [double? kmh]) {
+  final usual = usualKmh(whole), low = math.min(km, 200.0) / 8 + 3;
+  var left = math.max(0.0, km - 200);
+  if ((kmh ?? 0) < 400) return left / usual * 60 + low;
+  final now = kmh!.clamp(550.0, 1200.0), near = math.min(left, now);
+  left -= near;
+  final far = math.max(.3, 1 - left / 6000), v = now * far * .6 + usual * (1 - far * .6);
+  return near / now * 60 + left / v * 60 + low;
+}

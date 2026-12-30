@@ -2020,5 +2020,6 @@
 "Cancelled by the airline": "Ακυρώθηκε από την εταιρεία",
 "Cancelled: {0} to {1}": "Ακυρώθηκε: {0} – {1}",
 "Put in my new flight": "Βάλτε τη νέα μου πτήση",
-"Off the map, without reminders": "Εκτός χάρτη, χωρίς υπενθυμίσεις"
+"Off the map, without reminders": "Εκτός χάρτη, χωρίς υπενθυμίσεις",
+"Lands between {0} and {1}, time in {2}": "Προσγειώνεται μεταξύ {0} και {1}, ώρα: {2}"
 }

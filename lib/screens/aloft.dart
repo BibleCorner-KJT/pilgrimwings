@@ -15,6 +15,7 @@ import '../offline.dart' show Airport;
 import '../store.dart';
 import '../ticket.dart' show dayKey;
 import '../widgets.dart';
+import 'connect.dart' show arrival;
 import 'gate.dart';
 import 'home.dart' show untilText;
 import 'rail.dart' show DoorButton;
@@ -81,6 +82,20 @@ Air airOf(Trip t, DateTime now) {
 double flownMinutes(double km, [double? kmh]) =>
     math.max(0, km - 200) / ((kmh ?? 0) > 400 ? kmh! : 800) * 60 + math.min(km, 200) / 8 + 1;
 
+/// The speeds measured on this flight, the newest last: the mean of the last
+/// minutes counts and not one gust. Only in the memory.
+class Pace {
+  static final List<(DateTime, double)> _l = [];
+  static double? add(double? kmh, DateTime now) {
+    _l.removeWhere((x) => now.difference(x.$1).inMinutes.abs() > 20);
+    if (kmh != null && kmh > 400 && (_l.isEmpty || now.difference(_l.last.$1).inSeconds >= 15)) _l.add((now, kmh));
+    if (_l.isEmpty || kmh == null || kmh <= 400) return kmh;
+    return _l.fold(0.0, (a, x) => a + x.$2) / _l.length;
+  }
+
+  static void clear() => _l.clear();
+}
+
 /// What a position says about a flight. Null: it says nothing for sure.
 /// [Air.ask] stands for a place that cannot belong to this flight.
 Air? readPlace(Trip t, LatLon p, {double? altM, double? kmh}) {
@@ -95,6 +110,19 @@ Air? readPlace(Trip t, LatLon p, {double? altM, double? kmh}) {
   return null;
 }
 
+/// When it will probably land. The airline knows the winds of the season on this
+/// way, so far from the goal its timetable has a say too; the closer one
+/// comes, the more only the distance and the measured speed count.
+DateTime? foreseen(Trip t, LatLon p, double? kmh, DateTime now) {
+  final a = offline.airport(t.from), b = offline.airport(t.to);
+  if (a == null || b == null) return null;
+  final whole = distanceKm(a.at, b.at), km = distanceKm(p, b.at), own = minutesLeft(km, whole, kmh);
+  final plan = arrival(t)?.add(shiftOf(t)).subtract(const Duration(minutes: 8)).difference(now).inMinutes;
+  // A timetable that is far off is no help: another day, or a wrong time.
+  final w = plan == null || (plan - own).abs() > math.max(45, own * .2) ? 0.0 : .4 * math.min(1, km / whole);
+  return now.add(Duration(seconds: ((own * (1 - w) + (plan ?? 0) * w) * 60).round()));
+}
+
 /// Keeps what was seen with the trip: from where the plane is, back to when it
 /// left, and forward to when it lands.
 Trip learn(Trip t, Air? s, LatLon p, DateTime now, {double? kmh}) {
@@ -103,7 +131,7 @@ Trip learn(Trip t, Air? s, LatLon p, DateTime now, {double? kmh}) {
   switch (s) {
     case Air.air:
       final off = t.off > 0 ? t.off : _s(now) - (flownMinutes(distanceKm(a.at, p), kmh) * 60).round();
-      final due = _s(now) + ((flownMinutes(distanceKm(p, b.at), kmh) + 2) * 60).round();
+      final due = _s(foreseen(t.copy(off: off, wait: 0), p, Pace.add(kmh, now), now)!);
       // Small corrections are not worth writing.
       if (t.off > 0 && t.landed == 0 && (t.due - due).abs() < 240) return t;
       if (t.said && t.due > _s(now)) return t.off > 0 && t.landed == 0 ? t : t.copy(off: off, landed: 0);
@@ -207,13 +235,19 @@ class LandingRow extends StatelessWidget {
     final t = currentTrip(trip), b = offline.airport(t.to), l = landingOf(t);
     if (b == null || l == null) return const SizedBox.shrink();
     final at = clock(zoneTime(b, l) ?? l);
+    // Many hours before, nobody knows the minute: a time from and a time to.
+    final left = l.difference(DateTime.now()).inMinutes, give = t.said || t.landed > 0 || left < 120 ? 0 : math.max(10, (left * .035).round());
+    String ten(int by) {
+      final x = DateTime.fromMillisecondsSinceEpoch((l.millisecondsSinceEpoch / 600000 + by / 10).round() * 600000);
+      return clock(zoneTime(b, x) ?? x);
+    }
     return Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Icon(Icons.flight_land_rounded, color: pal.accent, size: 26),
             const SizedBox(width: 10),
-            Expanded(child: Text(t.landed > 0 ? tr('Landed at {0}, time in {1}', [at, b.place]) : tr('Lands at about {0}, time in {1}', [at, b.place]), style: txt(18, w: 700))),
+            Expanded(child: Text(t.landed > 0 ? tr('Landed at {0}, time in {1}', [at, b.place]) : give > 0 ? tr('Lands between {0} and {1}, time in {2}', [ten(-give), ten(give), b.place]) : tr('Lands at about {0}, time in {1}', [at, b.place]), style: txt(18, w: 700))),
             TextButton(onPressed: () => askLand(context, t), child: Text(tr('Change'), style: txt(15, w: 700, c: pal.accent))),
           ]),
           if (t.said && t.landed == 0)

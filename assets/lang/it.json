@@ -2020,5 +2020,6 @@
 "Cancelled by the airline": "Cancellato dalla compagnia",
 "Cancelled: {0} to {1}": "Cancellato: {0} – {1}",
 "Put in my new flight": "Inserisci il mio nuovo volo",
-"Off the map, without reminders": "Tolto dalla mappa, senza avvisi"
+"Off the map, without reminders": "Tolto dalla mappa, senza avvisi",
+"Lands between {0} and {1}, time in {2}": "Atterra tra le {0} e le {1}, ora di {2}"
 }

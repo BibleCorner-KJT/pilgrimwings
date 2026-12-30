@@ -1218,6 +1218,31 @@ void main() {
     store.packed = {};
   });
 
+  test('headwind now does not make the whole flight an hour late', () {
+    // 7000 of 10400 km to go, slowed by the wind to 760 km/h for a while.
+    final slow = minutesLeft(7000, 10400, 760), old = 6800 / 760 * 60 + 28;
+    expect(slow, lessThan(old - 25));
+    expect(slow, greaterThan(minutesLeft(7000, 10400, 900)));
+    // Read from the screen of a real plane: 6086 km to go at 796 km/h, 7 h 22 min.
+    expect(minutesLeft(6086, 10440, 796), closeTo(442, 8));
+    // Close to the goal only the measured speed counts.
+    expect(minutesLeft(700, 10400, 760), closeTo(500 / 760 * 60 + 28, 1));
+    expect(minutesLeft(150, 10400, 500), closeTo(21.75, .1));
+    // The mean of some minutes, not one gust.
+    Pace.clear();
+    final now = DateTime.now();
+    Pace.add(900, now);
+    expect(Pace.add(800, now.add(const Duration(minutes: 1))), 850);
+    expect(Pace.add(700, now.add(const Duration(minutes: 40))), 700);
+    Pace.clear();
+    // The timetable has a say far away, and none when it cannot be right.
+    final a = offline.airport('EGLL')!, b = offline.airport('OLBA')!, t0 = DateTime.utc(2026, 12, 29, 15);
+    final p = unproject(greatCircle(a.at, b.at, steps: 10)[2]);
+    const t = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA'), wrong = Trip('MEA202', '2026-12-29', '13:45', '23:55', 'EGLL', 'OLBA'), none = Trip('MEA202', '2026-12-29', '13:45', '', 'EGLL', 'OLBA');
+    expect(foreseen(wrong, p, 800, t0), foreseen(none, p, 800, t0));
+    expect(foreseen(t, p, 800, t0)!.difference(foreseen(none, p, 800, t0)!).inMinutes.abs(), lessThan(25));
+  });
+
   test('a landing time typed by hand stays, early or late', () {
     final b = offline.airport('OLBA')!, dep = DateTime.utc(2026, 12, 29, 13, 45);
     const plan = Trip('MEA202', '2026-12-29', '13:45', '20:35', 'EGLL', 'OLBA');
