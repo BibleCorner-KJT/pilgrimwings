@@ -25,6 +25,7 @@ import 'lists.dart';
 import 'onboard.dart';
 import 'timeline.dart';
 import 'menu.dart';
+import '../ruler.dart';
 
 /// Shared so other screens can point the map somewhere.
 late MapCamera mainCamera;
@@ -50,11 +51,11 @@ final following = ValueNotifier<bool>(false);
 
 MapCamera firstCamera() {
   if (store.viewLat != null) {
-    return MapCamera(LatLon(store.viewLat!, store.viewLon!), store.viewZoom!);
+    return MapCamera(LatLon(store.viewLat!, store.viewLon!), store.viewZoom!)..globe = store.globe;
   }
   // The clock's time zone gives a fair first guess without asking for location.
   final lon = DateTime.now().timeZoneOffset.inMinutes / 4;
-  return MapCamera(LatLon(43, lon.clamp(-170, 170).toDouble()), 6);
+  return MapCamera(LatLon(43, lon.clamp(-170, 170).toDouble()), 6)..globe = store.globe;
 }
 
 /// Zooms out so that planes far away can be seen too.
@@ -173,13 +174,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     selected.value = a;
   }
 
+  /// Flat or round.
+  void _turn() {
+    store.change(() => store.globe = !store.globe);
+    mainCamera.globe = store.globe;
+    // Up close both look the same: go far enough to see it.
+    if (store.globe && mainCamera.zoom > 4.4) mainCamera.look(mainCamera.mid, 2.4);
+    setState(() {});
+    _moved();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([selected, live, filter, chosenAirport, following, mapExtra]),
+      listenable: Listenable.merge([selected, live, filter, chosenAirport, following, mapExtra, ruler]),
       builder: (context, _) {
         final wide = MediaQuery.sizeOf(context).width > 760;
-        final a = selected.value, port = a == null ? chosenAirport.value : null;
-        mainCamera.coveredBelow = a != null && !wide ? 320 : port != null && !wide ? 305 : 0;
+        final measuring = ruler.value != null;
+        final a = measuring ? null : selected.value, port = a == null && !measuring ? chosenAirport.value : null;
+        mainCamera.coveredBelow = a != null && !wide ? 320 : port != null && !wide ? 305 : measuring && !wide ? 210 : 0;
         return Stack(children: [
           Positioned.fill(
               child: MapView(mainCamera,
@@ -242,11 +254,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                                                     c: pal.muted)))
                                                       ]))))),
                                       const SizedBox(width: 10),
-                                      SquareButton(Icons.tune_rounded, tr('Filters'),
-                                          () => go(const FilterScreen()), badge: filter.count),
-                                      const SizedBox(width: 8),
-                                      SquareButton(Icons.layers_outlined, tr('Map look'),
-                                          () => go(const LookScreen())),
+                                      SquareButton(Icons.layers_outlined, tr('Map options'),
+                                          () => go(const MapOptions()), badge: filter.count),
                                     ]),
                                     const SizedBox(height: 10),
                                     _status(),
@@ -273,6 +282,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     child: Padding(
                         padding: EdgeInsets.all(wide ? 16 : 0),
                         child: AirportCard(port, key: ValueKey(port.icao), rounded: wide)))),
+          if (measuring)
+            Align(
+                alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Padding(padding: const EdgeInsets.all(12), child: RulerCard(globe: mainCamera.globe, turn: wide ? null : _turn)))),
           Positioned(
               right: 16,
               bottom: wide || (a == null && port == null)
@@ -280,6 +295,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   // The card is taller when the person reads large letters.
                   : (a == null ? 335 : 350) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
               child: Column(children: [
+                if (a == null && port == null && (wide || !measuring)) ...[
+                  SquareButton(mainCamera.globe ? Icons.map_outlined : Icons.public_rounded, tr(mainCamera.globe ? 'Flat map' : 'Globe'), _turn),
+                  if (!measuring) ...[
+                    const SizedBox(height: 8),
+                    SquareButton(Icons.straighten_rounded, tr('Measure a distance'), () {
+                      selected.value = null;
+                      chosenAirport.value = null;
+                      following.value = false;
+                      ruler.value = const [];
+                    }),
+                  ],
+                  if (wide) const SizedBox(height: 8),
+                ],
                 if (a != null) ...[
                   SquareButton(Icons.my_location_rounded,
                       following.value ? tr('Stop following on the map') : tr('Keep this plane in the middle'),

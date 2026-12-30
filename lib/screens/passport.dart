@@ -19,6 +19,7 @@ import '../store.dart';
 import '../widgets.dart';
 import '../world.dart';
 import 'history.dart';
+import 'people.dart';
 import 'trips.dart';
 
 const passportColours = [
@@ -96,6 +97,7 @@ class _PassportScreenState extends State<PassportScreen> {
                         textAlign: TextAlign.center, style: txt(18, c: _inkBlue))))),
         ];
         return Page2(who.isEmpty ? tr('My passport') : tr('Passport of {0}', [who]), [
+          AlsoHere([('My history', () => openTrips(past: true)), ('Travellers', () => go(const PeopleScreen()))]),
           if (all.length > 1)
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final n in all)

@@ -22,14 +22,13 @@ import '../world.dart';
 import 'city.dart';
 import 'connect.dart';
 import 'family.dart';
-import 'find.dart';
 import 'flight.dart';
-import 'games.dart';
 import 'aloft.dart';
 import 'gate.dart';
 import 'history.dart';
 import 'lists.dart';
 import 'map_screen.dart';
+import 'menu.dart';
 import 'note.dart';
 import 'official.dart';
 import 'onboard.dart';
@@ -291,7 +290,7 @@ MapCamera? _small;
   MapCamera get _little {
     if (_small == null || _at != mainCamera.mid) {
       _at = mainCamera.mid;
-      _small = MapCamera(mainCamera.centre, (mainCamera.zoom + .5).clamp(3, 9).toDouble());
+      _small = MapCamera(mainCamera.centre, (mainCamera.zoom + .5).clamp(3, 9).toDouble())..globe = mainCamera.globe;
     }
     return _small!;
   }
@@ -313,12 +312,9 @@ MapCamera? _small;
   Widget _actions() {
     final l = <(IconData, String, VoidCallback)>[
       (Icons.add_rounded, tr('Add a trip'), () => addTrip(context)),
-      (Icons.door_front_door_outlined, tr('Find my gate'), () => go(const PickAirport('Which airport?', gates: true))),
-      (Icons.airline_seat_recline_normal_rounded, tr('On board'), () => go(const OnboardScreen())),
-      (Icons.import_contacts_rounded, tr('My passport'), () => go(const PassportScreen())),
+      (Icons.near_me_rounded, tr('Find the way'), () => go(const HubScreen('way'))),
       (Icons.view_in_ar_rounded, tr('Sky view'), () => go(const SkyScreen())),
       (Icons.church_outlined, tr('Pilgrim Mode'), () => go(const PilgrimScreen())),
-      (Icons.extension_rounded, tr('Games'), () => go(const GamesScreen())),
     ];
     return LayoutBuilder(builder: (_, b) {
       final w = (b.maxWidth - 10) / 2;

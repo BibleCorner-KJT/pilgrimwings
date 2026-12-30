@@ -36,8 +36,8 @@ class Holy {
 
   /// The name, the words and the passage in the language of the app. [name]
   /// stays English, because the visited places are remembered by it.
-  String get title => latin ? own?[lang]?[0] as String? ?? name : _book?['places'][number][0] as String? ?? name;
-  String get words => latin ? own?[lang]?[1] as String? ?? text : _book?['places'][number][1] as String? ?? text;
+  String get title => own != null ? own?[lang]?[0] as String? ?? name : _book?['places'][number][0] as String? ?? name;
+  String get words => own != null ? own?[lang]?[1] as String? ?? text : _book?['places'][number][1] as String? ?? text;
   String get passage => passageText(scripture);
 
   static const kinds = {
@@ -152,7 +152,9 @@ class Pilgrim {
       if (l != 'en') _books[l] = jsonDecode(await rootBundle.loadString('assets/pilgrim/$l.json')) as Map;
     }
     return Pilgrim([
-      for (final (i, p) in (j['places'] as List).indexed) Holy(p[0], p[1], p[2], n(p[3]), n(p[4]), p[5], p[6], p[7])..number = i
+      for (final (i, p) in (j['places'] as List).indexed) Holy(p[0], p[1], p[2], n(p[3]), n(p[4]), p[5], p[6], p[7])..number = i,
+      // Old places in the West, from the time when the Church was one.
+      for (final p in c['early'] as List) Holy('church', p[0], p[1], n(p[2]), n(p[3]), p[4], p[5], '', own: p[6] as Map)
     ]..sort((a, b) => a.rank.compareTo(b.rank)), [
       for (final (i, w) in (j['journeys'] as List).indexed)
         HolyWay(w[0], w[1], w[2],

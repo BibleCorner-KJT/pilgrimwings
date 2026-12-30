@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:math' as math;
-import 'dart:ui' show PointMode;
+import 'dart:ui' show PictureRecorder, PointMode;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'i18n.dart';
 import 'app.dart';
 import 'geo.dart';
+import 'globe.dart';
 import 'facts.dart';
 import 'ground.dart';
 import 'islands.dart';
@@ -23,6 +24,7 @@ import 'pilgrim.dart';
 import 'churches.dart';
 import 'radio.dart';
 import 'rivers.dart';
+import 'ruler.dart';
 import 'screens/churches.dart' show ChurchScreen;
 import 'screens/map_screen.dart' show bigCamera;
 import 'screens/onboard.dart' show OnboardScreen;
@@ -80,6 +82,9 @@ class MapCamera extends ChangeNotifier {
   List<(Spot, Offset)> spots = [];
   static const minZoom = 1.2, maxZoom = 18.5;
 
+  /// For drawing a part of the flat map, without any limits.
+  MapCamera._at(this._mid, this._zoom, this.size);
+
   MapCamera(LatLon at, double zoom)
       : _mid = project(at.lat, at.lon),
         _zoom = zoom;
@@ -89,23 +94,70 @@ class MapCamera extends ChangeNotifier {
   double get world => 256 * math.pow(2, _zoom).toDouble();
   LatLon get centre => unproject(_mid);
 
+  /// The Earth as a ball instead of a flat map. The same map: close up both are alike.
+  bool _globe = false;
+  bool get globe => _globe;
+  set globe(bool on) {
+    if (on == _globe) return;
+    _globe = on;
+    look(_mid, _zoom);
+  }
+
+  Round? _round;
+
+  /// The ball as it is seen now; null on the flat map and close up.
+  Round? get round {
+    if (!_globe || _zoom >= Round.done) return null;
+    final r = _round;
+    if (r != null && r.mid == _mid && r.zoom == _zoom && r.size == size) return r;
+    return _round = Round(_mid, world, _zoom, size);
+  }
+
+  /// Turns the ball under the finger.
+  void spin(Offset by) {
+    final r = round;
+    if (r == null) return look(_mid - by / world, _zoom);
+    final c = centre, k = 180 / math.pi / r.radius;
+    final la = (c.lat + by.dy * k).clamp(-84.0, 84.0);
+    final cos = math.max(.25, math.cos(c.lat * math.pi / 180));
+    look(project(la, wrapLon(c.lon - by.dx * k / cos)), _zoom);
+  }
+
   Offset toScreen(Offset p) {
+    if (round case final r?) return r.toScreen(p);
     var dx = p.dx - _mid.dx;
     dx -= dx.roundToDouble();
     return Offset(size.width / 2 + dx * world, size.height / 2 + (p.dy - _mid.dy) * world);
   }
 
   /// Like [toScreen] but keeps a line in one piece across the date line.
-  Offset toScreenRaw(Offset p, double shift) => Offset(
+  Offset toScreenRaw(Offset p, double shift) => round?.toScreen(p) ?? Offset(
       size.width / 2 + (p.dx + shift - _mid.dx) * world,
       size.height / 2 + (p.dy - _mid.dy) * world);
 
-  Offset fromScreen(Offset s) => Offset(_mid.dx + (s.dx - size.width / 2) / world,
+  /// A line of places, ready to draw.
+  Path trace(List<Offset> pts) {
+    if (round case final r?) return r.trace(pts);
+    final shift = -(pts[pts.length ~/ 2].dx - mid.dx).roundToDouble(), path = Path();
+    for (final (i, q) in pts.indexed) {
+      final s = toScreenRaw(q, shift);
+      i == 0 ? path.moveTo(s.dx, s.dy) : path.lineTo(s.dx, s.dy);
+    }
+    return path;
+  }
+
+  Offset fromScreen(Offset s) => round?.fromScreen(s) ?? Offset(_mid.dx + (s.dx - size.width / 2) / world,
       _mid.dy + (s.dy - size.height / 2) / world);
 
   void look(Offset mid, double zoom) {
-    final lowest = math.max(minZoom, math.log(size.height / 256) / math.ln2);
+    // The whole ball fits on the screen with a little air around it.
+    final lowest = _globe ? math.log(size.shortestSide * .36 * 2 * math.pi / 256) / math.ln2 : math.max(minZoom, math.log(size.height / 256) / math.ln2);
     _zoom = zoom.clamp(lowest, maxZoom);
+    if (_globe && _zoom < Round.done) {
+      _mid = Offset(mid.dx - mid.dx.floorToDouble(), mid.dy.clamp(.03, .97));
+      notifyListeners();
+      return;
+    }
     final half = size.height / 2 / world;
     _mid = Offset(mid.dx - mid.dx.floorToDouble(),
         half >= .5 ? .5 : mid.dy.clamp(half, 1 - half));
@@ -119,6 +171,11 @@ class MapCamera extends ChangeNotifier {
 
   void show(LatLon p, {double? zoom}) {
     final z = zoom ?? _zoom, w = 256 * math.pow(2, z);
+    if (_globe && z < Round.done) {
+      look(project(p.lat, p.lon), z);
+      if (coveredBelow > 0) spin(Offset(0, -coveredBelow / 2));
+      return;
+    }
     look(project(p.lat, p.lon).translate(0, coveredBelow / 2 / w), z);
   }
 
@@ -131,6 +188,15 @@ class MapCamera extends ChangeNotifier {
     }
     var z = closest;
     final h = size.height - coveredBelow;
+    if (_globe) {
+      final at = unproject(box.center), far = pts.map((p) => distanceKm(at, unproject(p))).reduce(math.max) / earthKm;
+      final room = math.max(40, math.min(size.width / 2 - side, h / 2 - side * 1.2));
+      // Up to a quarter of the way round, everything fits on one side.
+      final r = room / math.sin(math.min(far + .02, math.pi / 2));
+      look(box.center, math.min(closest, math.log(r * 2 * math.pi / 256) / math.ln2));
+      if (coveredBelow > 0) spin(Offset(0, -coveredBelow / 2));
+      return;
+    }
     while (z > minZoom) {
       final w = 256 * math.pow(2, z);
       if (box.width * w < size.width - side * 2 && box.height * w < h - side * 2.4) break;
@@ -142,11 +208,17 @@ class MapCamera extends ChangeNotifier {
   void zoomAt(Offset screen, double delta) {
     final before = fromScreen(screen);
     look(_mid, _zoom + delta);
+    // Around the ball there is no place to hold on to.
+    if (round case final r? when (screen - size.center(Offset.zero)).distance > r.radius * .8) return;
     final after = fromScreen(screen);
     look(_mid + (before - after), _zoom);
   }
 
   (double, double) get halfKm {
+    if (round case final r?) {
+      double half(double px) => (px >= r.radius ? math.pi / 2 : math.asin(px / r.radius)) * earthKm;
+      return (half(size.width / 2), half(size.height / 2));
+    }
     final perPx = 40075 * math.cos(centre.lat * math.pi / 180) / world;
     return (size.width / 2 * perPx, size.height / 2 * perPx);
   }
@@ -184,7 +256,7 @@ class MapView extends StatefulWidget {
 class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
   late final Ticker _tick;
   final _frame = ValueNotifier<int>(0);
-  Offset _anchor = Offset.zero;
+  Offset _anchor = Offset.zero, _last = Offset.zero;
   double _zoom0 = 0;
 
   /// One-handed zoom: tap, then touch again and slide up or down.
@@ -263,6 +335,12 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
 
   void _tap(Offset p) {
     final cam = widget.camera, now = DateTime.now();
+    // While one measures, a tap is a place for the ruler.
+    if (ruler.value case final l? when identical(cam, bigCamera)) {
+      if (cam.round case final r? when r.flat == 0 && (p - cam.size.center(Offset.zero)).distance > r.radius) return;
+      ruler.value = [...l, rulerMark(unproject(cam.fromScreen(p)), (q) => (cam.toScreen(q) - p).distance, (a) => BasePainter.showsAirport(a, cam.zoom))];
+      return;
+    }
     Aircraft? best;
     var near = 30.0;
     for (final a in live.planes.values) {
@@ -369,6 +447,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
 
   void _pinchStart() {
     final (mid, span) = _two;
+    _last = mid;
     _pinch = (widget.camera.fromScreen(mid), span);
     _zoom0 = widget.camera.zoom;
   }
@@ -402,6 +481,12 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
       final cam = widget.camera..moving = true;
       final (mid, span) = _two;
       cam.look(cam.mid, _zoom0 + math.log(span / _pinch!.$2) / math.ln2);
+      if (cam.round != null) {
+        if (!widget.follow) cam.spin(mid - _last);
+        _last = mid;
+        _pinch = (cam.fromScreen(mid), _pinch!.$2);
+        return;
+      }
       if (!widget.follow) cam.look(cam.mid + (_pinch!.$1 - cam.fromScreen(mid)), cam.zoom);
       return;
     }
@@ -413,7 +498,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     final cam = widget.camera..moving = true;
     // Down is closer, up is further away; the touched place stays put.
     cam.look(cam.mid, _zoom0 + dy / 110);
-    if (!widget.follow) cam.look(cam.mid + (_anchor - cam.fromScreen(q)), cam.zoom);
+    if (!widget.follow && cam.round == null) cam.look(cam.mid + (_anchor - cam.fromScreen(q)), cam.zoom);
   }
 
   void _pointerUp(PointerEvent e) {
@@ -485,6 +570,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                           widget.onDragged?.call();
                           cam.moving = true;
                           _zoom0 = cam.zoom;
+                          _last = d.localFocalPoint;
                           _anchor = cam.fromScreen(d.localFocalPoint);
                         }
                         ..onUpdate = (d) {
@@ -492,6 +578,13 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                           // The touchpad of a computer has no fingers to look at.
                           if (_down2.isEmpty) cam.look(cam.mid, _zoom0 + math.log(d.scale) / math.ln2);
                           if (_fingers > 1) return;
+                          if (cam.round != null) {
+                            cam.spin(d.localFocalPoint - _last);
+                            _last = d.localFocalPoint;
+                            // Should the ball become flat now, it goes on from here.
+                            _anchor = cam.fromScreen(_last);
+                            return;
+                          }
                           cam.look(cam.mid + (_anchor - cam.fromScreen(d.localFocalPoint)), cam.zoom);
                         }
                         ..onEnd = (_) {
@@ -554,7 +647,7 @@ class BasePainter extends CustomPainter {
   final double ratio;
   final ValueNotifier<MapExtra?>? extra;
   BasePainter(this.cam, this.p, this.ratio, {this.plain = false, this.extra})
-      : super(repaint: Listenable.merge([cam, mapRedraw, extra, groundOnly]));
+      : super(repaint: Listenable.merge([cam, mapRedraw, extra, groundOnly, ruler]));
 
   /// The small map of one flight: no symbols, night or weather.
   final bool plain;
@@ -623,6 +716,145 @@ class BasePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final z = cam.zoom;
+    if (cam.round case final r?) {
+      _ball(canvas, size, r);
+    } else {
+      _flat(canvas, size);
+    }
+    if (p.fills != null && z < 9.5) _scenery(canvas, size, z);
+    if (p.lights != null) _lights(canvas, size, z);
+    if (!plain && z < 10 && store.layers.contains('night')) _night(canvas, size);
+    _names(canvas, size, z);
+    if (extra?.value case final e?) _extra(canvas, size, e);
+    if (ruler.value case final l? when identical(cam, bigCamera)) _ruler(canvas, size, l);
+  }
+
+  /// The ruler: the shortest way, a tick every thousand kilometres, and how
+  /// far it is.
+  void _ruler(Canvas canvas, Size size, List<Mark> l) {
+    final area = (Offset.zero & size).inflate(30);
+    Paint pen(Color c, double w) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final words = <(Offset, String, bool)>[];
+    for (var i = 1; i < l.length; i++) {
+      final km = distanceKm(l[i - 1].$1, l[i].$1);
+      if (km < .01) continue;
+      final pts = greatCircle(l[i - 1].$1, l[i].$1, steps: (km / 60).round().clamp(24, 240)), path = cam.trace(pts);
+      canvas.drawPath(path, pen(p.surface.withValues(alpha: .85), 7));
+      canvas.drawPath(path, pen(p.accent, 3.4));
+      for (var k = 1000.0; k < km; k += 1000) {
+        final x = k / km * (pts.length - 1), j = math.min(x.floor(), pts.length - 2);
+        final a = cam.toScreen(pts[j]), b = cam.toScreen(pts[j + 1]);
+        if (!area.contains(a) || !area.contains(b) || a == b) continue;
+        final at = Offset.lerp(a, b, x - j)!, n = Offset.fromDirection((b - a).direction + math.pi / 2, 5);
+        canvas.drawLine(at - n, at + n, pen(p.accent, 2));
+      }
+      // In the middle, or where the line can be seen.
+      for (final f in const [.5, .4, .6, .3, .7, .2, .8]) {
+        final c = cam.toScreen(pts[(f * (pts.length - 1)).round()]);
+        if (!area.deflate(70).contains(c)) continue;
+        words.add((c, kmText(km), true));
+        break;
+      }
+    }
+    for (final (at, name) in l) {
+      final c = cam.toScreen(project(at.lat, at.lon));
+      if (!area.contains(c)) continue;
+      canvas.drawCircle(c, 8, Paint()..color = p.surface);
+      canvas.drawCircle(c, 5.6, Paint()..color = p.accent);
+      if (name.isNotEmpty) words.add((c + const Offset(0, 24), name, false));
+    }
+    for (final (c, s, strong) in words) {
+      final t = _label(s, TextStyle(fontFamily: strong ? 'B612' : wordFont, fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'], fontSize: 14, color: strong ? p.onAccent : p.ink,
+          fontWeight: strong ? FontWeight.w700 : null, fontVariations: strong ? null : const [FontVariation('wght', 700)]), ratio);
+      final r = Rect.fromCenter(center: c, width: t.width + 14, height: t.height + 6);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(8)), Paint()..color = strong ? p.accent : p.surface.withValues(alpha: .88));
+      t.paint(canvas, r.topLeft + const Offset(7, 3));
+    }
+  }
+
+  // --- The ball -------------------------------------------------------------
+
+  static Skin? _whole, _part;
+  static DateTime _peeled = DateTime(2000);
+
+  String get _skinKey => '${p.sea.toARGB32()}|${p.land.toARGB32()}|${p.line.toARGB32()}|${p.fills?.first.toARGB32()}|${store.layers.contains('rivers')}|${Rivers.ready(() => mapRedraw.value++) != null}';
+
+  /// A picture of a part of the flat map; [most] pixels at most on a side.
+  Skin _peel(Rect box, double zoom, int most) {
+    final w = 256 * math.pow(2, zoom).toDouble(), size = Size(box.width * w, box.height * w);
+    final k = math.min(2.0, most / size.longestSide);
+    final flat = MapCamera._at(box.center, zoom, size);
+    final rec = PictureRecorder(), c = Canvas(rec);
+    c.scale(k);
+    BasePainter(flat, p, ratio, plain: true)._flat(c, size);
+    final pic = rec.endRecording(), im = pic.toImageSync(math.max(1, (size.width * k).round()), math.max(1, (size.height * k).round()));
+    pic.dispose();
+    return Skin(im, box, _skinKey, zoom);
+  }
+
+  void _keepSkin(Skin? old) {
+    // It may still be on the screen for one more frame.
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.image.dispose());
+  }
+
+  void _ball(Canvas canvas, Size size, Round r) {
+    final dark = p.brightness == Brightness.dark, all = Offset.zero & size, c = size.center(Offset.zero);
+    if (r.flat < 1 && r.radius < size.longestSide) {
+      // Around the Earth: the calm of the page, and the light of the air.
+      canvas.drawRect(all, Paint()..color = Color.lerp(p.surface, dark ? Colors.black : p.sea, dark ? .5 : .12)!);
+      if (dark) {
+        for (var i = 0; i < 90; i++) {
+          final x = (i * 7919 % 1000) / 1000 * size.width, y = (i * 6271 % 997) / 997 * size.height;
+          canvas.drawCircle(Offset(x, y), i % 7 == 0 ? 1.1 : .6, Paint()..color = Colors.white.withValues(alpha: .25 + i % 5 * .1));
+        }
+      }
+      final glow = dark ? const Color(0xFF6FB6FF) : const Color(0xFF4A8FCC);
+      canvas.drawCircle(c, r.radius * 1.12, Paint()
+            ..shader = RadialGradient(colors: [glow.withValues(alpha: dark ? .55 : .4), glow.withValues(alpha: 0)], stops: const [.88, 1]).createShader(Rect.fromCircle(center: c, radius: r.radius * 1.12)));
+      canvas.drawCircle(c, r.radius, Paint()..color = p.sea);
+    } else {
+      canvas.drawRect(all, Paint()..color = p.sea);
+    }
+    final m = r.mesh;
+    if (m.box.isEmpty) return;
+    if (_whole?.key != _skinKey) {
+      final old = _whole;
+      _whole = _peel(const Rect.fromLTWH(0, 0, 1, 1), 3, 2048);
+      _keepSkin(old);
+    }
+    _whole!.lay(canvas, m, all: true);
+    if (cam.zoom > 2.9) {
+      final need = m.box, was = _part, now = DateTime.now();
+      final z = cam.zoom + math.log(r.radius * 2 * math.pi / cam.world) / math.ln2;
+      final short = was == null || was.key != _skinKey || (was.zoom - z).abs() > .55 ||
+          need.left < was.box.left || need.right > was.box.right || need.top < was.box.top || need.bottom > was.box.bottom;
+      // While a finger moves the ball, the larger picture below fills the gaps.
+      if (short && (!cam.moving || was?.key != _skinKey || now.difference(_peeled).inMilliseconds > 220)) {
+        _peeled = now;
+        final box = Rect.fromLTRB(need.left - need.width * .12, math.max(0, need.top - need.height * .12), need.right + need.width * .12, math.min(1, need.bottom + need.height * .12));
+        _part = _peel(box, z, 2048);
+        _keepSkin(was);
+      }
+      _part!.lay(canvas, m, all: false);
+    }
+    if (r.radius < size.longestSide && r.flat == 0) {
+      // A soft shade towards the rim makes it round.
+      canvas.drawCircle(c, r.radius + .4, Paint()
+            ..shader = RadialGradient(colors: [Colors.transparent, (dark ? Colors.black : const Color(0xFF10324F)).withValues(alpha: dark ? .32 : .24)], stops: const [.62, 1])
+                .createShader(Rect.fromCircle(center: c, radius: r.radius)));
+    }
+  }
+
+  // --- The flat map ---------------------------------------------------------
+
+  /// Land, water, borders and rivers.
+  void _flat(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = p.sea);
     final z = cam.zoom, w = cam.world;
     final tierNo = z < 3.2 ? 0 : z < (cam.moving ? 8 : 6.2) ? 1 : 2;
@@ -660,11 +892,6 @@ class BasePainter extends CustomPainter {
       }
     }
     if (store.layers.contains('rivers')) _rivers(canvas, size, z);
-    if (p.fills != null && z < 9.5) _scenery(canvas, size, z);
-    if (p.lights != null) _lights(canvas, size, z);
-    if (!plain && z < 10 && store.layers.contains('night')) _night(canvas, size);
-    _names(canvas, size, z);
-    if (extra?.value case final e?) _extra(canvas, size, e);
   }
 
   Color get _water => Color.lerp(p.sea, const Color(0xFF3F8FD6), p.brightness == Brightness.dark ? .78 : .55)!;
@@ -704,7 +931,7 @@ class BasePainter extends CustomPainter {
     for (final r in l) {
       if (z < r.from + (r.known ? .9 : 2.2) || done.contains(r.name)) continue;
       final shift = -(r.box.center.dx - cam.mid.dx).roundToDouble();
-      if (!Rect.fromPoints(cam.toScreenRaw(r.box.topLeft, shift), cam.toScreenRaw(r.box.bottomRight, shift)).inflate(1).overlaps(area)) continue;
+      if (cam.round == null && !Rect.fromPoints(cam.toScreenRaw(r.box.topLeft, shift), cam.toScreenRaw(r.box.bottomRight, shift)).inflate(1).overlaps(area)) continue;
       final inside = [
         for (final q in r.pieces)
           for (final o in q)
@@ -778,13 +1005,7 @@ class BasePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (final l in e.lines) {
       if (l.length < 2) continue;
-      final mid = l[l.length ~/ 2].dx;
-      final shift = -(mid - cam.mid.dx).roundToDouble();
-      final path = Path();
-      for (final (i, q) in l.indexed) {
-        final s = cam.toScreenRaw(q, shift);
-        i == 0 ? path.moveTo(s.dx, s.dy) : path.lineTo(s.dx, s.dy);
-      }
+      final path = cam.trace(l);
       canvas.drawPath(path, under);
       canvas.drawPath(path, over);
     }
@@ -870,6 +1091,17 @@ class BasePainter extends CustomPainter {
 
   void _night(Canvas canvas, Size size) {
     final sun = sunAt(DateTime.now());
+    if (cam.round case final r?) {
+      final dark = p.brightness == Brightness.dark, c = dark ? const Color(0xFF000814) : const Color(0xFF142A55), deep = dark ? .3 : .2;
+      final v = r.mesh.shaded((q) {
+        // From the last light to full night, as far as twilight reaches.
+        final h = 90 - distanceKm(unproject(q), sun) / 111.195;
+        return c.withValues(alpha: deep * (-h / 12).clamp(0.0, 1.0));
+      });
+      canvas.drawVertices(v, BlendMode.dst, Paint());
+      v.dispose();
+      return;
+    }
     final dec = (sun.lat.abs() < .1 ? .1 : sun.lat) * math.pi / 180;
     final path = Path();
     final edge = dec > 0 ? size.height + 80 : -80.0;
@@ -1315,12 +1547,7 @@ class PlanesPainter extends CustomPainter {
 
   void _line(Canvas canvas, List<Offset> pts, Paint paint, {bool dotted = false}) {
     if (pts.length < 2) return;
-    final shift = -(pts.first.dx - cam.mid.dx).roundToDouble();
-    final path = Path();
-    for (final (i, q) in pts.indexed) {
-      final s = cam.toScreenRaw(q, shift);
-      i == 0 ? path.moveTo(s.dx, s.dy) : path.lineTo(s.dx, s.dy);
-    }
+    final path = cam.trace(pts);
     if (!dotted) {
       canvas.drawPath(path, paint);
       return;
@@ -1338,7 +1565,9 @@ class PlanesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final now = DateTime.now(), z = cam.zoom, sel = selected;
-    final area = (Offset.zero & size).inflate(40);
+    final area = (Offset.zero & size).inflate(40), ball = cam.round;
+    // On the ball north leans, and with it every plane.
+    double turned(LatLon at) => ball == null ? 0 : ball.lean(project(at.lat, at.lon)) * math.pi / 180;
     if (sel != null) {
       final here = sel.atTime(now);
       final solid = Paint()
@@ -1386,8 +1615,10 @@ class PlanesPainter extends CustomPainter {
       final mid = cam.centre, tl = unproject(cam.fromScreen(Offset.zero)), br = unproject(cam.fromScreen(size.bottomRight(Offset.zero)));
       final high = (tl.lat - br.lat).abs() / 2 + 1, wide = size.width / (256 * math.pow(2, z)) * 180 + 1.5;
       for (final a in live.planes.values) {
-        if ((a.lat - mid.lat).abs() > high + 8 || a.lat > tl.lat + 1 || a.lat < br.lat - 1) continue;
-        if (wide < 170 && wrapLon(a.lon - mid.lon).abs() > wide) continue;
+        if (ball == null) {
+          if ((a.lat - mid.lat).abs() > high + 8 || a.lat > tl.lat + 1 || a.lat < br.lat - 1) continue;
+          if (wide < 170 && wrapLon(a.lon - mid.lon).abs() > wide) continue;
+        }
         if (a == sel) continue;
         // One's own flight is always there, whatever is filtered.
         if (Mine.of(a) case final t?) {
@@ -1407,7 +1638,7 @@ class PlanesPainter extends CustomPainter {
       final s = offline.shapeFor(a.type, a.category);
       canvas.save();
       canvas.translate(c.dx, c.dy);
-      canvas.rotate((a.track ?? 0) * math.pi / 180);
+      canvas.rotate((a.track ?? 0) * math.pi / 180 + turned(a.at));
       canvas.scale(scale);
       if (z >= 5.5) {
         halo.strokeWidth = 1.6 / scale;
@@ -1433,7 +1664,7 @@ class PlanesPainter extends CustomPainter {
       sheet.draw(canvas, [
         for (final (a, c) in shown)
           Stamp(offline.shapeFor(a.type, a.category).id, c,
-              (a.track ?? 0) * math.pi / 180, k, (z < 5.5 ? colorOf(a) : colorOf(a).withValues(alpha: a.sure(now))).toARGB32())
+              (a.track ?? 0) * math.pi / 180 + turned(a.at), k, (z < 5.5 ? colorOf(a) : colorOf(a).withValues(alpha: a.sure(now))).toARGB32())
       ]);
     } else {
       for (final (a, c) in shown) {
@@ -1500,7 +1731,7 @@ class PlanesPainter extends CustomPainter {
         final s = offline.shapeFor('', 'A3');
         canvas.save();
         canvas.translate(c.dx, c.dy);
-        canvas.rotate((h.track ?? (to == null ? 0 : bearing(h.at, to.at))) * math.pi / 180);
+        canvas.rotate((h.track ?? (to == null ? 0 : bearing(h.at, to.at))) * math.pi / 180 + turned(h.at));
         canvas.scale(math.max(k, .9) * 1.15);
         canvas.drawPath(s.path, Paint()..color = p.accent.withValues(alpha: h.ground ? 1 : .75));
         canvas.restore();

@@ -96,6 +96,7 @@ import 'package:safe_travels/store.dart';
 import 'package:safe_travels/churches.dart';
 import 'package:safe_travels/screens/churches.dart';
 import 'package:safe_travels/screens/locate.dart';
+import 'package:safe_travels/ruler.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
 const _f = [
@@ -233,6 +234,7 @@ void main() {
       Trip('SIA317', '2017-03-02', '08:00', '', 'EGLL', 'WSSS'),
     ];
     mapExtra.value = null;
+    ruler.value = null;
     if (name.contains('weather')) {
       store.layers.add('weather');
       for (final (c, sky) in const [('LFPG', 'rain'), ('LIRF', 'clear'), ('EDDF', 'overcast'), ('LSZH', 'snow'), ('LEMD', 'some cloud')]) {
@@ -335,6 +337,34 @@ void main() {
     late Church c;
     await t.runAsync(() async => c = (await Churches.near(offline.airport('CYUL')!.at)).map((x) => x.$1).firstWhere((c) => c.times.isNotEmpty && c.web.isNotEmpty));
     await shoot(t, 'r5-church', page: ChurchScreen(c), size: const Size(390, 1000));
+  });
+  for (final (n, z, p, th, l) in const [
+    ('space', 2.0, LatLon(30, 25), 'dark', ''), ('space-light', 2.0, LatLon(20, -60), 'light', ''), ('space-colour', 2.2, LatLon(35, 60), 'colour', ''),
+    ('north', 2.4, LatLon(75, 20), 'colour', ''), ('europe', 4.0, LatLon(47, 14), 'colour', ''), ('levant', 5.0, LatLon(34, 40), 'dark', ''),
+    ('near', 5.7, LatLon(46, 12), 'light', ''), ('ruler', 2.0, LatLon(48, -20), 'dark', 'r'), //
+  ]) {
+    testWidgets('globe $n', (t) => shoot(t, 'g1-$n', theme: th, zoom: z, at0: p, before: () {
+          store.globe = true;
+          if (l == 'r') ruler.value = const [(LatLon(45.5, -73.57), 'Montreal'), (LatLon(31.78, 35.22), 'Jerusalem')];
+        }));
+  }
+  testWidgets('globe wide', (t) => shoot(t, 'g1-wide', theme: 'colour', zoom: 2.4, at0: const LatLon(30, 40), size: const Size(1200, 800), before: () => store.globe = true));
+  testWidgets('ruler flat', (t) => shoot(t, 'g2-ruler', theme: 'light', zoom: 1.7, at0: const LatLon(45, -20), before: () => ruler.value = const [(LatLon(45.5, -73.57), 'Montreal'), (LatLon(31.78, 35.22), 'Jerusalem')]));
+  testWidgets('ruler start', (t) => shoot(t, 'g2-ruler-start', zoom: 4, before: () => ruler.value = const []));
+  testWidgets('map options', (t) => shoot(t, 'g3-options', page: const MapOptions()));
+  testWidgets('holy place shared', (t) => shoot(t, '65-shared', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Rome, Saint Mary Major')))));
+  testWidgets('menu more', (t) => shoot(t, 'g3-more', at: 5));
+  testWidgets('menu way', (t) => shoot(t, 'g3-way', page: const HubScreen('way')));
+  testWidgets('the ruler takes the taps on the map', (t) async {
+    await shoot(t, 'g2-ruler-taps', zoom: 5, after: () async {
+      ruler.value = const [];
+      await t.pump();
+      await t.tapAt(const Offset(120, 400));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.tapAt(const Offset(280, 480));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(ruler.value!.length, 2);
+    });
   });
   testWidgets('church finder', (t) => shoot(t, 'r6-finder', page: const ChurchFinder(), theme: 'light'));
   testWidgets('locate', (t) => shoot(t, 'r7-locate', page: LocateScreen(Favourite(FavKind.flight, 'MEA202'))));

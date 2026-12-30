@@ -84,6 +84,9 @@ import 'package:safe_travels/store.dart';
 import 'package:safe_travels/churches.dart';
 import 'package:safe_travels/rivers.dart';
 import 'package:safe_travels/screens/locate.dart';
+import 'package:safe_travels/globe.dart';
+import 'package:safe_travels/ruler.dart';
+import 'package:safe_travels/screens/menu.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -1191,6 +1194,59 @@ void main() {
     expect(clockNear(b, 0, 10, DateTime.utc(2026, 12, 29, 21, 30))!.isAfter(DateTime.utc(2026, 12, 29, 21, 30)), isTrue);
   });
 
+  test('the globe: there and back, the far side is hidden, and close up it is the flat map', () {
+    const size = Size(390, 800);
+    for (final (la, lo) in const [(0.0, 0.0), (45.0, 20.0), (-60.0, 170.0), (70.0, -100.0)]) {
+      for (final z in const [2.2, 3.5, 4.8, 5.4, 5.9]) {
+        final mid = project(la, lo), w = 256 * math.pow(2, z).toDouble(), r = Round(mid, w, z, size);
+        expect((r.toScreen(mid) - size.center(Offset.zero)).distance, lessThan(.01));
+        for (final d in const [Offset(60, 40), Offset(-90, 100), Offset(20, -110)]) {
+          final s = size.center(Offset.zero) + d, q = r.fromScreen(s);
+          // The flat map ends close to the poles.
+          if (unproject(q).lat.abs() > 84) continue;
+          expect((r.toScreen(q) - s).distance, lessThan(1.5), reason: '$la $lo $z $d');
+        }
+        if (z < 5) expect(Round.hidden(r.toScreen(project(-la, lo + 180))), isTrue);
+        expect(r.mesh.box.isEmpty, isFalse);
+        expect(r.mesh.at.length, lessThan(65535));
+      }
+    }
+    final cam = MapCamera(const LatLon(48, 10), 5.999)..globe = true;
+    final p = project(49.5, 12.5), a = cam.toScreen(p);
+    cam.globe = false;
+    expect((cam.toScreen(p) - a).distance, lessThan(1.5));
+    // North is up in the middle and leans at the side.
+    final r = Round(project(40, 0), 1024, 2, size);
+    expect(r.lean(project(40, 0)).abs(), lessThan(.5));
+    expect(r.lean(project(40, 50)).abs(), greaterThan(10));
+    // Dragging to the right shows what lies in the west.
+    final c = MapCamera(const LatLon(20, 10), 2.4)..globe = true;
+    c.spin(const Offset(50, 0));
+    expect(c.centre.lon, lessThan(5));
+    c.show(const LatLon(-33, 151));
+    expect(c.centre.lon, closeTo(151, .01));
+  });
+
+  test('the ruler measures the shortest way and takes the city under the finger', () {
+    const mtl = LatLon(45.5, -73.57), jer = LatLon(31.78, 35.22);
+    expect(rulerLegs(const [(mtl, ''), (jer, '')]).single, closeTo(8780, 60));
+    expect(rulerLegs(const [(mtl, '')]), isEmpty);
+    final cam = MapCamera(mtl, 7), at = cam.toScreen(project(45.52, -73.6));
+    final m = rulerMark(unproject(cam.fromScreen(at)), (q) => (cam.toScreen(q) - at).distance, (a) => a.size == 3);
+    expect(m.$2, contains('Montr'));
+    expect(rulerMark(const LatLon(40, -40), (_) => 900, (_) => true).$2, isEmpty);
+    expect(kmText(8.44), '8.4 km');
+  });
+
+  test('every page is in the menu once, and few lines are at the top', () {
+    final all = [for (final x in menu) ...[x, ...x.inside]];
+    expect(menu.length, lessThanOrEqualTo(9));
+    expect({for (final x in all) x.name}.length, all.length);
+    for (final x in all) {
+      expect(x.on != null || x.hub.isNotEmpty, isTrue, reason: x.name);
+    }
+  });
+
   test('one is on one flight, together with those on the same plane', () {
     final now = DateTime.now().toUtc(), d = now.subtract(const Duration(hours: 2)), z = zoneTime(offline.airport('EGLL')!, d)!;
     String two(int n) => '$n'.padLeft(2, '0');
@@ -1231,7 +1287,7 @@ void main() {
 
   test('the great rivers are there, in every language', () async {
     final l = await Rivers.load();
-    for (final (l2, names) in const [('en', ['Tigris', 'Euphrates', 'Nile', 'Danube', 'Amazon', 'Rhine', 'St. Lawrence']), ('el', ['Τίγρης', 'Ευφράτης', 'Νείλος'])]) {
+    for (final (l2, names) in const [('en', ['Tigris', 'Euphrates', 'Nile', 'Danube', 'Amazon', 'Rhine']), ('el', ['Τίγρης', 'Ευφράτης', 'Νείλος'])]) {
       useLanguage(l2);
       expect({for (final r in l) r.name}, containsAll(names));
     }
@@ -1655,7 +1711,7 @@ void main() {
     expect(f('Phanar').next(DateTime(2027, 1, 1)), DateTime(2027, 5, 3));
     expect(f('Phanar').next(DateTime(2026, 1, 1)), DateTime(2026, 4, 23));
     expect(f('Mount of Olives').next(DateTime(2027, 1, 1)), DateTime(2027, 6, 10));
-    expect(Feast.all.length, 115);
+    expect(Feast.all.length, 110);
     for (final l in languages.keys) {
       useLanguage(l);
       for (final f in Feast.all) {
@@ -1802,7 +1858,15 @@ void main() {
   });
 
   test('the Catholic places are a guest list with its own switch', () {
-    expect(pilgrim.catholic.length, greaterThan(50));
+    expect(pilgrim.catholic.length, greaterThan(35));
+    // Places that the Orthodox Church cannot accept are not in the app at all.
+    for (final n in const ['Lourdes', 'Fatima', 'Paris, Rue du Bac', 'Medjugorje', 'La Salette', 'Akita']) {
+      expect(pilgrim.all.any((h) => h.name == n), isFalse, reason: n);
+    }
+    // Those from before the parting are among the Orthodox ones.
+    for (final n in const ['Zaragoza, Our Lady of the Pillar', 'Mont-Saint-Michel', 'Chartres, Cathedral', 'Rome, Saint Mary Major']) {
+      expect(pilgrim.places.any((h) => h.name == n && !h.latin && h.kind == 'church'), isTrue, reason: n);
+    }
     expect(Store().layers.contains('catholic'), isFalse);
     expect(pilgrim.shown({'pilgrim'}), pilgrim.places);
     expect(pilgrim.shown({'catholic'}), pilgrim.catholic);

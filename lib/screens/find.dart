@@ -244,7 +244,9 @@ class _PickAirlineState extends State<PickAirline> {
 }
 
 class FilterScreen extends StatelessWidget {
-  const FilterScreen({super.key});
+  /// The tabs above it, when it is a part of the map options.
+  final Widget? tabs;
+  const FilterScreen({super.key, this.tabs});
 
   Future<void> _port(BuildContext context, bool from) async {
     final a = await Navigator.of(context).push(MaterialPageRoute<Airport>(
@@ -275,7 +277,8 @@ class FilterScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: Listenable.merge([filter, live]),
-      builder: (context, _) => Page2('Filters', [
+      builder: (context, _) => Page2(tabs == null ? 'Filters' : 'Map options', [
+            if (tabs != null) tabs!,
             const Heading('Route'),
             Stack(alignment: Alignment.center, children: [
               Row(children: [

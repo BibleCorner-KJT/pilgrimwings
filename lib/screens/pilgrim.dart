@@ -11,6 +11,7 @@ import '../map_view.dart';
 import '../pilgrim.dart';
 import '../widgets.dart';
 import 'churches.dart';
+import 'family.dart' show PrayerScreen;
 import '../world.dart';
 import 'map_screen.dart';
 
@@ -95,6 +96,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
         List<Holy> sorted(Iterable<Holy> l) => l.toList()..sort((a, b) => a.country == b.country ? a.title.compareTo(b.title) : a.country.compareTo(b.country));
         Widget row(Holy h) => _Row(CrossIcon(size: 26, latin: h.latin), h.title, world.countryNamed(h.country), () => go(HolyScreen(h)), done: store.visited.contains(h.name));
         return Page2('Pilgrim Mode', [
+          AlsoHere([('Prayers', () => go(const PrayerScreen('')))]),
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: store.layers.contains('pilgrim'),
@@ -106,7 +108,7 @@ class _PilgrimScreenState extends State<PilgrimScreen> {
               value: catholic,
               onChanged: (v) => _layer('catholic', v),
               title: Text(tr('Show Catholic holy places too'), style: txt(17, w: 700)),
-              subtitle: Text(tr('Lourdes, Fatima, Santiago and many more, with a plain cross'), style: txt(14, c: pal.muted))),
+              subtitle: Text(tr('Assisi, Loreto, Guadalupe and others, with a plain cross'), style: txt(14, c: pal.muted))),
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: store.layers.contains('churches'),

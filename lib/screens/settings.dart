@@ -18,6 +18,7 @@ import '../update.dart';
 import '../version.dart';
 import '../widgets.dart';
 import 'city.dart';
+import 'devices.dart';
 import 'lock.dart';
 import 'menu.dart';
 import 'note.dart';
@@ -92,6 +93,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
       builder: (context, _) => Page2('Settings', [
+            AlsoHere([('My devices', () => go(const DevicesScreen())), ('Privacy', () => go(const PrivacyScreen()))]),
             Heading(tr('Language')),
             Wrap(spacing: 8, runSpacing: 8, children: [
               Chip2(tr('As on this device'), store.language == 'auto', () => store.change(() => store.language = 'auto')),
@@ -158,7 +160,7 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(tr('Theme, colours, landmarks, animals, weather, night'),
                     style: txt(14, c: pal.muted)),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => go(const LookScreen())),
+                onTap: () => go(const MapOptions())),
             const Heading('Following'),
             if (Platform.isAndroid)
               SwitchListTile(

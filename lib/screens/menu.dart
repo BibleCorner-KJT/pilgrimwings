@@ -13,6 +13,7 @@ import '../map_view.dart';
 import '../pilgrim.dart';
 import '../widgets.dart';
 import '../world.dart';
+import 'churches.dart';
 import 'devices.dart';
 import 'family.dart';
 import 'find.dart';
@@ -70,7 +71,91 @@ class _RopePainter extends CustomPainter {
   bool shouldRepaint(_RopePainter o) => o.c != c;
 }
 
-/// Everything that has no place of its own in the bar below, in four groups.
+/// One line of the menu. With [inside], it opens a short page of its own.
+class MenuItem2 {
+  final Object icon;
+  final String name, note;
+  final VoidCallback? on;
+  final String hub;
+  final List<MenuItem2> inside;
+
+  /// Only shown when somebody looks for it: it is found on the page above it too.
+  final bool quiet;
+  const MenuItem2(this.icon, this.name, this.note, this.on, {this.hub = '', this.inside = const [], this.quiet = false});
+  void open() => on != null ? on!() : go(HubScreen(hub));
+}
+
+/// Everything that has no place of its own in the bar below: few lines, and
+/// what belongs together is together. Made anew each time, so that it follows
+/// a change of language.
+List<MenuItem2> get menu => [
+      MenuItem2(Icons.near_me_rounded, tr('Find the way'), tr('To your gate, through a city, trains and metro'), null, hub: 'way', inside: [
+        MenuItem2(Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
+        MenuItem2(Icons.near_me_rounded, tr('Take me there'), tr('The best way from where you are, by bus, metro, train or on foot'), () => go(const TakeMe())),
+        MenuItem2(Icons.directions_subway_rounded, tr('Trains and metro'), tr('Which line, which direction, where to change, in {0} cities', [98]), () => go(const MetrosScreen())),
+      ]),
+      MenuItem2(Icons.import_contacts_rounded, tr('My passport'), tr('Stamps, your history and your travellers'), () => go(const PassportScreen()), inside: [
+        MenuItem2(Icons.history_rounded, tr('My history'), tr('Travel map and flights'), () => openTrips(past: true), quiet: true),
+        MenuItem2(Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen()), quiet: true),
+      ]),
+      MenuItem2(Icons.airline_seat_recline_normal_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen()), inside: [
+        MenuItem2(Icons.event_seat_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen()), quiet: true),
+      ]),
+      MenuItem2(Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),
+      MenuItem2(Icons.travel_explore_rounded, tr('Look up'), tr('Airports, routes, the planes on your map, emergencies'), null, hub: 'look', inside: [
+        MenuItem2(Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),
+        MenuItem2(Icons.alt_route_rounded, tr('Search by route'), tr('Every flight from one city to another'), () => go(const RouteScreen())),
+        MenuItem2(Icons.format_list_bulleted_rounded, tr('Planes on the map'), tr('As a list you can sort'), () => go(const PlanesScreen())),
+        MenuItem2(Icons.warning_amber_rounded, tr('Emergencies now'), tr('Planes in the whole world that send an emergency signal'), () => go(const EmergencyScreen())),
+        MenuItem2(Icons.tune_rounded, tr('Filters'), tr('Show only some planes on the map'), () => go(const MapOptions(tab: 1)), quiet: true),
+        MenuItem2(Icons.layers_outlined, tr('Map look'), tr('Colours, landmarks, animals, weather, night'), () => go(const MapOptions()), quiet: true),
+      ]),
+      MenuItem2(const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('Holy places, churches, feasts, walks and prayers'), () => go(const PilgrimScreen()), inside: [
+        MenuItem2(const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen('')), quiet: true),
+        MenuItem2(Icons.church_outlined, tr('Find an Orthodox church'), tr('Close to you, to a town or to the end of your trip'), () => go(const ChurchFinder()), quiet: true),
+      ]),
+      MenuItem2(Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Control Tower, Chess, Sudoku, Solitaire and more'), () => go(const GamesScreen())),
+      MenuItem2(Icons.lightbulb_outline_rounded, tr('About planes'), tr('Facts, and a receiver at home'), null, hub: 'planes', inside: [
+        MenuItem2(Icons.lightbulb_outline_rounded, tr('Facts about planes'), tr('The first, the fastest, the largest'), () => go(const CoolFacts())),
+        MenuItem2(Icons.settings_input_antenna_rounded, tr('A receiver at home'), tr('Hear the planes over your house and share them with everybody'), () => go(const ReceiverScreen())),
+      ]),
+      MenuItem2(Icons.settings_outlined, tr('Settings'), tr('Language, units, alerts, backup, my devices, privacy'), () => go(const SettingsScreen()), inside: [
+        MenuItem2(Icons.devices_rounded, tr('My devices'), tr('The same trips and travellers on phone and computer'), () => go(const DevicesScreen()), quiet: true),
+        MenuItem2(Icons.shield_outlined, tr('Privacy'), tr('What the app connects to'), () => go(const PrivacyScreen()), quiet: true),
+      ]),
+    ];
+
+class MenuList extends StatelessWidget {
+  final List<MenuItem2> l;
+  const MenuList(this.l, {super.key});
+  @override
+  Widget build(BuildContext context) => Material(
+      color: pal.raised,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        for (final x in l)
+          ListTile(
+              minTileHeight: 62,
+              leading: SizedBox(width: 32, child: Center(child: x.icon is IconData ? Icon(x.icon as IconData, color: pal.accent, size: 27) : x.icon as Widget)),
+              title: Text(x.name, style: txt(17, w: 700)),
+              subtitle: Text(x.note, style: txt(14, c: pal.muted)),
+              trailing: x.on == null ? Icon(Icons.chevron_right_rounded, color: pal.muted) : null,
+              onTap: x.open),
+      ]));
+}
+
+/// A few pages that belong together.
+class HubScreen extends StatelessWidget {
+  final String hub;
+  const HubScreen(this.hub, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final m = menu.firstWhere((x) => x.hub == hub);
+    return Page2(m.name, [const SizedBox(height: 4), MenuList([for (final x in m.inside) if (!x.quiet) x])]);
+  }
+}
+
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
   @override
@@ -86,83 +171,45 @@ class _MoreScreenState extends State<MoreScreen> {
     super.dispose();
   }
 
-  // Made anew each time, so that it follows a change of language.
-  static List<(String, List<(Object, String, String, void Function())>)> get _groups => [
-    (tr('Travel'), [
-      (Icons.import_contacts_rounded, tr('My passport'), tr('Stamps and travel story, for you and your family'), () => go(const PassportScreen())),
-      (Icons.history_rounded, tr('My history'), tr('Travel map and flights'), () => openTrips(past: true)),
-      (Icons.groups_rounded, tr('Travellers'), tr('Family and friends, and when their passports end'), () => go(const PeopleScreen())),
-      (Icons.door_front_door_outlined, tr('Find my gate'), tr('Where it is, how far, and what is close'), () => go(const PickAirport('Which airport?', gates: true))),
-      (Icons.near_me_rounded, tr('Take me there'), tr('The best way from where you are, by bus, metro, train or on foot'), () => go(const TakeMe())),
-      (Icons.directions_subway_rounded, tr('Trains and metro'), tr('Which line, which direction, where to change, in {0} cities', [98]), () => go(const MetrosScreen())),
-      (Icons.airline_seat_recline_normal_rounded, tr('Where to sit'), tr('Classes, exits and toilets in each aircraft'), () => go(const SeatScreen())),
-      (Icons.public_rounded, tr('On board'), tr('Out of the window: your flight, or that of somebody you love'), () => go(const OnboardScreen())),
-      (Icons.extension_rounded, tr('Games'), tr('Saint Paul at sea, Control Tower, Chess, Sudoku, Solitaire and more'), () => go(const GamesScreen())),
-    ]),
-    (tr('Look around'), [
-      (Icons.view_in_ar_rounded, tr('Sky view'), tr('Hold up the phone: which plane is that?'), () => go(const SkyScreen())),
-      (Icons.warning_amber_rounded, tr('Emergencies now'), tr('Planes in the whole world that send an emergency signal'), () => go(const EmergencyScreen())),
-      (Icons.lightbulb_outline_rounded, tr('Facts about planes'), tr('The first, the fastest, the largest'), () => go(const CoolFacts())),
-      (Icons.alt_route_rounded, tr('Search by route'), tr('Every flight from one city to another'), () => go(const RouteScreen())),
-      (Icons.connecting_airports_rounded, tr('Airports'), tr('Arrivals, departures, weather and maps'), () => go(const AirportsScreen())),
-      (Icons.format_list_bulleted_rounded, tr('Planes on the map'), tr('As a list you can sort'), () => go(const PlanesScreen())),
-      (Icons.tune_rounded, tr('Filters'), tr('Show only some planes on the map'), () => go(const FilterScreen())),
-      (Icons.settings_input_antenna_rounded, tr('A receiver at home'), tr('Hear the planes over your house and share them with everybody'), () => go(const ReceiverScreen())),
-      (Icons.layers_outlined, tr('Map look'), tr('Colours, landmarks, animals, weather, night'), () => go(const LookScreen())),
-    ]),
-    (tr('Faith'), [
-      (const CrossIcon(size: 28), tr('Pilgrim Mode'), tr('All holy places in a list, feasts, walks and journeys of the Bible'), () => go(const PilgrimScreen())),
-      (const RopeIcon(size: 32), tr('Prayers'), tr('Before leaving, on the way and on arrival'), () => go(const PrayerScreen(''))),
-    ]),
-    (tr('The app'), [
-      (Icons.settings_outlined, tr('Settings'), tr('Language, units, bar below, alerts, backup, lock'), () => go(const SettingsScreen())),
-      (Icons.devices_rounded, tr('My devices'), tr('The same trips and travellers on phone and computer'), () => go(const DevicesScreen())),
-      (Icons.shield_outlined, tr('Privacy'), tr('What the app connects to'), () => go(const PrivacyScreen())),
-    ]),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final q = c.text.trim().toLowerCase();
-    bool fits(String s) => s.toLowerCase().contains(q);
-    final l = [
-      for (final (title, items) in _groups)
-        if ([for (final x in items) if (q.isEmpty || fits(x.$2) || fits(x.$3)) x] case final some when some.isNotEmpty) (title, some)
-    ];
+    bool fits(MenuItem2 x) => x.name.toLowerCase().contains(q) || x.note.toLowerCase().contains(q);
+    final l = q.isEmpty ? menu : [for (final x in menu) ...[if (fits(x)) x, ...x.inside.where(fits)]];
     return Page2('More', [
-        const UpdateNote(),
-        const SizedBox(height: 4),
-        SearchField(c, tr('Find something in the app'), (_) => setState(() {}), focus: false),
-        if (l.isEmpty)
-          Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: BigButton(tr('Look for "{0}" among flights and airports', [c.text.trim()]), () => go(FindScreen(start: c.text.trim())),
-                  quiet: true, icon: Icons.search_rounded)),
-        for (final (title, items) in l) ...[
-          Heading(title),
-          Material(
-              color: pal.raised,
-              borderRadius: BorderRadius.circular(20),
-              clipBehavior: Clip.antiAlias,
-              child: Column(children: [
-                for (final (icon, name, note, on) in items)
-                  ListTile(
-                      minTileHeight: 62,
-                      leading: SizedBox(
-                          width: 32,
-                          child: Center(child: icon is IconData ? Icon(icon, color: pal.accent, size: 27) : icon as Widget)),
-                      title: Text(tr(name), style: txt(17, w: 700)),
-                      subtitle: Text(tr(note), style: txt(14, c: pal.muted)),
-                      onTap: on),
-              ])),
-        ],
-      ]);
+      const UpdateNote(),
+      const SizedBox(height: 4),
+      SearchField(c, tr('Find something in the app'), (_) => setState(() {}), focus: false),
+      const SizedBox(height: 14),
+      if (l.isEmpty)
+        BigButton(tr('Look for "{0}" among flights and airports', [c.text.trim()]), () => go(FindScreen(start: c.text.trim())), quiet: true, icon: Icons.search_rounded)
+      else
+        MenuList(l),
+    ]);
+  }
+}
+
+/// All that changes the map, behind one button: how it looks, and which planes.
+class MapOptions extends StatefulWidget {
+  final int tab;
+  const MapOptions({super.key, this.tab = 0});
+  @override
+  State<MapOptions> createState() => _MapOptionsState();
+}
+
+class _MapOptionsState extends State<MapOptions> {
+  late int at = widget.tab;
+  @override
+  Widget build(BuildContext context) {
+    final tabs = Padding(padding: const EdgeInsets.only(top: 4), child: Segments([tr('Map look'), filter.count == 0 ? tr('Which planes') : '${tr('Which planes')} (${filter.count})'], at, (i) => setState(() => at = i)));
+    return at == 0 ? LookScreen(tabs: tabs) : FilterScreen(tabs: tabs);
   }
 }
 
 /// How the map looks, and which layers are drawn.
 class LookScreen extends StatelessWidget {
-  const LookScreen({super.key});
+  final Widget? tabs;
+  const LookScreen({super.key, this.tabs});
 
   static const _layers = [
     ('landmarks', 'eiffel', 'Famous landmarks', 'Eiffel Tower, pyramids, Himalayas. Tap one for its name'),
@@ -179,7 +226,8 @@ class LookScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: store,
-      builder: (context, _) => Page2('Map look', [
+      builder: (context, _) => Page2(tabs == null ? 'Map look' : 'Map options', [
+            if (tabs != null) tabs!,
             const Heading('Theme'),
             const ThemePicker(),
             const Heading('On the map'),

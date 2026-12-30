@@ -29,6 +29,7 @@ import 'family.dart';
 import 'find.dart';
 import 'lists.dart';
 import 'map_screen.dart';
+import 'seats.dart';
 import 'timeline.dart';
 import 'way.dart';
 import 'window.dart';
@@ -732,6 +733,8 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         ],
         const SizedBox(height: 16),
         BigButton('Prayers for the way', () => go(const PrayerScreen('')), quiet: true),
+        const SizedBox(height: 10),
+        BigButton('Where to sit', () => go(const SeatScreen()), quiet: true, icon: Icons.airline_seat_recline_normal_rounded),
         const SizedBox(height: 14),
         if (!other)
           Text(

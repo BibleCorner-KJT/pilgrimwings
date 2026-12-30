@@ -545,6 +545,16 @@ class PlaneRow extends StatelessWidget {
   }
 }
 
+/// Pages that belong to this one, as small buttons at its top.
+class AlsoHere extends StatelessWidget {
+  final List<(String, VoidCallback)> l;
+  const AlsoHere(this.l, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [for (final (name, on) in l) Chip2(tr(name), false, on)]));
+}
+
 class Heading extends StatelessWidget {
   final String s;
   const Heading(this.s, {super.key});

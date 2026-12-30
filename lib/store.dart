@@ -544,6 +544,9 @@ class Store extends ChangeNotifier {
   /// An old mistake switched the second network off by itself. Whether it was the
   /// mistake or the person cannot be told, so the person is asked once.
   bool askNetwork = false;
+
+  /// The map as a ball.
+  bool globe = false;
   void network(bool on) => change(() {
         backup = on;
         askNetwork = false;
@@ -1046,6 +1049,7 @@ class Store extends ChangeNotifier {
         // Until 0.22.0 the line above was always written as false. Only a file with
         // this one tells what the person really chose.
         if (!askNetwork) 'network': backup,
+        if (globe) 'globe': true,
         'lockAfter': lockAfter,
         'weather': weather,
         'updates': updates,
@@ -1105,6 +1109,7 @@ class Store extends ChangeNotifier {
     background = j['background'] != false;
     private = Net.off = j['private'] == true;
     prayers = j['prayers'] != false;
+    globe = j['globe'] == true;
     askNetwork = j['network'] is! bool && j['backup'] == false;
     backup = j['network'] is bool ? j['network'] as bool : j['backup'] != false;
     lockAfter = j['lockAfter'] is int ? j['lockAfter'] as int : 1;
