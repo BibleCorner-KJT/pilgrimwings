@@ -84,6 +84,7 @@ import 'package:safe_travels/store.dart';
 import 'package:safe_travels/churches.dart';
 import 'package:safe_travels/rivers.dart';
 import 'package:safe_travels/screens/locate.dart';
+import 'package:safe_travels/way.dart' show MyWay;
 import 'package:safe_travels/globe.dart';
 import 'package:safe_travels/ruler.dart';
 import 'package:safe_travels/screens/menu.dart';
@@ -1184,7 +1185,7 @@ void main() {
     expect(MyFix.light(now).$2, 'GPS: your place is found, exact to 20 m');
     MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 1, 400]);
     expect(MyFix.light(now).$2, startsWith('GPS: weak'));
-    MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 60, 10]);
+    MyFix.set(const Here(LatLon(1, 2)), [1, 2, 3, 4, 5, 90, 10]);
     expect(MyFix.light(now).$2, contains(' s ago'));
     MyFix.here = null;
   });
@@ -1933,6 +1934,57 @@ void main() {
     live.planes.remove('06a007');
     watcher.doubt(const LatLon(10, 60), now);
     store.trips = trips;
+  });
+
+  test('the way that was flown, and the moment to wake somebody', () {
+    final now = DateTime.now(), a = offline.airport('OTHH')!, b = offline.airport('EGLL')!;
+    final z = zoneTime(a, now.subtract(const Duration(hours: 3)))!;
+    String two(int n) => '$n'.padLeft(2, '0');
+    int s(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
+    final t = Trip('QTR7', dayKey(z), '${two(z.hour)}:${two(z.minute)}', '', 'OTHH', 'EGLL', off: s(now) - 10000, due: s(now) + 3 * 3600);
+    final trips = store.trips;
+    store.trips = [t];
+    store.ways = {};
+    DateTime m(int n) => now.subtract(Duration(minutes: 120 - n));
+    LatLon p(double f) => unproject(greatCircle(a.at, b.at, steps: 1000)[(f * 1000).round()]);
+    expect(MyWay.add(t, p(.2), m(0)), isTrue);
+    expect(MyWay.add(t, p(.202), m(0)), isFalse, reason: 'once a minute');
+    expect(MyWay.add(t, p(.9), m(5)), isFalse, reason: 'no plane jumps');
+    expect(MyWay.add(t, p(.22), m(10)), isTrue);
+    expect(MyWay.add(t, p(.24), m(20)), isTrue);
+    // Then an hour over the sea, unheard.
+    expect(MyWay.add(t, p(.38), m(80)), isTrue);
+    expect(MyWay.add(t, p(.40), m(90)), isTrue);
+    expect(MyWay.add(t.copy(who: 'Anna'), p(.5), m(119)), isFalse);
+    final (sure, guess) = MyWay.lines(t, here: p(.46));
+    expect((sure.length, guess.length), (2, 3), reason: 'from the airport, over the sea, and to here');
+    // After the landing it leads to the goal, and it is kept with the past.
+    expect(MyWay.lines(t.copy(landed: s(now))).$2.last.last.dx, closeTo(b.pos.dx, 1e-6));
+    final back = jsonDecode(jsonEncode(store.ways)) as Map;
+    expect((back[t.key] as List).length, 5);
+    store.trips = [];
+    const o = Trip('QTR9', '2026-01-02', '10:00', '', 'OTHH', 'EGLL');
+    MyWay.add(o, p(.5), now);
+    expect(store.ways.containsKey(t.key), isFalse, reason: 'deleted with the trip');
+    store.ways = {};
+    store.trips = trips;
+    // Wake me: planned, moved with the landing, once only.
+    final (w, no) = wakeOf(t.copy(wake: 60), now);
+    expect((no, w.wakeAt), (false, s(landingOf(t)!) - 3600));
+    expect(identical(wakeOf(w, now).$1, w), isTrue);
+    final later = wakeOf(w.copy(due: w.due + 1200), now).$1;
+    expect(later.wakeAt, w.wakeAt + 1200);
+    final (done, rang) = wakeOf(later, now.add(const Duration(hours: 3)));
+    expect((rang, done.wake, done.wakeAt), (true, 0, 0));
+    expect(wakeOf(t.copy(wake: 60, due: s(now) + 1800), now).$1.wakeAt, greaterThan(s(now)), reason: 'at once, not never');
+    expect(Trip.fromJson(jsonDecode(jsonEncode(w.toJson())))!.wakeAt, w.wakeAt);
+    expect(w.copy(landed: s(now)).wake, 0);
+    // The other devices learn neither the place nor the alarm.
+    expect(w.copy(fix: (1, 2), fixAt: 5).toShare().keys, isNot(anyOf(contains('xp'), contains('wk'), contains('wt'))));
+    // Between two places of the satellites the plane flies on.
+    MyFix.set(const Here(LatLon(50, 10), kmh: 900, track: 270), [50, 10, 0, 0, 0, 60, 10]);
+    expect(distanceKm(MyFix.fresh(DateTime.now())!.at, const LatLon(50, 10)), closeTo(15, 1));
+    MyFix.here = null;
   });
 
   test('the flight knows whether it flies', () {

@@ -15,6 +15,7 @@ import '../geo.dart';
 import '../live.dart';
 import '../airline_colors.dart';
 import '../map_view.dart';
+import '../me.dart';
 import '../offline.dart';
 import '../pilgrim.dart';
 import '../seat_plans.dart';
@@ -177,7 +178,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
   final extra = ValueNotifier<MapExtra?>(null);
   Timer? _t;
   Here? here;
-  bool gps = false, asking = false, moved = false;
+  bool gps = false, asking = false, moved = false, _rests = false;
   List<double>? raw;
 
   /// Whose satellites were already switched on: the page remembers it while the app runs.
@@ -216,7 +217,8 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
       if (t.who.isEmpty && d != null) {
         // One's own flight leaves when somebody says or sees that it left.
         _key = t.key;
-        gps = _asksFor == t.key;
+        gps = _asksFor == t.key || me.on;
+        me.give();
       } else if (d != null) {
         off = offOf(t) ?? d.add(const Duration(minutes: untilOff));
       }
@@ -269,8 +271,15 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         to = r != null && r.sure ? r.to : null;
         h = hereOf(a, r, now);
       }
+    } else if (gps && mine != null && now.difference(MyFix.at).inSeconds < Me.pause && (MyFix.here?.kmh ?? 0) > 300 && (MyFix.within ?? 0) <= 100) {
+      // Up in the air one place a minute is enough, and the battery lasts.
+      h = MyFix.fresh(now);
+      note = '';
+      if (!_rests) unawaited(Native.locateStop());
+      _rests = true;
     } else if (gps) {
       asking = true;
+      _rests = false;
       try {
         final l = raw = await Native.locate();
         if (l != null) {
@@ -287,8 +296,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
                 note = tr('The satellites say you are {0} from {1}. That does not fit this flight; near some countries they are disturbed on purpose. So you see the plane where it should be.', [distText(distanceKm(h.at, from!.at)), from!.place]);
                 h = null;
               } else {
-                final x = learn(t, s, h.at, now, kmh: h.kmh);
-                if (!identical(x, t)) store.setTrip(x);
+                seenAt(t, s, h.at, now, kmh: h.kmh);
                 if (s == Air.ground || s == Air.landed) h = Here(h.at, altM: h.altM, kmh: h.kmh, ground: true);
               }
             }
@@ -374,6 +382,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     if (gps) Native.locateStop();
     setState(() { gps = !gps; note = ''; here = null; moved = false; });
     _asksFor = gps ? _key ?? '' : '';
+    if (mine != null) me.turn(gps, here: false);
     _tick();
   }
 

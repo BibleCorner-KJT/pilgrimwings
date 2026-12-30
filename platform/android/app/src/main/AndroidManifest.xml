@@ -5,7 +5,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false"/>
-    <!-- Only for the pages "On board" and "Sky view", only after a tap. The exact place is never sent anywhere. -->
+    <!-- Only for the map and the pages "On board" and "Sky view", only after a tap. The exact place is never sent anywhere. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- "Wake me before landing" trembles. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- So that reminders and alerts come back after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -69,6 +71,9 @@
             android:grantUriPermissions="true"/>
         <service android:name=".FlightWatch" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Tells the user when a flight they follow takes off or lands"/>
+        </service>
+        <service android:name=".WakeRing" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Wakes the user before the landing, at the time they chose"/>
         </service>
         <meta-data android:name="flutterEmbedding" android:value="2"/>
     </application>

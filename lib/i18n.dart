@@ -43,6 +43,8 @@ String tr(String s, [List<Object?> a = const []]) {
 
 /// What Android says by itself while the app is closed.
 const androidWords = [
+  '10 more minutes',
+  'Wake me before landing',
   'Flights you follow',
   'Last seen low, close to {0}. The signal is often lost near the ground.',
   'No signal from {0} for now',

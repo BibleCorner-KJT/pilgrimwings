@@ -148,10 +148,27 @@ class Watcher extends ChangeNotifier {
             'body': '${tr('Leaves {0} at {1}', [offline.airport(t.from)?.place ?? t.from, t.dep])}${whoText(all).isEmpty ? '' : ' (${whoText(all)})'}'
           });
         }
+        // Found on the ground, one's place is found much faster in the air.
+        final board = d.subtract(const Duration(minutes: 25));
+        if (all.any((x) => x.who.isEmpty) && board.isAfter(now)) {
+          l.add({
+            'at': board.millisecondsSinceEpoch,
+            'title': tr('Soon on board: {0}', [n]),
+            'body': tr('Open the map in PilgrimWings and switch on your location before take-off. Then it is found much faster in the air.')
+          });
+        }
         final start = d.subtract(const Duration(hours: 6));
         if (start.isAfter(now)) {
           l.add({'at': start.millisecondsSinceEpoch, 'item': _tripItem(t, d)});
         }
+      }
+    }
+    for (final t in store.trips) {
+      if (t.wake > 0 && t.wakeAt * 1000 > now.millisecondsSinceEpoch) {
+        l.add({
+          'at': t.wakeAt * 1000,
+          'wake': {'title': tr('Wake up'), 'body': tr('Good morning! You land in about {0}.', [leftText(Duration(minutes: t.wake))]), 'sound': store.wakeSound}
+        });
       }
     }
     // The flight itself, to be seen at any time. It needs no internet.
@@ -315,6 +332,7 @@ class Watcher extends ChangeNotifier {
     if (_busy || store.state != StoreState.ready) return;
     final now = DateTime.now();
     findMine(now);
+    wakes(now);
     final l = [
       for (final f in store.favs) if (f.kind != FavKind.airport) f,
       for (final (t, _) in together(store.trips))
@@ -422,6 +440,21 @@ class Watcher extends ChangeNotifier {
   /// One's own plane under another number: among the planes that are loaded
   /// already, the only one of the same airline that is close to where it should
   /// be and flies the same way. Nobody is asked for it.
+  /// Moves "Wake me" with the landing. On Android the phone itself rings.
+  void wakes(DateTime now) {
+    for (final t in [...store.trips]) {
+      if (t.wake == 0) continue;
+      final (x, rang) = wakeOf(t, now);
+      if (!identical(x, t)) store.setTrip(x);
+      if (rang && !Platform.isAndroid) {
+        final s = tr('Good morning! You land in about {0}.', [leftText(Duration(minutes: t.wake))]);
+        said.add(s);
+        say(s);
+        Native.notify('KJT PilgrimWings', s);
+      }
+    }
+  }
+
   void findMine(DateTime now) {
     for (final t in store.trips) {
       if (t.who.isNotEmpty || t.callsign.length < 4 || airOf(t, now) != Air.air) continue;

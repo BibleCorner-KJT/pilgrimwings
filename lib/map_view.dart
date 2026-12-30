@@ -17,6 +17,7 @@ import 'ground.dart';
 import 'islands.dart';
 import 'live.dart';
 import 'looks.dart';
+import 'me.dart';
 import 'metro_layer.dart';
 import 'mine.dart';
 import 'offline.dart';
@@ -30,9 +31,11 @@ import 'screens/map_screen.dart' show bigCamera;
 import 'screens/onboard.dart' show OnboardScreen;
 import 'screens/pilgrim.dart';
 import 'screens/spot.dart';
+import 'screens/aloft.dart' show MyFix;
 import 'speed.dart';
 import 'sprites.dart';
 import 'store.dart' show Trip;
+import 'way.dart';
 import 'world.dart';
 
 /// Raised when something on the map itself changed: weather that came in, an
@@ -57,11 +60,14 @@ class MapExtra {
   final List<MapPin> pins;
   final List<List<Offset>> lines;
 
+  /// Lines of dots: what is only guessed.
+  final List<List<Offset>> guess;
+
   /// Small dots without a name, for airports of past flights.
   final List<Offset> dots;
   /// Small dots with a name, for the stops of a journey.
   final List<(Offset, String)> named;
-  const MapExtra(this.pins, {this.lines = const [], this.dots = const [], this.named = const []});
+  const MapExtra(this.pins, {this.lines = const [], this.guess = const [], this.dots = const [], this.named = const []});
 }
 
 /// What is pointed out on the main map.
@@ -1031,6 +1037,18 @@ class BasePainter extends CustomPainter {
       canvas.drawPath(path, under);
       canvas.drawPath(path, over);
     }
+    for (final l in e.guess) {
+      if (l.length < 2) continue;
+      for (final m in cam.trace(l).computeMetrics()) {
+        final step = math.max(9.0, m.length / 1200);
+        for (var d = 0.0; d < m.length; d += step) {
+          final o = m.getTangentForOffset(d)?.position;
+          if (o == null || !area.contains(o)) continue;
+          canvas.drawCircle(o, 2.6, Paint()..color = p.surface.withValues(alpha: .7));
+          canvas.drawCircle(o, 1.6, Paint()..color = p.accent);
+        }
+      }
+    }
     for (final d in e.dots) {
       final c = cam.toScreen(d);
       canvas.drawCircle(c, 4.4, Paint()..color = p.surface);
@@ -1599,13 +1617,12 @@ class PlanesPainter extends CustomPainter {
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      final r = live.routeOf(sel);
+      final r = live.routeOf(sel), own = only ? null : Mine.of(sel);
       if (r != null) {
-        _line(canvas, greatCircle(r.from.at, sel.trail.isEmpty ? here : sel.trail.first),
-            Paint()
-              ..color = p.accent.withValues(alpha: .55)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.2);
+        // Nobody saw this part, so it is dotted. One's own way is drawn below.
+        if (own == null || own.who.isNotEmpty || MyWay.count(own) == 0) {
+          _line(canvas, greatCircle(r.from.at, sel.trail.isEmpty ? here : sel.trail.first), Paint()..color = p.accent.withValues(alpha: .7), dotted: true);
+        }
         _line(canvas, greatCircle(here, r.to.at), Paint()..color = p.accent, dotted: true);
         for (final a in [r.from, r.to]) {
           final c = cam.toScreen(a.pos);
@@ -1722,6 +1739,22 @@ class PlanesPainter extends CustomPainter {
         ..strokeWidth = 2);
     }
 
+    void way(Trip t, LatLon here) {
+      if (t.who.isNotEmpty) return;
+      final (sure, guess) = MyWay.lines(t, here: here);
+      for (final l in guess) {
+        _line(canvas, l, Paint()..color = p.accent.withValues(alpha: .6), dotted: true);
+      }
+      for (final l in sure) {
+        _line(canvas, l, Paint()
+          ..color = p.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+      }
+    }
+
     void badge(Offset c, String name) {
       final t = _label(name, TextStyle(fontFamily: 'B612', fontWeight: FontWeight.w700, fontSize: 13, color: p.onAccent), ratio);
       // On the other side when there is no room.
@@ -1735,6 +1768,7 @@ class PlanesPainter extends CustomPainter {
     }
 
     for (final (a, c, t) in mine) {
+      if (!a.onGround) way(t, a.atTime(now));
       if (Mine.goal(t) case final to? when !a.onGround) {
         _line(canvas, greatCircle(a.atTime(now), to.at), Paint()..color = p.accent.withValues(alpha: .75), dotted: true);
       }
@@ -1746,6 +1780,7 @@ class PlanesPainter extends CustomPainter {
     // A small map in a page points at the place by itself.
     if (!only && identical(cam, bigCamera)) {
       for (final (t, h) in Mine.ghosts) {
+        if (!h.ground) way(t, h.at);
         final c = cam.toScreen(project(h.at.lat, h.at.lon));
         final to = Mine.goal(t);
         if (to != null && !h.ground) _line(canvas, greatCircle(h.at, to.at), Paint()..color = p.accent.withValues(alpha: .6), dotted: true);
@@ -1759,6 +1794,19 @@ class PlanesPainter extends CustomPainter {
         canvas.drawPath(s.path, Paint()..color = p.accent.withValues(alpha: h.ground ? 1 : .75));
         canvas.restore();
         badge(c, h.ground ? Mine.label(t, ground: true) : '${Mine.label(t)}, ${tr('estimate')}');
+      }
+    }
+    // Where one is oneself. In the air one's own plane says it.
+    if (!only && identical(cam, bigCamera) && !me.inAir) {
+      if (MyFix.fresh(now) case final h?) {
+        final c = cam.toScreen(project(h.at.lat, h.at.lon));
+        if (area.contains(c)) {
+          const blue = Color(0xFF2F80ED);
+          final r = (MyFix.within ?? 0) / 1000 / earthKm / 2 / math.pi / math.cos(h.at.lat * math.pi / 180) * 256 * math.pow(2, z);
+          if (r > 14) canvas.drawCircle(c, math.min(r, 400), Paint()..color = blue.withValues(alpha: .16));
+          canvas.drawCircle(c, 11, Paint()..color = Colors.white);
+          canvas.drawCircle(c, 8, Paint()..color = blue);
+        }
       }
     }
     if (sel != null) {

@@ -16,6 +16,7 @@ import '../offline.dart';
 import '../people.dart';
 import '../store.dart';
 import '../widgets.dart';
+import '../way.dart';
 import '../ticket.dart' show dayKey;
 import '../world.dart';
 import 'connect.dart';
@@ -399,12 +400,14 @@ class TripMenu extends StatelessWidget {
             0 => go(TripEdit(trip: t, past: past)),
             1 => go(ShareTrips(all)),
             3 => _off(),
+            4 => MyWay.show([for (final x in all) if (x.who.isEmpty) x].firstOrNull ?? t),
             _ => removeTrips(context, all, past: past),
           },
       itemBuilder: (_) => [
             for (final (i, icon, s) in [
               (0, Icons.edit_outlined, tr('Change')),
               (1, Icons.share_rounded, tr('Share')),
+              if (MyWay.count([for (final x in all) if (x.who.isEmpty) x].firstOrNull ?? t) > 1) (4, Icons.route_rounded, tr('The way you flew')),
               if (!past) (3, Icons.event_busy_rounded, tr('Cancelled by the airline')),
               (2, Icons.delete_outline_rounded, tr('Delete')),
             ])

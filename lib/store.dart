@@ -109,6 +109,10 @@ class Trip {
   final (double, double)? fix;
   final int fixAt;
 
+  /// Wake me this many minutes before the landing, 0 for not, and the moment that
+  /// the phone was asked for.
+  final int wake, wakeAt;
+
   /// The landing time was typed by the person, so nothing worked out replaces it.
   final bool said;
 
@@ -120,17 +124,18 @@ class Trip {
   final String ref;
   const Trip(this.callsign, this.day, this.dep, this.arr, this.from, this.to,
       {this.who = '', this.alert = true, this.gate = '', this.gateIn = '',
-      this.seat = '', this.home, this.lead, this.ref = '', this.term = '', this.termIn = '', this.off = 0, this.due = 0, this.landed = 0, this.wait = 0, this.said = false, this.fix, this.fixAt = 0});
+      this.seat = '', this.home, this.lead, this.ref = '', this.term = '', this.termIn = '', this.off = 0, this.due = 0, this.landed = 0, this.wait = 0, this.said = false, this.fix, this.fixAt = 0, this.wake = 0, this.wakeAt = 0});
 
   Trip copy({String? day, String? dep, String? arr, String? gate, String? gateIn, int? home, String? ref,
-          String? who, String? seat, int? lead, String? term, String? termIn, int? off, int? due, int? landed, int? wait, bool? said, (double, double)? fix, int? fixAt}) =>
+          String? who, String? seat, int? lead, String? term, String? termIn, int? off, int? due, int? landed, int? wait, bool? said, (double, double)? fix, int? fixAt, int? wake, int? wakeAt}) =>
       Trip(callsign, day ?? this.day, dep ?? this.dep, arr ?? this.arr, from, to,
           who: who ?? this.who, alert: alert, gate: gate ?? this.gate, gateIn: gateIn ?? this.gateIn,
           seat: seat ?? this.seat, home: home ?? this.home, lead: lead ?? this.lead, ref: ref ?? this.ref, term: term ?? this.term, termIn: termIn ?? this.termIn,
           off: off ?? this.off, due: due ?? this.due, landed: landed ?? this.landed, wait: wait ?? this.wait, said: said ?? this.said,
-          fix: (landed ?? this.landed) > 0 ? null : fix ?? this.fix, fixAt: (landed ?? this.landed) > 0 ? 0 : fixAt ?? this.fixAt);
+          fix: (landed ?? this.landed) > 0 ? null : fix ?? this.fix, fixAt: (landed ?? this.landed) > 0 ? 0 : fixAt ?? this.fixAt,
+          wake: (landed ?? this.landed) > 0 ? 0 : wake ?? this.wake, wakeAt: (landed ?? this.landed) > 0 ? 0 : wakeAt ?? this.wakeAt);
   Trip renamed(String callsign) => Trip(callsign, day, dep, arr, from, to,
-      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref, term: term, termIn: termIn, off: off, due: due, landed: landed, wait: wait, said: said, fix: fix, fixAt: fixAt);
+      who: who, alert: alert, gate: gate, gateIn: gateIn, seat: seat, home: home, lead: lead, ref: ref, term: term, termIn: termIn, off: off, due: due, landed: landed, wait: wait, said: said, fix: fix, fixAt: fixAt, wake: wake, wakeAt: wakeAt);
 
   /// The same flight on the same day, whoever sits in it.
   bool together(Trip o) => callsign == o.callsign && day == o.day && from == o.from && to == o.to;
@@ -152,9 +157,14 @@ class Trip {
         if (said) 'xs': 1,
         if (landed > 0) 'xl': landed,
         if (wait > 0) 'xw': wait,
+        if (wake > 0) 'wk': wake,
+        if (wakeAt > 0) 'wt': wakeAt,
         if (fix case final p? when fixAt > 0) 'xp': [p.$1, p.$2, fixAt],
         if (ref.isNotEmpty) 'b': ref,
       };
+  /// For the other devices: without the place and the alarm, which belong to
+  /// this one alone.
+  Map<String, dynamic> toShare() => toJson()..removeWhere((k, _) => const {'xp', 'wk', 'wt'}.contains(k));
   static Trip? fromJson(dynamic j) {
     if (j is! Map) return null;
     String s(String k) => j[k] is String ? j[k] as String : '';
@@ -164,7 +174,7 @@ class Trip {
     return Trip(s('c'), s('d'), s('p'), s('r'), s('f'), s('t'),
         who: s('w'), alert: j['a'] != false, gate: s('g'), gateIn: s('h'),
         seat: s('e'), home: j['v'] is int ? j['v'] as int : null, lead: j['q'] is int ? (j['q'] as int).clamp(0, 600) : null, ref: s('b'), term: s('tm'), termIn: s('tn'), off: n('xo'), due: n('xd'), said: j['xs'] == 1, landed: n('xl'), wait: n('xw'),
-        fix: x == null ? null : (x.$1, x.$2), fixAt: x?.$3 ?? 0);
+        fix: x == null ? null : (x.$1, x.$2), fixAt: x?.$3 ?? 0, wake: n('wk'), wakeAt: n('wt'));
   }
 }
 
@@ -438,7 +448,7 @@ class Native {
   }
 
   /// The phone's own position from its satellite receiver, asked for only in
-  /// "On board", "Sky view" and "Go with me" on a train. The sixth number says
+  /// "On board", "Sky view", on the map after a tap, and "Go with me" on a train. The sixth number says
   /// how many seconds old it is. Null while it is still searching; throws "denied" or "off".
   static Future<List<double>?> locate() async {
     try {
@@ -556,6 +566,9 @@ class Store extends ChangeNotifier {
 
   /// The map as a ball.
   bool globe = false;
+
+  /// The numbers of one's own flight on the map: one line, or all of them.
+  bool strip = false;
   void network(bool on) => change(() {
         backup = on;
         askNetwork = false;
@@ -564,6 +577,13 @@ class Store extends ChangeNotifier {
   /// The last sign of the flights somebody follows, to know them also in the
   /// silence over the sea. Only on this device.
   Map<String, dynamic> lastSeen = {};
+
+  /// Where one really was on one's own flights: latitude, longitude, second. Only
+  /// on this device, never synced and never shared; gone with the trip.
+  Map<String, List<List<num>>> ways = {};
+
+  /// Wake me with a sound too, not only by trembling.
+  bool wakeSound = false;
 
   /// What a flight was called on the radio the last time: QTR1 was QTR9AB.
   Map<String, String> onRadio = {};
@@ -734,9 +754,9 @@ class Store extends ChangeNotifier {
   /// and its password stay with each device.
   Map<String, dynamic> syncDoc() => {
         for (final f in favs) 'f:${f.kind.name}:${f.id}': f.toJson(),
-        for (final t in trips) 't:${t.key}': t.toJson(),
+        for (final t in trips) 't:${t.key}': t.toShare(),
         for (final t in tagNames) 'g:$t': 1,
-        for (final t in past) 'h:${t.key}': t.toJson(),
+        for (final t in past) 'h:${t.key}': t.toShare(),
         for (final r in rails) 'r:${r.key}': r.toJson(),
         for (final p in people) _person(p): p.toJson(),
         for (final v in visited) 'v:$v': 1,
@@ -788,9 +808,13 @@ class Store extends ChangeNotifier {
 
   void _takeDoc(Map<String, dynamic> d, Map<String, dynamic> now) {
     favs = _merged(d, 'f:', favs, (f) => 'f:${f.kind.name}:${f.id}', (f) => f.toJson(), Favourite.fromJson);
-    trips = _merged(d, 't:', trips, (t) => 't:${t.key}', (t) => t.toJson(), Trip.fromJson);
+    final own = {for (final t in trips) t.key: t};
+    trips = [
+      for (final t in _merged(d, 't:', trips, (t) => 't:${t.key}', (t) => t.toShare(), Trip.fromJson))
+        if (own[t.key] case final o? when !identical(o, t)) t.copy(fix: o.fix, fixAt: o.fixAt, wake: o.wake, wakeAt: o.wakeAt) else t
+    ];
     rails = _merged(d, 'r:', rails, (r) => 'r:${r.key}', (r) => r.toJson(), Rail.fromJson);
-    past = _merged(d, 'h:', past, (t) => 'h:${t.key}', (t) => t.toJson(), Trip.fromJson);
+    past = _merged(d, 'h:', past, (t) => 'h:${t.key}', (t) => t.toShare(), Trip.fromJson);
     people = _merged(d, 'p:', people, _person, (p) => p.toJson(), Traveller.fromJson);
     tagNames = _words(d, 'g:', tagNames);
     packing = _words(d, 'k:', packing);
@@ -1082,6 +1106,7 @@ class Store extends ChangeNotifier {
         // this one tells what the person really chose.
         if (!askNetwork) 'network': backup,
         if (globe) 'globe': true,
+        if (strip) 'strip': true,
         'lockAfter': lockAfter,
         'weather': weather,
         'updates': updates,
@@ -1108,6 +1133,8 @@ class Store extends ChangeNotifier {
         'rails': [for (final r in rails) r.toJson()],
         if (holy.isNotEmpty) 'holy': holy.toList(),
         if (doors.isNotEmpty) 'doors': doors,
+        if (ways.isNotEmpty) 'ways': ways,
+        if (wakeSound) 'wakeSound': true,
         if (!export && lastSeen.isNotEmpty) 'seen': lastSeen,
         if (!export && onRadio.isNotEmpty) 'radio2': onRadio,
         'lv': 1,
@@ -1144,6 +1171,7 @@ class Store extends ChangeNotifier {
     private = Net.off = j['private'] == true;
     prayers = j['prayers'] != false;
     globe = j['globe'] == true;
+    strip = j['strip'] == true;
     called = [
       for (final t in (j['called'] is List ? j['called'] as List : const []))
         // Two weeks later nobody waits for another flight.
@@ -1184,6 +1212,13 @@ class Store extends ChangeNotifier {
     ];
     rails = [for (final r in (j['rails'] ?? const []) as List) if (Rail.fromJson(r) case final x?) x];
     holy = {for (final k in (j['holy'] is List ? j['holy'] as List : const [])) if (const {'bible', 'council', 'monastery', 'church'}.contains(k)) '$k'};
+    wakeSound = j['wakeSound'] == true;
+    ways = {
+      if (j['ways'] case final Map m)
+        for (final e in m.entries)
+          if (e.value is List)
+            '${e.key}': [for (final x in e.value as List) if (x case [final num a, final num b, final int c] when a.abs() <= 90 && b.abs() <= 180) [a, b, c]]
+    };
     onRadio = {if (j['radio2'] case final Map m) for (final e in m.entries) if (e.value is String) '${e.key}': e.value as String};
     lastSeen = j['seen'] is Map ? Map<String, dynamic>.from(j['seen'] as Map) : {};
     doors = j['doors'] is Map ? Map<String, dynamic>.from(j['doors'] as Map) : {};

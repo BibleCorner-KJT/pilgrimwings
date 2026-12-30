@@ -169,6 +169,13 @@ jobs:
           adb shell "am broadcast -n $APP/.Wake --es title 'Tomorrow: ME 202 to Beirut' --es body 'Leaves London at 13:45'" >> out/watch.txt 2>&1
           sleep 20; adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > out/android-10-wake.png
           adb shell dumpsys activity services $APP | grep -E "ServiceRecord|isForeground" >> out/watch.txt
+          # Wake me before landing: it trembles and rings, ten more minutes plan it again, and Stop ends it.
+          adb shell logcat -c; adb shell cmd statusbar collapse; adb shell "am broadcast -n $APP/.Wake --es wake '{\"title\":\"Wake up\",\"body\":\"Good morning! You land in about 1 h.\",\"sound\":true}'" > out/wake.txt 2>&1; sleep 5
+          adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > out/android-4-wake.png
+          echo '--- ringing' >> out/wake.txt; adb shell dumpsys activity services $APP | grep -E 'ServiceRecord|isForeground' >> out/wake.txt; adb shell dumpsys vibrator_manager | grep -iE 'safe_travels|isVibrating|mCurrentVibration' | tail -5 >> out/wake.txt; adb shell dumpsys media.audio_flinger | grep -c 'yes' >> out/wake.txt || true; adb shell dumpsys audio | grep -iE 'state:started' | tail -3 >> out/wake.txt || true
+          adb shell "am startservice -n $APP/.WakeRing -a later --es wake '{\"title\":\"Wake up\",\"body\":\"Test\",\"sound\":true}'" >> out/wake.txt 2>&1; sleep 3
+          echo '--- later' >> out/wake.txt; adb shell dumpsys activity services $APP | grep -E 'ServiceRecord' >> out/wake.txt || echo 'service gone' >> out/wake.txt; adb shell dumpsys alarm | grep -A3 -E "$APP" | grep -iE 'alarmclock|type=RTC_WAKEUP|\.Wake' | head -5 >> out/wake.txt || true
+          adb shell logcat -d | grep -E 'AndroidRuntime|WakeRing' | tail -20 >> out/wake.txt || true
           # The phone restarts: the locked plan is read again and the moments are set.
           adb shell am force-stop $APP; sleep 2; adb shell dumpsys alarm | grep -c "$APP" > out/boot.txt; adb shell ls -la /data/data/$APP/no_backup >> out/boot.txt
           adb shell "am broadcast -a android.intent.action.BOOT_COMPLETED -n $APP/.Boot" >> out/boot.txt 2>&1; sleep 4; adb shell dumpsys alarm | grep "$APP" | head -6 >> out/boot.txt

@@ -286,7 +286,7 @@ String lateText(Airport to, String ticket, DateTime landing) {
 
 String leftText(Duration d) => d.inMinutes < 60
     ? tr('{0} min', [d.inMinutes])
-    : tr('{0} h {1} min', [d.inHours, d.inMinutes % 60]);
+    : d.inMinutes % 60 == 0 ? tr('{0} h', [d.inHours]) : tr('{0} h {1} min', [d.inHours, d.inMinutes % 60]);
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
   'September', 'October', 'November', 'December'];
 const _short = ['Jan', 'Feb', 'Mar', 'Apr', 'May (short)', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

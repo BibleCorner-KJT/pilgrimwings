@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -12,6 +14,7 @@ import '../geo.dart';
 import '../live.dart';
 import '../looks.dart';
 import '../map_view.dart';
+import '../me.dart';
 import '../offline.dart';
 import '../planet.dart';
 import '../store.dart';
@@ -76,6 +79,9 @@ void showOnMap(Aircraft a) {
   mainCamera.show(a.at, zoom: mainCamera.zoom < 6 ? 6 : mainCamera.zoom);
 }
 
+/// For the test pictures: only Android has satellites.
+bool meButton = false;
+
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
   @override
@@ -83,7 +89,7 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
-  Timer? _soon, _keep, _place;
+  Timer? _soon, _keep, _place, _here;
 
   @override
   void initState() {
@@ -92,6 +98,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     mainCamera.addListener(_looking);
     filter.addListener(_looking);
     store.addListener(_weather);
+    me.addListener(_placed);
+    _here = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (me.on && mounted && tab.value == 0 && ModalRoute.of(context)?.isCurrent != false) me.look();
+    });
     if (!live.paused) {
       store.aside('planes').then((s) { if (s != null) live.recall(s); });
       _keep = Timer.periodic(const Duration(seconds: 60), (_) => _remember());
@@ -108,6 +118,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     mainCamera.removeListener(_looking);
     filter.removeListener(_looking);
     store.removeListener(_weather);
+    me.removeListener(_placed);
+    _here?.cancel();
     _soon?.cancel();
     _keep?.cancel();
     _place?.cancel();
@@ -173,6 +185,35 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     chosenAirport.value = null;
     if (a != selected.value) following.value = false;
     selected.value = a;
+  }
+
+  /// Where am I? On, then back to the middle, and off when it is there already.
+  Future<void> _me() async {
+    final h = MyFix.fresh(DateTime.now());
+    if (me.on && h != null && distanceKm(mainCamera.centre, h.at) > mainCamera.halfKm.$1 * .15) return _toMe();
+    me.turn(!me.on);
+    setState(() => _find = me.on);
+    if (me.on) say(tr('Looking for your place. Under the open sky it takes a few seconds, inside some minutes.'));
+  }
+
+  bool _find = false;
+  void _toMe() {
+    final h = MyFix.fresh(DateTime.now());
+    if (h == null) return;
+    following.value = false;
+    mainCamera.show(h.at, zoom: math.max(mainCamera.zoom, 12));
+    _moved();
+  }
+
+  void _placed() {
+    if (!mounted) return;
+    if (me.note.isNotEmpty && _find) say(me.note);
+    if (_find && (MyFix.here != null || !me.on)) {
+      _find = false;
+      if (me.on) _toMe();
+    }
+    setState(() {});
+    mapRedraw.value++;
   }
 
   /// Flat or round.
@@ -260,8 +301,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                     ]),
                                     const SizedBox(height: 10),
                                     // In the air one's own numbers matter more than how many planes there are.
-                                    if (AloftNow.of(DateTime.now()) != null) const AloftStrip(),
-                                    if (AloftNow.of(DateTime.now()) == null || live.problem != null || live.filling) _status(),
+                                    if (AloftNow.of(DateTime.now()) != null) ...[const AloftStrip(), if (live.problem != null) const SizedBox(height: 8)],
+                                    if (live.problem != null || AloftNow.of(DateTime.now()) == null) _status(),
                                     const GroundFilter(),
                                     if (mapExtra.value != null)
                                       Padding(
@@ -298,6 +339,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   // The card is taller when the person reads large letters.
                   : (a == null ? 335 : 350) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
               child: Column(children: [
+                if (a == null && port == null && !measuring && (Platform.isAndroid || meButton) && AloftNow.of(DateTime.now()) == null) ...[
+                  SquareButton(me.on ? Icons.my_location_rounded : Icons.location_searching_rounded, tr('Where am I?'), _me, on: me.on),
+                  const SizedBox(height: 8),
+                ],
                 if (a == null && port == null && (wide || !measuring)) ...[
                   SquareButton(mainCamera.globe ? Icons.map_outlined : Icons.public_rounded, tr(mainCamera.globe ? 'Flat map' : 'Globe'), _turn),
                   if (!measuring) ...[
@@ -341,7 +386,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         : null;
     final String? s = live.problem ??
         fleet ??
-        (live.filling
+        // Said only while there is nothing to see yet.
+        (live.filling && live.planes.isEmpty
             ? tr('Loading planes')
             : live.partial && mainCamera.zoom < 5
                 ? tr('Zoom in to see every plane')

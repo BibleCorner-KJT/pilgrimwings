@@ -21,6 +21,7 @@ import org.json.JSONObject
  */
 class Wake : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        i.getStringExtra("wake")?.let { return WakeRing.start(c, it) }
         i.getStringExtra("card")?.let { return card(c, JSONObject(it)) }
         val item = i.getStringExtra("item")
         if (item != null) {
@@ -101,6 +102,11 @@ class Wake : BroadcastReceiver() {
                 val flight = j.optJSONObject("card")
                 if (flight != null && j.getLong("at") <= System.currentTimeMillis()) {
                     card(c, flight)
+                    continue
+                }
+                val ring = j.optJSONObject("wake")
+                if (ring != null) {
+                    WakeRing.plan(c, j.getLong("at"), ring.toString(), FIRST + n)
                     continue
                 }
                 val i = Intent(c, Wake::class.java).putExtra("backup", backup)

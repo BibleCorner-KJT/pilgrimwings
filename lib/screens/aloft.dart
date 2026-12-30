@@ -11,9 +11,11 @@ import '../app.dart';
 import '../geo.dart';
 import '../i18n.dart';
 import '../live.dart';
+import '../me.dart';
 import '../offline.dart' show Airport;
 import '../store.dart';
 import '../ticket.dart' show dayKey;
+import '../way.dart';
 import '../widgets.dart';
 import 'connect.dart' show arrival;
 import 'gate.dart';
@@ -153,13 +155,41 @@ void _keep(Trip was, Trip t) {
   if (!identical(was, t)) store.setTrip(t);
 }
 
+/// One's own flight that is in the air or about to be.
+Trip? ownFlight(DateTime now) {
+  Trip? next;
+  for (final t in store.trips) {
+    if (t.who.isNotEmpty) continue;
+    if (airOf(t, now) == Air.air) return t;
+    if (next == null && t.landed == 0 && activeTrip(t, now) && const {Phase.airport, Phase.air}.contains(phaseOf(t, now))) next = t;
+  }
+  return next;
+}
+
+/// A sure place of a flight: what it says about the times, and one more point of
+/// the way that was really flown.
+void seenAt(Trip t, Air? s, LatLon p, DateTime now, {double? kmh}) {
+  if (s == Air.air) MyWay.add(t, p, now);
+  _keep(t, learn(t, s, p, now, kmh: kmh));
+}
+
+/// Is it time to wake somebody? The trip with the moment for the phone, which
+/// moves with the landing, and whether that moment has just passed.
+(Trip, bool) wakeOf(Trip t, DateTime now) {
+  final land = landingOf(t);
+  if (t.wake <= 0 || land == null) return (t, false);
+  if (t.wakeAt > 0 && _s(now) >= t.wakeAt) return (t.copy(wake: 0, wakeAt: 0), true);
+  final due = math.max(_s(land) - t.wake * 60, _s(now) + 15);
+  return (t.wakeAt > 0 && (due - t.wakeAt).abs() < 90 ? t : t.copy(wakeAt: due), false);
+}
+
 /// A plane that volunteers hear tells about every trip with its number.
 void heard(Aircraft p, DateTime now) {
   for (final t in [...store.trips]) {
     final d = departure(t);
     if (t.callsign != p.callsign && !watcher.isPlane(t, p) || d == null || now.isBefore(d.subtract(const Duration(minutes: 20))) || !activeTrip(t, now)) continue;
     if (t.landed > 0 || now.difference(p.seen).inMinutes.abs() > 3) continue;
-    _keep(t, learn(t, readPlace(t, p.at, altM: p.onGround ? 0 : 9000, kmh: p.onGround ? 0 : math.max(200, (p.speedKt ?? 0) * 1.852)), p.at, now));
+    seenAt(t, readPlace(t, p.at, altM: p.onGround ? 0 : 9000, kmh: p.onGround ? 0 : math.max(200, (p.speedKt ?? 0) * 1.852)), p.at, now);
   }
 }
 
@@ -267,6 +297,75 @@ class LandingRow extends StatelessWidget {
   }
 }
 
+/// "Wake me": how long before the landing, and with a sound or not.
+class WakeRow extends StatelessWidget {
+  final Trip trip;
+  const WakeRow(this.trip, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final t = currentTrip(trip), b = offline.airport(t.to);
+    if (b == null || t.who.isNotEmpty) return const SizedBox.shrink();
+    final at = t.wakeAt > 0 ? DateTime.fromMillisecondsSinceEpoch(t.wakeAt * 1000) : null;
+    return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [
+          Icon(t.wake > 0 ? Icons.alarm_on_rounded : Icons.alarm_rounded, color: pal.accent, size: 26),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(
+                  t.wake > 0 && at != null
+                      ? tr('Wakes you at about {0}, {1} before landing', [clock(zoneTime(b, at) ?? at), leftText(Duration(minutes: t.wake))])
+                      : tr('Wake me before landing'),
+                  style: txt(18, w: 700))),
+          TextButton(onPressed: () => askWake(context, t), child: Text(tr(t.wake > 0 ? 'Change' : 'Choose'), style: txt(15, w: 700, c: pal.accent))),
+        ]));
+  }
+}
+
+Future<void> askWake(BuildContext context, Trip t) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: pal.surface,
+    showDragHandle: true,
+    isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (c) => ListenableBuilder(
+        listenable: store,
+        builder: (c, _) {
+          final x = currentTrip(t), left = landingOf(x)?.difference(DateTime.now()).inMinutes ?? 0;
+          return SafeArea(
+              child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(tr('Wake me before landing'), style: txt(23, w: 700)),
+                    const SizedBox(height: 12),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      Chip2(tr('Off'), x.wake == 0, () => store.setTrip(x.copy(wake: 0, wakeAt: 0))),
+                      for (final m in const [30, 45, 60, 90])
+                        if (left > m + 2) Chip2(leftText(Duration(minutes: m)), x.wake == m, () {
+                          Native.askNotify();
+                          store.setTrip(wakeOf(x.copy(wake: m, wakeAt: 0), DateTime.now()).$1);
+                        }),
+                    ]),
+                    if (Platform.isAndroid) ...[
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: store.wakeSound,
+                          onChanged: (v) => store.change(() => store.wakeSound = v),
+                          title: Text(tr('With a sound'), style: txt(17, w: 700)),
+                          subtitle: Text(tr('Without it the phone only trembles. With headphones on, you alone hear it.'), style: txt(15, c: pal.muted))),
+                    ],
+                    const SizedBox(height: 10),
+                    Text(
+                        tr(Platform.isAndroid
+                            ? 'It works in flight mode and when the app is closed. Keep the phone on your body. The landing time is an estimate, and it can only follow a change while the app is open: when you must not miss it, set the alarm clock of your phone too.'
+                            : 'It works only while the app is open and the device is awake. The landing time is an estimate: when you must not miss it, set another alarm too.'),
+                        style: txt(15, c: pal.muted)),
+                    const SizedBox(height: 16),
+                    BigButton('Done', () => Navigator.of(c).pop()),
+                  ])));
+        }));
+
 /// One's own place from the satellites of the phone, for the map and for On
 /// board. Kept in the memory only, and read only while one asks for it.
 class MyFix {
@@ -287,11 +386,17 @@ class MyFix {
     final age = now.difference(at).inSeconds.abs(), m = within;
     if (here == null || age > 150) return (const Color(0xFFE5484D), tr('GPS: not found yet. Hold the phone at the window'));
     final how = m == null ? '' : ', ${tr('exact to {0}', [m < 995 ? '${math.max(5, (m / 5).round() * 5)} m' : '${(m / 1000).round()} km'])}';
-    if (age > 30) return (const Color(0xFFE0A100), tr('GPS: last place {0} s ago', [age]));
+    if (age > 75) return (const Color(0xFFE0A100), tr('GPS: last place {0} s ago', [age]));
     return m != null && m > 100 ? (const Color(0xFFE0A100), '${tr('GPS: weak')}$how') : (const Color(0xFF2FA84F), '${tr('GPS: your place is found')}$how');
   }
 
-  static Here? fresh(DateTime now) => here != null && now.difference(at).inSeconds.abs() < 150 ? here : null;
+  /// Between two places the plane flies on: straight, and as fast as it was.
+  static Here? fresh(DateTime now) {
+    final h = here, s = now.difference(at).inSeconds;
+    if (h == null || s.abs() >= 150) return null;
+    if (s < 3 || (h.kmh ?? 0) < 300 || h.track == null) return h;
+    return Here(destination(h.at, h.track!, h.kmh! * s / 3600), altM: h.altM, kmh: h.kmh, track: h.track);
+  }
 }
 
 /// What one wants to know in the air: how far it still is, how fast one flies
@@ -346,68 +451,43 @@ class AloftStrip extends StatefulWidget {
 
 class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
   Timer? _t;
-  static bool gps = false;
-  bool _asking = false;
-  String note = '';
+  bool get gps => me.on;
+  String get note => me.note;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _t = Timer.periodic(const Duration(seconds: 10), (_) => _tick());
-    if (gps) _tick();
+    _t = Timer.periodic(const Duration(seconds: 5), (_) => _tick());
+    me.addListener(_new);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    me.removeListener(_new);
     _t?.cancel();
-    if (gps) unawaited(Native.locateStop());
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (gps && s == AppLifecycleState.paused) unawaited(Native.locateStop());
+    if (s == AppLifecycleState.paused) me.rest();
   }
 
-  Future<void> _tick() async {
-    if (!mounted) return;
-    setState(() {});
-    // Nobody looks at the map: the receiver rests.
-    if (!gps || _asking || tab.value != 0 && ModalRoute.of(context)?.isFirst != false || WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return;
-    _asking = true;
-    try {
-      final l = await Native.locate(), t = AloftNow.of(DateTime.now())?.trip;
-      if (l != null && t != null && (l.length < 6 || l[5] < 60)) {
-        double? v(int i) => l[i].isNaN ? null : l[i];
-        final h = Here(LatLon(l[0], l[1]), altM: v(2), kmh: v(3) == null ? null : v(3)! * 3.6, track: v(4));
-        if (readPlace(t, h.at, altM: h.altM, kmh: h.kmh) == Air.ask) {
-          note = tr('The satellites are disturbed here');
-        } else {
-          MyFix.set(h, l);
-          note = '';
-          final x = learn(t, readPlace(t, h.at, altM: h.altM, kmh: h.kmh), h.at, DateTime.now(), kmh: h.kmh);
-          if (!identical(x, t)) store.setTrip(x);
-        }
-      }
-    } catch (e) {
-      gps = false;
-      note = e == 'off' ? tr('Location is switched off on this phone') : tr('No permission for the location');
-    } finally {
-      _asking = false;
-    }
+  void _new() {
     if (mounted) setState(() {});
   }
 
-  void _satellites() {
-    setState(() {
-      gps = !gps;
-      note = '';
-      if (!gps) MyFix.here = null;
-    });
-    gps ? _tick() : unawaited(Native.locateStop());
+  void _tick() {
+    if (!mounted) return;
+    setState(() {});
+    // Nobody looks at it: then the receiver rests too.
+    if (ModalRoute.of(context)?.isCurrent != false && (ModalRoute.of(context)?.isFirst != true || tab.value == 0)) me.look();
   }
+
+  void _satellites() => me.turn(!me.on);
 
   @override
   Widget build(BuildContext context) {
@@ -418,37 +498,60 @@ class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
       Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(13, c: pal.muted)),
       FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(v, style: figure(18))),
     ]));
+    final land = landingOf(n.trip), open = store.strip, left = land?.difference(DateTime.now()) ?? Duration.zero;
     return Material(
         color: pal.surface,
         elevation: 3,
         shadowColor: Colors.black45,
         borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => go(OnboardScreen(trip: n.trip)),
-            child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 4, 9),
-                child: Row(children: [
-                  Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      fact(tr('To go'), distText(n.toGo)),
-                      const SizedBox(width: 8),
-                      fact(tr('Speed'), n.kmh == null ? '–' : speedText(n.kmh! / 1.852)),
-                      const SizedBox(width: 8),
-                      fact(tr('Flown'), distText(n.flown)),
-                    ]),
-                    if (gps && note.isEmpty)
-                      const GpsLight()
-                    else
-                      Text(note.isNotEmpty ? note : '${offline.flightLabel(n.trip.callsign)}: ${n.real ? tr('from the plane') : tr('Estimate')}', style: txt(13, w: 600, c: n.real ? pal.accent : pal.muted)),
-                  ])),
-                  if (Platform.isAndroid || widget.still != null)
-                    IconButton(
-                        onPressed: _satellites,
-                        tooltip: gps ? tr('Stop using my location') : tr('Use my location'),
-                        icon: Icon(gps ? Icons.my_location_rounded : Icons.location_searching_rounded, color: gps ? pal.accent : pal.muted)),
-                ]))));
+        clipBehavior: Clip.antiAlias,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // One line, until one wants to know more.
+          Semantics(
+              button: true,
+              expanded: open,
+              child: InkWell(
+                  onTap: () => store.change(() => store.strip = !open),
+                  child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
+                      child: Row(children: [
+                        Icon(Icons.flight_land_rounded, size: 20, color: pal.accent),
+                        const SizedBox(width: 9),
+                        Expanded(
+                            child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(left.inMinutes < 1 ? tr('Landing now') : tr('Lands in about {0}', [leftText(left)]), style: txt(16, w: 700)))),
+                        const SizedBox(width: 6),
+                        Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: pal.muted),
+                      ])))),
+          if (open)
+            InkWell(
+                onTap: () => go(OnboardScreen(trip: n.trip)),
+                child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 4, 9),
+                    child: Row(children: [
+                      Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          fact(tr('To go'), distText(n.toGo)),
+                          const SizedBox(width: 8),
+                          fact(tr('Speed'), n.kmh == null ? '–' : speedText(n.kmh! / 1.852)),
+                          const SizedBox(width: 8),
+                          fact(tr('Flown'), distText(n.flown)),
+                        ]),
+                        if (gps && note.isEmpty)
+                          const GpsLight()
+                        else
+                          Text(note.isNotEmpty ? note : '${offline.flightLabel(n.trip.callsign)}: ${n.real ? tr('from the plane') : tr('Estimate')}', style: txt(13, w: 600, c: n.real ? pal.accent : pal.muted)),
+                      ])),
+                      if (Platform.isAndroid || widget.still != null)
+                        IconButton(
+                            onPressed: _satellites,
+                            tooltip: gps ? tr('Stop using my location') : tr('Use my location'),
+                            icon: Icon(gps ? Icons.my_location_rounded : Icons.location_searching_rounded, color: gps ? pal.accent : pal.muted)),
+                    ]))),
+        ]));
   }
 }
 
@@ -482,11 +585,34 @@ class TakeOffCard extends StatelessWidget {
         : s == Air.air
             ? (off == null ? tr('In the air') : tr('Took off at {0}, time in {1}', [offText(t), a?.place ?? '']))
             : s == Air.ask ? tr('Have you taken off?') : tr('On board, not taken off yet');
+    if (s == Air.air && !landing) {
+      return ValueListenableBuilder(valueListenable: open, builder: (context, isOpen, _) => _box(context, t, s, title, late, a, off, landing, isOpen));
+    }
+    return _box(context, t, s, title, late, a, off, landing, true);
+  }
+
+  /// In the air the card is one line until somebody opens it.
+  static final open = ValueNotifier<bool>(false);
+
+  Widget _box(BuildContext context, Trip t, Air s, String title, Duration late, Airport? a, DateTime? off, bool landing, bool isOpen) {
+    final fly = s == Air.air && !landing, b = offline.airport(t.to), l = landingOf(t)!;
     return Container(
         margin: const EdgeInsets.only(top: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: pal.accent.withValues(alpha: .6), width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (fly)
+            InkWell(
+                onTap: () => open.value = !isOpen,
+                child: Row(children: [
+                  Icon(Icons.flight_land_rounded, color: pal.accent, size: 26),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(tr('Lands at about {0}, in {1}', [clock(b == null ? l : zoneTime(b, l) ?? l), leftText(l.difference(DateTime.now()))]), style: txt(18, w: 700))),
+                  if (t.wake > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.alarm_on_rounded, color: pal.accent, size: 22)),
+                  Icon(isOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: pal.muted, size: 28),
+                ])),
+          if (isOpen) ...[
+          if (fly) const SizedBox(height: 12),
           Row(children: [
             Icon(landing ? Icons.flight_land_rounded : s == Air.air ? Icons.flight_rounded : Icons.flight_takeoff_rounded, color: pal.accent, size: 26),
             const SizedBox(width: 10),
@@ -498,6 +624,7 @@ class TakeOffCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(tr('{0} later than planned. All times have moved with it.', [leftText(late)]), style: txt(15, c: pal.muted))),
           if (s == Air.air && !landing) LandingRow(t),
+          if (s == Air.air && !landing) WakeRow(t),
           if (landing) ...[
             const SizedBox(height: 12),
             _two(BigButton('Yes', () => store.setTrip(t.copy(landed: _s(DateTime.now())))),
@@ -521,6 +648,7 @@ class TakeOffCard extends StatelessWidget {
           if (satellites != null && Platform.isAndroid && s != Air.air && !landing) ...[
             const SizedBox(height: 10),
             BigButton('Let the satellites tell', satellites!, quiet: true, icon: Icons.satellite_alt_rounded),
+          ],
           ],
         ]));
   }

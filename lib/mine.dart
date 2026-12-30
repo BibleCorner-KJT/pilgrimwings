@@ -4,6 +4,7 @@
 import 'app.dart';
 import 'i18n.dart';
 import 'live.dart';
+import 'me.dart';
 import 'offline.dart' show Airport;
 import 'screens/aloft.dart';
 import 'screens/lists.dart';
@@ -36,7 +37,7 @@ class Mine {
     _ghosts = [
       for (final t in store.trips)
         if (t.who.isEmpty && !seen.contains(t.key) && const {Phase.airport, Phase.air}.contains(phaseOf(t, now)))
-          if (placeOf(t, now) case final h?) (t, h)
+          if ((phaseOf(t, now) == Phase.air && me.inAir ? MyFix.fresh(now) : null) ?? placeOf(t, now) case final h?) (t, h)
     ];
   }
 

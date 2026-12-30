@@ -75,6 +75,8 @@ import 'package:safe_travels/version.dart';
 import 'package:safe_travels/screens/flight.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/map_screen.dart';
+import 'package:safe_travels/way.dart' show MyWay;
+import 'package:safe_travels/screens/aloft.dart';
 import 'package:safe_travels/screens/menu.dart';
 import 'package:safe_travels/screens/people.dart';
 import 'package:safe_travels/screens/planes.dart';
@@ -214,6 +216,10 @@ void main() {
     store.theme = theme;
     store.language = 'en';
     pastTrips.value = false;
+    TakeOffCard.open.value = false;
+    MyFix.here = null;
+    meButton = false;
+    mapExtra.value = null;
     store.people = const [Traveller('George', 'me', until: '2031-05-01'), Traveller('Mum', 'parent', until: '2027-04-01'), Traveller('Anna', 'child')];
     store.viewLat = at0.lat;
     store.viewLon = at0.lon;
@@ -541,6 +547,34 @@ void main() {
   }
   testWidgets('fly timeline waiting', (t) => shoot(t, '47-line-ask', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(40)]));
   testWidgets('fly timeline air', (t) => shoot(t, '47-line-air', size: const Size(390, 1500), page: Builder(builder: (_) => TimelineScreen(store.trips.first.key)), before: () => store.trips = [late(150).copy(off: ago(95))]));
+  for (final (n, th, g, z) in const [('open', 'dark', false, 4.2), ('globe', 'light', true, 2.6)]) {
+    testWidgets('fly way $n', (t) => shoot(t, '48-way-$n', theme: th, zoom: z, at0: const LatLon(46, 14), before: () {
+          final f = late(170).copy(off: ago(150)), a = offline.airport(f.from)!, b = offline.airport(f.to)!, l = greatCircle(a.at, b.at, steps: 100);
+          store.trips = [f];
+          store.strip = true;
+          store.globe = g;
+          store.ways = {f.key: [for (final (i, x) in const [(5, 140), (8, 135), (11, 128), (14, 122), (17, 115), (38, 75), (41, 68), (44, 61), (47, 55)]) if (unproject(l[i]) case final p) [p.lat + (i > 30 ? 2.4 : 1.2), p.lon, ago(x)]]};
+        }));
+  }
+  testWidgets('fly way later', (t) => shoot(t, '48-way-later', zoom: 4, at0: const LatLon(46, 14), before: () {
+        final f = late(400).copy(off: ago(380), landed: ago(100)), l = greatCircle(offline.airport(f.from)!.at, offline.airport(f.to)!.at, steps: 100);
+        store.trips = [f];
+        store.ways = {f.key: [for (var i = 5; i < 96; i += 3) if (i < 30 || i > 55) if (unproject(l[i]) case final p) [p.lat + 1.5, p.lon, ago(370 - i * 3)]]};
+      }, after: () async { MyWay.show(store.trips.first); await t.pump(); await t.pump(const Duration(milliseconds: 400)); }));
+  testWidgets('fly wake', (t) => shoot(t, '48-wake', at: 4, size: const Size(390, 1100), before: () => store.trips = [late(150).copy(off: ago(95), wake: 60)], after: () async {
+        TakeOffCard.open.value = true;
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 300));
+      }));
+  testWidgets('fly wake ask', (t) => shoot(t, '48-wake-ask', at: 4, before: () => store.trips = [late(150).copy(off: ago(95))], after: () async {
+        unawaited(askWake(t.element(find.byType(Scaffold).first), store.trips.first));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 500));
+      }));
+  testWidgets('fly dot', (t) => shoot(t, '48-dot', zoom: 12, at0: const LatLon(37.976, 23.73), before: () {
+        meButton = true;
+        MyFix.set(const Here(LatLon(37.976, 23.73)), [37.976, 23.73, 0, 0, 0, 1, 250]);
+      }));
   testWidgets('fly map at the gate', (t) => shoot(t, '47-map-gate', zoom: 8, at0: const LatLon(51.3, .2), before: () => store.trips = [late(40)]));
   testWidgets('fly map estimate', (t) => shoot(t, '47-map-air', zoom: 4.6, theme: 'light', at0: const LatLon(46, 14), before: () => store.trips = [late(150).copy(off: ago(95))]));
   testWidgets('trips cancelled', (t) => shoot(t, 'g4-cancelled', at: 3, before: () => store.called = [soon(const Duration(hours: 30)), soon(const Duration(hours: 30), who: 'Mum')]));
