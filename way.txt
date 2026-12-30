@@ -1,0 +1,162 @@
+Starting service: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }
+=== screen on
+  mWakefulness=Awake
+12-30 19:48:58.485   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:48:59.090   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:48:59.090   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:00.092   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:00.092   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:00.396   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:00.396   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:01.096   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:01.096   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:02.122   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:02.122   937  2473 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:327
+12-30 19:49:02.206  2282  2282 I WayWatch: kept one place
+12-30 19:49:02.214   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda13@1254bae
+12-30 19:49:02.214   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda12@846d4f
+12-30 19:49:02.357  2282  2282 I WayWatch: handed over 1
+      last location=Location[gps 48.500000,2.209998 hAcc=5.0 et=+1m8s643ms alt=11000.0 vAcc=0.5 vel=231.4998 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]}]
+      service: ProviderRequest[OFF]
+      last location=null
+      service: ProviderRequest[OFF]
+      last location=Location[gps 48.500000,2.209998 hAcc=5.0 et=+1m8s643ms alt=11000.0 vAcc=0.5 vel=231.4998 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]}]
+      10141/today.knowingjesus.safe_travels: min/max interval = 2s/2s, total/active/foreground duration = +3s878ms/+3s877ms/+3s878ms, locations = 1
+    12-30 19:48:20.936: passive provider request = ProviderRequest[@0]
+    12-30 19:48:58.328: gps provider +registration 10141/today.knowingjesus.safe_travels/22791818 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:48:58.329: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:02.133: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/22791818
+    12-30 19:49:02.206: gps provider -registration 10141/today.knowingjesus.safe_travels/22791818
+    12-30 19:49:02.206: gps provider request = ProviderRequest[OFF]
+  * ServiceRecord{c97481 u0 today.knowingjesus.safe_travels/.WayWatch}
+    intent={cmp=today.knowingjesus.safe_travels/.WayWatch}
+    mAllowWhileInUsePermissionInFgsReason=SYSTEM_UID
+    infoAllowStartForeground=[callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=12 types=00000008 foregroundNoti=Notification(channel=way shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+Uid mode: COARSE_LOCATION: foreground
+FINE_LOCATION: foreground
+FINE_LOCATION: allow; time=+14s893ms ago
+MONITOR_LOCATION: allow; time=+18s696ms ago; duration=+3s877ms
+MONITOR_HIGH_POWER_LOCATION: allow; time=+18s696ms ago; duration=+3s877ms
+Starting service: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }
+=== screen off
+  mWakefulness=Asleep
+12-30 19:49:22.487   509  1659 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 19:49:23.171   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:23.171   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:24.111   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:24.111   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:25.111   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:25.111   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:26.133   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:26.133   937  2520 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:327
+12-30 19:49:26.167  2282  2282 I WayWatch: kept one place
+12-30 19:49:26.193   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda13@1254bae
+12-30 19:49:26.193   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda12@846d4f
+12-30 19:49:32.358  2282  2282 I WayWatch: handed over 1
+      service: ProviderRequest[OFF]
+      last location=Location[gps 48.500000,2.279998 hAcc=5.0 et=+1m32s654ms alt=11000.0 vAcc=0.5 vel=231.4998 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]}]
+      10141/today.knowingjesus.safe_travels: min/max interval = 2s/2s, total/active/foreground duration = +7s545ms/+7s544ms/+7s545ms, locations = 2
+    12-30 19:48:20.937: passive provider request = ProviderRequest[@0]
+    12-30 19:48:58.329: gps provider +registration 10141/today.knowingjesus.safe_travels/22791818 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:48:58.330: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:02.134: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/22791818
+    12-30 19:49:02.207: gps provider -registration 10141/today.knowingjesus.safe_travels/22791818
+    12-30 19:49:02.207: gps provider request = ProviderRequest[OFF]
+    12-30 19:49:22.509: gps provider +registration 10141/today.knowingjesus.safe_travels/D7EF1891 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:22.509: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:26.176: gps provider -registration 10141/today.knowingjesus.safe_travels/D7EF1891
+    12-30 19:49:26.176: gps provider request = ProviderRequest[OFF]
+    12-30 19:49:26.176: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/D7EF1891
+  * ServiceRecord{775af02 u0 today.knowingjesus.safe_travels/.WayWatch}
+    intent={cmp=today.knowingjesus.safe_travels/.WayWatch}
+    mAllowWhileInUsePermissionInFgsReason=SYSTEM_UID
+    infoAllowStartForeground=[callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=12 types=00000008 foregroundNoti=Notification(channel=way shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+Uid mode: COARSE_LOCATION: foreground
+FINE_LOCATION: foreground
+FINE_LOCATION: allow; time=+17s703ms ago
+MONITOR_LOCATION: allow; time=+21s353ms ago; duration=+3s667ms
+MONITOR_HIGH_POWER_LOCATION: allow; time=+21s353ms ago; duration=+3s667ms
+Starting service: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }
+=== other app
+  mWakefulness=Awake
+12-30 19:49:51.321   509   526 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-30 19:49:52.201   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:52.201   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:53.124   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:53.124   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:54.165   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:54.165   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:49:55.125   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:49:55.125   937  2592 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:327
+12-30 19:49:55.198  2282  2282 I WayWatch: kept one place
+12-30 19:49:55.209   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda13@1254bae
+12-30 19:49:55.209   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda12@846d4f
+12-30 19:50:02.358  2282  2282 I WayWatch: handed over 1
+    12-30 19:48:58.330: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:02.134: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/22791818
+    12-30 19:49:02.207: gps provider -registration 10141/today.knowingjesus.safe_travels/22791818
+    12-30 19:49:02.207: gps provider request = ProviderRequest[OFF]
+    12-30 19:49:22.509: gps provider +registration 10141/today.knowingjesus.safe_travels/D7EF1891 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:22.509: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:26.176: gps provider -registration 10141/today.knowingjesus.safe_travels/D7EF1891
+    12-30 19:49:26.176: gps provider request = ProviderRequest[OFF]
+    12-30 19:49:26.176: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/D7EF1891
+    12-30 19:49:51.340: gps provider +registration 10141/today.knowingjesus.safe_travels/54383A87 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:51.340: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:55.177: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/54383A87
+    12-30 19:49:55.204: gps provider -registration 10141/today.knowingjesus.safe_travels/54383A87
+    12-30 19:49:55.204: gps provider request = ProviderRequest[OFF]
+  * ServiceRecord{189cece u0 today.knowingjesus.safe_travels/.WayWatch}
+    intent={cmp=today.knowingjesus.safe_travels/.WayWatch}
+    mAllowWhileInUsePermissionInFgsReason=SYSTEM_UID
+    infoAllowStartForeground=[callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=12 types=00000008 foregroundNoti=Notification(channel=way shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+Uid mode: COARSE_LOCATION: foreground
+FINE_LOCATION: foreground
+FINE_LOCATION: allow; time=+17s496ms ago
+MONITOR_LOCATION: allow; time=+21s333ms ago; duration=+3s863ms
+MONITOR_HIGH_POWER_LOCATION: allow; time=+21s332ms ago; duration=+3s863ms
+Starting service: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }
+=== screen off, second place after two minutes
+  mWakefulness=Asleep
+12-30 19:50:22.318   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda13@1254bae
+12-30 19:50:22.318   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda12@846d4f
+12-30 19:50:22.356  2282  2282 I WayWatch: handed over 1
+12-30 19:52:23.159   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:52:23.159   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:52:24.160   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:52:24.160   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:52:25.160   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:52:25.160   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:321
+12-30 19:52:26.160   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:311
+12-30 19:52:26.160   937  2667 D android.hardware.gnss-service.ranchu: Gnss:onGnssLocationCb:327
+12-30 19:52:26.165  2282  2282 I WayWatch: kept one place
+12-30 19:52:26.167   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda13@1254bae
+12-30 19:52:26.167   509   529 W AlarmManager: Unrecognized alarm listener com.android.server.location.gnss.GnssLocationProvider$$ExternalSyntheticLambda12@846d4f
+12-30 19:52:32.358  2282  2282 I WayWatch: handed over 1
+    12-30 19:49:51.339: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:49:55.176: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/54383A87
+    12-30 19:49:55.203: gps provider -registration 10141/today.knowingjesus.safe_travels/54383A87
+    12-30 19:49:55.203: gps provider request = ProviderRequest[OFF]
+    12-30 19:50:18.425: gps provider +registration 10141/today.knowingjesus.safe_travels/058A3345 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:50:18.426: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:50:22.160: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/058A3345
+    12-30 19:50:22.316: gps provider -registration 10141/today.knowingjesus.safe_travels/058A3345
+    12-30 19:50:22.316: gps provider request = ProviderRequest[OFF]
+    12-30 19:52:22.323: gps provider +registration 10141/today.knowingjesus.safe_travels/058A3345 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:52:22.324: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    12-30 19:52:26.162: gps provider delivered location[1] to 10141/today.knowingjesus.safe_travels/058A3345
+    12-30 19:52:26.165: gps provider -registration 10141/today.knowingjesus.safe_travels/058A3345
+    12-30 19:52:26.165: gps provider request = ProviderRequest[OFF]
+  * ServiceRecord{620efbb u0 today.knowingjesus.safe_travels/.WayWatch}
+    intent={cmp=today.knowingjesus.safe_travels/.WayWatch}
+    mAllowWhileInUsePermissionInFgsReason=SYSTEM_UID
+    infoAllowStartForeground=[callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=12 types=00000008 foregroundNoti=Notification(channel=way shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+Uid mode: COARSE_LOCATION: foreground
+FINE_LOCATION: foreground
+FINE_LOCATION: allow; time=+49s540ms ago
+MONITOR_LOCATION: allow; time=+53s377ms ago; duration=+3s841ms
+MONITOR_HIGH_POWER_LOCATION: allow; time=+53s377ms ago; duration=+3s841ms
