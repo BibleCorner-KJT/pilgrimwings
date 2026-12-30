@@ -21,6 +21,11 @@ class Holy {
   final Map? own;
   Holy(this.kind, this.name, this.country, this.lat, this.lon, this.rank, this.text, this.scripture, {this.own});
 
+  /// A place can belong to several kinds: Saint Paul taught in Ephesus, and the
+  /// Third Ecumenical Council met there.
+  static const _also = {'Ephesus': {'council'}};
+  Set<String> get sorts => {kind, ...?_also[name]};
+
   /// A Catholic holy place: shown only by its own switch, with a Latin cross.
   bool get latin => kind == 'catholic';
   String get about => latin ? 'Catholic holy places' : kinds[kind]!;
@@ -41,6 +46,17 @@ class Holy {
     'monastery': 'Monasteries',
     'church': 'Churches and saints',
   };
+}
+
+/// One of the seven Ecumenical Councils.
+class Council {
+  final int year;
+  final String place;
+  final Map _words;
+  const Council(this.year, this.place, this._words);
+  String get which => '${(_words[lang] ?? _words['en'])[0]}';
+  String get faith => '${(_words[lang] ?? _words['en'])[1]}';
+  static List<Council> all = const [];
 }
 
 final Map<String, Map> _books = {};
@@ -98,10 +114,23 @@ class Pilgrim {
     _key = key;
     return _both = [
       for (final h in places)
-        if (kinds.isEmpty || kinds.contains(h.kind))
-          if (!b || !catholic.any((c) => (c.lat - h.lat).abs() < .01 && distanceKm(c.at, h.at) < .5)) h,
+        if (kinds.isEmpty || h.sorts.any(kinds.contains))
+          if (!b || !same.containsKey(h.name)) h,
       if (b) ...catholic,
     ];
+  }
+
+  /// One and the same place in both lists. Being close is not enough: two houses
+  /// can stand side by side, as in Harissa.
+  static const same = {
+    "Rome, Saint Peter's": "Vatican, Saint Peter's Basilica",
+    'Compostela': 'Santiago de Compostela, Cathedral',
+  };
+
+  /// The entry of the other list for the same place.
+  Holy? other(Holy h) {
+    final n = h.latin ? same.entries.where((e) => e.value == h.name).firstOrNull?.key : same[h.name];
+    return n == null ? null : (h.latin ? places : catholic).where((x) => x.name == n).firstOrNull;
   }
 
   static List<Holy>? _both;
@@ -113,6 +142,7 @@ class Pilgrim {
     final c = jsonDecode(await rootBundle.loadString('assets/catholic.json')) as Map;
     final g = jsonDecode(await rootBundle.loadString('assets/walks.json')) as Map;
     HolyWay._more = {...c['stops'] as Map, ...g['stops'] as Map};
+    Council.all = [for (final x in jsonDecode(await rootBundle.loadString('assets/councils.json')) as List) Council(x[0] as int, '${x[1]}', x[2] as Map)];
     double n(dynamic v) => (v as num).toDouble();
     List<HolyWay> walked(Map m) => [
           for (final (i, w) in (m['ways'] as List).indexed)

@@ -21,7 +21,9 @@ import 'aloft.dart';
 import 'family.dart';
 import 'find.dart';
 import 'flight.dart';
+import 'locate.dart';
 import 'map_screen.dart';
+import 'onboard.dart' show hereOf;
 import 'timeline.dart';
 import 'trips.dart';
 
@@ -290,6 +292,7 @@ class Watcher extends ChangeNotifier {
   void start() {
     live.useBackup = store.backup;
     live.useWeather = store.weather;
+    recall(DateTime.now());
     _t ??= Timer.periodic(const Duration(seconds: 10), (_) => step());
     store.addListener(hand);
     hand();
@@ -329,9 +332,12 @@ class Watcher extends ChangeNotifier {
     _i++;
     _busy = true;
     try {
-      final a = f.kind == FavKind.flight
-          ? await live.byCallsign(f.id)
-          : await live.byReg(f.id);
+      final hex = guessed['${f.kind.name}:${f.id}'];
+      final a = hex != null
+          ? await live.byHex(hex)
+          : f.kind == FavKind.flight
+              ? await live.byCallsign(f.id)
+              : await live.byReg(f.id);
       take(f, a);
       await _trips(now);
       await _spots(now);
@@ -340,13 +346,17 @@ class Watcher extends ChangeNotifier {
     }
   }
 
-  @visibleForTesting
   void take(Favourite f, Aircraft? a) {
     final k = '${f.kind.name}:${f.id}';
     if (live.problem == null) checked.add(k);
     if (a == null) {
-      final old = found[k];
-      if (old != null && DateTime.now().difference(old.seen).inMinutes > 5) found.remove(k);
+      // Over the sea and in many countries nobody hears a plane. One that was up
+      // is up until it must have landed.
+      final old = found[k], now = DateTime.now();
+      if (old != null && now.difference(old.seen).inMinutes > 5 && !stillUp(old, now)) {
+        found.remove(k);
+        store.lastSeen.remove(k);
+      }
       notifyListeners();
       return;
     }
@@ -378,7 +388,80 @@ class Watcher extends ChangeNotifier {
       _other.remove(k);
     }
     heard(a, DateTime.now());
+    _keep(k, a);
     notifyListeners();
+  }
+
+  /// Silent, but by its speed and its way it cannot have landed yet.
+  static bool stillUp(Aircraft a, DateTime now) {
+    final quiet = now.difference(a.seen), v = (a.speedKt ?? 0) * 1.852;
+    if (a.onGround || v < 150 || quiet.inHours >= 18) return false;
+    final r = live.routeOf(a);
+    // It slows down before it lands: some minutes more.
+    if (r != null && r.sure) return quiet.inMinutes < distanceKm(a.at, r.to.at) / v * 60 + 12;
+    return quiet.inMinutes < 90;
+  }
+
+  /// Silent for longer than a moment.
+  static bool quiet(Aircraft a, DateTime now) => !a.onGround && now.difference(a.seen).inMinutes >= 5;
+
+  /// The planes of flights found by their way and not by their number.
+  final Map<String, String> guessed = {};
+  bool isGuess(Favourite f) => guessed.containsKey('${f.kind.name}:${f.id}');
+
+  void guess(Favourite f, Aircraft a) {
+    final k = '${f.kind.name}:${f.id}';
+    guessed[k] = a.hex;
+    found[k] = a;
+    checked.add(k);
+    _keep(k, a);
+    notifyListeners();
+  }
+
+  /// The last sign of a plane is kept on this device, so that the app still
+  /// knows it after it was closed.
+  void _keep(String k, Aircraft a) {
+    if (a.onGround) {
+      guessed.remove(k);
+      if (store.lastSeen.remove(k) != null) store.save();
+      return;
+    }
+    final o = store.lastSeen[k], at = a.seen.millisecondsSinceEpoch;
+    if (o is Map && at - (o['at'] as num? ?? 0) < 120000) return;
+    store.lastSeen[k] = {
+      'x': a.hex, 'c': a.callsign, 'r': a.reg, 't': a.type, 'g': a.category, 'p': [a.lat, a.lon],
+      'h': a.altFt, 'v': a.speedKt, 'd': a.track, 'at': at, if (guessed.containsKey(k)) 'q': 1, //
+    };
+    store.save();
+  }
+
+  /// After the start: the planes that are still up, from their last sign.
+  void recall(DateTime now) {
+    for (final e in store.lastSeen.entries.toList()) {
+      try {
+        final j = e.value as Map, p = j['p'] as List;
+        final a = Aircraft('${j['x']}')
+          ..callsign = '${j['c']}'
+          ..reg = '${j['r']}'
+          ..type = '${j['t']}'
+          ..category = '${j['g']}'
+          ..lat = (p[0] as num).toDouble()
+          ..lon = (p[1] as num).toDouble()
+          ..altFt = (j['h'] as num?)?.round()
+          ..speedKt = (j['v'] as num?)?.toDouble()
+          ..track = (j['d'] as num?)?.toDouble()
+          ..seen = DateTime.fromMillisecondsSinceEpoch((j['at'] as num).toInt());
+        if (now.difference(a.seen).inMinutes < 5 || stillUp(a, now)) {
+          found.putIfAbsent(e.key, () => a);
+          if (j['q'] == 1) guessed[e.key] = a.hex;
+          _wasFlying.putIfAbsent(e.key, () => true);
+          continue;
+        }
+      } catch (_) {
+        // A sign that cannot be read is no sign.
+      }
+      store.lastSeen.remove(e.key);
+    }
   }
 
   Aircraft? of(Favourite f) => found['${f.kind.name}:${f.id}'];
@@ -454,7 +537,9 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
   Widget _fav(BuildContext context, Favourite f, {Trip? trip}) {
     final a = watcher.of(f);
     final r = a == null ? null : live.routeOf(a);
-    final left = a == null ? null : r?.timeLeft(a, a.atTime(DateTime.now()));
+    final now = DateTime.now(), silent = a != null && Watcher.quiet(a, now);
+    final where = a == null ? null : silent ? hereOf(a, r, now).at : a.atTime(now);
+    final left = a == null ? null : r?.timeLeft(a, where!);
     final line = f.kind == FavKind.flight ? offline.airlineOf(f.id) : null;
     final title = f.kind == FavKind.flight
         ? '${line?.name ?? ''} ${offline.flightLabel(f.id)}'.trim()
@@ -470,6 +555,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
             : live.problem != null ? tr('No internet, so nobody can say')
             : watcher.looked(f) ? tr('No signal now: on the ground or out of reach') : tr('Checking')
         : a.onGround ? tr('On the ground')
+        : Watcher.quiet(a, DateTime.now()) ? tr('In the air, last heard {0} ago', [leftText(DateTime.now().difference(a.seen))])
         : left == null ? tr('In the air') : tr('Lands in about {0}', [leftText(left)]);
     return Dismissible(
         key: ValueKey('${f.kind.name}${f.id}${f.who}'),
@@ -501,6 +587,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                             children: [
                           Text(f.who.isNotEmpty ? f.who : title, style: txt(17, w: 700)),
                           if (f.who.isNotEmpty) Text(title, style: txt(14, c: pal.muted)),
+                          if (watcher.isGuess(f) && a != null) Text(tr('Probably this flight: same airline, same way'), style: txt(14, c: pal.muted)),
                           Text([status, ...f.tags].join(', '),
                               style: txt(14, c: a == null ? pal.muted : pal.accent, w: 600)),
                         ])),
@@ -510,7 +597,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                   if (a != null && r != null)
                     Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: RouteLine(r, r.progress(a.atTime(DateTime.now())),
+                        child: RouteLine(r, r.progress(where!),
                             offline.shapeFor(a.type, a.category),
                             size: 26)),
                   if (f.arr.isNotEmpty && a != null && r != null && left != null)
@@ -521,13 +608,19 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                             child: Text(lateText(r.to, f.arr, DateTime.now().add(left)),
                                 style: txt(15, w: 700, c: pal.accent)))),
                   if (pickup.isNotEmpty) PickupNote(pickup),
-                  if (trip == null && f.kind == FavKind.flight && f.who.isEmpty)
-                    Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                            onPressed: () => _mine(f, a),
-                            icon: Icon(Icons.airline_seat_recline_normal_rounded, size: 20, color: pal.accent),
-                            label: Text(tr('I am on this flight'), style: txt(15, w: 700, c: pal.accent)))),
+                  Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Wrap(children: [
+                        TextButton.icon(
+                            onPressed: () => locate(f, trip: trip),
+                            icon: Icon(Icons.travel_explore_rounded, size: 20, color: pal.accent),
+                            label: Text(tr('Where is it?'), style: txt(15, w: 700, c: pal.accent))),
+                        if (trip == null && f.kind == FavKind.flight && f.who.isEmpty)
+                          TextButton.icon(
+                              onPressed: () => _mine(f, a),
+                              icon: Icon(Icons.airline_seat_recline_normal_rounded, size: 20, color: pal.accent),
+                              label: Text(tr('I am on this flight'), style: txt(15, w: 700, c: pal.accent))),
+                      ])),
                 ]))));
   }
 

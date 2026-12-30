@@ -20,7 +20,10 @@ import 'metro_layer.dart';
 import 'mine.dart';
 import 'offline.dart';
 import 'pilgrim.dart';
+import 'churches.dart';
 import 'radio.dart';
+import 'rivers.dart';
+import 'screens/churches.dart' show ChurchScreen;
 import 'screens/map_screen.dart' show bigCamera;
 import 'screens/onboard.dart' show OnboardScreen;
 import 'screens/pilgrim.dart';
@@ -290,6 +293,14 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
     }
     if (port != null && widget.onAirport != null) return widget.onAirport!(port);
     if (!widget.onlySelected && widget.onEmpty != null) {
+      if (cam.zoom >= 9 && store.layers.contains('churches')) {
+        for (final h in Churches.around(cam.centre, () {})) {
+          if ((cam.toScreen(h.pos) - p).distance < 16) {
+            go(ChurchScreen(h));
+            return;
+          }
+        }
+      }
       for (final h in pilgrim.shown(store.layers, store.holy)) {
         if (BasePainter.showsHoly(h, cam.zoom) &&
             (cam.toScreen(h.pos) - const Offset(0, 13) - p).distance < 24) {
@@ -648,11 +659,87 @@ class BasePainter extends CustomPainter {
         }
       }
     }
+    if (store.layers.contains('rivers')) _rivers(canvas, size, z);
     if (p.fills != null && z < 9.5) _scenery(canvas, size, z);
     if (p.lights != null) _lights(canvas, size, z);
     if (!plain && z < 10 && store.layers.contains('night')) _night(canvas, size);
     _names(canvas, size, z);
     if (extra?.value case final e?) _extra(canvas, size, e);
+  }
+
+  Color get _water => Color.lerp(p.sea, const Color(0xFF3F8FD6), p.brightness == Brightness.dark ? .78 : .55)!;
+
+  /// The great rivers: the largest from far away, the others when one comes closer.
+  void _rivers(Canvas canvas, Size size, double z) {
+    final l = Rivers.ready(() => mapRedraw.value++);
+    if (l == null) return;
+    final w = cam.world, area = (Offset.zero & size).inflate(6);
+    for (final r in l) {
+      if (z < r.from || cam.moving && r.rank > 5) continue;
+      final shift = -(r.box.center.dx - cam.mid.dx).roundToDouble();
+      final a = cam.toScreenRaw(r.box.topLeft, shift), b = cam.toScreenRaw(r.box.bottomRight, shift);
+      if (!Rect.fromPoints(a, b).inflate(1).overlaps(area)) continue;
+      final k = w / River.unit, o = cam.toScreenRaw(Offset.zero, shift);
+      canvas.save();
+      canvas.translate(o.dx, o.dy);
+      canvas.scale(k);
+      canvas.drawPath(
+          r.path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = ((z - r.from) * .35 + (r.rank < 3 ? 1.3 : .9)).clamp(.8, r.rank < 3 ? 3.4 : 2.4) / k
+            ..color = _water);
+      canvas.restore();
+    }
+  }
+
+  /// The name of a river, once, where it is longest on the screen.
+  void _riverNames(Canvas canvas, Size size, double z, bool Function(Rect) free) {
+    if (!store.layers.contains('rivers') || z < 3.8) return;
+    final l = Rivers.ready(() => mapRedraw.value++), done = <String>{};
+    if (l == null) return;
+    final area = Offset.zero & size;
+    for (final r in l) {
+      if (z < r.from + (r.known ? .9 : 2.2) || done.contains(r.name)) continue;
+      final shift = -(r.box.center.dx - cam.mid.dx).roundToDouble();
+      if (!Rect.fromPoints(cam.toScreenRaw(r.box.topLeft, shift), cam.toScreenRaw(r.box.bottomRight, shift)).inflate(1).overlaps(area)) continue;
+      final inside = [
+        for (final q in r.pieces)
+          for (final o in q)
+            if (cam.toScreenRaw(o, shift) case final c when area.deflate(40).contains(c)) c
+      ];
+      if (inside.length < 3) continue;
+      final t = _label(r.name, TextStyle(fontFamily: wordFont, fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'], fontSize: 12, fontStyle: FontStyle.italic, color: _water, fontVariations: const [FontVariation('wght', 650)]), ratio);
+      for (final at in const [.5, .35, .65, .2, .8]) {
+        final o = inside[(inside.length * at).floor()] + const Offset(6, -7);
+        if (!free(o & t.size)) continue;
+        t.paint(canvas, o);
+        done.add(r.name);
+        break;
+      }
+    }
+  }
+
+  /// Orthodox churches of the directory, when one looks closely.
+  void _churches(Canvas canvas, Rect area, double z, bool Function(Rect) free) {
+    if (z < 9 || !store.layers.contains('churches')) return;
+    final small = z < 11, named = <(Church, Offset)>[];
+    var n = 0;
+    for (final h in Churches.around(cam.centre, () => mapRedraw.value++)) {
+      final c = cam.toScreen(h.pos);
+      if (!area.contains(c) || !free(Rect.fromCircle(center: c, radius: small ? 9 : 12)) || ++n > 140) continue;
+      canvas.drawCircle(c, small ? 7 : 9, Paint()..color = const Color(0xFF7A1F2B));
+      paintCross(canvas, c, small ? 10 : 13, const Color(0xFFF6D98A));
+      if (z >= 12.5 && (h.name.isNotEmpty || h.english.isNotEmpty)) named.add((h, c));
+    }
+    // The names last, where the crosses leave room.
+    for (final (h, c) in named) {
+      final t = _label(h.title, TextStyle(fontFamily: wordFont, fontFamilyFallback: const ['Hanken', 'NotoArabic', 'NotoSans'], fontSize: 12, color: p.ink, fontVariations: const [FontVariation('wght', 650)]), ratio);
+      final o = c + Offset(-t.width / 2, 11);
+      if (free(o & t.size)) t.paint(canvas, o);
+    }
   }
 
   /// Cities as warm lights: a wide glow, a closer one and a bright middle.
@@ -952,6 +1039,8 @@ class BasePainter extends CustomPainter {
     }
     if (!plain) _metro(canvas, area, z);
     if (!plain) _landmarks(canvas, area, z, free, icons);
+    if (!plain) _churches(canvas, area, z, free);
+    if (!plain) _riverNames(canvas, size, z, free);
     final code = TextStyle(fontFamily: 'B612', fontSize: z >= 9 ? 13 : 11, color: p.muted);
     var osm = false;
     if (z >= 11) {

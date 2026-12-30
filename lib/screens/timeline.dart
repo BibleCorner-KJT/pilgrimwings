@@ -17,6 +17,7 @@ import '../widgets.dart';
 import '../world.dart';
 import 'airport.dart';
 import 'aloft.dart';
+import 'churches.dart';
 import 'city.dart';
 import 'connect.dart';
 import 'family.dart';
@@ -298,6 +299,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (from != null) MetroButton(from, to: true),
           if (to != null) MetroButton(to),
           if (to != null) DoorButton(to),
+          if (to != null) ...[const SizedBox(height: 10), BigButton('Orthodox churches nearby', () => go(churchesAt(to)), quiet: true, icon: Icons.church_outlined)],
           for (final (f, d, _) in feastsAround(now, trips: [l.last], home: false).take(3)) FeastRow(f, d),
           const SizedBox(height: 10),
           BigButton('Add a train', () => go(const RailEdit()), quiet: true, icon: Icons.train_rounded),

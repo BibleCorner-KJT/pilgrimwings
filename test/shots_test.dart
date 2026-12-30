@@ -93,6 +93,9 @@ import 'package:safe_travels/screens/settings.dart';
 import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/screens/sky.dart';
 import 'package:safe_travels/store.dart';
+import 'package:safe_travels/churches.dart';
+import 'package:safe_travels/screens/churches.dart';
+import 'package:safe_travels/screens/locate.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 
 const _f = [
@@ -305,6 +308,37 @@ void main() {
   testWidgets('filters', (t) => shoot(t, '06-filters', page: const FilterScreen()));
   testWidgets('find', (t) => shoot(t, '07-find', page: const FindScreen()));
   testWidgets('favourites', (t) => shoot(t, '08-favourites', at: 2));
+  testWidgets('favourites silent', (t) => shoot(t, 'r1-fav-silent', at: 2, size: const Size(390, 1000), after: () async {
+        final a = Aircraft('4a0001')
+          ..update({'flight': 'MEA202', 't': 'A333', 'lat': 46.1, 'lon': 12.5, 'track': 125, 'gs': 470, 'alt_baro': 37000, 'category': 'A5', 'seen_pos': 2400}, DateTime.now());
+        final f = Favourite(FavKind.flight, 'MEA202');
+        store.favs = [f, ...store.favs];
+        watcher.guess(f, a);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 400));
+      }));
+  for (final (n, z, p, th) in const [('world', 3.1, LatLon(25, 20), 'colour'), ('levant', 5.6, LatLon(34, 42), 'dark'), ('levant-near', 7.2, LatLon(32.5, 36), 'light'), ('europe', 5.0, LatLon(48, 14), 'colour'), ('america', 4.2, LatLon(0, -60), 'light'), ('canada', 6.2, LatLon(46.5, -73), 'dark')]) {
+    testWidgets('rivers $n', (t) => shoot(t, 'r2-rivers-$n', theme: th, zoom: z, at0: p));
+  }
+  for (final (n, z, th) in const [('far', 9.4, 'light'), ('near', 12.8, 'dark')]) {
+    testWidgets('churches $n', (t) => shoot(t, 'r3-churches-$n', theme: th, zoom: z, at0: const LatLon(37.976, 23.73), before: () => store.layers.add('churches'), after: () async {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+          mapRedraw.value++;
+          await t.pump(const Duration(milliseconds: 300));
+        }));
+  }
+  testWidgets('churches list', (t) async {
+    await t.runAsync(() => Churches.near(offline.airport('CYUL')!.at));
+    await shoot(t, 'r4-list', page: ChurchesScreen(offline.airport('CYUL')!.at, 'Montreal'), size: const Size(390, 1500));
+  });
+  testWidgets('church', (t) async {
+    late Church c;
+    await t.runAsync(() async => c = (await Churches.near(offline.airport('CYUL')!.at)).map((x) => x.$1).firstWhere((c) => c.times.isNotEmpty && c.web.isNotEmpty));
+    await shoot(t, 'r5-church', page: ChurchScreen(c), size: const Size(390, 1000));
+  });
+  testWidgets('church finder', (t) => shoot(t, 'r6-finder', page: const ChurchFinder(), theme: 'light'));
+  testWidgets('locate', (t) => shoot(t, 'r7-locate', page: LocateScreen(Favourite(FavKind.flight, 'MEA202'))));
+  testWidgets('network question', (t) => shoot(t, 'r8-network', at: 4, theme: 'light', size: const Size(390, 1400), before: () => store.askNetwork = true));
   testWidgets('emergencies', (t) async {
     Aircraft a(String cs, String type, String q, double la, double lo, dynamic alt) => Aircraft('e$cs')..update({'flight': cs, 't': type, 'squawk': q, 'lat': la, 'lon': lo, 'gs': 420, 'track': 80, 'alt_baro': alt, 'seen_pos': 1}, DateTime.now());
     await shoot(t, '64-emergency', page: EmergencyScreen(still: [a('DLH456', 'A359', '7700', 50.2, 8.1, 9000), a('RYR81CV', 'B738', '7600', 41.2, 2.3, 21000), a('AFR11', 'B77W', '7700', 48.9, 2.4, 'ground')]), size: const Size(390, 1000));

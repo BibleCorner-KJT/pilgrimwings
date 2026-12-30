@@ -81,6 +81,9 @@ import 'package:safe_travels/tower.dart';
 import 'package:safe_travels/voyage.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:safe_travels/store.dart';
+import 'package:safe_travels/churches.dart';
+import 'package:safe_travels/rivers.dart';
+import 'package:safe_travels/screens/locate.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -1077,6 +1080,152 @@ void main() {
       expect(s.favs.length, 2);
       await s.save();
     }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('a backup brings back the packing list, the passport and the doors, or nothing', () async {
+      final a = Store(testDir: await Directory.systemTemp.createTemp()), b = Store(testDir: await Directory.systemTemp.createTemp());
+      await a.start();
+      await b.start();
+      a.change(() {
+        a.packing = ['Icon', 'Shoes'];
+        a.packed = {'Icon'};
+        a.passport = 2;
+        a.doors = {'OLBA': {'n': 'Hotel', 'a': [33.9, 35.5]}};
+        a.lastSeen = {'flight:X': {'at': 1}};
+        a.backup = false;
+      });
+      b.packing = ['Book'];
+      final f = await a.makeBackup('secret1');
+      expect(await Vault.openBackup(f, 'secret1'), isNot(contains('"seen"')));
+      await b.mergeBackup(f, 'secret1');
+      expect(b.packing.toSet(), {'Book', 'Icon', 'Shoes'});
+      expect(b.packed, {'Icon'});
+      expect((b.passport, b.doors.length, b.backup), (2, 1, true));
+      // A broken one leaves everything as it was.
+      final j = jsonDecode(await Vault.openBackup(f, 'secret1')) as Map<String, dynamic>;
+      j['packing'] = ['Broken'];
+      j['past'] = [5];
+      j['people'] = 'none';
+      j['trips'] = [{'c': 5}];
+      try {
+        await b.mergeBackup(await Vault.backup(jsonEncode(j), 'secret1'), 'secret1');
+      } catch (_) {
+        expect(b.packing, isNot(contains('Broken')));
+      }
+      await a.save();
+      await b.save();
+    }, timeout: const Timeout(Duration(minutes: 4)));
+  });
+
+  test('the second network stays as one leaves it, and an old mistake is asked about once', () async {
+    Store again(String s) => Store()..readBack(s);
+    final a = Store();
+    expect((a.backup, a.askNetwork), (true, false));
+    var s = again(a.written);
+    expect((s.backup, s.askNetwork), (true, false));
+    s.backup = false;
+    s = again(s.written);
+    expect((s.backup, s.askNetwork), (false, false));
+    // A file of 0.22.0 and before: always written as off.
+    final j = jsonDecode(a.written) as Map
+      ..remove('network')
+      ..['backup'] = false;
+    s = again(jsonEncode(j));
+    expect((s.backup, s.askNetwork), (false, true));
+    s = again(s.written);
+    expect(s.askNetwork, isTrue);
+    s.backup = true;
+    s.askNetwork = false;
+    s = again(s.written);
+    expect((s.backup, s.askNetwork), (true, false));
+  });
+
+  Aircraft up(String cs, LatLon at, double track, {int ago = 0, String hex = 'abc001'}) => Aircraft(hex)
+    ..update({'flight': cs, 't': 'A333', 'lat': at.lat, 'lon': at.lon, 'track': track, 'gs': 470, 'alt_baro': 36000, 'category': 'A5', 'seen_pos': ago}, DateTime.now());
+
+  test('a followed plane that falls silent is still in the air until it must have landed', () {
+    final lhr = offline.airport('EGLL')!, bey = offline.airport('OLBA')!, w = Watcher(), f = Favourite(FavKind.flight, 'MEA202');
+    final p = destination(lhr.at, bearing(lhr.at, bey.at), 1000), now = DateTime.now();
+    w.take(f, up('MEA202', p, bearing(p, bey.at), ago: 40 * 60));
+    w.take(f, null);
+    expect(w.of(f), isNotNull);
+    expect(Watcher.quiet(w.of(f)!, now), isTrue);
+    // The same after the app was closed.
+    final again = Watcher()..recall(now);
+    expect(again.of(f)?.callsign, 'MEA202');
+    // Five hours of silence: it has landed.
+    w.take(f, null);
+    final late = Watcher()..recall(now.add(const Duration(hours: 5)));
+    expect(late.of(f), isNull);
+    // On the ground nothing is kept.
+    expect(Watcher.stillUp(Aircraft('1')..onGround = true, now), isFalse);
+    store.lastSeen = {};
+  });
+
+  test('a flight under another number is found by its airline and its way', () {
+    final lhr = offline.airport('EGLL')!, bey = offline.airport('OLBA')!, p = unproject(greatCircle(lhr.at, bey.at, steps: 10)[5]);
+    expect(couldBe(up('MEA9ZZ', p, bearing(p, bey.at)), 'MEA202', lhr, bey), isTrue);
+    expect(couldBe(up('MEA9ZZ', p, bearing(p, lhr.at)), 'MEA202', lhr, bey), isFalse);
+    expect(couldBe(up('BAW9ZZ', p, bearing(p, bey.at)), 'MEA202', lhr, bey), isFalse);
+    expect(couldBe(up('MEA9ZZ', const LatLon(60, 25), 120), 'MEA202', lhr, bey), isFalse);
+    final l = lookAlong(lhr, bey, likely: p);
+    expect(l.first, p);
+    expect(l.length, inInclusiveRange(4, 6));
+    expect(lookAlong(offline.airport('NRT')!, offline.airport('JFK')!).length, lessThanOrEqualTo(6));
+  });
+
+  test('two houses side by side both stay, the same place is shown once', () {
+    final all = pilgrim.shown({'pilgrim', 'catholic'});
+    expect(all.where((h) => h.name.contains('Harissa')).length, 2);
+    for (final e in Pilgrim.same.entries) {
+      expect(pilgrim.places.where((h) => h.name == e.key).length, 1, reason: e.key);
+      expect(pilgrim.catholic.where((h) => h.name == e.value).length, 1, reason: e.value);
+      expect(all.where((h) => h.name == e.key || h.name == e.value).length, 1);
+      expect(pilgrim.other(pilgrim.places.firstWhere((h) => h.name == e.key))?.name, e.value);
+    }
+  });
+
+  test('the seven councils, each at its place', () {
+    expect([for (final c in Council.all) c.year], [325, 381, 431, 451, 553, 680, 787]);
+    for (final c in Council.all) {
+      expect(pilgrim.places.where((h) => h.name == c.place && h.sorts.contains('council')).length, 1, reason: c.place);
+    }
+    expect(pilgrim.shown({'pilgrim'}, {'council'}).map((h) => h.name), contains('Ephesus'));
+    expect(pilgrim.shown({'pilgrim'}, {'bible'}).map((h) => h.name), contains('Ephesus'));
+  });
+
+  test('a feast is counted from the day one arrives', () {
+    // Leaves on the evening of the 13th and lands on the 14th.
+    const t = Trip('MEA1', '2027-08-13', '22:00', '03:00', 'EGLL', 'OLBA');
+    final land = zoneTime(offline.airport('OLBA')!, landingOf(t)!)!;
+    expect(land.day, 14);
+  });
+
+  test('the great rivers are there, in every language', () async {
+    final l = await Rivers.load();
+    for (final (l2, names) in const [('en', ['Tigris', 'Euphrates', 'Nile', 'Danube', 'Amazon', 'Rhine', 'St. Lawrence']), ('el', ['Τίγρης', 'Ευφράτης', 'Νείλος'])]) {
+      useLanguage(l2);
+      expect({for (final r in l) r.name}, containsAll(names));
+    }
+    useLanguage('en');
+    expect(l.every((r) => r.from >= 2.6), isTrue);
+  });
+
+  test('the church directory: close ones first, nothing personal in it', () async {
+    final mtl = offline.airport('CYUL')!, l = await Churches.near(mtl.at, km: 60);
+    expect(l.length, greaterThan(5));
+    for (var i = 1; i < l.length; i++) {
+      expect(l[i].$2, greaterThanOrEqualTo(l[i - 1].$2));
+    }
+    for (final a in ['OLBA', 'LGAV', 'EGLL', 'UUEE', 'YSSY']) {
+      final x = await Churches.near(offline.airport(a)!.at);
+      expect(x, isNotEmpty, reason: a);
+      for (final (c, _) in x) {
+        expect('${c.name}${c.street}${c.times}${c.web}'.contains(RegExp(r'\w@\w')), isFalse, reason: c.name);
+      }
+    }
+    expect(await Churches.near(const LatLon(-48, -123)), isEmpty);
+    // Across the date line without a jump.
+    await Churches.near(const LatLon(-17, 179.9));
   });
 
   group('several devices', () {

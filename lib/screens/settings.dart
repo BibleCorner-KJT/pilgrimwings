@@ -76,7 +76,7 @@ class SettingsScreen extends StatelessWidget {
       final text = utf8.decode(await f.readAsBytes());
       if (!context.mounted) return;
       final p = await askText(context, tr('Password of the backup'),
-          secret: true, ok: tr('Open'), body: tr('What is in the backup is added to what you have. Nothing is removed.'));
+          secret: true, ok: tr('Open'), body: tr('Trips, people, favourites, your packing list and your passport are added to what you have. Nothing is removed. Colours and other settings stay as they are here.'));
       if (p == null) return;
       say(tr('Opening the backup'));
       final n = await store.mergeBackup(text, p);
@@ -334,7 +334,8 @@ class CreditsScreen extends StatelessWidget {
     ('Airport weather', 'Aviation Weather Center, US National Weather Service.'),
     ('Airports and runways', 'OurAirports, public domain.'),
     ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),
-    ('World map', 'Natural Earth, public domain.'),
+    ('World map', 'Coasts, borders and rivers: Natural Earth, public domain.'),
+    ('Orthodox churches', 'The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).'),
     ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
     ('Way to the airport', '© OpenStreetMap contributors, under the Open Database License. Routes by routing.openstreetmap.de, a free service of FOSSGIS. Street map: OpenFreeMap (openfreemap.org), © OpenMapTiles, data from OpenStreetMap. Towns: GeoNames (geonames.org), under CC BY 4.0, shortened.'),
     ('Trains and metro', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright). Lines, stations and known places, built into the app; no timetables. The buses of Montreal and the hours: Société de transport de Montréal, under CC BY 4.0. Other buses and the trains between cities, shortened from open timetables: gtfs.de, DELFI e.V., CC BY 4.0; OVapi, open data; opentransportdata.swiss; Bus Open Data Service, Open Government Licence 3.0; Île-de-France Mobilités, Licence Mobilités; TCL, SYTRAL Mobilités; RTM, Licence Ouverte; Tisséo, ODbL; Ilévia, Licence Ouverte; Roma Servizi per la Mobilità, CC BY; Comune di Milano, CC BY 4.0; GTT; ANM; AMTS Catania; CRTM and EMT Madrid; EMT València; EMT Málaga; Bizkaibus; AMB Barcelona; Transport Department, data.gov.hk; Toei Bus, ODPT, CC BY 4.0; SNCF, ODbL; Renfe Operadora, CC BY 4.0. Suburban trains of Montreal: © OpenStreetMap contributors. Address search, only when allowed: Nominatim of OpenStreetMap.'),

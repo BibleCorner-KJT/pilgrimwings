@@ -166,6 +166,7 @@ class LookScreen extends StatelessWidget {
 
   static const _layers = [
     ('landmarks', 'eiffel', 'Famous landmarks', 'Eiffel Tower, pyramids, Himalayas. Tap one for its name'),
+    ('rivers', 'lake', 'Rivers', 'Nile, Jordan, Tigris, Euphrates and the other great ones'),
     ('emblems', 'panda', 'A symbol for each country', 'Panda for China, cedar for Lebanon'),
     ('wildlife', 'elephant', 'Animals', 'Savannah, rainforest, seas and the poles'),
     ('hubs', 'burj', 'Large international airports', 'Shown from far away, with a ring'),

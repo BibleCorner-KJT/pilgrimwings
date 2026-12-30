@@ -95,6 +95,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ];
         return Page2('KJT PilgrimWings™\u200E', [
           const UpdateNote(),
+          if (store.askNetwork)
+            _card([
+              Text(tr('Find more planes, faster?'), style: txt(18, w: 700)),
+              const SizedBox(height: 6),
+              Text(tr('A mistake in the app may have switched the second plane network off. With it, planes load faster and more of them are seen. adsb.fi then learns the same as adsb.lol: which part of the map you look at, and which flights you follow.'), style: txt(15, c: pal.muted)),
+              const SizedBox(height: 12),
+              BigButton('Use both networks', () => store.network(true)),
+              const SizedBox(height: 8),
+              BigButton('Only one', () => store.network(false), quiet: true),
+            ]),
           for (final p in store.people)
             if (passportText(p, now) case final x when x.isNotEmpty)
               _card([
@@ -162,7 +172,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final shape = offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'), seen = CityBand.has(a, b);
     return _card(top: seen ? CityBand(a, b, t.dep, t.arr, PlaneIcon(shape, size: 38, turn: 90, color: Colors.white)) : null, [
       Text(head, style: txt(26, w: 700, h: 1.15, c: pal.accent)),
-      if (p == Phase.before || p == Phase.soon) Text(tripWhen(t), style: txt(16, c: pal.muted)),
+      // The number is always there: it is what one needs at the airport.
+      if (p != Phase.before && p != Phase.soon) Text(offline.flightLabel(t.callsign), style: figure(22)),
+      Text(tripWhen(t), style: txt(16, c: pal.muted)),
       if (everybody.isNotEmpty) Text(everybody, style: txt(16, w: 600)),
       if (!seen) ...[
         const SizedBox(height: 14),

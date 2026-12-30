@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'app.dart';
 import 'i18n.dart';
 import 'pilgrim.dart';
+import 'screens/timeline.dart' show landingOf;
 import 'store.dart';
 
 /// Orthodox Easter on the civil calendar, 1900 to 2099.
@@ -96,7 +97,10 @@ List<(Feast, DateTime, Trip?)> feastsAround(DateTime now, {List<Trip>? trips, bo
   final places = store.layers.contains('catholic') ? pilgrim.all : pilgrim.places;
   final out = <String, (Feast, DateTime, Trip?)>{};
   for (final t in trips ?? store.trips) {
-    final b = offline.airport(t.to), come = DateTime.tryParse(t.day);
+    // The day on which one arrives there, on the calendar of that place: after a
+    // night in the air it is not the day of the ticket.
+    final b = offline.airport(t.to), land = landingOf(t), there = b == null || land == null ? null : zoneTime(b, land);
+    final come = there == null ? DateTime.tryParse(t.day) : DateTime(there.year, there.month, there.day);
     if (b == null || come == null || come.difference(now).inDays > 200) continue;
     // Until the next flight out of there, or ten days.
     var end = come.add(const Duration(days: 10));

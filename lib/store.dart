@@ -537,6 +537,18 @@ class Store extends ChangeNotifier {
   bool get watching => background && !private;
   bool backup = true, weather = true, updates = true;
 
+  /// An old mistake switched the second network off by itself. Whether it was the
+  /// mistake or the person cannot be told, so the person is asked once.
+  bool askNetwork = false;
+  void network(bool on) => change(() {
+        backup = on;
+        askNetwork = false;
+      });
+
+  /// The last sign of the flights somebody follows, to know them also in the
+  /// silence over the sea. Only on this device.
+  Map<String, dynamic> lastSeen = {};
+
   /// May the route service be asked for the way to the airport? Off until the
   /// person says yes. How they travel, and the minutes added to be safe.
   bool roads = false;
@@ -579,8 +591,8 @@ class Store extends ChangeNotifier {
 
   /// What is drawn on the map besides planes.
   static const themes = ['dark', 'light', 'contrast', 'colour', 'royal', 'midnight'];
-  static const allLayers = ['pilgrim', 'landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather', 'radio', 'metro', 'catholic'];
-  Set<String> layers = {'landmarks', 'emblems', 'wildlife', 'hubs', 'night'};
+  static const allLayers = ['pilgrim', 'landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'weather', 'radio', 'metro', 'catholic', 'rivers', 'churches'];
+  Set<String> layers = {'landmarks', 'emblems', 'wildlife', 'hubs', 'night', 'rivers'};
   List<Trip> trips = [];
 
   /// Flights that are over. They stay on this device and are never synced.
@@ -1006,9 +1018,13 @@ class Store extends ChangeNotifier {
   }
 
   /// A backup leaves out the sync key: it opens the copy of every device.
-  String _write({bool backup = false}) => jsonEncode({
-        if (!backup && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase, 'other': syncOther},
-        if (!backup && dataKey.isNotEmpty) 'dataKey': dataKey,
+  /// What is written and read, for the tests.
+  String get written => _write();
+  void readBack(String s) => _read(s);
+
+  String _write({bool export = false}) => jsonEncode({
+        if (!export && syncKey.isNotEmpty) ...{'sync': syncKey, 'base': syncBase, 'other': syncOther},
+        if (!export && dataKey.isNotEmpty) 'dataKey': dataKey,
         'dataFrom': dataFrom,
         'v': 1,
         'theme': theme,
@@ -1023,6 +1039,9 @@ class Store extends ChangeNotifier {
         'private': private,
         'prayers': prayers,
         'backup': backup,
+        // Until 0.22.0 the line above was always written as false. Only a file with
+        // this one tells what the person really chose.
+        if (!askNetwork) 'network': backup,
         'lockAfter': lockAfter,
         'weather': weather,
         'updates': updates,
@@ -1048,6 +1067,8 @@ class Store extends ChangeNotifier {
         'rails': [for (final r in rails) r.toJson()],
         if (holy.isNotEmpty) 'holy': holy.toList(),
         if (doors.isNotEmpty) 'doors': doors,
+        if (!export && lastSeen.isNotEmpty) 'seen': lastSeen,
+        'lv': 1,
         'packing': packing,
         'packed': packed.toList(),
         'visited': visited.toList(),
@@ -1080,7 +1101,8 @@ class Store extends ChangeNotifier {
     background = j['background'] != false;
     private = Net.off = j['private'] == true;
     prayers = j['prayers'] != false;
-    backup = j['backup'] != false;
+    askNetwork = j['network'] is! bool && j['backup'] == false;
+    backup = j['network'] is bool ? j['network'] as bool : j['backup'] != false;
     lockAfter = j['lockAfter'] is int ? j['lockAfter'] as int : 1;
     weather = j['weather'] != false;
     updates = j['updates'] != false;
@@ -1114,6 +1136,7 @@ class Store extends ChangeNotifier {
     ];
     rails = [for (final r in (j['rails'] ?? const []) as List) if (Rail.fromJson(r) case final x?) x];
     holy = {for (final k in (j['holy'] is List ? j['holy'] as List : const [])) if (const {'bible', 'council', 'monastery', 'church'}.contains(k)) '$k'};
+    lastSeen = j['seen'] is Map ? Map<String, dynamic>.from(j['seen'] as Map) : {};
     doors = j['doors'] is Map ? Map<String, dynamic>.from(j['doors'] as Map) : {};
     past = [
       for (final t in (j['past'] ?? const []) as List)
@@ -1181,13 +1204,27 @@ class Store extends ChangeNotifier {
         f == null ? favs.add(Favourite(k, id)) : favs.remove(f);
       });
 
-  Future<String> makeBackup(String password) => Vault.backup(_write(backup: true), password);
+  Future<String> makeBackup(String password) => Vault.backup(_write(export: true), password);
 
   /// Adds what the backup has to what is already here; nothing is removed.
   Future<int> mergeBackup(String file, String password) async {
     final text = await Vault.openBackup(file, password);
-    final j = jsonDecode(text) as Map<String, dynamic>;
+    final j = jsonDecode(text) as Map<String, dynamic>, before = _write();
     var added = 0;
+    try {
+      _merge(j, () => added++);
+    } catch (_) {
+      // Half a backup is worse than none: everything is as it was.
+      change(() => _read(before));
+      rethrow;
+    }
+    return added;
+  }
+
+  /// Trips, people, favourites, what one packed, where one has been and the way
+  /// to the door come back. How the app looks and what it may ask stay as they
+  /// are on this device.
+  void _merge(Map<String, dynamic> j, void Function() more) {
     change(() {
       for (final t in (j['tags'] ?? const []) as List) {
         if (!tagNames.contains(t)) tagNames.add('$t');
@@ -1198,7 +1235,7 @@ class Store extends ChangeNotifier {
         final have = fav(f.kind, f.id);
         if (have == null) {
           favs.add(f);
-          added++;
+          more();
         } else {
           have.tags.addAll(f.tags);
         }
@@ -1207,28 +1244,33 @@ class Store extends ChangeNotifier {
         final t = Trip.fromJson(r);
         if (t == null || trips.any((x) => x.key == t.key)) continue;
         trips.add(t);
-        added++;
+        more();
       }
       for (final r in (j['rails'] ?? const []) as List) {
         final t = Rail.fromJson(r);
         if (t == null || rails.any((x) => x.key == t.key)) continue;
         rails.add(t);
-        added++;
+        more();
       }
       for (final r in (j['past'] ?? const []) as List) {
         final t = Trip.fromJson(r);
         if (t == null || past.any((x) => x.key == t.key)) continue;
         past.add(t);
-        added++;
+        more();
       }
       for (final p in (j['people'] is List ? j['people'] as List : const [])) {
         final v = Traveller.fromJson(p);
         if (v == null || people.any((x) => x.name == v.name && x.kind == v.kind)) continue;
         people.add(v);
-        added++;
+        more();
       }
       visited.addAll([for (final v in (j['visited'] is List ? j['visited'] as List : const [])) '$v']);
+      List<String> words(String k) => [for (final v in (j[k] is List ? j[k] as List : const [])) '$v'];
+      packing = {...packing, ...words('packing')}.toList();
+      packed = {...packed, ...words('packed')};
+      if (passport == 0 && j['passport'] is int) passport = j['passport'] as int;
+      if (homePort.isEmpty && j['homePort'] is String) homePort = j['homePort'] as String;
+      if (j['doors'] is Map) doors = {...Map<String, dynamic>.from(j['doors'] as Map), ...doors};
     });
-    return added;
   }
 }

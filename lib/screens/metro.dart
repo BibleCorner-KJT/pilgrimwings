@@ -489,7 +489,7 @@ class _MetroScreenState extends State<MetroScreen> {
           const Heading('Choose your way'),
           for (var i = 0; i < m.ways.length; i++) _option(m, i),
         ],
-        Heading('${minutesText(way.minutes)}, ${way.rides == 0 ? tr('on foot') : way.changes == 0 ? tr('no change') : way.changes == 1 ? tr('1 change') : tr('{0} changes', [way.changes])}'),
+        Heading('${tr('Estimate: {0}', [minutesText(way.minutes)])}, ${way.rides == 0 ? tr('on foot') : way.changes == 0 ? tr('no change') : way.changes == 1 ? tr('1 change') : tr('{0} changes', [way.changes])}'),
         if (way.rides > 0) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(sayWay(c, way), style: txt(18, w: 650, h: 1.3))),
         BigButton('Watch the way', () => play(RidePage(m, start: RideMode.film)), icon: Icons.play_arrow_rounded),
         const SizedBox(height: 10),

@@ -68,7 +68,7 @@ class PrivacyScreen extends StatelessWidget {
                 tr('the part of the map you look at, and the flights you search for or follow.')),
             _service('adsb.fi', tr('Live planes, for speed and as a backup.'),
                 tr('the same as adsb.lol.'), store.backup,
-                (v) => store.change(() => store.backup = v)),
+                (v) => store.network(v)),
             _service('US National Weather Service', tr('Weather at airports and below a plane.'),
                 tr('which airports you open, and with the weather layer on, the large airports on your screen.'), store.weather,
                 (v) => store.change(() => store.weather = v)),
@@ -94,7 +94,7 @@ class PrivacyScreen extends StatelessWidget {
                 tr('a locked copy that it cannot open, and when it was changed. No email and no name.')),
             const Heading('What stays yours'),
             Text(
-                tr('Your location. It is asked for only when you tap Use my location under On board or Sky view, Take me there, or Go with me and Where am I on a train map. Once you have allowed it, Sky view finds it by itself when you open it. It is used only on those pages, is not saved, and is never sent to anyone. Under Sky view, the plane networks are asked about the planes around a place rounded to about 10 km, never your exact place. For the way to the airport, only the area is sent, blurred to about 1 km, and only if you allow it. If you use a time from there, that blurred area is kept on this device, locked, until you tap Forget this place. Without it, everything else works the same.'),
+                '${tr('Your location. It is asked for only when you tap Use my location under On board or Sky view, Take me there, or Go with me and Where am I on a train map. Once you have allowed it, Sky view finds it by itself when you open it. It is used only on those pages, is not saved, and is never sent to anyone. Under Sky view, the plane networks are asked about the planes around a place rounded to about 10 km, never your exact place. For the way to the airport, only the area is sent, blurred to about 1 km, and only if you allow it. If you use a time from there, that blurred area is kept on this device, locked, until you tap Forget this place. Without it, everything else works the same.')} ${tr('Near me, under Find an Orthodox church, works the same way: only when you tap it, and only on this device.')}',
                 style: txt(15)),
             const SizedBox(height: 10),
             Text(tr('Your past flights, the travellers you added with their passports, the stamps and the holy places you visited. Only My devices, if you turn it on, brings them to your other devices, locked so that nobody else can open them.'), style: txt(15)),
