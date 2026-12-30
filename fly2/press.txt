@@ -1,0 +1,24 @@
+press Close at 
+press Map at 324 2120
+press Save this flight at 540 1472
+allow at 540 1246
+press Home at 108 2120
+press Favourites at 756 2120
+press Map at 324 2120
+press Home at 108 2120
+press On board at 540 1921
+press Let the satellites tell at 
+allow at 
+press Favourites at 
+press Home at 540 1172
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Luggage and exit at 
+press Map at 
+press Trips at 

@@ -1,0 +1,15 @@
+start 07:06:08 device
+start 07:06:33 device
+home 07:06:43 device
+fav 07:06:51 device
+map 07:07:01 device
+board 07:07:19 device
+gate 07:07:44 device
+sea 07:07:55 device
+air 07:08:06 device
+air2 07:08:09 device
+landed 07:08:22 device
+fav2 07:08:32 device
+exit 07:09:44 device
+trips 07:09:59 device
+end 07:09:59 device
