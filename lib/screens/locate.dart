@@ -41,6 +41,22 @@ bool couldBe(Aircraft a, String airline, Airport from, Airport to) {
   return d2 < 120 || a.track == null || turn(a.track!, bearing(a.at, to.at)) < 35;
 }
 
+bool _listed(Aircraft a, Airport from, Airport to) {
+  final l = offline.routes.find(a.callsign), i = l.indexOf(from.icao);
+  return i >= 0 && l.indexOf(to.icao) > i;
+}
+
+/// The names under which this airline flies this way on the radio, by the list
+/// in the app, the one of the last time first.
+List<String> radioNames(String flight, Airport from, Airport to) {
+  if (flight.length < 4) return const [];
+  final last = store.onRadio[flight];
+  return {
+    if (last != null) last,
+    ...offline.routes.between(from.icao, to.icao, line: flight.substring(0, 3), limit: 80),
+  }.where((x) => x != flight).toList();
+}
+
 /// The one plane of [l] that must be the flight: high and fast, of the same
 /// airline, on the same way, within [reach] km of where it should be. When a
 /// second one is not much farther away nobody can say, so there is none.
@@ -50,6 +66,9 @@ Aircraft? pickMine(Iterable<Aircraft> l, String flight, Airport from, Airport to
       if ((a.altFt ?? 0) > 20000 && (a.speedKt ?? 0) > 300 && now.difference(a.seen).inMinutes.abs() < 2 && couldBe(a, flight, from, to))
         (distanceKm(a.atTime(now), likely), a)
   ]..sort((x, y) => x.$1.compareTo(y.$1));
+  // Those that are listed for exactly this way beat those that only fly like it.
+  if (c.any((x) => _listed(x.$2, from, to))) c.removeWhere((x) => !_listed(x.$2, from, to));
+  if (c.where((x) => x.$2.callsign == store.onRadio[flight]).firstOrNull case final x? when x.$1 < reach * 1.5) return x.$2;
   if (c.isEmpty || c.first.$1 > reach || c.length > 1 && c[1].$1 < math.max(150, c.first.$1 * 2.5)) return null;
   return c.first.$2;
 }
@@ -110,8 +129,11 @@ class _LocateScreenState extends State<LocateScreen> {
     final p = from, q = to;
     if (p != null && q != null && live.problem == null) {
       final seen = <String, Aircraft>{};
+      for (final a in await live.byCallsigns(radioNames(f.id, p, q))) {
+        if (couldBe(a, f.id, p, q)) seen[a.hex] = a;
+      }
       final where = lookAlong(p, q, likely: should?.at);
-      for (var i = 0; i < where.length && mounted; i++) {
+      for (var i = 0; i < where.length && mounted && seen.isEmpty; i++) {
         setState(() => step = tr('Looking along the way: {0} of {1}', [i + 1, where.length]));
         for (final a in await live.around(where[i], 250)) {
           if (couldBe(a, f.id, p, q)) seen[a.hex] = a;

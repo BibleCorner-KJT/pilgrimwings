@@ -1911,6 +1911,18 @@ void main() {
     expect(Mine.label(u, by: mine), endsWith('probably'));
     watcher.doubt(const LatLon(52, 5), now);
     expect(watcher.isPlane(u, mine), isFalse);
+    // What it is called on the radio is remembered, and the list knows the names.
+    expect(store.onRadio.containsKey('QTR7'), isFalse, reason: 'the satellites said no');
+    final names = radioNames('QTR7', from, to);
+    expect(names.length, greaterThan(2));
+    expect(names, isNot(contains('QTR7')));
+    expect(names.every((x) => x.startsWith('QTR')), isTrue);
+    store.onRadio['QTR7'] = 'QTR77X';
+    expect(radioNames('QTR7', from, to).first, 'QTR77X');
+    expect(pick([mine, next])?.hex, '06a003', reason: 'called so the last time');
+    final listed = plane('06a008', names.first, 46.0, 24.0);
+    store.onRadio.clear();
+    expect(pick([mine, next, listed])?.hex, '06a008', reason: 'listed for this way');
     // Without any sure place it finds the plane by itself, once.
     final g = LatLon(placeOf(t, now)!.at.lat + 1.2, placeOf(t, now)!.at.lon), own = plane('06a007', 'QTR22M', g.lat, g.lon, track: bearing(g, to.at));
     store.trips = [t];

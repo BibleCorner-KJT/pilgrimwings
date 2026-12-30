@@ -344,6 +344,7 @@ class Watcher extends ChangeNotifier {
               ? await live.byCallsign(f.id)
               : await live.byReg(f.id);
       take(f, a);
+      if (a == null && hex == null) await _byRadio(f, now);
       await _trips(now);
       await _spots(now);
     } finally {
@@ -435,6 +436,24 @@ class Watcher extends ChangeNotifier {
     }
   }
 
+  final Map<String, DateTime> _asked = {};
+
+  /// A flight in the air that nobody hears by its number: all names this airline
+  /// uses on this way, in one question.
+  Future<void> _byRadio(Favourite f, DateTime now) async {
+    if (f.kind != FavKind.flight || live.problem != null) return;
+    final t = store.trips.where((t) => t.callsign == f.id && airOf(t, now) == Air.air).firstOrNull;
+    final a = offline.airport(t?.from ?? ''), b = offline.airport(t?.to ?? '');
+    if (t == null || a == null || b == null || now.difference(_asked[f.id] ?? DateTime(2000)).inMinutes.abs() < 6) return;
+    _asked[f.id] = now;
+    final l = await live.byCallsigns(radioNames(f.id, a, b)), h = placeOf(t, now);
+    if (h == null) return;
+    final m = pickMine(l.where((p) => !_not.contains(p.hex)), f.id, a, b, h.at, (distanceKm(a.at, b.at) * .1).clamp(400.0, 1000.0), now);
+    if (m == null) return;
+    guess(f, m);
+    heard(m, now);
+  }
+
   /// The satellites know better: the plane that was taken for one's own is
   /// somewhere else.
   void doubt(LatLon me, DateTime now) {
@@ -442,6 +461,7 @@ class Watcher extends ChangeNotifier {
       final k = '${FavKind.flight.name}:${t.callsign}', a = found[k];
       if (t.who.isNotEmpty || a == null || guessed[k] != a.hex || quiet(a, now) || distanceKm(a.atTime(now), me) < 100) continue;
       _not.add(a.hex);
+      store.onRadio.remove(t.callsign);
       guessed.remove(k);
       found.remove(k);
       store.lastSeen.remove(k);
@@ -452,6 +472,10 @@ class Watcher extends ChangeNotifier {
   void guess(Favourite f, Aircraft a) {
     final k = '${f.kind.name}:${f.id}';
     guessed[k] = a.hex;
+    if (f.kind == FavKind.flight && a.callsign.isNotEmpty && a.callsign != f.id) {
+      if (store.onRadio.length > 60) store.onRadio.remove(store.onRadio.keys.first);
+      store.onRadio[f.id] = a.callsign;
+    }
     found[k] = a;
     checked.add(k);
     _keep(k, a);

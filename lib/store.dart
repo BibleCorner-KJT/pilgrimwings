@@ -565,6 +565,9 @@ class Store extends ChangeNotifier {
   /// silence over the sea. Only on this device.
   Map<String, dynamic> lastSeen = {};
 
+  /// What a flight was called on the radio the last time: QTR1 was QTR9AB.
+  Map<String, String> onRadio = {};
+
   /// May the route service be asked for the way to the airport? Off until the
   /// person says yes. How they travel, and the minutes added to be safe.
   bool roads = false;
@@ -1106,6 +1109,7 @@ class Store extends ChangeNotifier {
         if (holy.isNotEmpty) 'holy': holy.toList(),
         if (doors.isNotEmpty) 'doors': doors,
         if (!export && lastSeen.isNotEmpty) 'seen': lastSeen,
+        if (!export && onRadio.isNotEmpty) 'radio2': onRadio,
         'lv': 1,
         'packing': packing,
         'packed': packed.toList(),
@@ -1180,6 +1184,7 @@ class Store extends ChangeNotifier {
     ];
     rails = [for (final r in (j['rails'] ?? const []) as List) if (Rail.fromJson(r) case final x?) x];
     holy = {for (final k in (j['holy'] is List ? j['holy'] as List : const [])) if (const {'bible', 'council', 'monastery', 'church'}.contains(k)) '$k'};
+    onRadio = {if (j['radio2'] case final Map m) for (final e in m.entries) if (e.value is String) '${e.key}': e.value as String};
     lastSeen = j['seen'] is Map ? Map<String, dynamic>.from(j['seen'] as Map) : {};
     doors = j['doors'] is Map ? Map<String, dynamic>.from(j['doors'] as Map) : {};
     past = [

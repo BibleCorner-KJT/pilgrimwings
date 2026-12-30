@@ -569,6 +569,7 @@ class MyFlightCard extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Text(head, style: txt(24, w: 700, c: pal.accent, h: 1.15))), if (menu != null) menu!]),
                       Text('${offline.flightLabel(t.callsign)}: ${tr('{0} to {1}', [a.place, b.place])}', style: txt(16, w: 600)),
+                      if (plane != null && plane.callsign.length > 3 && plane.callsign != t.callsign) Text(tr('On the radio: {0}', [plane.callsign]), style: txt(16, w: 600, c: pal.muted)),
                       if (withMe(t) case final w when w.isNotEmpty) Text(tr('With you: {0}', [w.join(', ')]), style: txt(16, w: 600, c: pal.muted)),
                       const SizedBox(height: 12),
                       RouteLine(r, done, offline.shapeFor(plane?.type ?? '', plane?.category ?? 'A3'), size: 28),
