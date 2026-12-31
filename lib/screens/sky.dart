@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -102,7 +101,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     chosen = widget.plane;
-    if (Platform.isAndroid) SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+    if (isPhone) SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     _held = Native.held().listen((m) {
       if (m.length < 10) return;
       final g = Gaze.phone(m, needle + byHand);
@@ -173,7 +172,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
     live.hold = false;
     Native.locateStop();
     Native.skyClose();
-    if (Platform.isAndroid) SystemChrome.setPreferredOrientations(const []);
+    if (isPhone) SystemChrome.setPreferredOrientations(const []);
     frame.dispose();
     super.dispose();
   }
@@ -483,7 +482,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
                 SquareButton(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).pop()),
                 const SizedBox(width: 10),
                 Expanded(child: _where()),
-                if (Platform.isAndroid) ...[
+                if (isPhone) ...[
                   const SizedBox(width: 10),
                   SquareButton(camera == null ? Icons.photo_camera_outlined : Icons.landscape_outlined,
                       camera == null ? 'Look through the camera' : 'Painted sky', _camera, on: camera != null),
@@ -509,7 +508,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: Platform.isAndroid && !mine && !searching ? _locate : _pick,
+          onTap: isPhone && !mine && !searching ? _locate : _pick,
           child: Container(
               constraints: const BoxConstraints(minHeight: 50),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -520,7 +519,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(mine ? tr('From where you are') : tr('Seen from {0}', [offline.cityNear(me) ?? tr('the middle of your map')]),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(15, w: 700, h: 1.2)),
-                  Text(searching ? tr('Searching') : Platform.isAndroid && !mine ? tr('Use my location') : tr('Choose another place'),
+                  Text(searching ? tr('Searching') : isPhone && !mine ? tr('Use my location') : tr('Choose another place'),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: txt(13, c: pal.accent, h: 1.2)),
                 ])),
               ]))));
@@ -618,7 +617,7 @@ class _SkyScreenState extends State<SkyScreen> with WidgetsBindingObserver, Sing
   /// Never says that the sky is empty before somebody has answered.
   String get _state {
     if (seen.isNotEmpty) {
-      return Platform.isAndroid && !mine && widget.when == null
+      return isPhone && !mine && widget.when == null
           ? tr('{0} planes over {1}', [seen.length, offline.cityNear(me) ?? tr('the middle of your map')])
           : tr('{0} planes in your sky', [seen.length]);
     }

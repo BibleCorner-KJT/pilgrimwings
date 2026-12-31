@@ -89,7 +89,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
     _step = _warned = -1;
     show.follow = mode != RideMode.map;
     company = mode == RideMode.live ? Company(ride!, DateTime.now()) : null;
-    if (mode == RideMode.live && Platform.isAndroid && !gps && widget.still == null) _locate();
+    if (mode == RideMode.live && isPhone && !gps && widget.still == null) _locate();
     _clock ??= mode == RideMode.live || gps ? Timer.periodic(const Duration(seconds: 2), (_) => _second()) : null;
     _place();
   }
@@ -448,7 +448,7 @@ class _RidePageState extends State<RidePage> with WidgetsBindingObserver {
                         child: Text(ends, maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: txt(15, w: 700))))),
                 const SizedBox(width: 10),
                 Column(children: [
-                  if (Platform.isAndroid) SquareButton(gps ? Icons.my_location_rounded : Icons.location_searching_rounded, gps ? tr('Stop using my location') : tr('Where am I?'), () => gps ? _stopGps() : _locate(), on: gps),
+                  if (isPhone) SquareButton(gps ? Icons.my_location_rounded : Icons.location_searching_rounded, gps ? tr('Stop using my location') : tr('Where am I?'), () => gps ? _stopGps() : _locate(), on: gps),
                 ]),
               ])),
           if (mode != RideMode.map && !show.follow)

@@ -14,6 +14,9 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'net.dart';
 
+import 'device.dart';
+export 'device.dart';
+
 enum FavKind { flight, plane, airport }
 
 class Favourite {
@@ -327,7 +330,7 @@ class Native {
 
   /// Opens the phone's own share menu; elsewhere the text is copied.
   static Future<bool> share(String text) async {
-    if (Platform.isAndroid) {
+    if (isPhone) {
       await _ch.invokeMethod<void>('share', text);
       return true;
     }
@@ -337,7 +340,7 @@ class Native {
 
   /// Hands Android the moments at which to remind or to start watching.
   static Future<void> plan(List<Map<String, dynamic>> items, bool backup) async {
-    if (!Platform.isAndroid) return;
+    if (!isPhone) return;
     try {
       await _ch.invokeMethod<void>('plan', {'items': jsonEncode(items), 'backup': backup});
     } catch (_) {
@@ -347,7 +350,7 @@ class Native {
 
   /// How the phone is held: nine numbers of a rotation matrix, and how sure
   /// the compass is. Ends at once on a device without such sensors.
-  static Stream<List<double>> held() => !Platform.isAndroid
+  static Stream<List<double>> held() => !isPhone
       ? const Stream.empty()
       : const EventChannel('safe_travels/sky')
           .receiveBroadcastStream()
@@ -364,19 +367,23 @@ class Native {
   }
 
   static Future<void> skyClose() async {
-    if (Platform.isAndroid) await _ch.invokeMethod<void>('skyClose');
+    if (isPhone) await _ch.invokeMethod<void>('skyClose');
   }
 
   /// Degrees from the compass needle to true north.
   static Future<double> skyNorth(double lat, double lon) async =>
-      Platform.isAndroid ? await _ch.invokeMethod<double>('skyNorth', {'lat': lat, 'lon': lon}) ?? 0 : 0;
+      isPhone ? await _ch.invokeMethod<double>('skyNorth', {'lat': lat, 'lon': lon}) ?? 0 : 0;
 
   /// Opens the phone's own camera app and gives the picture back.
+  /// Pictures from the photo library of an iPhone; the app sees only those that are chosen.
+  static Future<List<Uint8List>> photos() async =>
+      [for (final b in await _ch.invokeMethod<List<dynamic>>('photos') ?? const <dynamic>[]) if (b is Uint8List && b.isNotEmpty) b];
+
   static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
 
   /// Whether this phone has a fingerprint (or face) that Android trusts.
   static Future<bool> fingerThere() async {
-    if (!Platform.isAndroid) return false;
+    if (!isPhone) return false;
     try {
       return await _ch.invokeMethod<bool>('fingerThere') ?? false;
     } catch (_) {
@@ -401,7 +408,7 @@ class Native {
 
   /// Android takes away all data of the app and closes it.
   static Future<bool> wipe() async {
-    if (!Platform.isAndroid) return false;
+    if (!isPhone) return false;
     try {
       return await _ch.invokeMethod<bool>('wipe') ?? false;
     } catch (_) {
@@ -411,7 +418,7 @@ class Native {
 
   /// Keeps the app's picture out of the list of recent apps while it is locked.
   static Future<void> hideRecent(bool on) async {
-    if (!Platform.isAndroid) return;
+    if (!isPhone) return;
     try {
       await _ch.invokeMethod<void>('hideRecent', on);
     } catch (_) {
@@ -421,7 +428,7 @@ class Native {
 
   /// The sentences of Android's own notifications.
   static Future<void> language(Map<String, String> words) async {
-    if (!Platform.isAndroid) return;
+    if (!isPhone) return;
     try {
       await _ch.invokeMethod<void>('language', jsonEncode(words));
     } catch (_) {
@@ -434,7 +441,7 @@ class Native {
       await _ch.invokeMethod<String>('words', {'png': png, 'data': data, 'mode': mode}) ?? '';
 
   /// Files or a text that another app shared with PilgrimWings, once.
-  static Future<List<Uint8List>> shared() async => !Platform.isAndroid
+  static Future<List<Uint8List>> shared() async => !isPhone
       ? const []
       : [for (final b in await _ch.invokeMethod<List<dynamic>>('shared') ?? const <dynamic>[]) if (b is Uint8List && b.isNotEmpty) b];
 
@@ -478,7 +485,7 @@ class Native {
   /// Where the phone already knows it is, without searching or asking for
   /// permission: null when it is not allowed, empty when it does not know.
   static Future<List<double>?> lastPlace() async {
-    if (!Platform.isAndroid) return null;
+    if (!isPhone) return null;
     try {
       final l = await _ch.invokeMethod<List<dynamic>>('lastPlace');
       return l == null ? null : [for (final v in l) (v as num).toDouble()];
@@ -490,7 +497,7 @@ class Native {
   /// How many satellites are heard, and how many well: some windows of planes
   /// let nothing through.
   static Future<(int, int)> heard() async {
-    if (!Platform.isAndroid) return (0, 0);
+    if (!isPhone) return (0, 0);
     try {
       final l = await _ch.invokeMethod<List<dynamic>>('heard');
       return l == null ? (0, 0) : (l[0] as int, l[1] as int);
@@ -500,7 +507,7 @@ class Native {
   }
 
   static Future<void> awake(bool on) async {
-    if (!Platform.isAndroid) return;
+    if (!isPhone) return;
     try {
       await _ch.invokeMethod<void>('awake', {'on': on});
     } catch (_) {
@@ -511,7 +518,7 @@ class Native {
   /// Keeps the way of a flight with the screen off, until [until]; without a key
   /// it stops.
   static Future<bool> way([String key = '', String name = '', DateTime? until]) async {
-    if (!Platform.isAndroid) return false;
+    if (!isPhone) return false;
     try {
       return await _ch.invokeMethod<bool>('way', {'key': key, 'name': name, 'until': until?.millisecondsSinceEpoch ?? 0}) ?? false;
     } catch (_) {
@@ -520,7 +527,7 @@ class Native {
   }
 
   static Future<bool> wayOn() async {
-    if (!Platform.isAndroid) return false;
+    if (!isPhone) return false;
     try {
       return await _ch.invokeMethod<bool>('wayOn') ?? false;
     } catch (_) {
@@ -530,7 +537,7 @@ class Native {
 
   /// The places found meanwhile. They are handed over once.
   static Future<String> wayTake() async {
-    if (!Platform.isAndroid) return '[]';
+    if (!isPhone) return '[]';
     try {
       return await _ch.invokeMethod<String>('wayTake') ?? '[]';
     } catch (_) {
@@ -539,16 +546,16 @@ class Native {
   }
 
   static Future<void> locateStop() async {
-    if (Platform.isAndroid) await _ch.invokeMethod<void>('locateStop');
+    if (isPhone) await _ch.invokeMethod<void>('locateStop');
   }
 
   static Future<void> askNotify() async {
-    if (Platform.isAndroid) await _ch.invokeMethod<void>('askNotify');
+    if (isPhone) await _ch.invokeMethod<void>('askNotify');
   }
 
   static Future<void> notify(String title, String body) async {
     try {
-      if (Platform.isAndroid) {
+      if (isPhone) {
         await _ch.invokeMethod<void>('notify', {'title': title, 'body': body});
       } else if (Platform.isLinux) {
         String q(String s) =>
@@ -960,7 +967,7 @@ class Store extends ChangeNotifier {
         _salt = j['s'] as String;
         lockKind = j['k'] == 'pin' ? 'pin' : 'password';
         _mixed = j['d'] == 1;
-        finger = Platform.isAndroid && await _fingerFile.exists();
+        finger = isPhone && await _fingerFile.exists();
         state = StoreState.locked;
       } else {
         _key = await _deviceKey(create: false);
@@ -976,12 +983,12 @@ class Store extends ChangeNotifier {
   Future<List<int>> _deviceKey({required bool create}) async {
     if (await _keyFile.exists()) {
       final b = await _keyFile.readAsBytes();
-      if (!Platform.isAndroid) return b;
+      if (!isPhone) return b;
       return (await Native.unwrap(b))!;
     }
     if (!create) throw DamagedFile();
     final k = Vault.random(32);
-    await _keyFile.writeAsBytes(Platform.isAndroid ? (await Native.wrap(k))! : k,
+    await _keyFile.writeAsBytes(isPhone ? (await Native.wrap(k))! : k,
         flush: true);
     if (Platform.isLinux) await Process.run('chmod', ['600', _keyFile.path]);
     return k;

@@ -3,7 +3,6 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -346,7 +345,7 @@ class _RoadScreenState extends State<RoadScreen> with WidgetsBindingObserver {
                   });
                   _ask();
                 }),
-          if (Platform.isAndroid) ...[
+          if (isPhone) ...[
             const SizedBox(height: 10),
             BigButton(looking ? tr('Looking for your position') : tr('Use my location'), looking ? null : _locate,
                 quiet: true, icon: Icons.my_location_rounded),

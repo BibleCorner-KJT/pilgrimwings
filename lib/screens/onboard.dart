@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -594,7 +593,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         Segments([tr('Left window'), tr('Cockpit'), tr('Right window')], math.max(0, _ways.indexOf(_looks)), (i) => setState(() => window = _ways[i])),
         const SizedBox(height: 6),
         Text(_looks == Side.ahead
-            ? Platform.isAndroid
+            ? isPhone
                 ? tr('What the pilot sees. Slide your finger to look around. Tap twice to look ahead again.')
                 : tr('What the pilot sees. Drag with the mouse, or use the arrow keys, to look around. Click twice to look ahead again.')
             : tr('A painting of what lies there. Slide your finger to look around, and tap a place for its story.'), style: txt(14, c: pal.muted)),
@@ -755,9 +754,9 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
           Padding(padding: const EdgeInsets.only(top: 14), child: Text(note, style: txt(16, w: 600))),
         const SizedBox(height: 14),
         if (!other) ...[
-          if (Platform.isAndroid)
+          if (isPhone)
             BigButton(gps ? tr('Stop using my location') : tr('Use my location'), _satellites, quiet: gps, icon: gps ? Icons.location_off_rounded : Icons.my_location_rounded),
-          Heading(Platform.isAndroid ? tr('Or follow by the clock') : tr('Your flight')),
+          Heading(isPhone ? tr('Or follow by the clock') : tr('Your flight')),
           _row(tr('From'), a == null ? '' : '${a.place} (${a.code})', () => _pick(true)),
           _row(tr('To'), b == null ? '' : '${b.place} (${b.code})', () => _pick(false)),
           _row(t != null ? tr('Took off, time in {0}', [a?.place ?? '']) : tr('Took off at'),
@@ -770,7 +769,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
         const SizedBox(height: 14),
         if (!other)
           Text(
-              Platform.isAndroid
+              isPhone
                   ? tr('Your location is used only on this page, stays on this phone, is not saved and is never sent.')
                   : tr('Computers have no satellite receiver, so the position is worked out from the take-off time.'),
               style: txt(14, c: pal.muted)),

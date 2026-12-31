@@ -57,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
     final name =
         'safe-travels-${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}.backup';
     try {
-      if (Platform.isAndroid) {
+      if (isPhone) {
         if (!await Native.saveFile(name, text)) return;
       } else {
         final to = await getSaveLocation(suggestedName: name);
@@ -163,17 +163,19 @@ class SettingsScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => go(const MapOptions())),
             const Heading('Following'),
-            if (Platform.isAndroid)
+            if (isPhone)
               SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: store.background,
                   onChanged: (v) => store.change(() => store.background = v),
                   title: Text(tr('Alerts when the app is closed'), style: txt(16, w: 700)),
                   subtitle: Text(
-                      tr('Shows a small notification while it watches, and stops after landing'),
+                      Platform.isIOS
+                          ? tr('Reminders before your flights and trains. An iPhone lets no app watch planes while it is closed, so take-off and landing are told while PilgrimWings is open.')
+                          : tr('Shows a small notification while it watches, and stops after landing'),
                       style: txt(14, c: pal.muted))),
             if (Platform.isAndroid && store.background) const NoticeChoice(),
-            if (Platform.isAndroid)
+            if (isPhone)
               SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: store.wayDark,

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
@@ -108,7 +110,9 @@ class PrivacyScreen extends StatelessWidget {
                 style: txt(15)),
             const SizedBox(height: 10),
             Text(
-                tr('On Android, the moments to remind you are also kept locked on the phone, so that your alerts come back by themselves after a restart.'),
+                Platform.isIOS
+                    ? tr('The iPhone itself keeps the moments to remind you. No server is asked, and none knows of them.')
+                    : tr('On Android, the moments to remind you are also kept locked on the phone, so that your alerts come back by themselves after a restart.'),
                 style: txt(15)),
             const SizedBox(height: 10),
             Text(

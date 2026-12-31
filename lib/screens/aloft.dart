@@ -346,18 +346,20 @@ Future<void> askWake(BuildContext context, Trip t) => showModalBottomSheet<void>
                           store.setTrip(wakeOf(x.copy(wake: m, wakeAt: 0), DateTime.now()).$1);
                         }),
                     ]),
-                    if (Platform.isAndroid) ...[
+                    if (isPhone) ...[
                       const SizedBox(height: 8),
                       SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           value: store.wakeSound,
                           onChanged: (v) => store.change(() => store.wakeSound = v),
                           title: Text(tr('With a sound'), style: txt(17, w: 700)),
-                          subtitle: Text(tr('Without it the phone only trembles. With headphones on, you alone hear it.'), style: txt(15, c: pal.muted))),
+                          subtitle: Text(tr(Platform.isIOS ? 'Without it the phone only trembles.' : 'Without it the phone only trembles. With headphones on, you alone hear it.'), style: txt(15, c: pal.muted))),
                     ],
                     const SizedBox(height: 10),
                     Text(
-                        tr(Platform.isAndroid
+                        tr(Platform.isIOS
+                            ? 'It comes as a notification, also in flight mode and when the app is closed. The silent switch or a Focus can keep it quiet. The landing time is an estimate: when you must not miss it, set the alarm clock of your phone too.'
+                            : Platform.isAndroid
                             ? 'It works in flight mode and when the app is closed. Keep the phone on your body. The landing time is an estimate, and it can only follow a change while the app is open: when you must not miss it, set the alarm clock of your phone too.'
                             : 'It works only while the app is open and the device is awake. The landing time is an estimate: when you must not miss it, set another alarm too.'),
                         style: txt(15, c: pal.muted)),
@@ -557,7 +559,7 @@ class _AloftStripState extends State<AloftStrip> with WidgetsBindingObserver {
                         else
                           Text(note.isNotEmpty ? note : '${offline.flightLabel(n.trip.callsign)}: ${n.real ? tr('from the plane') : tr('Estimate')}', style: txt(13, w: 600, c: n.real ? pal.accent : pal.muted)),
                       ])),
-                      if (Platform.isAndroid || widget.still != null)
+                      if (isPhone || widget.still != null)
                         IconButton(
                             onPressed: _satellites,
                             tooltip: gps ? tr('Stop using my location') : tr('Use my location'),
@@ -657,7 +659,7 @@ class TakeOffCard extends StatelessWidget {
                     style: TextButton.styleFrom(padding: EdgeInsets.zero),
                     onPressed: () => sayNotYet(t), child: Text(tr('No, still on the ground'), style: txt(15, w: 600, c: pal.muted)))),
           ],
-          if (satellites != null && Platform.isAndroid && s != Air.air && !landing) ...[
+          if (satellites != null && isPhone && s != Air.air && !landing) ...[
             const SizedBox(height: 10),
             BigButton('Let the satellites tell', satellites!, quiet: true, icon: Icons.satellite_alt_rounded),
           ],

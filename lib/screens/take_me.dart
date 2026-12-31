@@ -90,13 +90,13 @@ class _TakeMeState extends State<TakeMe> {
   Widget build(BuildContext context) => Page2('Take me there', [
         Text(tr('You say where you want to go. The app shows the best way: on foot, by bus, metro or train, step by step, with where to change.'), style: txt(17, h: 1.35)),
         const SizedBox(height: 20),
-        if (Platform.isAndroid) ...[
+        if (isPhone) ...[
           BigButton(busy ? 'Looking for satellites' : 'Start from where I am', busy ? null : _find, icon: Icons.my_location_rounded),
           const SizedBox(height: 10),
         ],
         BigButton('From city to city', () => go(const JourneyScreen()), quiet: true, icon: Icons.train_rounded),
         const SizedBox(height: 10),
-        BigButton('Choose the city myself', () => go(const MetrosScreen()), quiet: Platform.isAndroid, icon: Icons.location_city_rounded),
+        BigButton('Choose the city myself', () => go(const MetrosScreen()), quiet: isPhone, icon: Icons.location_city_rounded),
         if (busy) Padding(padding: const EdgeInsets.only(top: 18), child: LinearProgressIndicator(color: pal.accent, backgroundColor: pal.line)),
         if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 18), child: Text(note, style: txt(16, w: 650))),
         const SizedBox(height: 22),
@@ -245,10 +245,10 @@ class _PickMetroState extends State<PickMetro> {
     final typed = t.text.trim();
     final bus = c.lines.any((l) => l.quiet);
     return Page2(widget.title, [
-      SearchField(t, tr(bus ? 'Station, stop, street or place' : 'Station or place'), (_) => setState(() => found = null), focus: widget.typed.isEmpty && !Platform.isAndroid),
+      SearchField(t, tr(bus ? 'Station, stop, street or place' : 'Station or place'), (_) => setState(() => found = null), focus: widget.typed.isEmpty && !isPhone),
       const SizedBox(height: 10),
       if (q.isEmpty) ...[
-        if (Platform.isAndroid) ...[
+        if (isPhone) ...[
           BigButton(looking ? 'Looking for satellites' : 'Where I am now', looking ? null : _me, icon: Icons.my_location_rounded),
           const SizedBox(height: 8),
         ],

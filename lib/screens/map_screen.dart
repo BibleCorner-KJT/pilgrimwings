@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -339,7 +338,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   // The card is taller when the person reads large letters.
                   : (a == null ? 335 : 350) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
               child: Column(children: [
-                if (a == null && port == null && !measuring && (Platform.isAndroid || meButton) && AloftNow.of(DateTime.now()) == null) ...[
+                if (a == null && port == null && !measuring && (isPhone || meButton) && AloftNow.of(DateTime.now()) == null) ...[
                   SquareButton(me.on ? Icons.my_location_rounded : Icons.location_searching_rounded, tr('Where am I?'), _me, on: me.on),
                   const SizedBox(height: 8),
                 ],

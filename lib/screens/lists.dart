@@ -268,7 +268,7 @@ class Watcher extends ChangeNotifier {
 
   /// Gives Android the flights with an alert, whenever that list changes.
   void hand() {
-    if (!Platform.isAndroid || store.state != StoreState.ready) return;
+    if (!isPhone || store.state != StoreState.ready) return;
     final today = DateTime.now();
     _plan(today);
     final l = <Map<String, dynamic>>[];
@@ -330,7 +330,7 @@ class Watcher extends ChangeNotifier {
     live.useBackup = store.backup;
     live.useWeather = store.weather;
     hand();
-    if (Platform.isAndroid && store.state == StoreState.ready) MyWay.take(await Native.wayTake(), DateTime.now());
+    if (isPhone && store.state == StoreState.ready) MyWay.take(await Native.wayTake(), DateTime.now());
     if (_busy || store.state != StoreState.ready) return;
     final now = DateTime.now();
     findMine(now);
@@ -448,7 +448,7 @@ class Watcher extends ChangeNotifier {
       if (t.wake == 0) continue;
       final (x, rang) = wakeOf(t, now);
       if (!identical(x, t)) store.setTrip(x);
-      if (rang && !Platform.isAndroid) {
+      if (rang && !isPhone) {
         final s = tr('Good morning! You land in about {0}.', [leftText(Duration(minutes: t.wake))]);
         said.add(s);
         say(s);

@@ -11,6 +11,8 @@ import 'offline.dart';
 import 'looks.dart';
 import 'store.dart';
 
+export 'device.dart';
+
 late Offline offline;
 late Live live;
 late Store store;

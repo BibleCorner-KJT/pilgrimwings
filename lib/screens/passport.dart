@@ -382,7 +382,7 @@ class StoryScreen extends StatelessWidget {
     final b = (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
     img.dispose();
     try {
-      if (Platform.isAndroid) return await Native.sharePicture(b);
+      if (isPhone) return await Native.sharePicture(b);
       final to = await getSaveLocation(suggestedName: 'travel-story${year.isEmpty ? '' : '-$year'}.png');
       if (to == null) return;
       await File(to.path).writeAsBytes(b, flush: true);
@@ -442,8 +442,8 @@ class StoryScreen extends StatelessWidget {
                 Text(tr('PilgrimWings, made by the KJT team'), style: txt(13, c: soft)),
               ]))),
       const SizedBox(height: 16),
-      BigButton(Platform.isAndroid ? tr('Share this picture') : tr('Save this picture'), _share,
-          icon: Platform.isAndroid ? Icons.share_rounded : Icons.download_rounded),
+      BigButton(isPhone ? tr('Share this picture') : tr('Save this picture'), _share,
+          icon: isPhone ? Icons.share_rounded : Icons.download_rounded),
       const SizedBox(height: 12),
       Text(tr('Nothing is sent unless you share it yourself. Times are worked out from the distance.'),
           style: txt(14, c: pal.muted)),

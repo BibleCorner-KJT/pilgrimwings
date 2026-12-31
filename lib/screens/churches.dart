@@ -218,7 +218,7 @@ class _ChurchFinderState extends State<ChurchFinder> {
             title: Text(t.name, style: txt(17, w: 700)),
             subtitle: Text(world.country(t.country), style: txt(14, c: pal.muted)),
             onTap: () => go(ChurchesScreen(t.at, t.name))),
-      if (Platform.isAndroid) ...[
+      if (isPhone) ...[
         const SizedBox(height: 14),
         BigButton('Near me', looking ? null : _here, quiet: true, icon: Icons.my_location_rounded),
         Text(tr('Uses the satellites of the phone. Your place stays on this device.'), style: txt(14, c: pal.muted)),

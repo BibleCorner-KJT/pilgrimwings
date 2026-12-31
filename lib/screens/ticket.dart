@@ -169,6 +169,16 @@ class _TicketScreenState extends State<TicketScreen> {
     }
   }
 
+  Future<void> _photos() async {
+    waitForReturn();
+    try {
+      final l = await Native.photos();
+      if (l.isNotEmpty) await _all0(l);
+    } catch (_) {
+      say(tr('The pictures could not be opened'));
+    }
+  }
+
   Future<void> _paste() async {
     final s = await askText(context, tr('Paste the text'), ok: tr('Read'),
         body: tr('A trip that somebody sent you, or the whole text of a booking email.'));
@@ -335,9 +345,13 @@ class _TicketScreenState extends State<TicketScreen> {
         ],
         if (queue.isEmpty && !ask) ...[
         BigButton('Choose PDFs or pictures', _file, quiet: ready, icon: Icons.upload_file_rounded),
-        if (Platform.isAndroid) ...[
+        if (isPhone) ...[
           const SizedBox(height: 10),
           BigButton('Take a photo', _photo, quiet: true, icon: Icons.photo_camera_outlined),
+          if (Platform.isIOS) ...[
+            const SizedBox(height: 10),
+            BigButton('Choose from your photos', _photos, quiet: true, icon: Icons.photo_library_outlined),
+          ],
         ],
         const SizedBox(height: 10),
         BigButton('Paste a message or email', _paste, quiet: true, icon: Icons.content_paste_rounded),
@@ -346,7 +360,7 @@ class _TicketScreenState extends State<TicketScreen> {
         ],
       ],
       const SizedBox(height: 18),
-      if (Platform.isAndroid)
+      if (isPhone)
         Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(tr('You can also mark one or more tickets in your files or your email, tap Share, and choose PilgrimWings.'),
