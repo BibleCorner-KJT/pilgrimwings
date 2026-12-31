@@ -19,6 +19,8 @@ import 'package:safe_travels/main.dart' as app;
 import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/store.dart';
 import 'package:safe_travels/ticket.dart';
+import 'package:safe_travels/i18n.dart';
+import 'package:safe_travels/world.dart';
 
 const ch = MethodChannel('safe_travels/native'), sound = MethodChannel('safe_travels/sound');
 
@@ -40,7 +42,7 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('the key of the phone', (t) async {
-    final k = Vault.random(32), b = (await Native.wrap(k))!;
+    final k = Vault.random(32), b = Uint8List.fromList((await Native.wrap(k))!);
     expect(b.length, greaterThan(32));
     expect(await Native.unwrap(b), k);
     b[20] ^= 1;
@@ -59,6 +61,8 @@ void main() {
   testWidgets('tickets in photos', (t) async {
     tzdata.initializeTimeZones();
     offline = await Offline.load();
+    world = await World.load();
+    await loadLanguages();
     for (final f in ['photo.jpg', 'crumpled.jpg', 'screenshot.png', 'booking.pdf']) {
       final b = Uint8List.sublistView(await rootBundle.load('test/tickets/$f'));
       final l = await readTicketFile(b, now: DateTime(2026, 9, 1));
