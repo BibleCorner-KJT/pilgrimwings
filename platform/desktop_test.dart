@@ -59,6 +59,7 @@ void main() {
     for (final f in ['photo.jpg', 'crumpled.jpg', 'screenshot.png', 'booking.pdf']) {
       final b = Uint8List.sublistView(await rootBundle.load('test/tickets/$f'));
       final l = await readTicketFile(b, now: DateTime(2026, 9, 1));
+      if (f == 'crumpled.jpg') print('PHOTO ${jsonEncode(await readPhoto(b))}');
       print('TICKET $f ${[for (final x in l) '${x.callsign} ${x.day} ${x.dep} ${x.from} ${x.to}']}');
       expect(l, isNotEmpty, reason: f);
     }
