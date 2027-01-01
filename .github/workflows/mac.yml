@@ -77,15 +77,26 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Read tickets
-        timeout-minutes: 35
+        timeout-minutes: 10
         run: |
-          set +e
-          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
-          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"; mkdir -p out
-          tool/prepare.sh > out/prepare.txt 2>&1
-          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
-          mkdir -p integration_test && cp platform/desktop_test.dart integration_test/mac_test.dart
-          flutter test integration_test/mac_test.dart -d macos --name 'tickets in photos' --reporter expanded 2>&1 | tee out/test.txt
+          # These rented machines freeze when a window is drawn. So the two steps of the app without a window: the
+          # picture opened by the Mac, packed again as the app does it, and read.
+          set +e; mkdir -p out t
+          cp platform/macos/Words.swift t/; cat > t/main.swift <<'E'
+          import CoreGraphics
+          import Foundation
+          import ImageIO
+          for f in CommandLine.arguments.dropFirst() {
+            let d = FileManager.default.contents(atPath: f)!, most = Words.size(d)
+            guard let (px, w, h) = Words.pixels(d, most < 1700 ? min(most * 2, 2400) : min(most, 3200)) else { print("==", f, "NOT OPENED"); continue }
+            let c = CGContext(data: UnsafeMutableRawPointer(mutating: (px as NSData).bytes), width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            let out = NSMutableData(), to = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil)!
+            CGImageDestinationAddImage(to, c.makeImage()!, nil); CGImageDestinationFinalize(to)
+            print("==", f, most, w, h); print(Words.read(out as Data))
+          }
+          E
+          sed -i '' 's/^          //' t/main.swift
+          swiftc -o readall t/main.swift t/Words.swift && ./readall test/tickets/crumpled.jpg test/tickets/photo.jpg > out/test.txt 2>&1; uname -m >> out/test.txt; cat out/test.txt
       - name: Keep the results
         if: always()
         run: |

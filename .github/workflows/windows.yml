@@ -24,7 +24,7 @@ jobs:
         run: |
           set -o pipefail
           tool/prepare.sh > out/prepare.txt 2>&1 || { tail -40 out/prepare.txt; exit 1; }
-          tool/windows.sh > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60; tail -20 out/build.txt; exit 1; }
+          tool/windows.sh > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60 || true; tail -40 out/build.txt; exit 1; }
           ls -la *.exe build/windows/x64/runner/Release >> out/result.txt; echo "build ok" >> out/result.txt
       - name: Install and open it, as a person does
         timeout-minutes: 8
@@ -65,5 +65,5 @@ jobs:
       - name: Keep the results
         if: always()
         run: |
-          cp *.exe out/ 2>/dev/null; cd out && git init -q -b windows-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Windows run of ${{ github.sha }}" \
+          cp *.exe out/ 2>/dev/null || true; cd out && git init -q -b windows-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Windows run of ${{ github.sha }}" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" windows-log
