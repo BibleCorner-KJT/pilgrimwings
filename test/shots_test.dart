@@ -75,6 +75,7 @@ import 'package:safe_travels/version.dart';
 import 'package:safe_travels/screens/flight.dart';
 import 'package:safe_travels/screens/lists.dart';
 import 'package:safe_travels/screens/map_screen.dart';
+import 'package:safe_travels/replay.dart' show Replay, ReplayCard;
 import 'package:safe_travels/way.dart' show MyWay;
 import 'package:safe_travels/screens/aloft.dart';
 import 'package:safe_travels/screens/menu.dart';
@@ -298,6 +299,7 @@ void main() {
   }
 
   testWidgets('map', (t) => shoot(t, '01-map', pick: true));
+  testWidgets('map count', (t) => shoot(t, '01-map-count', before: () => store.count = true));
   testWidgets('map light', (t) => shoot(t, '02-map-light', theme: 'light', pick: true));
   testWidgets('flight', (t) async {
     late FlightScreen p;
@@ -560,7 +562,7 @@ void main() {
         final f = late(400).copy(off: ago(380), landed: ago(100)), l = greatCircle(offline.airport(f.from)!.at, offline.airport(f.to)!.at, steps: 100);
         store.trips = [f];
         store.ways = {f.key: [for (var i = 5; i < 96; i += 3) if (i < 30 || i > 55) if (unproject(l[i]) case final p) [p.lat + 1.5, p.lon, ago(370 - i * 3)]]};
-      }, after: () async { MyWay.show(store.trips.first); await t.pump(); await t.pump(const Duration(milliseconds: 400)); }));
+      }, after: () async { ReplayCard.still = true; MyWay.show(store.trips.first); Replay.on!.part = .62; await t.pump(); await t.pump(const Duration(milliseconds: 400)); }));
   testWidgets('fly wake', (t) => shoot(t, '48-wake', at: 4, size: const Size(390, 1100), before: () => store.trips = [late(150).copy(off: ago(95), wake: 60)], after: () async {
         TakeOffCard.open.value = true;
         await t.pump();
@@ -785,6 +787,25 @@ void main() {
     testWidgets('cockpit $n', (t) => shoot(t, '45-cockpit-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
         child: WindowView(Here(p, altM: 9500, kmh: 0, track: track), Side.ahead, clouds: .15, goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, h)))))));
   }
+  // Coming in to land: how far before the runway, how high, and at which hour.
+  for (final (n, icao, end, km, high, h, side) in const [
+    ('far', 'OLBA', '17', 18.0, 950.0, 11, Side.ahead), ('near', 'OLBA', '17', 5.0, 265.0, 11, Side.ahead), ('last', 'OLBA', '17', .7, 45.0, 11, Side.ahead),
+    ('night', 'OLBA', '17', 5.0, 265.0, 21, Side.ahead), ('night-far', 'LGAV', '03R', 18.0, 1040.0, 21, Side.ahead), ('low', 'EGLL', '27L', 6.0, 200.0, 12, Side.ahead),
+    ('side', 'LGAV', '03R', -1.5, 700.0, 11, Side.left),
+  ]) {
+    testWidgets('landing $n', (t) {
+      final port = offline.airport(icao)!, w = port.runways.firstWhere((r) => r.a == end || r.b == end), from = w.a == end ? w.from! : w.to!, to = w.a == end ? w.to! : w.from!, way = bearing(from, to);
+      var at = destination(from, (way + 180) % 360, km);
+      if (side == Side.left) at = destination(at, (way + 90) % 360, 3);
+      return shoot(t, '48-landing-$n', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
+          child: WindowView(Here(at, altM: high + port.elevM, kmh: 0, track: way), side, clouds: .1, pit: cockpitOf('A20N'), goal: port, when: DateTime.utc(2026, 12, 24, h))))));
+    });
+  }
+  testWidgets('landing wide', (t) {
+    final w = offline.airport('OLBA')!.runways.firstWhere((r) => r.a == '17');
+    return shoot(t, '48-landing-wide', size: const Size(1100, 640), page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 460, width: 760,
+        child: WindowView(Here(destination(w.from!, (bearing(w.from!, w.to!) + 180) % 360, 4), altM: 235, kmh: 0, track: bearing(w.from!, w.to!)), Side.ahead, clouds: .1, pit: cockpitOf('B738'), goal: offline.airport('OLBA'), when: DateTime.utc(2026, 12, 24, 15))))));
+  });
   for (final k in const ['A20N', 'B738', 'B789', 'A359', 'A388', 'E190', 'B763', 'B733', 'AT76', 'C172', 'B38M', 'CRJ9']) {
     testWidgets('pit $k', (t) => shoot(t, '46-pit-$k', page: Scaffold(backgroundColor: Colors.black, body: Center(child: SizedBox(height: 420,
         child: WindowView(const Here(LatLon(44.4, 8.2), altM: 9500, kmh: 0, track: 20), Side.ahead, clouds: .15, pit: cockpitOf(k), goal: offline.airport('BEY'), when: DateTime.utc(2026, 12, 24, 11)))))));

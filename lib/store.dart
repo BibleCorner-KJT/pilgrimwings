@@ -634,6 +634,9 @@ class Store extends ChangeNotifier {
   /// The numbers of one's own flight on the map: one line, or all of them.
   bool strip = false;
 
+  /// The number of planes on the map: one line, or with its story.
+  bool count = false;
+
   /// Goes on with the way of one's own flight when the screen is off.
   bool wayDark = true;
   void network(bool on) => change(() {
@@ -1174,6 +1177,7 @@ class Store extends ChangeNotifier {
         if (!askNetwork) 'network': backup,
         if (globe) 'globe': true,
         if (strip) 'strip': true,
+        if (count) 'count': true,
         if (!wayDark) 'wayDark': false,
         'lockAfter': lockAfter,
         'weather': weather,
@@ -1240,6 +1244,7 @@ class Store extends ChangeNotifier {
     prayers = j['prayers'] != false;
     globe = j['globe'] == true;
     strip = j['strip'] == true;
+    count = j['count'] == true;
     wayDark = j['wayDark'] != false;
     called = [
       for (final t in (j['called'] is List ? j['called'] as List : const []))

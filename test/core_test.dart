@@ -85,6 +85,7 @@ import 'package:safe_travels/churches.dart';
 import 'package:safe_travels/rivers.dart';
 import 'package:safe_travels/screens/locate.dart';
 import 'package:safe_travels/planet.dart' show Planet;
+import 'package:safe_travels/replay.dart';
 import 'package:safe_travels/way.dart' show MyWay;
 import 'package:safe_travels/globe.dart';
 import 'package:safe_travels/ruler.dart';
@@ -2002,6 +2003,46 @@ void main() {
     MyFix.set(const Here(LatLon(50, 10), kmh: 900, track: 270), [50, 10, 0, 0, 0, 60, 10]);
     expect(distanceKm(MyFix.fresh(DateTime.now())!.at, const LatLon(50, 10)), closeTo(15, 1));
     MyFix.here = null;
+  });
+
+  test('a flight plays again as it was', () {
+    final a = offline.airport('OTHH')!, b = offline.airport('EGLL')!;
+    const t = Trip('QTR1', '2026-12-28', '08:00', '', 'OTHH', 'EGLL', landed: 1);
+    const extra = MapExtra([]);
+    store.ways = {};
+    expect(Replay.of(t, extra), isNull);
+    store.ways = {t.key: [for (final (i, f) in const [.2, .4, .6, .8].indexed) if (between(a.at, b.at, f).at case final p) [p.lat, p.lon, 1798000000 + i * 4000]]};
+    final r = Replay.of(t, extra)!;
+    expect(r.places.length, 6, reason: 'with both airports');
+    expect(distanceKm(r.now.at, a.at), lessThan(2));
+    final km = <double>[], speeds = <double>[];
+    for (r.part = 0; r.part < 1; r.part += .05) {
+      km.add(r.km);
+      speeds.add(r.now.kmh!);
+      expect(r.flown.length, greaterThan(0));
+    }
+    expect(km, orderedEquals([...km]..sort()), reason: 'never backwards');
+    expect(speeds.every((v) => v > 300 && v < 1200), isTrue);
+    r.part = 1;
+    expect(distanceKm(r.now.at, b.at), lessThan(2));
+    expect(r.km, closeTo(distanceKm(a.at, b.at), 60));
+    // Another line on the map, and it is over.
+    replay.value = r;
+    mapExtra.value = extra;
+    expect(Replay.on, r);
+    mapExtra.value = null;
+    expect(Replay.on, isNull);
+    store.ways = {};
+  });
+
+  test('a Mac hears of a new version', () {
+    const l = '{"android":{"version":"9.0.0"},"mac":{"version":"0.30.0","url":"https://example.org/x"}}';
+    expect(Updater.macIn(l, '0.27.0'), '0.30.0');
+    expect(Updater.macIn(l, '0.30.0'), isNull);
+    for (final bad in ['{}', '[]', '{"mac":1}', '{"mac":{"version":"<b>9</b>"}}', '{"android":{"version":"9.0.0"}}']) {
+      expect(Updater.macIn(bad, '0.27.0'), isNull);
+    }
+    expect(Uri.parse(Updater.macFile).host, 'raw.githubusercontent.com');
   });
 
   test('how many fly worldwide is always known, about', () {

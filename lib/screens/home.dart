@@ -279,7 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ? tr('Open the map')
                                         : tr('{0} planes in the air on your map', [thousands(live.planes.values.where((a) => !a.onGround).length)]),
                                     style: txt(15, w: 700)),
-                                  const WorldCount(),
+                                  Text(worldCount(DateTime.now(), whole: false), style: txt(14, w: 600, c: pal.muted)),
                                 ]))))),
               ]))));
 

@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:ui' show Offset;
 
 import 'geo.dart';
-import 'i18n.dart';
 import 'map_view.dart';
+import 'replay.dart';
 import 'screens/aloft.dart';
 import 'screens/map_screen.dart';
 import 'app.dart';
@@ -120,12 +120,13 @@ class MyWay {
     following.value = false;
     tab.value = 0;
     goHome();
-    mainCamera.coveredBelow = 0;
-    mapExtra.value = MapExtra(const [], lines: sure, guess: guess, named: [
+    mainCamera.coveredBelow = 190;
+    final extra = MapExtra(const [], lines: sure, guess: guess, named: [
       if (a != null) (a.pos, a.place),
       if (b != null) (b.pos, b.place),
     ]);
-    say(tr('The line is where you really were. Dots: nobody heard the plane there.'));
+    replay.value = Replay.of(t, extra);
+    mapExtra.value = extra;
     final pts = [for (final l in [...sure, ...guess]) ...l];
     // Over the edge of the map the parts are laid beside each other first.
     mainCamera.fit([for (final p in pts) p.translate((pts.first.dx - p.dx).roundToDouble(), 0)], side: 70);

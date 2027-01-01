@@ -80,13 +80,22 @@ jobs:
           ls -la *.dmg >> out/result.txt; echo "build ok" >> out/result.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: '${{ matrix.log }}', path: '*.dmg' }
-      - name: Try it
+      - name: Open it
         run: |
           set +e
+          system_profiler SPHardwareDataType | grep -E 'Chip|Processor|Memory' >> out/result.txt
           # The finished app itself, from the disk image, as a person opens it.
           hdiutil attach -quiet -mountpoint /tmp/kjt *.dmg; ditto /tmp/kjt/PilgrimWings.app /tmp/PilgrimWings.app; hdiutil detach -quiet /tmp/kjt
           open /tmp/PilgrimWings.app; sleep 15; screencapture -x out/0-opened.png
           pgrep -x PilgrimWings > /dev/null && echo "opened ok" >> out/result.txt; pkill -x PilgrimWings; sleep 2
+      - name: Keep the first results
+        if: always()
+        run: |
+          rm -rf first && cp -R out first && cd first && git init -q -b ${{ matrix.log }} && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac opened ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.log }}
+      - name: Try every part
+        run: |
+          set +e
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
           mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
           touch out/test.txt

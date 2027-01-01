@@ -28,6 +28,7 @@ import 'onboard.dart';
 import 'timeline.dart';
 import 'aloft.dart';
 import 'menu.dart';
+import '../replay.dart';
 import '../ruler.dart';
 
 /// Shared so other screens can point the map somewhere.
@@ -233,7 +234,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         final wide = MediaQuery.sizeOf(context).width > 760;
         final measuring = ruler.value != null;
         final a = measuring ? null : selected.value, port = a == null && !measuring ? chosenAirport.value : null;
-        mainCamera.coveredBelow = a != null && !wide ? 320 : port != null && !wide ? 305 : measuring && !wide ? 210 : 0;
+        mainCamera.coveredBelow = a != null && !wide ? 320 : port != null && !wide ? 305 : measuring && !wide ? 210 : Replay.on != null && !wide ? 190 : 0;
         return Stack(children: [
           Positioned.fill(
               child: MapView(mainCamera,
@@ -303,7 +304,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                                     // In the air one's own numbers matter more than those of the map.
                                     if (AloftNow.of(DateTime.now()) != null) ...[const AloftStrip(), const SizedBox(height: 6), _status(aloft: true)] else _status(),
                                     const GroundFilter(),
-                                    if (mapExtra.value != null)
+                                    if (mapExtra.value != null && Replay.on == null)
                                       Padding(
                                           padding: const EdgeInsets.only(top: 8),
                                           child: BigButton('Done', () => mapExtra.value = null,
@@ -325,6 +326,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     child: Padding(
                         padding: EdgeInsets.all(wide ? 16 : 0),
                         child: AirportCard(port, key: ValueKey(port.icao), rounded: wide)))),
+          if (!measuring && a == null && port == null && Replay.on != null)
+            Align(
+                alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: const Padding(padding: EdgeInsets.all(12), child: ReplayCard()))),
           if (measuring)
             Align(
                 alignment: wide ? Alignment.bottomLeft : Alignment.bottomCenter,
@@ -338,11 +345,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   // The card is taller when the person reads large letters.
                   : (a == null ? 335 : 350) * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.7),
               child: Column(children: [
-                if (a == null && port == null && !measuring && (isPhone || meButton) && AloftNow.of(DateTime.now()) == null) ...[
+                if (a == null && port == null && !measuring && Replay.on == null && (isPhone || meButton) && AloftNow.of(DateTime.now()) == null) ...[
                   SquareButton(me.on ? Icons.my_location_rounded : Icons.location_searching_rounded, tr('Where am I?'), _me, on: me.on),
                   const SizedBox(height: 8),
                 ],
-                if (a == null && port == null && (wide || !measuring)) ...[
+                if (a == null && port == null && (wide || !measuring && Replay.on == null)) ...[
                   SquareButton(mainCamera.globe ? Icons.map_outlined : Icons.public_rounded, tr(mainCamera.globe ? 'Flat map' : 'Globe'), _turn),
                   if (!measuring) ...[
                     const SizedBox(height: 8),
@@ -392,19 +399,37 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 ? tr('Zoom in to see every plane')
                 : null);
     final n = live.planes.values.where((a) => !a.onGround).length;
-    return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-            color: pal.surface, borderRadius: BorderRadius.circular(12)),
-        child: ListenableBuilder(
-            listenable: planet,
-            builder: (_, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  if (s != null && (!aloft || live.problem != null || fleet != null)) Text(s, style: txt(14, w: 600)),
-                  // How many there are on the whole earth stands here always.
-                  const WorldCount(whole: true),
-                  if (fleet == null && n > 0 && !aloft)
-                    Text(tr('{0} planes in the air on your map', [thousands(n)]), style: txt(14, w: 600, c: pal.muted)),
-                ])));
+    final open = store.count;
+    return ListenableBuilder(
+        listenable: planet,
+        builder: (_, __) => Semantics(
+            button: true,
+            expanded: open,
+            child: Material(
+                color: pal.surface,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      setState(() => store.count = !open);
+                      store.soon();
+                    },
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          if (s != null && (!aloft || live.problem != null || fleet != null)) Text(s, style: txt(14, w: 600)),
+                          // How many there are on the whole earth stands here always.
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(worldCount(DateTime.now()), maxLines: 1, style: txt(14, w: 700)))),
+                            const SizedBox(width: 4),
+                            Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: pal.muted),
+                          ]),
+                          if (open) ...[
+                            if (fleet == null && n > 0) Text(tr('{0} planes in the air on your map', [thousands(n)]), style: txt(14, w: 600)),
+                            const SizedBox(height: 2),
+                            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: Text(worldTruth(), style: txt(13.5, c: pal.muted))),
+                          ],
+                        ]))))));
   }
 }
 

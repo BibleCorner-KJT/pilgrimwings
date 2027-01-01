@@ -67,12 +67,64 @@ class _Eye {
     return mid + Offset(v.dot(right) / z * focal, -v.dot(top) / z * focal);
   }
 
+  /// The same for what is very near, as just before the landing.
+  Offset spotNear(_P p) {
+    final v = p - at, z = math.max(.02, v.dot(ahead));
+    return mid + Offset(v.dot(right) / z * focal, -v.dot(top) / z * focal);
+  }
+
   double far(_P p) => (p - at).length;
 
   /// Where the sky begins, on the screen.
   double get horizon {
     final dip = math.acos(earthKm / (earthKm + high)), look = math.asin(ahead.dot(up).clamp(-1.0, 1.0));
     return mid.dy + focal * math.tan(look + dip);
+  }
+}
+
+/// One runway, as it lies on the earth.
+class _Strip {
+  final Runway r;
+  final _P a, b, along, side;
+  final double km;
+
+  /// The course in degrees from [a] to [b].
+  final double course;
+  _Strip._(this.r, this.a, this.b, this.along, this.side, this.km, this.course);
+  factory _Strip(Runway r) {
+    final a = _P.at(r.from!), b = _P.at(r.to!), u = (b - a).unit;
+    return _Strip._(r, a, b, u, u.cross(a.unit).unit, (b - a).length, bearing(r.from!, r.to!));
+  }
+  bool get soft => const ['G', 'N', 'D', 'S', 'T', 'E'].any(r.surface.toUpperCase().startsWith);
+
+  /// A point [k] km after the beginning, [out] km to the right of the middle.
+  _P on(double k, double out) => a + along * k + side * out;
+}
+
+/// An airport near enough to see where its planes land.
+class _Field {
+  final Airport port;
+  final _P at;
+  final List<_Strip> strips;
+  _Field(this.port, this.strips) : at = _P.at(port.at);
+
+  /// The end at which a plane with this course would come in: its name, its
+  /// runway, and whether it is the first end. Null when it flies elsewhere.
+  (String, _Strip, bool)? landing(LatLon from, double track) {
+    (String, _Strip, bool)? best;
+    var least = 28.0;
+    for (final s in strips) {
+      for (final first in const [true, false]) {
+        final way = first ? s.course : s.course + 180, off = ((way - track + 540) % 360 - 180).abs();
+        final end = first ? s.r.from! : s.r.to!, to = ((bearing(from, end) - way + 540) % 360 - 180).abs();
+        if (to > 40 && distanceKm(from, end) > 1) continue;
+        if (off + to * .5 < least) {
+          least = off + to * .5;
+          best = (first ? s.r.a : s.r.b, s, first);
+        }
+      }
+    }
+    return best;
   }
 }
 
@@ -89,6 +141,7 @@ class _Land {
 
   /// The airports around, the large ones first.
   final List<(String, LatLon)> ports = [];
+  final List<_Field> fields = [];
   double sand = 0, snow = 0, wood = 0;
 
   _Land(this.mid, double reach, Facts? f) {
@@ -148,6 +201,11 @@ class _Land {
       for (final a in offline.airports) {
         if (a.size == size && a.iata.isNotEmpty && ports.length < 40 && (a.lat - mid.lat).abs() < 2.2 && distanceKm(a.at, mid) < 190) ports.add((a.code, a.at));
       }
+    }
+    for (final a in offline.airports) {
+      if (a.size < 1 || (a.lat - mid.lat).abs() > .8 || distanceKm(a.at, mid) > 85) continue;
+      final l = [for (final r in a.runways) if (r.from != null && r.to != null && r.lengthM > 600) _Strip(r)];
+      if (l.isNotEmpty) fields.add(_Field(a, l));
     }
     for (final q in offline.places) {
       if (near(q.pos)) towns.add((q, _P.at(unproject(q.pos))));
@@ -239,10 +297,36 @@ class _WindowViewState extends State<WindowView> with SingleTickerProviderStateM
   double cost = 0;
   List<(Rect, Spot?, Holy?)> taps = [];
 
+  /// How near the landing is, 0 to 1.
+  double nearPort = 0;
+
   /// The wing as it was drawn last: no name is written behind it.
   Path? shade;
 
-  static double _high(Here h) => ((h.altM ?? 10600) / 1000).clamp(.35, 14.0);
+  Here? _asked;
+  double _answer = 0;
+
+  /// The height over the ground. Planes tell it over the sea, so near an
+  /// airport its own height is taken away, and one may come down to the runway.
+  double _high(Here h) {
+    if (identical(h, _asked)) return _answer;
+    _asked = h;
+    var up = (h.altM ?? 10600) / 1000, least = .35;
+    if (up < 7 && !h.ground) {
+      Airport? best;
+      var near = 60.0;
+      for (final a in offline.airports) {
+        if ((a.lat - h.at.lat).abs() > .55 || a.runways.isEmpty) continue;
+        final km = distanceKm(a.at, h.at) * (a.size > 1 ? 1 : 2);
+        if (km < near) (best, near) = (a, km);
+      }
+      if (best != null) {
+        if (h.measured) up -= best.elevM / 1000 * ((60 - near) / 25).clamp(0.0, 1.0);
+        if (near < 25) least = .04;
+      }
+    }
+    return _answer = up.clamp(least, 14.0);
+  }
 
   @override
   void initState() {
@@ -539,6 +623,7 @@ class _WindowPainter extends CustomPainter {
     // Haze lies over what is far away.
     canvas.drawRect(Rect.fromLTRB(r.left, line - 14, r.right, line + 60),
         Paint()..shader = ui.Gradient.linear(Offset(0, line - 14), Offset(0, line + 60), [rim.withValues(alpha: 0), rim.withValues(alpha: .62), rim.withValues(alpha: 0)], const [0, .22, 1]));
+    _airports(canvas, eye, r, land, lit, rim, day);
     _clouds(canvas, eye, r, day, dusk, low);
     _names(canvas, eye, r, land);
     if (s.widget.rotor case final x?) {
@@ -697,6 +782,141 @@ class _WindowPainter extends CustomPainter {
     }
   }
 
+  /// Airports: their runways where they really lie, as long and as wide as
+  /// they are. At night the lights that lead the pilot in.
+  void _airports(Canvas canvas, _Eye e, Rect r, _Land l, Color Function(Color) lit, Color rim, double day) {
+    final list = [for (final f in l.fields) (e.far(f.at), f)]..sort((a, b) => b.$1.compareTo(a.$1));
+    const front = .03;
+    double ahead(_P p) => (p - e.at).dot(e.ahead);
+    Path shape(List<_P> q) {
+      q = _Land._cut([for (final p in q) p - e.at], e.ahead, front);
+      return Path()..addPolygon([for (final v in q) e.mid + Offset(v.dot(e.right), -v.dot(e.top)) * (e.focal / v.dot(e.ahead))], true);
+    }
+
+    final dark = (1 - day * 1.7).clamp(0.0, 1.0);
+    for (final (d, f) in list) {
+      if (d > 70) continue;
+      Color c(int v) => _mix(rim, lit(Color(v)), .35 + .65 * (1 - d / 80).clamp(0.0, 1.0));
+      // The open ground around it.
+      for (final s in f.strips) {
+        canvas.drawPath(shape([s.on(-.35, -.28), s.on(s.km + .35, -.28), s.on(s.km + .35, .28), s.on(-.35, .28)]),
+            Paint()..color = c(l.sand > .45 ? 0xFFDCC590 : l.snow > .5 ? 0xFFE4ECEF : 0xFF9DB56C).withValues(alpha: .9));
+      }
+      _terminal(canvas, e, f, c, dark);
+      for (final s in f.strips) {
+        final mid = s.on(s.km / 2, 0), away = math.max(.1, e.far(mid)), pixel = away / e.focal;
+        final half = math.max(math.max(s.r.widthM, 15) / 2000, pixel * 1.5), q = [s.on(0, -half), s.on(s.km, -half), s.on(s.km, half), s.on(0, half)];
+        if (s.soft) {
+          canvas.drawPath(shape(q), Paint()..color = c(0xFFB9C98A));
+          continue;
+        }
+        canvas.drawPath(shape(q), Paint()..color = c(s.r.surface.toUpperCase().startsWith('C') ? 0xFF7C8186 : 0xFF4B5056));
+        final first = e.far(s.a) < e.far(s.b);
+
+        /// [k] km after the near end, [out] km to the right of who lands there.
+        _P on(double k, double out) => first ? s.on(k, out) : s.on(s.km - k, -out);
+        final close = math.max(.05, e.far(on(0, 0)));
+        if (away < 16 && day > .12) {
+          // White paint: the edges, the line in the middle, and the bars at both ends.
+          final w = Paint()..color = c(0xFFF4F4EE);
+          for (final x in [-half * .94, half * .94]) {
+            final t = half * .03;
+            canvas.drawPath(shape([on(0, x - t), on(s.km, x - t), on(s.km, x + t), on(0, x + t)]), w);
+          }
+          if (away < 9) {
+            for (var k = .1; k < s.km - .1; k += .06) {
+              canvas.drawPath(shape([on(k, -half * .022), on(k + .034, -half * .022), on(k + .034, half * .022), on(k, half * .022)]), w);
+            }
+            for (final end in [.008, s.km - .04]) {
+              for (var i = 0; i < 8; i++) {
+                final x = half * (.14 + (i ~/ 2) * .2) * (i.isEven ? 1 : -1), t = half * .055;
+                canvas.drawPath(shape([on(end, x - t), on(end + .032, x - t), on(end + .032, x + t), on(end, x + t)]), w);
+              }
+            }
+            // The two broad marks where the wheels should touch.
+            if (s.km > 1.4) {
+              for (final x in [-half * .42, half * .42]) {
+                canvas.drawPath(shape([on(.32, x - half * .1), on(.37, x - half * .1), on(.37, x + half * .1), on(.32, x + half * .1)]), w);
+              }
+            }
+          }
+        }
+        void lamps(Iterable<_P> l, Color col, [double size = 1]) {
+          final near = <Offset>[], off = <Offset>[];
+          for (final p in l) {
+            final z = ahead(p);
+            if (z < front || p.dot(e.up) < e.edge) continue;
+            final q = e.spotNear(p);
+            if (r.contains(q)) (z < close * 1.6 && z < 3 ? near : off).add(q);
+          }
+          for (final (q, w) in [(off, 1.5), (near, 2.6)]) {
+            if (q.isEmpty) continue;
+            canvas.drawPoints(ui.PointMode.points, q, Paint()..strokeCap = StrokeCap.round..strokeWidth = w * size * 2.6..color = col.withValues(alpha: col.a * .2));
+            canvas.drawPoints(ui.PointMode.points, q, Paint()..strokeCap = StrokeCap.round..strokeWidth = w * size..color = col);
+          }
+        }
+
+        if (dark > 0 && d < 60) {
+          final far = away > 22, step = far ? .25 : .06;
+          lamps([for (var k = 0.0; k <= s.km; k += step) ...[on(k, -half), on(k, half)]], const Color(0xFFFFF1CF).withValues(alpha: dark));
+          lamps([for (var i = -5; i <= 5; i++) on(0, half * i / 5)], const Color(0xFF53F08A).withValues(alpha: dark));
+          lamps([for (var i = -5; i <= 5; i++) on(s.km, half * i / 5)], const Color(0xFFFF5548).withValues(alpha: dark));
+          if (f.port.size > 1 && s.km > 1.5) {
+            // White rows before the runway, and a flash that runs towards it.
+            lamps([for (var k = .06; k <= .9; k += .06) for (final x in const [-1, 0, 1]) on(-k, x * .0022), for (var i = -6; i <= 6; i++) on(-.3, i * .0025)], const Color(0xFFFFFBEF).withValues(alpha: dark), .9);
+            lamps([on(-.9 + .06 * ((this.s.time * 24).floor() % 15), 0)], Colors.white.withValues(alpha: dark), 1.9);
+          }
+        }
+        // They shine only towards those who come in.
+        final course = first ? s.course : s.course + 180, start = first ? s.r.from! : s.r.to!;
+        final seen = ((bearing(this.s.at, start) - course + 540) % 360 - 180).abs() < 14;
+        if (seen && away < 22 && f.port.size > 1 && s.km > 1.5) {
+          // Four lamps tell the height: two white and two red is right.
+          final base = on(.3, 0), from = math.max(.05, math.sqrt(math.max(0, e.far(base) * e.far(base) - e.high * e.high))), slope = math.atan(e.high / from) * 180 / math.pi;
+          final gap = math.max(.009, pixel * 4.5);
+          for (final (i, at) in const [3.5, 3.17, 2.83, 2.5].indexed) {
+            lamps([on(.3, -half - .015 - gap * (i + .6))], slope > at ? const Color(0xFFFFFFFF) : const Color(0xFFFF2E24), 1.25);
+          }
+        }
+      }
+    }
+  }
+
+  /// The house of the airport: no plan of it, but where it stands.
+  void _terminal(Canvas canvas, _Eye e, _Field f, Color Function(int) c, double dark) {
+    if (f.port.size < 2) return;
+    final long = f.strips.reduce((a, b) => a.km > b.km ? a : b), v = f.at - long.a;
+    final k = v.dot(long.along).clamp(.2, long.km - .2).toDouble();
+    var out = v.dot(long.side);
+    // Never on a runway: beside all of them where the middle lies on one.
+    bool taken(double x) => f.strips.any((s) => s != long && ((long.on(k, x) - s.a).dot(s.side)).abs() < .2 && (long.on(k, x) - s.a).dot(s.along).clamp(0, s.km) == (long.on(k, x) - s.a).dot(s.along));
+    for (final x in [out, .45, -.45, .8, -.8, 1.2, -1.2]) {
+      out = x;
+      if (x.abs() >= .3 && !taken(x)) break;
+    }
+    final big = f.port.size > 2, len = big ? .55 : .2;
+    final at = long.on(k, out), d = e.far(at);
+    if (d > 30 || (at - e.at).dot(e.ahead) < .6) return;
+    final up = at.unit, t = long.along, s = long.side * (out > 0 ? 1.0 : -1.0);
+    Path face(List<_P> q) => Path()..addPolygon([for (final p in q) e.spotNear(p)], true);
+    _P p(double x, double y, double z) => at + t * x + s * y + up * z;
+    canvas.drawPath(face([p(-len * .8, -.16, 0), p(len * .8, -.16, 0), p(len * .8, .1, 0), p(-len * .8, .1, 0)]), Paint()..color = c(0xFFA9AEB0));
+    void house(double x0, double x1, double y0, double y1, double z, int wall, int roof) {
+      final sides = [
+        [p(x0, y0, 0), p(x1, y0, 0), p(x1, y0, z), p(x0, y0, z)], [p(x0, y1, 0), p(x1, y1, 0), p(x1, y1, z), p(x0, y1, z)],
+        [p(x0, y0, 0), p(x0, y1, 0), p(x0, y1, z), p(x0, y0, z)], [p(x1, y0, 0), p(x1, y1, 0), p(x1, y1, z), p(x1, y0, z)],
+      ]..sort((a, b) => e.far((b[0] + b[1]) * .5).compareTo(e.far((a[0] + a[1]) * .5)));
+      for (final (i, q) in sides.indexed) {
+        canvas.drawPath(face(q), Paint()..color = _mix(c(i == 3 ? wall : 0xFF8FA3AE), const Color(0xFFFFDE9C), dark * .75));
+      }
+      canvas.drawPath(face([p(x0, y0, z), p(x1, y0, z), p(x1, y1, z), p(x0, y1, z)]), Paint()..color = c(roof));
+    }
+
+    house(-len / 2, len / 2, 0, .06, .022, 0xFFBFD3DC, 0xFFE9EDEE);
+    if (big) house(-len * .06, len * .06, -.1, 0, .018, 0xFFBFD3DC, 0xFFE2E7E8);
+    house(len * .5 + .05, len * .5 + .066, .01, .026, .07, 0xFFE8E4D8, 0xFF50616B);
+  }
+
   void _mountain(Canvas canvas, Offset q, double w, bool high, Color Function(int) c, _Land l, int i) {
     final h = w * (high ? .4 : .2), top = q + Offset(w * ((i % 7) - 3) * .03, -h);
     final a = q - Offset(w / 2, 0), b = q + Offset(w / 2, 0), side = c(l.sand > .45 ? 0xFFB98A5C : high ? 0xFF7E8B86 : 0xFF86A362), shade = c(l.sand > .45 ? 0xFF93694A : high ? 0xFF5A6A6C : 0xFF67874F);
@@ -786,6 +1006,21 @@ class _WindowPainter extends CustomPainter {
       t.paint(canvas, box.topLeft + const Offset(7, 3));
     }
 
+    // The airport where one lands comes before all other names.
+    final goal = s.widget.goal?.icao;
+    _Field? port;
+    var far = s.high < 6 ? 45.0 : 0.0;
+    for (final f in l.fields) {
+      final d = e.far(f.at) * (f.port.icao == goal ? .2 : 1);
+      if (d < far && (f.port.size > 1 || f.port.icao == goal) && (f.at - e.at).dot(e.ahead) > 1) (port, far) = (f, d);
+    }
+    s.nearPort = port == null ? 0 : ((3.2 - s.high) / 1.4).clamp(0.0, 1.0);
+    if (port != null) {
+      final way = port.landing(s.at, s.track), end = way == null ? port.at : way.$3 ? way.$2.b : way.$2.a;
+      if ((end - e.at).dot(e.ahead) > .05) {
+        tag(way == null ? port.port.code : tr('{0}, runway {1}', [port.port.code, way.$1]), Offset(e.spot(end).dx, e.horizon - 16));
+      }
+    }
     final list = [
       for (final x in l.sights)
         if (e.sees(x.$4)) (e.far(x.$4), x)
@@ -1141,18 +1376,35 @@ class _WindowPainter extends CustomPainter {
     final wall = Color(pit.wall);
     Color wallAt(double k) => _mix(const Color(0xFF0A0F14), k > 1 ? _mix(wall, Colors.white, k - 1) : _mix(Colors.black, wall, k), .2 + .8 * day);
     final level = m0.dy + f * math.tan(p.clamp(-1.2, 1.2));
-    canvas.drawPath(frame, Paint()..shader = ui.Gradient.linear(Offset(0, level - f * .9), Offset(0, level + f * .9), [wallAt(.75), wallAt(1.08), wallAt(.72), wallAt(.42)], const [0, .28, .55, 1]));
-    if (pit.mask) {
-      canvas.save();
-      canvas.clipPath(frame);
-      for (final g in glass) {
-        canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 34..strokeJoin = StrokeJoin.round..color = c(0xFF23292F));
+    void walls() {
+      canvas.drawPath(frame, Paint()..shader = ui.Gradient.linear(Offset(0, level - f * .9), Offset(0, level + f * .9), [wallAt(.75), wallAt(1.08), wallAt(.72), wallAt(.42)], const [0, .28, .55, 1]));
+      if (pit.mask) {
+        canvas.save();
+        canvas.clipPath(frame);
+        for (final g in glass) {
+          canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 34..strokeJoin = StrokeJoin.round..color = c(0xFF23292F));
+        }
+        canvas.restore();
       }
-      canvas.restore();
+      for (final g in glass) {
+        canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 7..strokeJoin = StrokeJoin.round..color = c(0xFF3A434B));
+        canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..strokeJoin = StrokeJoin.round..color = const Color(0xFF11161B));
+      }
     }
-    for (final g in glass) {
-      canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 7..strokeJoin = StrokeJoin.round..color = c(0xFF3A434B));
-      canvas.drawPath(g, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..strokeJoin = StrokeJoin.round..color = const Color(0xFF11161B));
+
+    if (s.nearPort <= 0) {
+      walls();
+    } else {
+      // With two eyes one sees past the post in the middle, and there lies the runway.
+      final post = shape(const [(-2.4, 36), (2.4, 36), (2.2, -19.4), (-2.2, -19.4)]);
+      canvas.save();
+      canvas.clipPath(Path.combine(PathOperation.difference, Path()..addRect((Offset.zero & z).inflate(4)), post));
+      walls();
+      canvas.restore();
+      canvas.saveLayer(post.getBounds(), Paint()..color = Colors.white.withValues(alpha: 1 - .86 * s.nearPort));
+      canvas.clipPath(post);
+      walls();
+      canvas.restore();
     }
     // The roof with its rows of switches; between the roof windows of a
     // helicopter there is only a narrow one.

@@ -10,7 +10,7 @@ KJT PilgrimWings goes with you from your front door to the baggage belt. Watch t
 
 Trains, metro and buses in 98 cities are inside too, with trains between cities, your place by GPS even in flight mode, holy places and Orthodox churches, and a shelf of games for the wait.
 
-Native and open source, for Android phones, Linux PCs and Linux phones. In seven languages: English, Arabic, French, German, Greek, Italian and Spanish.
+Native and open source, for Android phones, Linux PCs, Linux phones and the Mac. In seven languages: English, Arabic, French, German, Greek, Italian and Spanish.
 
 ![Live planes over Europe and the Mediterranean](flatpak/screens/1-map.png)
 
@@ -32,7 +32,7 @@ Native and open source, for Android phones, Linux PCs and Linux phones. In seven
 
 **On board**
 - The app finds your own plane, also when it uses another number on the radio, and says how long it still takes
-- GPS on Android: where you are, also in flight mode and with the screen off, and the way you really flew, kept only on your phone
+- GPS on Android: where you are, also in flight mode and with the screen off, and the way you really flew, kept only on your phone, which you can watch again on the map
 - What lies below your window, a cockpit for each kind of plane, and Wake me before landing
 
 **Trips**

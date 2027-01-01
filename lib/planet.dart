@@ -11,7 +11,7 @@ import 'app.dart';
 import 'i18n.dart';
 
 /// About how many planes are in the air on the whole earth. The project
-/// counts them itself every two hours, from the open data of adsb.lol, and
+/// counts them itself about once an hour, from the open data of adsb.lol and adsb.fi, and
 /// puts one number on its own page. The app only reads that small file.
 class Planet extends ChangeNotifier {
   static const _url =
@@ -77,17 +77,12 @@ class Planet extends ChangeNotifier {
 
 final planet = Planet();
 
-class WorldCount extends StatelessWidget {
-  /// The whole sentence, on one line.
-  final bool whole;
-  const WorldCount({super.key, this.whole = false});
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => planet.look());
-    final n = planet.about(DateTime.now());
-    if (n == 0) return const SizedBox.shrink();
-    return whole
-        ? FittedBox(fit: BoxFit.scaleDown, child: Text(tr('About {0} planes in the air worldwide', [thousands(n)]), maxLines: 1, style: txt(14, w: 700)))
-        : Text(tr('About {0} worldwide', [thousands(n)]), style: txt(14, w: 600, c: pal.muted));
-  }
+/// How many planes volunteers hear on the whole earth.
+String worldCount(DateTime now, {bool whole = true}) {
+  WidgetsBinding.instance.addPostFrameCallback((_) => planet.look());
+  final n = thousands(planet.about(now));
+  return whole ? tr('{0} planes heard worldwide', [n]) : tr('{0} heard worldwide', [n]);
 }
+
+/// Nobody hears every plane, and the app says so.
+String worldTruth() => tr('More are flying: usually 10,000 to 15,000, and over 20,000 at the busiest hours. We count what volunteers hear, and nobody hears far out over the oceans.');

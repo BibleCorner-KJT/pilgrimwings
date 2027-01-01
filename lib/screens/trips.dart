@@ -407,7 +407,7 @@ class TripMenu extends StatelessWidget {
             for (final (i, icon, s) in [
               (0, Icons.edit_outlined, tr('Change')),
               (1, Icons.share_rounded, tr('Share')),
-              if (MyWay.count([for (final x in all) if (x.who.isEmpty) x].firstOrNull ?? t) > 1) (4, Icons.route_rounded, tr('The way you flew')),
+              if (MyWay.count([for (final x in all) if (x.who.isEmpty) x].firstOrNull ?? t) > 1) (4, Icons.route_rounded, tr('Watch your flight again')),
               if (!past) (3, Icons.event_busy_rounded, tr('Cancelled by the airline')),
               (2, Icons.delete_outline_rounded, tr('Delete')),
             ])

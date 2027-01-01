@@ -525,7 +525,7 @@ class _OnboardScreenState extends State<OnboardScreen> with WidgetsBindingObserv
     if (h.altM != null && h.track != null) return h;
     final a = from, b = to;
     final d = math.min(a == null ? 300.0 : distanceKm(a.at, h.at), b == null ? 300.0 : distanceKm(b.at, h.at));
-    return Here(h.at, altM: h.altM ?? (d * 58).clamp(500.0, 10600.0), kmh: h.kmh ?? 780, track: h.track ?? (b == null ? 90 : bearing(h.at, b.at)), measured: h.measured);
+    return Here(h.at, altM: h.altM ?? (d * 58).clamp(150.0, 10600.0), kmh: h.kmh ?? 780, track: h.track ?? (b == null ? 90 : bearing(h.at, b.at)), measured: h.measured && h.altM != null, ground: h.ground);
   }
 
   double? get _clouds => switch (sky?.sky) {

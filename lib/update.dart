@@ -38,8 +38,10 @@ class Updater extends ChangeNotifier {
   }
 
   Future<UpdateFound> check() async {
-    // On Linux the software centre updates the app.
-    if (!Platform.isAndroid || live.paused) return UpdateFound.newest;
+    if (live.paused) return UpdateFound.newest;
+    if (Platform.isMacOS) return _mac();
+    // On Linux the software centre updates the app, on an iPhone the App Store.
+    if (!Platform.isAndroid) return UpdateFound.newest;
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
       Net.ask(Uri.parse(_base));
@@ -53,6 +55,34 @@ class Updater extends ChangeNotifier {
       version = v;
       _file = f;
       _sum = s;
+      notifyListeners();
+      return UpdateFound.ready;
+    } catch (_) {
+      return UpdateFound.unreachable;
+    } finally {
+      http.close(force: true);
+    }
+  }
+
+  /// A Mac gets its new file from the same public place as the website.
+  static const macFile = 'https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/KJT-PilgrimWings-mac.dmg';
+  static const _list = 'https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/latest.json';
+
+  /// The version for the Mac in that list, when it is newer than [have].
+  static String? macIn(String list, String have) {
+    final j = jsonDecode(list), m = j is Map ? j['mac'] : null, v = m is Map ? m['version'] : null;
+    return v is String && RegExp(r'^\d+\.\d+(\.\d+)?$').hasMatch(v) && newer(v, have) ? v : null;
+  }
+
+  Future<UpdateFound> _mac() async {
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      Net.ask(Uri.parse(_list));
+      final res = await (await http.getUrl(Uri.parse(_list))).close();
+      if (res.statusCode != 200) return UpdateFound.unreachable;
+      final v = macIn(await res.transform(utf8.decoder).join(), appVersion);
+      if (v == null) return UpdateFound.newest;
+      version = v;
       notifyListeners();
       return UpdateFound.ready;
     } catch (_) {

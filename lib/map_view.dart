@@ -25,6 +25,7 @@ import 'pilgrim.dart';
 import 'churches.dart';
 import 'radio.dart';
 import 'rivers.dart';
+import 'replay.dart';
 import 'ruler.dart';
 import 'screens/churches.dart' show ChurchScreen;
 import 'screens/map_screen.dart' show bigCamera;
@@ -604,7 +605,7 @@ class _MapViewState extends State<MapView> with SingleTickerProviderStateMixin {
                   RepaintBoundary(
                       child: CustomPaint(
                           painter: PlanesPainter(cam, pal, widget.selected,
-                              widget.onlySelected, ratio, _big, _small, Listenable.merge([cam, _frame, filter])))),
+                              widget.onlySelected, ratio, _big, _small, Listenable.merge([cam, _frame, filter, replay])))),
                 ]))));
       });
 }
@@ -1609,6 +1610,29 @@ class PlanesPainter extends CustomPainter {
     final area = (Offset.zero & size).inflate(40), ball = cam.round;
     // On the ball north leans, and with it every plane.
     double turned(LatLon at) => ball == null ? 0 : ball.lean(project(at.lat, at.lon)) * math.pi / 180;
+    if (Replay.on case final r? when !only && identical(cam, bigCamera)) {
+      // Only the flight of that day; the planes of now wait.
+      final h = r.now;
+      _line(canvas, r.flown, Paint()
+        ..color = p.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round);
+      final c = cam.toScreen(project(h.at.lat, h.at.lon)), s = offline.shapeFor('', 'A3');
+      canvas.drawCircle(c, 24, Paint()..color = p.accent.withValues(alpha: .22));
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate((h.track ?? 0) * math.pi / 180 + turned(h.at));
+      canvas.scale(1.3);
+      canvas.drawPath(s.path, Paint()
+        ..color = p.sea
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2);
+      canvas.drawPath(s.path, Paint()..color = p.accent);
+      canvas.restore();
+      return;
+    }
     if (sel != null) {
       final here = sel.atTime(now);
       final solid = Paint()
