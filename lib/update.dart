@@ -40,7 +40,7 @@ class Updater extends ChangeNotifier {
   Future<UpdateFound> check() async {
     if (live.paused) return UpdateFound.newest;
     if (Platform.isMacOS) return _mac();
-    // On Linux the software centre updates the app, on an iPhone the App Store.
+    // On Linux the software centre updates the app.
     if (!Platform.isAndroid) return UpdateFound.newest;
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {

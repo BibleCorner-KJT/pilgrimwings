@@ -353,13 +353,11 @@ Future<void> askWake(BuildContext context, Trip t) => showModalBottomSheet<void>
                           value: store.wakeSound,
                           onChanged: (v) => store.change(() => store.wakeSound = v),
                           title: Text(tr('With a sound'), style: txt(17, w: 700)),
-                          subtitle: Text(tr(Platform.isIOS ? 'Without it the phone only trembles.' : 'Without it the phone only trembles. With headphones on, you alone hear it.'), style: txt(15, c: pal.muted))),
+                          subtitle: Text(tr('Without it the phone only trembles. With headphones on, you alone hear it.'), style: txt(15, c: pal.muted))),
                     ],
                     const SizedBox(height: 10),
                     Text(
-                        tr(Platform.isIOS
-                            ? 'It comes as a notification, also in flight mode and when the app is closed. The silent switch or a Focus can keep it quiet. The landing time is an estimate: when you must not miss it, set the alarm clock of your phone too.'
-                            : Platform.isAndroid
+                        tr(Platform.isAndroid
                             ? 'It works in flight mode and when the app is closed. Keep the phone on your body. The landing time is an estimate, and it can only follow a change while the app is open: when you must not miss it, set the alarm clock of your phone too.'
                             : 'It works only while the app is open and the device is awake. The landing time is an estimate: when you must not miss it, set another alarm too.'),
                         style: txt(15, c: pal.muted)),

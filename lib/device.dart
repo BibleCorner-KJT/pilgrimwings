@@ -3,8 +3,5 @@
 
 import 'dart:io';
 
-/// Android or an iPhone: a phone with satellites, a camera and its own locks.
-final bool isPhone = Platform.isAndroid || Platform.isIOS;
-
-/// An iPhone, an iPad or a Mac: they read printed words by themselves.
-final bool isApple = Platform.isIOS || Platform.isMacOS;
+/// A phone with satellites, a camera and its own locks. The app for Linux phones works like that for computers.
+final bool isPhone = Platform.isAndroid;

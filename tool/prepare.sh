@@ -4,8 +4,8 @@
 # Lets Flutter create its standard Android and Linux project files, then puts our own on top.
 set -e
 cd "$(dirname "$0")/.."
-# The iPhone and Mac apps can only be built on a Mac, and a Mac builds nothing else here.
-if [ "$(uname)" = Darwin ]; then exec tool/prepare_apple.sh; fi
+# The Mac app can only be built on a Mac, and a Mac builds nothing else here.
+if [ "$(uname)" = Darwin ]; then exec tool/prepare_mac.sh; fi
 flutter create . --org today.knowingjesus --project-name safe_travels --platforms android,linux --no-pub
 rm -f test/widget_test.dart
 rm -rf android/app/src/main/res android/app/src/main/kotlin

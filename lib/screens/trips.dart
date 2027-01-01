@@ -667,9 +667,7 @@ class _TripEditState extends State<TripEdit> {
             subtitle: Text(
                 Platform.isAndroid && store.background
                     ? tr('The evening before, when your plane is at the airport, at take-off and at landing.')
-                    : Platform.isIOS && store.background
-                        ? tr('The evening before and on the day. Take-off and landing while PilgrimWings is open.')
-                        : tr('Works while PilgrimWings is open'),
+                    : tr('Works while PilgrimWings is open'),
                 style: txt(14, c: pal.muted))),
         const SizedBox(height: 6),
         if (!widget.past) Text(

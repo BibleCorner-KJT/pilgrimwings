@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -166,16 +165,6 @@ class _TicketScreenState extends State<TicketScreen> {
       if (b != null && b.isNotEmpty) await _all0([b]);
     } catch (_) {
       say(tr('No camera app was found'));
-    }
-  }
-
-  Future<void> _photos() async {
-    waitForReturn();
-    try {
-      final l = await Native.photos();
-      if (l.isNotEmpty) await _all0(l);
-    } catch (_) {
-      say(tr('The pictures could not be opened'));
     }
   }
 
@@ -348,10 +337,6 @@ class _TicketScreenState extends State<TicketScreen> {
         if (isPhone) ...[
           const SizedBox(height: 10),
           BigButton('Take a photo', _photo, quiet: true, icon: Icons.photo_camera_outlined),
-          if (Platform.isIOS) ...[
-            const SizedBox(height: 10),
-            BigButton('Choose from your photos', _photos, quiet: true, icon: Icons.photo_library_outlined),
-          ],
         ],
         const SizedBox(height: 10),
         BigButton('Paste a message or email', _paste, quiet: true, icon: Icons.content_paste_rounded),

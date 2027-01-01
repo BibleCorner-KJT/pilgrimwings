@@ -375,10 +375,6 @@ class Native {
       isPhone ? await _ch.invokeMethod<double>('skyNorth', {'lat': lat, 'lon': lon}) ?? 0 : 0;
 
   /// Opens the phone's own camera app and gives the picture back.
-  /// Pictures from the photo library of an iPhone; the app sees only those that are chosen.
-  static Future<List<Uint8List>> photos() async =>
-      [for (final b in await _ch.invokeMethod<List<dynamic>>('photos') ?? const <dynamic>[]) if (b is Uint8List && b.isNotEmpty) b];
-
   static Future<Uint8List?> photo() => _ch.invokeMethod<Uint8List>('photo');
 
   /// Whether this phone has a fingerprint (or face) that Android trusts.
@@ -440,7 +436,7 @@ class Native {
   static Future<String> words(Uint8List png, String data, int mode) async =>
       await _ch.invokeMethod<String>('words', {'png': png, 'data': data, 'mode': mode}) ?? '';
 
-  /// An Apple device opens a picture file itself: its longer side, or 0.
+  /// A Mac opens a picture file itself: its longer side, or 0.
   static Future<int> sizeOf(Uint8List b) async {
     try {
       return await _ch.invokeMethod<int>('sizeOf', {'png': b}) ?? 0;

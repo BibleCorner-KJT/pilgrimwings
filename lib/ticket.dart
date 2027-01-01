@@ -997,8 +997,8 @@ List<String> scanGrey(Grey g) {
 /// as the rows of a table want it.
 Future<String> readWords(Uint8List picture, {int mode = 3}) async {
   try {
-    // An iPhone and a Mac read printed words by themselves.
-    if (isApple) return await Native.words(picture, '', mode);
+    // A Mac reads printed words by itself.
+    if (Platform.isMacOS) return await Native.words(picture, '', mode);
     final dir = Directory('${(await getApplicationSupportDirectory()).path}/ocr/tessdata');
     final data = File('${dir.path}/eng.traineddata');
     final want = await rootBundle.load('assets/ocr/eng.traineddata');
@@ -1029,10 +1029,10 @@ Future<Uint8List> _forWords(Uint8List b) async {
 }
 
 /// The colours of a picture file as red, green, blue and clearness, its longer
-/// side as [size] says. Apple's devices open it by themselves: the way through
-/// the graphics chip came back empty on some older Macs.
+/// side as [size] says. A Mac opens it by itself: the way through
+/// the graphics chip came back empty on some older ones.
 Future<(Uint8List, int, int)> _pixels(Uint8List b, double Function(int most) size) async {
-  if (isApple) {
+  if (Platform.isMacOS) {
     final most = await Native.sizeOf(b);
     if (most > 0) {
       if (await Native.pixels(b, size(most).round()) case final x?) return x;

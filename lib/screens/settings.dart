@@ -169,10 +169,7 @@ class SettingsScreen extends StatelessWidget {
                   value: store.background,
                   onChanged: (v) => store.change(() => store.background = v),
                   title: Text(tr('Alerts when the app is closed'), style: txt(16, w: 700)),
-                  subtitle: Text(
-                      Platform.isIOS
-                          ? tr('Reminders before your flights and trains. An iPhone lets no app watch planes while it is closed, so take-off and landing are told while PilgrimWings is open.')
-                          : tr('Shows a small notification while it watches, and stops after landing'),
+                  subtitle: Text(tr('Shows a small notification while it watches, and stops after landing'),
                       style: txt(14, c: pal.muted))),
             if (Platform.isAndroid && store.background) const NoticeChoice(),
             if (isPhone)

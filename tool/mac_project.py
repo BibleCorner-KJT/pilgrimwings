@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Tells the iPhone and the Mac project of our own files, what the app may do, and why it asks for something."""
+"""Tells the Mac project of our own files and what the app may do."""
 import hashlib, plistlib, re
 
 
@@ -28,31 +28,8 @@ def add(project, files, first, sheet):
     open(project, 'w').write(s)
 
 
-BOTH = ['Sounds.swift', 'Words.swift', 'PrivacyInfo.xcprivacy']
-add('ios/Runner.xcodeproj/project.pbxproj', ['Native.swift', 'Locked.swift', 'Bell.swift', 'Place.swift', 'Sky.swift'] + BOTH, 'AppDelegate.swift', 'Main.storyboard')
-add('macos/Runner.xcodeproj/project.pbxproj', BOTH, 'MainFlutterWindow.swift', 'MainMenu.xib')
-
-I = 'ios/Runner/Info.plist'
-p = plistlib.load(open(I, 'rb'))
-p.update({
-    'CFBundleDisplayName': 'PilgrimWings',
-    'CFBundleName': 'PilgrimWings',
-    'CFBundleDevelopmentRegion': 'en',
-    'CFBundleLocalizations': ['en', 'es', 'fr', 'it', 'de', 'ar', 'el'],
-    'NSLocationWhenInUseUsageDescription':
-        'To show where you are on the map, on board and in the sky view, only when you tap for it. Your place stays on this phone and is never sent.',
-    'NSCameraUsageDescription':
-        'To name the planes in the sky, and to read a ticket from a photo. The picture stays on this phone and is never sent.',
-    'NSFaceIDUsageDescription': 'To open your trips with your face instead of the PIN.',
-    'UIBackgroundModes': ['location'],
-    'LSApplicationCategoryType': 'public.app-category.travel',
-    'LSSupportsOpeningDocumentsInPlace': False,
-    'CFBundleDocumentTypes': [
-        {'CFBundleTypeName': 'Ticket', 'CFBundleTypeRole': 'Viewer', 'LSHandlerRank': 'Alternate',
-         'LSItemContentTypes': ['com.adobe.pdf', 'public.image', 'public.plain-text']},
-    ],
-})
-plistlib.dump(p, open(I, 'wb'))
+OURS = ['Sounds.swift', 'Words.swift', 'PrivacyInfo.xcprivacy']
+add('macos/Runner.xcodeproj/project.pbxproj', OURS, 'MainFlutterWindow.swift', 'MainMenu.xib')
 
 I = 'macos/Runner/Info.plist'
 p = plistlib.load(open(I, 'rb'))

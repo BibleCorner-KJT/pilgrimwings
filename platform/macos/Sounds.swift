@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import AVFoundation
-#if os(macOS)
 import FlutterMacOS
-#else
-import Flutter
-#endif
 
 /// A plain sound file: sixteen bits, one or two channels, made into one.
 struct Wav {
@@ -81,10 +77,6 @@ class Sounds {
       default: result(FlutterMethodNotImplemented)
       }
     }
-#if os(iOS)
-    // A call or an alarm: quiet at once.
-    NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] _ in self?.stop() }
-#endif
   }
 
   private func load(_ name: String, _ d: Data) {
@@ -103,10 +95,6 @@ class Sounds {
 
   private func begin() -> Bool {
     if mine, engine.isRunning { return true }
-#if os(iOS)
-    let s = AVAudioSession.sharedInstance()
-    if s.isOtherAudioPlaying { return false }
-#endif
     if voices.isEmpty {
       for _ in 0..<12 {
         let v = Voice()
@@ -118,10 +106,6 @@ class Sounds {
       }
     }
     do {
-#if os(iOS)
-      try s.setCategory(.ambient)
-      try s.setActive(true)
-#endif
       try engine.start()
       mine = true
     } catch {
@@ -173,8 +157,5 @@ class Sounds {
     guard mine else { return }
     mine = false
     engine.stop()
-#if os(iOS)
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-#endif
   }
 }
