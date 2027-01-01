@@ -59,15 +59,17 @@ jobs:
           cd out && git init -q -b ios-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "iPhone run of ${{ github.sha }}" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-log
   mac:
-    runs-on: macos-15
-    timeout-minutes: 60
+    # Apple chip, and Intel.
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-15, log: mac-log }, { os: macos-15-intel, log: mac-intel-log }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Get Flutter
         run: |
           git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-          mkdir -p out; sw_vers > out/result.txt
+          mkdir -p out; sw_vers > out/result.txt; uname -m >> out/result.txt
       - name: Build
         run: |
           set -o pipefail
@@ -77,7 +79,7 @@ jobs:
           plutil -p $A/Contents/Info.plist > out/info.txt; lipo -archs $A/Contents/MacOS/PilgrimWings >> out/result.txt
           ls -la *.dmg >> out/result.txt; echo "build ok" >> out/result.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: mac, path: '*.dmg' }
+        with: { name: '${{ matrix.log }}', path: '*.dmg' }
       - name: Try it
         run: |
           set +e
@@ -97,5 +99,5 @@ jobs:
         if: always()
         run: |
           cp *.dmg out/ 2>/dev/null; find out -size +90M -delete
-          cd out && git init -q -b mac-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-log
+          cd out && git init -q -b ${{ matrix.log }} && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.log }}
