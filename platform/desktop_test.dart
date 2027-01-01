@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Runs on a Mac only: asks each question that the app asks the Mac, then opens the app itself.
+// Runs on a Mac and on Windows: asks each question that the app asks the computer, then opens the app itself.
 // A line "SHOT name" tells the computer beside it to take a picture of the screen.
 import 'dart:async';
 import 'dart:convert';
@@ -20,6 +20,8 @@ import 'package:safe_travels/offline.dart';
 import 'package:safe_travels/store.dart';
 import 'package:safe_travels/ticket.dart';
 import 'package:safe_travels/i18n.dart';
+import 'package:safe_travels/mixer.dart';
+import 'package:safe_travels/windows.dart';
 import 'package:safe_travels/world.dart';
 
 const sound = MethodChannel('safe_travels/sound');
@@ -58,8 +60,24 @@ void main() {
       final b = Uint8List.sublistView(await rootBundle.load('test/tickets/$f'));
       final l = await readTicketFile(b, now: DateTime(2026, 9, 1));
       print('TICKET $f ${[for (final x in l) '${x.callsign} ${x.day} ${x.dep} ${x.from} ${x.to}']}');
+      expect(l, isNotEmpty, reason: f);
     }
   });
+
+  testWidgets('Windows: the lock of this person, and the speaker', (t) async {
+    final k = Vault.random(32), b = windowsLock(k, open: false)!;
+    expect(b.length, greaterThan(32));
+    expect(windowsLock(b, open: true), k);
+    b[b.length ~/ 2] ^= 1;
+    expect(windowsLock(b, open: true), isNull);
+    await Native.notify('KJT PilgrimWings', 'A test <&> "ü"');
+    print('SOUND ${await Mixer.open()}');
+    for (var i = 0; i < 10; i++) {
+      Mixer.send(['load', 'tick', Uint8List.sublistView(await rootBundle.load('assets/sound/tick.wav'))]);
+      Mixer.send(['play', 'tick', .5, 1.0]);
+      await wait(50);
+    }
+  }, skip: !Platform.isWindows);
 
   testWidgets('the sounds', (t) async {
     for (final n in ['alarm', 'wind', 'tick']) {
@@ -75,7 +93,7 @@ void main() {
     await sound.invokeMethod<void>('stop', <String, Object>{});
     expect(await sound.invokeMethod<bool>('begin'), isTrue, reason: 'once more after the end');
     await sound.invokeMethod<void>('stop', <String, Object>{});
-  });
+  }, skip: !Platform.isMacOS);
 
   testWidgets('the app itself', (t) async {
     unawaited(app.main());

@@ -55,7 +55,7 @@ jobs:
         run: |
           set +e
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
-          mkdir -p integration_test && cp platform/macos/mac_test.dart integration_test/
+          mkdir -p integration_test && cp platform/desktop_test.dart integration_test/mac_test.dart
           touch out/test.txt
           soon() { "$@" & local p=$!; (sleep 20; kill -9 $p) > /dev/null 2>&1 & wait $p; }
           (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); soon osascript -e 'tell application "PilgrimWings" to activate' > /dev/null 2>&1; sleep 1; soon screencapture -x "out/$N.png";; esac; done) &
@@ -84,7 +84,7 @@ jobs:
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"; mkdir -p out
           tool/prepare.sh > out/prepare.txt 2>&1
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
-          mkdir -p integration_test && cp platform/macos/mac_test.dart integration_test/
+          mkdir -p integration_test && cp platform/desktop_test.dart integration_test/mac_test.dart
           flutter test integration_test/mac_test.dart -d macos --name 'tickets in photos' --reporter expanded 2>&1 | tee out/test.txt
       - name: Keep the results
         if: always()

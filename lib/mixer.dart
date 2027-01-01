@@ -3,10 +3,13 @@
 
 import 'dart:async';
 import 'dart:ffi';
+import 'dart:io' show Platform;
 import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+
+import 'windows.dart';
 
 typedef _NewC = Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, Int32, Pointer<Utf8>, Pointer<Utf8>, Pointer<Void>, Pointer<Void>, Pointer<Void>, Pointer<Int32>);
 typedef _NewD = Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Void>, Pointer<Void>, Pointer<Void>, Pointer<Int32>);
@@ -96,7 +99,7 @@ class Blend {
 }
 
 /// The way to the speaker on Linux: PulseAudio's simple interface, which
-/// PipeWire also speaks. It only ever plays; it never opens a microphone.
+/// PipeWire also speaks. On Windows its oldest way to the speaker. It only ever plays; it never opens a microphone.
 class Mixer {
   static SendPort? _to;
 
@@ -115,7 +118,17 @@ class Mixer {
 
   static void send(List<Object?> m) => _to?.send(m);
 
-  static Future<void> _run(SendPort home) async {
+  static bool Function(Pointer<Int16>) _windows() {
+    var out = WindowsSpeaker.open(Blend.rate, Blend.block);
+    if (out == null) throw StateError('no speaker');
+    return (pcm) {
+      if (out?.write(pcm) ?? false) return true;
+      out = WindowsSpeaker.open(Blend.rate, Blend.block);
+      return false;
+    };
+  }
+
+  static bool Function(Pointer<Int16>) _pulse() {
     final lib = DynamicLibrary.open('libpulse-simple.so.0');
     final make = lib.lookupFunction<_NewC, _NewD>('pa_simple_new'), write = lib.lookupFunction<_WriteC, _WriteD>('pa_simple_write');
     // The kind of sound: 16 bit, one channel. Then how much waits: 60 ms.
@@ -130,6 +143,16 @@ class Mixer {
     Pointer<Void> line() => make(nullptr, 'KJT PilgrimWings'.toNativeUtf8(), 1, nullptr, 'Games'.toNativeUtf8(), spec.cast(), nullptr, wait.cast(), err);
     var out = line();
     if (out == nullptr) throw StateError('no sound server');
+    return (pcm) {
+      if (write(out, pcm.cast(), Blend.block * 2, err) >= 0) return true;
+      final again = line();
+      if (again != nullptr) out = again;
+      return false;
+    };
+  }
+
+  static Future<void> _run(SendPort home) async {
+    final write = Platform.isWindows ? _windows() : _pulse();
     final blend = Blend(), inbox = ReceivePort();
     final buf = calloc<Int16>(Blend.block), pcm = buf.asTypedList(Blend.block);
     Completer<void>? asleep;
@@ -157,12 +180,8 @@ class Mixer {
         still = 0;
       }
       blend.fill(pcm);
-      if (write(out, buf.cast(), Blend.block * 2, err) < 0) {
-        // The sound server was started again; try once a second.
-        await Future<void>.delayed(const Duration(seconds: 1));
-        final again = line();
-        if (again != nullptr) out = again;
-      }
+      // The sound server was started again, or the speaker changed: once a second.
+      if (!write(buf)) await Future<void>.delayed(const Duration(seconds: 1));
       // Lets the messages in.
       await Future<void>.delayed(Duration.zero);
     }

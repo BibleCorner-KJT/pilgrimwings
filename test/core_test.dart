@@ -2047,14 +2047,14 @@ void main() {
     }
   });
 
-  test('a Mac hears of a new version', () {
-    const l = '{"android":{"version":"9.0.0"},"mac":{"version":"0.30.0","url":"https://example.org/x"}}';
-    expect(Updater.macIn(l, '0.27.0'), '0.30.0');
-    expect(Updater.macIn(l, '0.30.0'), isNull);
-    for (final bad in ['{}', '[]', '{"mac":1}', '{"mac":{"version":"<b>9</b>"}}', '{"android":{"version":"9.0.0"}}']) {
-      expect(Updater.macIn(bad, '0.27.0'), isNull);
+  test('Mac and Windows hear of a new version', () {
+    final x = 'a1' * 32, l = '{"android":{"version":"9.0.0"},"mac":{"version":"0.30.0","sha256":"$x"},"windows":{"version":"0.31.0","sha256":"$x"}}';
+    expect(Updater.inList(l, 'mac', '0.27.0'), ('0.30.0', x));
+    expect(Updater.inList(l, 'windows', '0.27.0'), ('0.31.0', x));
+    expect(Updater.inList(l, 'mac', '0.30.0'), isNull);
+    for (final bad in ['{}', '[]', '{"mac":1}', '{"mac":{"version":"0.30.0"}}', '{"mac":{"version":"<b>9</b>","sha256":"$x"}}', '{"mac":{"version":"0.30.0","sha256":"no"}}', '{"android":{"version":"9.0.0"}}']) {
+      expect(Updater.inList(bad, 'mac', '0.27.0'), isNull);
     }
-    expect(Uri.parse(Updater.macFile).host, 'raw.githubusercontent.com');
   });
 
   test('how many fly worldwide is always known, about', () {

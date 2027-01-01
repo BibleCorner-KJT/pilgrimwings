@@ -1,0 +1,69 @@
+# The Windows app: built, installed and tried on Windows, with pictures in the branch "windows-log".
+name: The Windows app
+on:
+  push:
+    branches: [windows]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: windows, cancel-in-progress: true }
+env:
+  FLUTTER_VERSION: '3.47.9'
+defaults: { run: { shell: bash } }
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Get Flutter
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          cygpath -w "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"; mkdir -p out; uname -a > out/result.txt
+      - name: Build
+        run: |
+          set -o pipefail
+          tool/prepare.sh > out/prepare.txt 2>&1 || { tail -40 out/prepare.txt; exit 1; }
+          tool/windows.sh > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60; tail -20 out/build.txt; exit 1; }
+          ls -la *.exe build/windows/x64/runner/Release >> out/result.txt; echo "build ok" >> out/result.txt
+      - name: Install and open it, as a person does
+        timeout-minutes: 8
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item pilgrimwings-windows-*.exe) -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\KJT PilgrimWings\PilgrimWings.exe"
+          if (Test-Path $app) { "installed ok" >> out/result.txt }
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $m.Save("$pwd\out\0-opened.png")
+          "open: $((Get-Process PilgrimWings -ErrorAction SilentlyContinue).Count)" >> out/result.txt
+          Start-Process $app; Start-Sleep 4; "after opening twice: $((Get-Process PilgrimWings -ErrorAction SilentlyContinue).Count)" >> out/result.txt
+          Get-ChildItem "$env:APPDATA\KJT\PilgrimWings" | Select-Object Name,Length | Out-String >> out/result.txt
+          Stop-Process -Name PilgrimWings -ErrorAction SilentlyContinue; Start-Sleep 2
+          # Over the old one: the data stays.
+          Start-Process (Get-Item pilgrimwings-windows-*.exe) -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait; Start-Sleep 5
+          "opened again after an update: $((Get-Process PilgrimWings -ErrorAction SilentlyContinue).Count)" >> out/result.txt
+          Stop-Process -Name PilgrimWings -ErrorAction SilentlyContinue
+      - name: Try every part
+        timeout-minutes: 35
+        run: |
+          set +e
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i 's#^    - assets/\r*$#    - assets/\n    - test/tickets/#' pubspec.yaml
+          mkdir -p integration_test && cp platform/desktop_test.dart integration_test/windows_test.dart
+          cat > shot.ps1 <<'E'
+          param($n); Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $m.Save("$pwd\out\$n.png")
+          E
+          touch out/test.txt
+          (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); pwsh -NoProfile -File shot.ps1 "$N";; esac; done) &
+          P=$!; flutter test integration_test/windows_test.dart -d windows --reporter expanded > out/test.txt 2>&1
+          grep -q "All tests passed" out/test.txt && echo "test ok" >> out/result.txt || echo "test FAILED" >> out/result.txt
+          kill $P; tail -60 out/test.txt; cat out/result.txt
+      - name: Keep the results
+        if: always()
+        run: |
+          cp *.exe out/ 2>/dev/null; cd out && git init -q -b windows-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Windows run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" windows-log

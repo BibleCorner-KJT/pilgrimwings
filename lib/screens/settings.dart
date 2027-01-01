@@ -228,7 +228,7 @@ class SettingsScreen extends StatelessWidget {
                     ]))),
             const Heading('About'),
             const UpdateNote(),
-            if (Platform.isAndroid || Platform.isMacOS)
+            if (!Platform.isLinux)
               ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(tr('Check for an update now'), style: txt(16, w: 700)),

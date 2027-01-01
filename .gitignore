@@ -12,3 +12,4 @@ shots/
 flatpak/bundle/
 .metadata
 analysis_options.yaml.bak
+/windows/

@@ -21,6 +21,9 @@ class Sound {
     'stone', 'colour', 'finish', 'tick', 'move', 'take', 'jet', 'rotor', 'tyre', 'call', 'alarm',
   ];
   static const _ch = MethodChannel('safe_travels/sound');
+
+  /// Here the app adds the sounds together itself.
+  static final bool _own = Platform.isLinux || Platform.isWindows;
   static final _random = math.Random();
   static int _open = 0;
   static bool _ready = false;
@@ -38,15 +41,15 @@ class Sound {
   static Future<String> _start() async {
     try {
       if (!_ready) {
-        if (Platform.isLinux && !await Mixer.open()) return 'none';
+        if (_own && !await Mixer.open()) return 'none';
         for (final n in names) {
           final d = await rootBundle.load('assets/sound/$n.wav');
           final b = Uint8List.sublistView(d);
-          !Platform.isLinux ? await _ch.invokeMethod<void>('load', {'name': n, 'wav': b}) : Mixer.send(['load', n, b]);
+          !_own ? await _ch.invokeMethod<void>('load', {'name': n, 'wav': b}) : Mixer.send(['load', n, b]);
         }
         _ready = true;
       }
-      if (Platform.isLinux) return '';
+      if (_own) return '';
       return await _ch.invokeMethod<bool>('begin') == false ? 'music' : '';
     } catch (_) {
       return 'none';
@@ -95,7 +98,7 @@ class Sound {
     _loops.clear();
   }
 
-  static void _tell(String what, Map<String, Object> m) => !Platform.isLinux
+  static void _tell(String what, Map<String, Object> m) => !_own
       ? unawaited(_ch.invokeMethod<void>(what, m).catchError((_) => null))
       : Mixer.send([what, m['name'], m['volume'], m['pitch']]);
 }

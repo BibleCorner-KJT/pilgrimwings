@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'net.dart';
+import 'windows.dart';
 
 import 'device.dart';
 export 'device.dart';
@@ -1001,14 +1002,15 @@ class Store extends ChangeNotifier {
   Future<List<int>> _deviceKey({required bool create}) async {
     if (await _keyFile.exists()) {
       final b = await _keyFile.readAsBytes();
+      if (Platform.isWindows) return windowsLock(b, open: true)!;
       if (!isPhone) return b;
       return (await Native.unwrap(b))!;
     }
     if (!create) throw DamagedFile();
     final k = Vault.random(32);
-    await _keyFile.writeAsBytes(isPhone ? (await Native.wrap(k))! : k,
+    await _keyFile.writeAsBytes(isPhone ? (await Native.wrap(k))! : Platform.isWindows ? windowsLock(k, open: false)! : k,
         flush: true);
-    if (!isPhone) await Process.run('chmod', ['600', _keyFile.path]);
+    if (Platform.isLinux || Platform.isMacOS) await Process.run('chmod', ['600', _keyFile.path]);
     return k;
   }
 
