@@ -21,5 +21,7 @@ sed -i '' -e 's/<color key="backgroundColor" [^>]*>/<color key="backgroundColor"
 sed -i '' -e 's/^PRODUCT_NAME = .*/PRODUCT_NAME = PilgrimWings/' -e 's/^PRODUCT_COPYRIGHT = .*/PRODUCT_COPYRIGHT = Copyright © 2026 The KJT team, Knowing Jesus Today. GPL-2.0-or-later./' macos/Runner/Configs/AppInfo.xcconfig
 sed -i '' -e 's/safe_travels\.app/PilgrimWings.app/g' -e 's#MacOS/safe_travels#MacOS/PilgrimWings#g' macos/Runner.xcodeproj/project.pbxproj macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme
 sed -i '' -e 's/APP_NAME/PilgrimWings/g' macos/Runner/Base.lproj/MainMenu.xib
+# Nobody may look into the finished app with a debugger.
+echo 'CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO' >> macos/Runner/Configs/Release.xcconfig
 python3 tool/apple_project.py
 flutter pub get

@@ -127,7 +127,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }
       print('SHOT $n');
-      await wait(4000);
+      await wait(7000);
     }
 
     Future<bool> press(String s) async {
@@ -160,6 +160,8 @@ void main() {
     await shot('5-more');
     final key = find.text('Settings');
     if (key.evaluate().isNotEmpty) {
+      await t.ensureVisible(key.last);
+      await t.pump(const Duration(milliseconds: 600));
       await press('Settings');
       await shot('6-settings');
     }
@@ -174,6 +176,9 @@ void main() {
         {'at': at, 'card': {'title': 'not on an iPhone'}},
         {'at': at, 'wake': {'title': 'Wake up', 'body': 'y', 'sound': true}},
       ], true);
+      // Planned before the permission, as when somebody adds a trip and only then says yes.
+      await ch.invokeMethod<void>('askQuietly');
+      await wait(1500);
       final l = await ch.invokeMethod<List<dynamic>>('planned');
       print('PLANNED $l');
       expect(l!.where((x) => '$x'.startsWith('plan-')).length, 2);

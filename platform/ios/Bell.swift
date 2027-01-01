@@ -11,6 +11,7 @@ class Bell: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Bell()
   private let center = UNUserNotificationCenter.current()
   private static let rings = 8, gap = 18.0
+  private var last: String?
 
   static func word(_ s: String) -> String {
     (UserDefaults.standard.dictionary(forKey: "words") as? [String: String])?[s] ?? s
@@ -33,8 +34,14 @@ class Bell: NSObject, UNUserNotificationCenterDelegate {
     ])
   }
 
-  func ask() {
-    center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+  /// Until the person says yes, the phone throws every planned moment away, so they are planned once more after it.
+  /// [quietly] asks nobody and is only for the test on the virtual phone.
+  func ask(quietly: Bool = false, done: @escaping () -> Void = {}) {
+    center.requestAuthorization(options: quietly ? [.alert, .sound, .provisional] : [.alert, .sound]) { yes, _ in
+      DispatchQueue.main.async {
+        if yes, let l = self.last { self.plan(l, done: done) } else { done() }
+      }
+    }
   }
 
   func say(_ title: String, _ body: String, id: String? = nil, kind: String = "", loud: Bool = true) {
@@ -58,6 +65,7 @@ class Bell: NSObject, UNUserNotificationCenterDelegate {
 
   /// All moments at once; those from before are forgotten. A phone keeps 64 at most, so the nearest come first.
   func plan(_ json: String, done: @escaping () -> Void) {
+    last = json
     let all = (json.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]]) ?? []
     func ms(_ j: [String: Any]) -> Double { (j["at"] as? NSNumber)?.doubleValue ?? 0 }
     center.getPendingNotificationRequests { old in
@@ -144,6 +152,7 @@ class Bell: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func forget() {
+    last = nil
     center.removeAllPendingNotificationRequests()
     center.removeAllDeliveredNotifications()
     UserDefaults.standard.removeObject(forKey: "words")

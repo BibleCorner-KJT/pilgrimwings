@@ -139,7 +139,8 @@ class Native: NSObject, UIImagePickerControllerDelegate, UINavigationControllerD
       Bell.shared.say(a["title"] as? String ?? "", a["body"] as? String ?? "")
       result(nil)
     case "plan": Bell.shared.plan(a["items"] as? String ?? "[]") { result(nil) }
-    // Only for the test on the virtual phone.
+    // These two are only for the test on the virtual phone.
+    case "askQuietly": Bell.shared.ask(quietly: true) { result(nil) }
     case "planned": Bell.shared.pending { result($0) }
     case "locate": place.locate(result)
     case "lastPlace": result(place.last())
