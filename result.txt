@@ -1,0 +1,14 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+x86_64
+x86_64 arm64
+-rw-r--r--@ 1 runner  staff  74712854 Jan  1 15:11 pilgrimwings-mac-0.27.0.dmg
+build ok
+      Processor Name: Unknown
+      Processor Speed: 3.19 GHz
+      Number of Processors: 1
+      Memory: 14 GB
+opened ok
+still open
+test 0
