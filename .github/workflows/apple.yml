@@ -12,6 +12,7 @@ env:
   FLUTTER_VERSION: '3.47.9'
 jobs:
   iphone:
+    if: ${{ !contains(github.event.head_commit.message, '[words]') }}
     runs-on: macos-15
     timeout-minutes: 75
     steps:
@@ -59,6 +60,7 @@ jobs:
           cd out && git init -q -b ios-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "iPhone run of ${{ github.sha }}" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-log
   mac:
+    if: ${{ !contains(github.event.head_commit.message, '[words]') }}
     # Apple chip, and Intel.
     strategy: { fail-fast: false, matrix: { include: [{ os: macos-15, log: mac-log }, { os: macos-15-intel, log: mac-intel-log }] } }
     runs-on: ${{ matrix.os }}
@@ -81,6 +83,8 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: '${{ matrix.log }}', path: '*.dmg' }
       - name: Open it
+        timeout-minutes: 4
+        continue-on-error: true
         run: |
           set +e
           system_profiler SPHardwareDataType | grep -E 'Chip|Processor|Memory' >> out/result.txt
@@ -106,7 +110,7 @@ jobs:
           (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); soon osascript -e 'tell application "PilgrimWings" to activate' > /dev/null 2>&1; sleep 1; soon screencapture -x "out/$N.png";; esac; done) &
           flutter test integration_test/apple_test.dart -d macos --reporter expanded > out/test.txt 2>&1 & T=$!
           (sleep 1080; kill $T) > /dev/null 2>&1 &
-          wait $T; echo "test $?" >> out/result.txt
+          wait $T; grep -q "All tests passed" out/test.txt && echo "test ok" >> out/result.txt || echo "test FAILED" >> out/result.txt
           sleep 3; tail -60 out/test.txt; cat out/result.txt
       - name: Keep the results
         if: always()
@@ -114,3 +118,26 @@ jobs:
           cp *.dmg out/ 2>/dev/null; find out -size +90M -delete
           cd out && git init -q -b ${{ matrix.log }} && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.log }}
+  # Only the reading of tickets, on an Intel Mac: for a commit with [words] in its message.
+  words:
+    if: contains(github.event.head_commit.message, '[words]')
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read tickets
+        timeout-minutes: 35
+        run: |
+          set +e
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"; mkdir -p out
+          tool/prepare.sh > out/prepare.txt 2>&1
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
+          mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
+          flutter test integration_test/apple_test.dart -d macos --name 'printed words|tickets in photos' --reporter expanded 2>&1 | tee out/test.txt
+          log show --last 10m --predicate 'eventMessage CONTAINS "PilgrimWings: reading"' --style compact > out/reading.txt 2>&1; cat out/reading.txt
+      - name: Keep the results
+        if: always()
+        run: |
+          cd out && git init -q -b mac-words-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Words ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-words-log
