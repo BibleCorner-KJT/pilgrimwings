@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Fills the public branch "releases" from the finished, signed installers.
 
-release.py <folder with the installers and version.json> <empty output folder>
+release.py <folder with the installers and version.json> <empty output folder> [the branch as it is now]
 
 The names stay the same for every version, so links never break. The format of
 latest.json is that of KJT Finance. Stops without writing latest.json when a
@@ -46,5 +46,15 @@ latest = {
         'notes': notes, 'x86_64': pc, 'aarch64': arm,
     },
 }
+# The Mac app. When it could not be built this time, the one from before stays.
+mac = 'KJT-PilgrimWings-mac.dmg'
+before = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
+if (src / f'pilgrimwings-mac-{v}.dmg').exists():
+    latest['mac'] = {'version': v, **put(f'pilgrimwings-mac-{v}.dmg', mac), 'notes': notes}
+elif before and (before / mac).exists():
+    old = json.loads((before / 'latest.json').read_text()).get('mac')
+    if old and old['sha256'] == hashlib.sha256((before / mac).read_bytes()).hexdigest():
+        shutil.copyfile(before / mac, out / mac)
+        latest['mac'] = old
 (out / 'latest.json').write_text(json.dumps(latest, indent=2, ensure_ascii=False) + '\n')
 print(json.dumps(latest, indent=2))

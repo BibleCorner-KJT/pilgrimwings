@@ -72,16 +72,9 @@ jobs:
         run: |
           set -o pipefail
           tool/prepare.sh > out/prepare.txt 2>&1 || { tail -40 out/prepare.txt; exit 1; }
-          flutter build macos --release > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60; exit 1; }
+          tool/mac.sh > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60; tail -5 out/build.txt; exit 1; }
           A=build/macos/Build/Products/Release/PilgrimWings.app
-          V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
-          plutil -p $A/Contents/Info.plist > out/info.txt; ls $A/Contents/Resources >> out/info.txt
-          lipo -archs $A/Contents/MacOS/PilgrimWings >> out/result.txt
-          codesign --verify --deep --strict $A && echo "seal ok" >> out/result.txt
-          codesign -d --entitlements - $A > out/allowed.txt 2>&1
-          ! grep -q get-task-allow out/allowed.txt || { echo "a debugger could look inside"; exit 1; }
-          mkdir -p dmg && ditto $A dmg/PilgrimWings.app && ln -s /Applications dmg/Applications && cp LICENSE dmg/ 2>/dev/null || true
-          for n in 1 2 3; do hdiutil create -quiet -volname "KJT PilgrimWings" -srcfolder dmg -ov -format ULMO "pilgrimwings-mac-$V.dmg" && break; sleep 5; done
+          plutil -p $A/Contents/Info.plist > out/info.txt; lipo -archs $A/Contents/MacOS/PilgrimWings >> out/result.txt
           ls -la *.dmg >> out/result.txt; echo "build ok" >> out/result.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: mac, path: '*.dmg' }

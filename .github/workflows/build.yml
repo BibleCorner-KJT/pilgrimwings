@@ -181,10 +181,25 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+  mac:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 40
+    # Without a Mac file the release goes on, and the download page keeps the Mac app from before.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          tool/prepare.sh && tool/mac.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: mac, path: '*.dmg' }
   # The public list of downloads (latest.json) with files whose names never change.
   releases:
-    needs: keep
-    if: needs.keep.outputs.signed == '1'
+    needs: [keep, mac]
+    if: always() && needs.keep.outputs.signed == '1'
     runs-on: ubuntu-24.04
     # A failed trial sends nobody an email; the reports tell what happened.
     continue-on-error: ${{ github.ref != 'refs/heads/main' }}
@@ -192,10 +207,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { ref: bundle, path: done }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: releases, path: before }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with: { name: mac, path: done }
       - run: |
           set -e
           V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); grep -q "\"version\":\"$V\"" done/version.json
-          python3 tool/release.py done "$RUNNER_TEMP/public"; cd "$RUNNER_TEMP/public"
+          python3 tool/release.py done "$RUNNER_TEMP/public" before; cd "$RUNNER_TEMP/public"
           git init -q -b releases && git add -A \
             && git -c user.email=ci@local -c user.name=CI commit -qm "PilgrimWings $V" \
             && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" releases
