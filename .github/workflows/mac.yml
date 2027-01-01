@@ -1,4 +1,4 @@
-# The Mac app: built and tried on a Mac, with pictures in the branches "mac-log" and "mac-intel-log".
+# The Mac app: built and tried on a Mac, with pictures in the branches "mac-log" and "mac-words-log".
 name: The Mac app
 on:
   push:
@@ -6,15 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: mac, cancel-in-progress: true }
+concurrency: { group: 'mac-${{ github.sha }}', cancel-in-progress: true }
 env:
   FLUTTER_VERSION: '3.47.9'
 jobs:
   mac:
     if: ${{ !contains(github.event.head_commit.message, '[words]') }}
-    # Apple chip, and Intel.
-    strategy: { fail-fast: false, matrix: { include: [{ os: macos-15, log: mac-log }, { os: macos-15-intel, log: mac-intel-log }] } }
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -32,7 +30,7 @@ jobs:
           plutil -p $A/Contents/Info.plist > out/info.txt; lipo -archs $A/Contents/MacOS/PilgrimWings >> out/result.txt
           ls -la *.dmg >> out/result.txt; echo "build ok" >> out/result.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: '${{ matrix.log }}', path: '*.dmg' }
+        with: { name: 'mac-log', path: '*.dmg' }
       - name: Open it
         timeout-minutes: 4
         continue-on-error: true
@@ -49,8 +47,8 @@ jobs:
       - name: Keep the first results
         if: always()
         run: |
-          rm -rf first && cp -R out first && cd first && git init -q -b ${{ matrix.log }} && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac opened ${{ github.sha }}" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.log }}
+          rm -rf first && cp -R out first && cd first && git init -q -b mac-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac opened ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-log
       - name: Try every part
         run: |
           set +e
@@ -67,11 +65,10 @@ jobs:
         if: always()
         run: |
           cp *.dmg out/ 2>/dev/null; find out -size +90M -delete
-          cd out && git init -q -b ${{ matrix.log }} && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.log }}
-  # Only the reading of tickets, on an Intel Mac: for a commit with [words] in its message.
+          cd out && git init -q -b mac-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-log
+  # On an Intel Mac only the reading of tickets: those rented machines freeze when a window is drawn.
   words:
-    if: contains(github.event.head_commit.message, '[words]')
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
