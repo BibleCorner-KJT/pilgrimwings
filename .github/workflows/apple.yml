@@ -1,0 +1,107 @@
+# The iPhone app and the Mac app: built on a Mac and tried there, with pictures in the branches "ios-log" and "mac-log".
+# What is built for a real iPhone is not signed: nobody can install it until it is signed with an Apple developer account.
+name: The iPhone and Mac apps
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: ios, cancel-in-progress: true }
+env:
+  FLUTTER_VERSION: '3.47.9'
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Get Flutter
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          mkdir -p out; xcodebuild -version > out/result.txt
+      - name: Build for a real iPhone, not signed
+        run: |
+          set -o pipefail
+          tool/prepare.sh > out/prepare.txt 2>&1 || { tail -40 out/prepare.txt; exit 1; }
+          flutter build ios --release --no-codesign > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60; exit 1; }
+          A=build/ios/iphoneos/Runner.app
+          plutil -p $A/Info.plist > out/info.txt; ls $A > out/files.txt; ls $A/PrivacyInfo.xcprivacy; lipo -archs $A/Runner >> out/result.txt
+          V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
+          mkdir -p ipa/Payload && cp -R $A ipa/Payload/ && (cd ipa && zip -qry "../pilgrimwings-iphone-unsigned-$V.ipa" Payload) && ls -la *.ipa >> out/result.txt
+          echo "build ok" >> out/result.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: iphone-unsigned, path: '*.ipa' }
+      - name: Try it on a virtual iPhone
+        run: |
+          set +e
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];n=[x for x in l if x['name'] in ('iPhone 16','iPhone 17')] or l;print(n[-1]['udid'])")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b > /dev/null
+          xcrun simctl list devices | grep $D >> out/result.txt
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
+          mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
+          xcrun simctl location $D start --speed=230 48.5,2.0 48.9,9.0
+          touch out/test.txt
+          (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); sleep 1; xcrun simctl io $D screenshot "out/$N.png" > /dev/null 2>&1;; esac; done) &
+          # A permission closes the app, so the app is installed and allowed before the test starts.
+          flutter build ios --simulator --debug -t integration_test/apple_test.dart > out/build-sim.txt 2>&1
+          xcrun simctl install $D build/ios/iphonesimulator/Runner.app
+          for w in location camera; do xcrun simctl privacy $D grant $w today.knowingjesus.pilgrimwings; done
+          flutter test integration_test/apple_test.dart -d $D --reporter expanded > out/test.txt 2>&1 & T=$!
+          (sleep 1080; kill $T) > /dev/null 2>&1 &
+          wait $T; echo "test $?" >> out/result.txt
+          sleep 3; tail -60 out/test.txt; cat out/result.txt
+      - name: Keep the results
+        if: always()
+        run: |
+          cp *.ipa out/ 2>/dev/null; find out -size +90M -delete
+          cd out && git init -q -b ios-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "iPhone run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-log
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Get Flutter
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          mkdir -p out; sw_vers > out/result.txt
+      - name: Build
+        run: |
+          set -o pipefail
+          tool/prepare.sh > out/prepare.txt 2>&1 || { tail -40 out/prepare.txt; exit 1; }
+          flutter build macos --release > out/build.txt 2>&1 || { grep -nE "error|Error" out/build.txt | head -60; exit 1; }
+          A=build/macos/Build/Products/Release/PilgrimWings.app
+          V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
+          plutil -p $A/Contents/Info.plist > out/info.txt; ls $A/Contents/Resources >> out/info.txt
+          lipo -archs $A/Contents/MacOS/PilgrimWings >> out/result.txt
+          codesign --verify --deep --strict $A && echo "seal ok" >> out/result.txt
+          codesign -d --entitlements - $A > out/allowed.txt 2>&1
+          mkdir -p dmg && ditto $A dmg/PilgrimWings.app && ln -s /Applications dmg/Applications && cp LICENSE dmg/ 2>/dev/null || true
+          for n in 1 2 3; do hdiutil create -quiet -volname "KJT PilgrimWings" -srcfolder dmg -ov -format UDZO "pilgrimwings-mac-$V.dmg" && break; sleep 5; done
+          ls -la *.dmg >> out/result.txt; echo "build ok" >> out/result.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: mac, path: '*.dmg' }
+      - name: Try it
+        run: |
+          set +e
+          # The finished app itself, from the disk image, as a person opens it.
+          hdiutil attach -quiet -mountpoint /tmp/kjt *.dmg; ditto /tmp/kjt/PilgrimWings.app /tmp/PilgrimWings.app; hdiutil detach -quiet /tmp/kjt
+          open /tmp/PilgrimWings.app; sleep 15; screencapture -x out/0-opened.png
+          pgrep -x PilgrimWings > /dev/null && echo "opened ok" >> out/result.txt; pkill -x PilgrimWings; sleep 2
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
+          mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
+          touch out/test.txt
+          (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); osascript -e 'tell application "PilgrimWings" to activate' > /dev/null 2>&1; sleep 1; screencapture -x "out/$N.png";; esac; done) &
+          flutter test integration_test/apple_test.dart -d macos --reporter expanded > out/test.txt 2>&1 & T=$!
+          (sleep 1080; kill $T) > /dev/null 2>&1 &
+          wait $T; echo "test $?" >> out/result.txt
+          sleep 3; tail -60 out/test.txt; cat out/result.txt
+      - name: Keep the results
+        if: always()
+        run: |
+          cp *.dmg out/ 2>/dev/null; find out -size +90M -delete
+          cd out && git init -q -b mac-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "Mac run of ${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-log

@@ -550,12 +550,12 @@ class Native {
   }
 
   static Future<void> askNotify() async {
-    if (isPhone) await _ch.invokeMethod<void>('askNotify');
+    if (!Platform.isLinux) await _ch.invokeMethod<void>('askNotify');
   }
 
   static Future<void> notify(String title, String body) async {
     try {
-      if (isPhone) {
+      if (!Platform.isLinux) {
         await _ch.invokeMethod<void>('notify', {'title': title, 'body': body});
       } else if (Platform.isLinux) {
         String q(String s) =>
@@ -990,7 +990,7 @@ class Store extends ChangeNotifier {
     final k = Vault.random(32);
     await _keyFile.writeAsBytes(isPhone ? (await Native.wrap(k))! : k,
         flush: true);
-    if (Platform.isLinux) await Process.run('chmod', ['600', _keyFile.path]);
+    if (!isPhone) await Process.run('chmod', ['600', _keyFile.path]);
     return k;
   }
 

@@ -3,6 +3,7 @@ build/
 /android/
 /linux/
 /ios/
+/macos/
 /web/
 .idea/
 *.iml

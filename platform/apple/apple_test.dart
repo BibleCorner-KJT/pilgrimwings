@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The KJT team, Knowing Jesus Today
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-// Runs on a virtual iPhone only: asks each question that the app asks the phone, then opens the app itself.
+// Runs on a virtual iPhone, and the parts a Mac has also on a Mac: asks each question that the app asks the phone, then opens the app itself.
 // A line "SHOT name" tells the computer beside it to take a picture of the screen.
 import 'dart:async';
 import 'dart:convert';
@@ -48,7 +48,7 @@ void main() {
     b[20] ^= 1;
     await expectLater(Native.unwrap(b), throwsA(isA<PlatformException>()));
     expect(await Native.fingerThere(), isA<bool>());
-  });
+  }, skip: Platform.isMacOS);
 
   testWidgets('printed words', (t) async {
     final w = await Native.words(await printed(['QATAR AIRWAYS', 'QR 001   DOH   LHR', 'DEPARTS 08:15   GATE B7']), '', 3);
@@ -109,7 +109,7 @@ void main() {
     await Native.way();
     expect(await Native.wayOn(), isFalse);
     await Native.locateStop();
-  });
+  }, skip: Platform.isMacOS);
 
   testWidgets('no camera and no sensors in a virtual phone, and the app says so', (t) async {
     await expectLater(Native.skyOpen(), throwsA(anyOf('none', 'denied')));
@@ -118,7 +118,7 @@ void main() {
     expect(await Native.shared(), isEmpty);
     await Native.awake(true);
     await Native.awake(false);
-  });
+  }, skip: Platform.isMacOS);
 
   testWidgets('the app itself', (t) async {
     unawaited(app.main());
@@ -166,19 +166,21 @@ void main() {
     // Written down, locked, and planned with the phone.
     store.change(() => store.theme = store.theme);
     await wait(2500);
-    final at = DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch;
-    await Native.plan([
-      {'at': at, 'title': 'Tomorrow', 'body': 'x'},
-      {'at': at, 'item': <String, Object>{}},
-      {'at': at, 'card': {'title': 'not on an iPhone'}},
-      {'at': at, 'wake': {'title': 'Wake up', 'body': 'y', 'sound': true}},
-    ], true);
-    final l = await ch.invokeMethod<List<dynamic>>('planned');
-    print('PLANNED $l');
-    expect(l!.where((x) => '$x'.startsWith('plan-')).length, 2);
-    expect(l.where((x) => '$x'.startsWith('wake-')).length, 8);
-    await Native.plan([], true);
-    expect((await ch.invokeMethod<List<dynamic>>('planned'))!, isEmpty);
+    if (Platform.isIOS) {
+      final at = DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch;
+      await Native.plan([
+        {'at': at, 'title': 'Tomorrow', 'body': 'x'},
+        {'at': at, 'item': <String, Object>{}},
+        {'at': at, 'card': {'title': 'not on an iPhone'}},
+        {'at': at, 'wake': {'title': 'Wake up', 'body': 'y', 'sound': true}},
+      ], true);
+      final l = await ch.invokeMethod<List<dynamic>>('planned');
+      print('PLANNED $l');
+      expect(l!.where((x) => '$x'.startsWith('plan-')).length, 2);
+      expect(l.where((x) => '$x'.startsWith('wake-')).length, 8);
+      await Native.plan([], true);
+      expect((await ch.invokeMethod<List<dynamic>>('planned'))!, isEmpty);
+    }
     final d = Directory((await getApplicationSupportDirectory()).path);
     print('FILES ${[for (final f in d.listSync(recursive: true).whereType<File>()) '${f.path.split('/').last} ${f.lengthSync()}']}');
   });

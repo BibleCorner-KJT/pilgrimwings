@@ -997,8 +997,8 @@ List<String> scanGrey(Grey g) {
 /// as the rows of a table want it.
 Future<String> readWords(Uint8List picture, {int mode = 3}) async {
   try {
-    // An iPhone reads printed words by itself.
-    if (Platform.isIOS) return await Native.words(picture, '', mode);
+    // An iPhone and a Mac read printed words by themselves.
+    if (isApple) return await Native.words(picture, '', mode);
     final dir = Directory('${(await getApplicationSupportDirectory()).path}/ocr/tessdata');
     final data = File('${dir.path}/eng.traineddata');
     final want = await rootBundle.load('assets/ocr/eng.traineddata');

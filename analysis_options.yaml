@@ -1,3 +1,5 @@
 analyzer:
+  # Runs only beside a virtual iPhone or a Mac (see apple.yml), with a package that nothing else needs.
+  exclude: [platform/**]
   errors:
     unused_import: warning

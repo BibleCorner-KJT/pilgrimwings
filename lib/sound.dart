@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -37,15 +38,15 @@ class Sound {
   static Future<String> _start() async {
     try {
       if (!_ready) {
-        if (!isPhone && !await Mixer.open()) return 'none';
+        if (Platform.isLinux && !await Mixer.open()) return 'none';
         for (final n in names) {
           final d = await rootBundle.load('assets/sound/$n.wav');
           final b = Uint8List.sublistView(d);
-          isPhone ? await _ch.invokeMethod<void>('load', {'name': n, 'wav': b}) : Mixer.send(['load', n, b]);
+          !Platform.isLinux ? await _ch.invokeMethod<void>('load', {'name': n, 'wav': b}) : Mixer.send(['load', n, b]);
         }
         _ready = true;
       }
-      if (!isPhone) return '';
+      if (Platform.isLinux) return '';
       return await _ch.invokeMethod<bool>('begin') == false ? 'music' : '';
     } catch (_) {
       return 'none';
@@ -94,7 +95,7 @@ class Sound {
     _loops.clear();
   }
 
-  static void _tell(String what, Map<String, Object> m) => isPhone
+  static void _tell(String what, Map<String, Object> m) => !Platform.isLinux
       ? unawaited(_ch.invokeMethod<void>(what, m).catchError((_) => null))
       : Mixer.send([what, m['name'], m['volume'], m['pitch']]);
 }
