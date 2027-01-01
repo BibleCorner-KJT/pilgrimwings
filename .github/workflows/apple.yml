@@ -129,14 +129,8 @@ jobs:
         timeout-minutes: 15
         run: |
           set +e; mkdir -p out
-          # Without the app around it: the pictures as they are, straight to the code that reads them.
-          printf 'import Foundation\nfor f in CommandLine.arguments.dropFirst() { print("==", f); print(Words.read(FileManager.default.contents(atPath: f)!)) }\n' > main.swift
-          git show 62fc2b3a:platform/apple/Words.swift > before.swift 2>/dev/null || (git fetch -q --depth 1 origin 62fc2b3ac5837e66070ddaa19d1697b9c7873333 && git show FETCH_HEAD:platform/apple/Words.swift > before.swift)
-          for v in before now; do
-            mkdir -p t$v; cp main.swift t$v/; [ $v = before ] && cp before.swift t$v/Words.swift || cp platform/apple/Words.swift t$v/
-            swiftc -o read$v t$v/main.swift t$v/Words.swift && { time ./read$v test/tickets/photo.jpg test/tickets/screenshot.png; echo "exit $?"; } > out/$v.txt 2>&1
-          done
-          tail -n 60 out/*.txt
+          swiftc -o readall platform/apple/try_words.swift && for f in photo.jpg screenshot.png crumpled.jpg; do ./readall test/tickets/$f >> out/now.txt 2>&1; echo "exit $?" >> out/now.txt; done
+          cat out/now.txt
       - name: Keep the results
         if: always()
         run: |
