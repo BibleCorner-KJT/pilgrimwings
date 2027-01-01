@@ -126,16 +126,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Read tickets
-        timeout-minutes: 35
+        timeout-minutes: 15
         run: |
-          set +e
-          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
-          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"; mkdir -p out
-          tool/prepare.sh > out/prepare.txt 2>&1
-          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
-          mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
-          flutter test integration_test/apple_test.dart -d macos --name 'printed words|tickets in photos' --reporter expanded 2>&1 | tee out/test.txt
-          log show --last 10m --predicate 'eventMessage CONTAINS "PilgrimWings: reading"' --style compact > out/reading.txt 2>&1; cat out/reading.txt
+          set +e; mkdir -p out
+          # Without the app around it: the pictures as they are, straight to the code that reads them.
+          printf 'import Foundation\nfor f in CommandLine.arguments.dropFirst() { print("==", f); print(Words.read(FileManager.default.contents(atPath: f)!)) }\n' > main.swift
+          git show 62fc2b3a:platform/apple/Words.swift > before.swift 2>/dev/null || (git fetch -q --depth 1 origin 62fc2b3ac5837e66070ddaa19d1697b9c7873333 && git show FETCH_HEAD:platform/apple/Words.swift > before.swift)
+          for v in before now; do
+            mkdir -p t$v; cp main.swift t$v/; [ $v = before ] && cp before.swift t$v/Words.swift || cp platform/apple/Words.swift t$v/
+            swiftc -o read$v t$v/main.swift t$v/Words.swift && { time ./read$v test/tickets/photo.jpg test/tickets/screenshot.png; echo "exit $?"; } > out/$v.txt 2>&1
+          done
+          tail -n 60 out/*.txt
       - name: Keep the results
         if: always()
         run: |
