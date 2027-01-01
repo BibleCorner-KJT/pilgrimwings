@@ -126,11 +126,15 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Read tickets
-        timeout-minutes: 15
+        timeout-minutes: 35
         run: |
-          set +e; mkdir -p out
-          swiftc -o readall platform/apple/try_words.swift && for f in photo.jpg screenshot.png crumpled.jpg; do ./readall test/tickets/$f >> out/now.txt 2>&1; echo "exit $?" >> out/now.txt; done
-          cat out/now.txt
+          set +e
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"; mkdir -p out
+          tool/prepare.sh > out/prepare.txt 2>&1
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
+          mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
+          flutter test integration_test/apple_test.dart -d macos --name 'tickets in photos' --reporter expanded 2>&1 | tee out/test.txt
       - name: Keep the results
         if: always()
         run: |

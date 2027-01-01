@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:safe_travels/screens/aloft.dart';
@@ -2033,6 +2034,17 @@ void main() {
     mapExtra.value = null;
     expect(Replay.on, isNull);
     store.ways = {};
+  });
+
+  test('a picture file made without the graphics chip', () async {
+    const w = 37, h = 21;
+    final px = Uint8List.fromList([for (var i = 0; i < w * h; i++) ...[i * 7 & 255, i * 3 & 255, i & 255, 255]]);
+    for (final bgr in const [false, true]) {
+      final c = await ui.instantiateImageCodec(pngOf((px, w, h, bgr))), img = (await c.getNextFrame()).image;
+      expect((img.width, img.height), (w, h));
+      final d = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+      expect(d, [for (var i = 0; i < px.length; i += 4) ...[px[i + (bgr ? 2 : 0)], px[i + 1], px[i + (bgr ? 0 : 2)], 255]]);
+    }
   });
 
   test('a Mac hears of a new version', () {

@@ -25,6 +25,13 @@ class MainFlutterWindow: NSWindow, UNUserNotificationCenterDelegate {
     FlutterMethodChannel(name: "safe_travels/native", binaryMessenger: m).setMethodCallHandler { call, result in
       let a = call.arguments as? [String: Any] ?? [:]
       switch call.method {
+      case "sizeOf": result(Words.size((a["png"] as? FlutterStandardTypedData)?.data ?? Data()))
+      case "pixels":
+        let d = (a["png"] as? FlutterStandardTypedData)?.data ?? Data(), most = a["most"] as? Int ?? 0
+        DispatchQueue.global(qos: .userInitiated).async {
+          let p = Words.pixels(d, most)
+          DispatchQueue.main.async { result(p.map { [FlutterStandardTypedData(bytes: $0.0), $0.1, $0.2] as [Any] }) }
+        }
       case "words":
         let d = (a["png"] as? FlutterStandardTypedData)?.data ?? Data()
         DispatchQueue.global(qos: .userInitiated).async {

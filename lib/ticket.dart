@@ -1024,28 +1024,35 @@ Future<String> readWords(Uint8List picture, {int mode = 3}) async {
 /// A picture as PNG in a size that the reader likes: letters some 30 points
 /// high, never more than it can hold.
 Future<Uint8List> _forWords(Uint8List b) async {
-  final buffer = await ui.ImmutableBuffer.fromUint8List(b);
-  final info = await ui.ImageDescriptor.encoded(buffer);
-  final most = math.max(info.width, info.height);
-  final k = most < 1700 ? math.min(2.0, 2400 / most) : most > 3200 ? 3200 / most : 1.0;
-  final c = await info.instantiateCodec(targetWidth: (info.width * k).round(), targetHeight: (info.height * k).round());
-  final img = (await c.getNextFrame()).image;
-  final d = await img.toByteData(format: ui.ImageByteFormat.png);
-  img.dispose();
-  return d!.buffer.asUint8List();
+  final (d, w, h) = await _pixels(b, (most) => (most < 1700 ? math.min(most * 2, 2400) : math.min(most, 3200)).toDouble());
+  return _png(d, w, h);
 }
 
-/// The grey values of a picture file, its longer side as [size] says.
-Future<Grey> _greyOf(Uint8List b, double Function(int most) size) async {
+/// The colours of a picture file as red, green, blue and clearness, its longer
+/// side as [size] says. Apple's devices open it by themselves: the way through
+/// the graphics chip came back empty on some older Macs.
+Future<(Uint8List, int, int)> _pixels(Uint8List b, double Function(int most) size) async {
+  if (isApple) {
+    final most = await Native.sizeOf(b);
+    if (most > 0) {
+      if (await Native.pixels(b, size(most).round()) case final x?) return x;
+    }
+  }
   final buffer = await ui.ImmutableBuffer.fromUint8List(b);
   final info = await ui.ImageDescriptor.encoded(buffer);
   final most = math.max(info.width, info.height), k = size(most) / most;
   final c = await info.instantiateCodec(targetWidth: (info.width * k).round(), targetHeight: (info.height * k).round());
   final img = (await c.getNextFrame()).image;
   final d = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
-  final g = _grey(d, img.width, img.height, false);
+  final out = (d, img.width, img.height);
   img.dispose();
-  return g;
+  return out;
+}
+
+/// The grey values of a picture file, its longer side as [size] says.
+Future<Grey> _greyOf(Uint8List b, double Function(int most) size) async {
+  final (d, w, h) = await _pixels(b, size);
+  return _grey(d, w, h, false);
 }
 
 Future<List<String>> _picture(Uint8List b) async => compute(scanGrey, await _greyOf(b, (most) => math.min(2000, most).toDouble()));
@@ -1183,14 +1190,57 @@ Grey _grey(Uint8List d, int w, int h, bool bgr) {
 
 // --- Files ------------------------------------------------------------------
 
-Future<Uint8List> _png(Uint8List bgra, int w, int h) async {
-  final done = Completer<ui.Image>();
-  ui.decodeImageFromPixels(bgra, w, h, ui.PixelFormat.bgra8888, done.complete);
-  final img = await done.future;
-  final d = await img.toByteData(format: ui.ImageByteFormat.png);
-  img.dispose();
-  return d!.buffer.asUint8List();
+/// A PNG file made here, without the graphics chip. With [bgr] blue comes first.
+Future<Uint8List> _png(Uint8List px, int w, int h, {bool bgr = false}) => compute(pngOf, (px, w, h, bgr));
+
+Uint8List pngOf((Uint8List, int, int, bool) q) {
+  final (px, w, h, bgr) = q;
+  final rows = Uint8List((w * 3 + 1) * h), r = bgr ? 2 : 0;
+  for (var y = 0, o = 0, p = 0; y < h; y++) {
+    // Each row tells how much it differs from the left: that packs better.
+    rows[o++] = 1;
+    var a = 0, b = 0, c = 0;
+    for (var x = 0; x < w; x++, p += 4) {
+      // Clear parts become white paper.
+      final white = 255 - px[p + 3], u = px[p + r] + white, v = px[p + 1] + white, z = px[p + 2 - r] + white;
+      rows[o++] = u - a;
+      rows[o++] = v - b;
+      rows[o++] = z - c;
+      a = u;
+      b = v;
+      c = z;
+    }
+  }
+  final out = BytesBuilder()..add(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+  void part(String name, List<int> d) {
+    final l = Uint8List(d.length + 12), v = ByteData.sublistView(l)..setUint32(0, d.length);
+    l.setAll(4, name.codeUnits);
+    l.setAll(8, d);
+    var c = 0xFFFFFFFF;
+    for (var i = 4; i < l.length - 4; i++) {
+      c = _crc[(c ^ l[i]) & 255] ^ (c >> 8);
+    }
+    v.setUint32(l.length - 4, c ^ 0xFFFFFFFF);
+    out.add(l);
+  }
+
+  final head = ByteData(13)..setUint32(0, w)..setUint32(4, h)..setUint8(8, 8)..setUint8(9, 2);
+  part('IHDR', head.buffer.asUint8List());
+  part('IDAT', ZLibCodec(level: 1).encode(rows));
+  part('IEND', const []);
+  return out.takeBytes();
 }
+
+final _crc = [
+  for (var n = 0; n < 256; n++)
+    () {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = c.isOdd ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+      }
+      return c;
+    }()
+];
 
 Future<(List<String>, List<String>)> _pdf(Uint8List b) async {
   await pdfrxFlutterInitialize();
@@ -1213,7 +1263,7 @@ Future<(List<String>, List<String>)> _pdf(Uint8List b) async {
       if (here.trim().length < 25) {
         scanned = true;
         words.write('${await _cleanWords(g)}\n');
-        again.write('${await readWords(await _png(px, img.width, img.height))}\n');
+        again.write('${await readWords(await _png(px, img.width, img.height, bgr: true))}\n');
       }
       img.dispose();
       codes.addAll(await compute(scanGrey, g));

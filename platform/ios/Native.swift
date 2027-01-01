@@ -102,6 +102,13 @@ class Native: NSObject, UIImagePickerControllerDelegate, UINavigationControllerD
       let p = PHPickerViewController(configuration: c)
       p.delegate = self
       v.present(p, animated: true)
+    case "sizeOf": result(Words.size(bytes(a["png"])))
+    case "pixels":
+      let d = bytes(a["png"]), most = a["most"] as? Int ?? 0
+      DispatchQueue.global(qos: .userInitiated).async {
+        let p = Words.pixels(d, most)
+        DispatchQueue.main.async { result(p.map { [FlutterStandardTypedData(bytes: $0.0), $0.1, $0.2] as [Any] }) }
+      }
     case "words":
       let d = bytes(a["png"])
       DispatchQueue.global(qos: .userInitiated).async {

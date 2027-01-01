@@ -440,6 +440,25 @@ class Native {
   static Future<String> words(Uint8List png, String data, int mode) async =>
       await _ch.invokeMethod<String>('words', {'png': png, 'data': data, 'mode': mode}) ?? '';
 
+  /// An Apple device opens a picture file itself: its longer side, or 0.
+  static Future<int> sizeOf(Uint8List b) async {
+    try {
+      return await _ch.invokeMethod<int>('sizeOf', {'png': b}) ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Its colours, with the longer side [most] long, and how wide and high it became.
+  static Future<(Uint8List, int, int)?> pixels(Uint8List b, int most) async {
+    try {
+      final l = await _ch.invokeMethod<List<dynamic>>('pixels', {'png': b, 'most': most});
+      return l == null ? null : (l[0] as Uint8List, l[1] as int, l[2] as int);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Files or a text that another app shared with PilgrimWings, once.
   static Future<List<Uint8List>> shared() async => !isPhone
       ? const []
