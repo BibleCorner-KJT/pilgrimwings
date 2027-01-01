@@ -613,7 +613,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
             Padding(
                 padding: const EdgeInsets.only(top: 24),
                 child: Text(
-                    tr('Tap a plane on the map and choose Follow. Flights, aircraft and airports you follow are kept here, only on this phone.'),
+                    tr('Tap a plane on the map and choose Follow. Flights, aircraft and airports you follow are kept here, only on this device.'),
                     style: txt(17, c: pal.muted))),
           if (loved.isNotEmpty || tag == null && theirs.isNotEmpty) const Heading('Family and friends'),
           if (tag == null) for (final t in theirs) _fav(context, watcher.asFav(t), trip: t),

@@ -998,7 +998,10 @@ List<String> scanGrey(Grey g) {
 Future<String> readWords(Uint8List picture, {int mode = 3}) async {
   try {
     // A Mac and Windows read printed words by themselves.
-    if (Platform.isMacOS || Platform.isWindows) return await Native.words(picture, '', mode);
+    if (Platform.isMacOS || Platform.isWindows) {
+      // Windows takes the two points of a time for one.
+      return (await Native.words(picture, '', mode)).replaceAllMapped(RegExp(r'(\d)[•·](\d\d)\b'), (m) => '${m[1]}:${m[2]}');
+    }
     final dir = Directory('${(await getApplicationSupportDirectory()).path}/ocr/tessdata');
     final data = File('${dir.path}/eng.traineddata');
     final want = await rootBundle.load('assets/ocr/eng.traineddata');

@@ -10,7 +10,7 @@ KJT PilgrimWings goes with you from your front door to the baggage belt. Watch t
 
 Trains, metro and buses in 98 cities are inside too, with trains between cities, your place by GPS even in flight mode, holy places and Orthodox churches, and a shelf of games for the wait.
 
-Native and open source, for Android phones, Linux PCs, Linux phones and the Mac. In seven languages: English, Arabic, French, German, Greek, Italian and Spanish.
+Native and open source, for Android phones, Linux PCs, Linux phones, the Mac and Windows. In seven languages: English, Arabic, French, German, Greek, Italian and Spanish.
 
 ![Live planes over Europe and the Mediterranean](flatpak/screens/1-map.png)
 

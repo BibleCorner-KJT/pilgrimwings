@@ -31,8 +31,15 @@ change('windows/runner/flutter_window.cpp',
 change('windows/runner/main.cpp',
        ('#include "flutter_window.h"\n', '#include "flutter_window.h"\n#include "native.h"\n'),
        ('  // Initialize COM,', '  if (AlreadyOpen()) return EXIT_SUCCESS;\n\n  // Initialize COM,'),
-       ('Win32Window::Point origin(10, 10);', 'Win32Window::Point origin(60, 30);'),
-       ('Win32Window::Size size(1280, 720);', 'Win32Window::Size size(1200, 800);'),
+       ('  Win32Window::Point origin(10, 10);\n  Win32Window::Size size(1280, 720);\n', '''  // In the middle, and never larger than the screen.
+  RECT work{0, 0, 1280, 800};
+  SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+  const int dpi = static_cast<int>(GetDpiForSystem());
+  const int room_w = (work.right - work.left) * 96 / dpi, room_h = (work.bottom - work.top) * 96 / dpi;
+  const int w = room_w > 1260 ? 1200 : room_w * 94 / 100, h = room_h > 860 ? 820 : room_h * 94 / 100;
+  Win32Window::Point origin(work.left * 96 / dpi + (room_w - w) / 2, work.top * 96 / dpi + (room_h - h) / 2);
+  Win32Window::Size size(w, h);
+'''),
        ('L"safe_travels"', 'L"KJT PilgrimWings"'))
 # The folder of the person's own data is made of the two names "KJT" and "PilgrimWings": they must never change.
 change('windows/runner/Runner.rc',
