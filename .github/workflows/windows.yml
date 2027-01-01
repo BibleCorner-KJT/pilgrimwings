@@ -31,7 +31,9 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          Start-Process (Get-Item pilgrimwings-windows-*.exe) -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          # Only the installer itself is waited for, not the app that it opens.
+          function Setup { (Start-Process (Get-Item pilgrimwings-windows-*.exe) -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru).WaitForExit(120000) }
+          Setup
           $app = "$env:LOCALAPPDATA\Programs\KJT PilgrimWings\PilgrimWings.exe"
           if (Test-Path $app) { "installed ok" >> out/result.txt }
           Start-Sleep 20
@@ -43,13 +45,13 @@ jobs:
           Get-ChildItem "$env:APPDATA\KJT\PilgrimWings" | Select-Object Name,Length | Out-String >> out/result.txt
           Stop-Process -Name PilgrimWings -ErrorAction SilentlyContinue; Start-Sleep 2
           # Over the old one: the data stays.
-          Start-Process (Get-Item pilgrimwings-windows-*.exe) -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait; Start-Sleep 5
+          Setup; Start-Sleep 8
           "opened again after an update: $((Get-Process PilgrimWings -ErrorAction SilentlyContinue).Count)" >> out/result.txt
           Stop-Process -Name PilgrimWings -ErrorAction SilentlyContinue
       - name: Try every part
         timeout-minutes: 35
         run: |
-          set +e
+          set +e; taskkill //F //IM PilgrimWings.exe > /dev/null 2>&1; sleep 2
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i 's#^    - assets/\r*$#    - assets/\n    - test/tickets/#' pubspec.yaml
           mkdir -p integration_test && cp platform/desktop_test.dart integration_test/windows_test.dart
           cat > shot.ps1 <<'E'

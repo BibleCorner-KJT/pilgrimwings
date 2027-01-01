@@ -196,9 +196,25 @@ jobs:
           tool/prepare.sh && tool/mac.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: mac, path: '*.dmg' }
+  windows:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 40
+    # The same for Windows.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - shell: bash
+        run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$(cygpath -u "$RUNNER_TEMP")/flutter/bin:$PATH"
+          tool/prepare.sh && tool/windows.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: windows, path: 'pilgrimwings-windows-*.exe' }
   # The public list of downloads (latest.json) with files whose names never change.
   releases:
-    needs: [keep, mac]
+    needs: [keep, mac, windows]
     if: always() && needs.keep.outputs.signed == '1'
     runs-on: ubuntu-24.04
     # A failed trial sends nobody an email; the reports tell what happened.
@@ -212,6 +228,9 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true
         with: { name: mac, path: done }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with: { name: windows, path: done }
       - run: |
           set -e
           V=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml); grep -q "\"version\":\"$V\"" done/version.json
