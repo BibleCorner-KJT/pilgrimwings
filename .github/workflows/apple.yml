@@ -86,8 +86,11 @@ jobs:
           system_profiler SPHardwareDataType | grep -E 'Chip|Processor|Memory' >> out/result.txt
           # The finished app itself, from the disk image, as a person opens it.
           hdiutil attach -quiet -mountpoint /tmp/kjt *.dmg; ditto /tmp/kjt/PilgrimWings.app /tmp/PilgrimWings.app; hdiutil detach -quiet /tmp/kjt
-          open /tmp/PilgrimWings.app; sleep 15; screencapture -x out/0-opened.png
-          pgrep -x PilgrimWings > /dev/null && echo "opened ok" >> out/result.txt; pkill -x PilgrimWings; sleep 2
+          open /tmp/PilgrimWings.app; sleep 15; pgrep -x PilgrimWings > /dev/null && echo "opened ok" >> out/result.txt
+          # On some machines taking a picture waits for a permission that nobody can give.
+          soon() { "$@" & local p=$!; (sleep 20; kill -9 $p) > /dev/null 2>&1 & wait $p; }
+          soon screencapture -x out/0-opened.png; ls out/0-opened.png
+          pgrep -x PilgrimWings > /dev/null && echo "still open" >> out/result.txt; pkill -x PilgrimWings; sleep 2
       - name: Keep the first results
         if: always()
         run: |
@@ -99,7 +102,8 @@ jobs:
           flutter pub add 'dev:integration_test:{"sdk":"flutter"}' > /dev/null; sed -i '' 's#^    - assets/$#    - assets/\n    - test/tickets/#' pubspec.yaml
           mkdir -p integration_test && cp platform/apple/apple_test.dart integration_test/
           touch out/test.txt
-          (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); osascript -e 'tell application "PilgrimWings" to activate' > /dev/null 2>&1; sleep 1; screencapture -x "out/$N.png";; esac; done) &
+          soon() { "$@" & local p=$!; (sleep 20; kill -9 $p) > /dev/null 2>&1 & wait $p; }
+          (tail -f out/test.txt | while IFS= read -r l; do case "$l" in *"SHOT "*) N=$(printf '%s' "$l" | sed 's/.*SHOT //' | tr -cd 'a-z0-9-'); soon osascript -e 'tell application "PilgrimWings" to activate' > /dev/null 2>&1; sleep 1; soon screencapture -x "out/$N.png";; esac; done) &
           flutter test integration_test/apple_test.dart -d macos --reporter expanded > out/test.txt 2>&1 & T=$!
           (sleep 1080; kill $T) > /dev/null 2>&1 &
           wait $T; echo "test $?" >> out/result.txt
