@@ -1,0 +1,7 @@
+Starting: Intent { act=android.intent.action.SEND dat=content://media/... typ=application/pdf flg=0x1 cmp=today.knowingjesus.safe_travels/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Starting: Intent { act=android.intent.action.SEND dat=content://media/... typ=image/jpeg flg=0x1 cmp=today.knowingjesus.safe_travels/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Starting: Intent { act=android.intent.action.SEND dat=content://media/... typ=image/png flg=0x1 cmp=today.knowingjesus.safe_travels/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+run-as: package not debuggable: today.knowingjesus.safe_travels

@@ -1,0 +1,20 @@
+      service: ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+      listeners:
+        10141/today.knowingjesus.safe_travels/FA878A34 Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+      last location=Location[gps 48.500000,2.250000 hAcc=5.0 et=+23m53s222ms alt=11000.0 vAcc=0.5 vel=231.4998 sAcc=0.5 bear=0.0 bAcc=30.0 {Bundle[{satellites=0, maxCn0=0, meanCn0=0}]}]
+      enabled=true
+      allowed=true
+--
+      10141/today.knowingjesus.safe_travels: min/max interval = 2s/2s, total/active/foreground duration = +58s427ms/+58s342ms/+58s419ms, locations = 21
+  GNSS Manager:
+    Capabilities: [SCHEDULING TOTAL_POWER SINGLEBAND_TRACKING_POWER MULTIBAND_TRACKING_POWER SINGLEBAND_ACQUISITION_POWER MULTIBAND_ACQUISITION_POWER OTHER_MODES_POWER]
+    GNSS Hardware Model Name: Android Studio Emulator GPS
+--
+        10141/today.knowingjesus.safe_travels/D192E829
+    Measurements Provider:
+      service: unregistered
+    Navigation Message Provider:
+--
+    01-02 20:26:30.621: gps provider +registration 10141/today.knowingjesus.safe_travels/871D369D -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:26:30.623: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:26:34.863: gps provider received location[1]

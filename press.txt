@@ -1,0 +1,176 @@
+press Map at 324 2120
+press Close at 959 1218
+press Map at 967 238
+press More at 972 2120
+press Map options at 
+press Colourful at 
+press More at 972 2120
+press Sky view at 540 866
+press Map at 324 2120
+press Map options at 967 238
+press Which planes at 777 422
+press Military at 870 1717
+press Find them all over the world at 540 1419
+press Show at 711 1926
+press Save this flight at 540 1472
+allow at 
+press Home at 108 2120
+press Save all 2 flights at 540 2021
+allow at 
+press Trips at 
+press Go back and check at 677 1574
+press Home at 108 2120
+press Step by Step at 
+press Step by Step at 
+press Step by Step at 
+press Step by Step at 
+press Get Ready at 
+press Work it out for me at 
+allow at 
+press Bicester at 
+press Choose your place on the map at 
+press Names on the map at 
+press Deutsch at 
+press Start from here at 
+press Use this time at 
+press More at 972 2120
+press Games at 540 1776
+press Turn the sound on at 956 249
+press In the Footsteps at 540 1610
+press Salamis at 540 972
+press Games at 540 249
+press Control Tower at 540 2001
+press Beirut at 540 2001
+press Show the buttons at 
+press While using the app at 
+allow at 
+press More at 972 2120
+press Games at 540 1776
+press Chess at 
+press Chess at 540 1975
+press Hard at 640 958
+board 24 756 1056 1788
+press Show the buttons at 989 227
+press While using the app at 
+allow at 
+press More at 972 2120
+press Games at 540 1776
+press Nine Men at 
+press Nine Men at 
+press Nine Men at 540 1795
+press Medium at 392 1019
+press While using the app at 
+allow at 
+press More at 972 2120
+press Games at 540 1776
+press Sudoku at 
+press Sudoku at 
+press Sudoku at 
+press Sudoku at 
+press Sudoku at 540 1869
+press Easy at 147 675
+press While using the app at 
+allow at 
+press More at 972 2120
+press Games at 540 1776
+press Countries, cities at 
+press Countries, cities at 
+press Countries, cities at 
+press Countries, cities at 
+press Countries, cities at 
+press Countries, cities at 540 1659
+press Easy at 147 675
+press While using the app at 
+allow at 
+press More at 972 2120
+press Games at 540 1776
+press Solitaire at 
+press Solitaire at 
+press Solitaire at 
+press Solitaire at 540 1772
+press One card at 289 675
+press Map at 324 2120
+press Globe at 967 1735
+press Measure a distance at 967 1894
+press Flat map at 806 1897
+press Put the ruler away at 954 1688
+press Pilgrim Mode at 789 1524
+press Find an Orthodox church at 540 1272
+press Near me at 540 826
+press Show on the map at 540 499
+press Go back and check at 
+press Take a photo at 540 1064
+press Done at 539 2042
+press Back at 540 249
+press Home at 108 2120
+press More at 972 2120
+press Settings at 
+press Settings at 540 1846
+press Deutsch at 703 837
+press Karte at 324 2120
+press Mehr at 972 2120
+press Einstellungen at 540 1846
+press English at 694 694
+press Home at 540 2021
+press My passport at 
+press More at 972 2120
+press On board at 540 982
+press Use my location at 540 1547
+press While using the app at 
+press Cockpit at 
+press Full screen at 932 1986
+press Map at 324 2120
+press More at 972 2120
+press Find the way at 540 610
+press Trains and metro at 540 828
+press Montreal at 540 1659
+press Choose a place at 540 1503
+press Berri-UQAM at 540 738
+press To the airport at 280 1973
+press Large map at 849 1357
+press Watch at 305 2065
+press Large map at 849 1357
+press Go with me at 774 2065
+press I am there at 540 2065
+press leaves now at 540 2065
+press More at 972 2120
+press Find the way at 540 610
+press Trains and metro at 540 828
+press From city to city at 540 848
+press From at 540 766
+press France at 540 716
+press To at 540 947
+press Italy at 540 716
+press Show the way at 540 1145
+press Put into My trips at 540 1565
+press Watch the way at 540 1235
+press More at 972 2120
+press Find the way at 540 610
+press Take me there at 540 616
+press Start from where I am at 540 653
+press Stade olympique at 540 887
+press Watch the way at 
+press Slow at 
+press More at 540 231
+press Games at 540 1776
+press The Missing Traveller at 540 884
+press Begin the story at 540 705
+press Go on at 540 2068
+press More at 540 231
+press Pilgrim Mode at 540 1565
+press Monasteries at 
+press Ecumenical Councils at 
+press More at 540 231
+press About planes at 540 1955
+press A receiver at home at 540 616
+press More at 972 2120
+press Look up at 540 1353
+press Emergencies now at 540 935
+press More at 972 2120
+press Find the way at 540 610
+press Find my gate at 540 430
+press Choose your gate at 466 719
+press K41 at 
+press Where are you? at 
+press Passport control at 776 1051
+press Show on the map at 

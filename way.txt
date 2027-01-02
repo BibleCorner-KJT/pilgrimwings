@@ -1,0 +1,30 @@
+Starting: Intent { cmp=today.knowingjesus.safe_travels/.MainActivity }
+Starting service: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }
+--- dark
+  mWakefulness=Asleep
+  * ServiceRecord{d399cc5 u0 today.knowingjesus.safe_travels/.WayWatch}
+    isForeground=true foregroundId=12 types=00000008 foregroundNoti=Notification(channel=way shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+  * ServiceRecord{84ad715 u0 today.knowingjesus.safe_travels/.FlightWatch}
+total 24
+drwxrwx--x 2 u0_a141 u0_a141 4096 2027-01-02 20:57 .
+drwx------ 8 u0_a141 u0_a141 4096 2027-01-02 20:24 ..
+-rw------- 1 u0_a141 u0_a141  212 2027-01-02 20:57 watch.kept
+0
+Starting service: Intent { act=stop cmp=today.knowingjesus.safe_travels/.WayWatch }
+--- stopped
+0
+    01-02 20:26:30.621: gps provider +registration 10141/today.knowingjesus.safe_travels/871D369D -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:26:30.623: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:42:43.183: gps provider +registration 10141/today.knowingjesus.safe_travels/FA878A34 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+01-02 20:56:20.721 10763 10763 D AndroidRuntime: Shutting down VM
+01-02 20:56:26.882 10791 10791 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:56:26.885 10791 10791 I AndroidRuntime: Using default boot image
+01-02 20:56:26.885 10791 10791 I AndroidRuntime: Leaving lock profiling enabled
+01-02 20:56:27.047 10791 10791 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 20:56:28.215 10791 10791 D AndroidRuntime: Shutting down VM
+01-02 20:56:34.699 10839 10839 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 20:56:34.703 10839 10839 I AndroidRuntime: Using default boot image
+01-02 20:56:34.703 10839 10839 I AndroidRuntime: Leaving lock profiling enabled
+01-02 20:56:34.871 10839 10839 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 20:56:35.987 10839 10839 D AndroidRuntime: Shutting down VM
+01-02 20:58:01.811   512   883 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.shell; callingUid: 0; uidState: NONE; uidBFSL: n/a; intent: Intent { cmp=today.knowingjesus.safe_travels/.WayWatch (has extras) }; code:SYSTEM_UID; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]

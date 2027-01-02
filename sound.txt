@@ -1,0 +1,111 @@
+== games
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@dc924d4 -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@803b400hi@26bd439 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+== sailing
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@dc924d4 -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@803b400hi@26bd439 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+== tower
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@dc924d4 -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@803b400hi@26bd439 -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+  2456  10141  today.knowingjesus.safe_travels
+       97    1    2456  10141  today.knowingjesus.safe_travels
+      105    1    2456  10141  today.knowingjesus.safe_travels
+      113    1    2456  10141  today.knowingjesus.safe_travels
+      121    1    2456  10141  today.knowingjesus.safe_travels
+  Standby: yes
+  Total writes: 4582
+    Type     Id Active Client Session Port Id S  Flags   Format Chn mask  SRate ST Usg CT  G db  L dB  R dB  VS dB   Server FrmCnt  FrmRdy F Underruns  Flushed BitPerfect   Latency
+       S     56     no   2456      97      16 S  0x600 00000001 00000001  44100  3   e  4   -37  -4.4  -4.4     0  0000BD7E  48510       0 f         0        0      false   78.87 k
+       S     57     no   2456     105      17 S  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00091B19 264600  99999999 f         0        0      false   76.55 k
+       S     59     no   2456     121      19 S  0x600 00000001 00000001  18374  3   e  4   -39    -6    -6     0  00010266  33075       0 f         0        0      false   90.35 k
+       S     58     no   2456     113      18 S  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00091B19 220500  99999999 f         0        0      false   76.55 k
+   01-02 20:32:21.091 AT::add       (0x705aa00ff680)    S     56     no   2456      97      16 A  0x000 00000001 00000001  44100  3   e  4  -inf  -4.4  -4.4     0  00000000  48510   48510 F         0        0      false       new
+   01-02 20:32:22.333 AT::remove    (0x705aa00ff680)    S     56     no   2456      97      16 S  0x600 00000001 00000001  44100  3   e  4   -37  -4.4  -4.4     0  0000BD7E  48510       0 f         0        0      false   78.87 k
+   01-02 20:32:47.159 AT::add       (0x705aa0100360)    S     57     no   2456     105      17 A  0x000 00000001 00000001  22050  3   e  4  -inf   -10   -10     0  00000000 264600  264600 F         0        0      false       new
+   01-02 20:32:47.167 AT::add       (0x705aa0103d50)    S     58     no   2456     113      18 A  0x000 00000001 00000001  22050  3   e  4  -inf   -18   -18     0  00000000 220500  220500 F         0        0      false       new
+   01-02 20:32:58.806 AT::add       (0x705aa0102a00)    S     59     no   2456     121      19 A  0x000 00000001 00000001  23454  3   e  4  -inf    -6    -6     0  00000000  33075   33075 F         0        0      false       new
+   01-02 20:33:00.352 AT::remove    (0x705aa0102a00)    S     59     no   2456     121      19 S  0x601 00000001 00000001  23454  3   e  4   -39    -6    -6     0  00008133  33075       0 f         0        0      false   90.40 k
+   01-02 20:33:05.105 AT::add       (0x705aa0102a00)    S     59     no   2456     121      19 A  0x201 00000001 00000001  18374  3   e  4   -39    -6    -6     0  00008133  33075       0 F         0        0      false   90.40 k
+   01-02 20:33:07.039 AT::remove    (0x705aa0102a00)    S     59     no   2456     121      19 S  0x600 00000001 00000001  18374  3   e  4   -39    -6    -6     0  00010266  33075       0 f         0        0      false   90.35 k
+   01-02 20:33:14.400 AT::remove    (0x705aa0100360)    S     57     no   2456     105      17 S  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00091B19 264600  99999999 f         0        0      false   76.55 k
+   01-02 20:33:14.422 AT::remove    (0x705aa0103d50)    S     58     no   2456     113      18 S  0x600 00000001 00000001  22050  3   e  4  -inf  -inf  -inf     0  00091B19 220500  99999999 f         0        0      false   76.55 k
+  Standby: yes
+  Total writes: 0
+-   Standby: no
+-   Standby: no
+-   Standby: no
+-   Standby: no
+== chess
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@225c7ac -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@7c1628fhi@2f8b91c -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+== app left
+Audio Focus stack entries (last is top of stack):
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+
+== app back
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@225c7ac -- pack: today.knowingjesus.safe_travels -- client: android.media.AudioManager@7c1628fhi@2f8b91c -- gain: GAIN_TRANSIENT -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10141 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null -- sdk:36
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+== games closed
+Audio Focus stack entries (last is top of stack):
+
+
+No external focus policy
+
+
+
+ Notify on duck:  true
+
+01-02 20:32:21.091  2456  2456 D safe_travels: sound bread, voice 1
+01-02 20:32:21.231  2456  2456 I safe_travels: sounds ready: 20
+01-02 20:32:47.159  2456  2456 I safe_travels: sound sea goes on, voice 2
+01-02 20:32:47.167  2456  2456 I safe_travels: sound wind goes on, voice 3
+01-02 20:32:58.806  2456  2456 D safe_travels: sound creak, voice 4
+01-02 20:33:05.105  2456  2456 D safe_travels: sound creak, voice 5
+01-02 20:34:50.713  4287  4287 I safe_travels: sounds ready: 20
+01-02 20:35:19.130  4287  4287 D safe_travels: sound move, voice 1
+01-02 20:35:19.610  4287  4287 D safe_travels: sound move, voice 2
+01-02 20:36:20.204  4752  4752 I safe_travels: sounds ready: 20
+01-02 20:37:28.114  5123  5123 I safe_travels: sounds ready: 20
+01-02 20:38:52.315  5538  5538 I safe_travels: sounds ready: 20
+01-02 20:40:20.714  6002  6002 I safe_travels: sounds ready: 20

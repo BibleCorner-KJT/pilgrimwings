@@ -1,0 +1,7 @@
+0
+total 24
+drwxrwx--x 2 u0_a141 u0_a141 4096 2027-01-02 20:57 .
+drwx------ 8 u0_a141 u0_a141 4096 2027-01-02 20:24 ..
+-rw------- 1 u0_a141 u0_a141  212 2027-01-02 20:57 watch.kept
+Broadcasting: Intent { act=android.intent.action.BOOT_COMPLETED flg=0x400000 cmp=today.knowingjesus.safe_travels/.Boot }
+Broadcast completed: result=0

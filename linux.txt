@@ -1,0 +1,25 @@
+
+(today.knowingjesus.SafeTravels:6751): dbind-WARNING **: 20:21:48.051: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(today.knowingjesus.SafeTravels:6751): Atk-CRITICAL **: 20:21:48.169: atk_socket_embed: assertion 'plug_id != NULL' failed
+[IMPORTANT:flutter/shell/platform/embedder/embedder_surface_gl_impeller.cc(126)] Using the Impeller rendering backend (OpenGLESSDF).
+speed start 0 ms
+speed data 111 ms
+speed airports 111 ms
+speed world 155 ms
+speed screen 181 ms
+speed planes 426 ms
+speed adsb.fi 239 ms, read 3 ms, 94024, 137 planes
+speed adsb.lol 465 ms, read 2 ms, 90484, 137 planes
+speed adsb.lol 606 ms, read 3 ms, 241170, 376 planes
+speed adsb.lol 396 ms, read 2 ms, 72004, 108 planes
+speed adsb.lol 282 ms, read 4 ms, 251691, 392 planes
+speed drawn 1458 ms
+still running
+total 444
+drwxr-xr-x 2 runner runner   4096 Jan  2 20:22 .
+drwxr-xr-x 3 runner runner   4096 Jan  2 20:21 ..
+-rw-r--r-- 1 runner runner   1260 Jan  2 20:21 data.json
+-rw------- 1 runner runner     32 Jan  2 20:21 device.key
+-rw-r--r-- 1 runner runner 423458 Jan  2 20:22 planes.box
+-rw-r--r-- 1 runner runner  10958 Jan  2 20:21 planet.box

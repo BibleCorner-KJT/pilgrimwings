@@ -1,0 +1,20 @@
+Broadcasting: Intent { flg=0x400000 cmp=today.knowingjesus.safe_travels/.Wake (has extras) }
+Broadcast completed: result=0
+--- ringing
+  * ServiceRecord{84ad715 u0 today.knowingjesus.safe_travels/.FlightWatch}
+    isForeground=true foregroundId=9 types=40000000 foregroundNoti=Notification(channel=watching shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+  * ServiceRecord{12c34eb u0 today.knowingjesus.safe_travels/.WakeRing}
+    isForeground=true foregroundId=11 types=40000000 foregroundNoti=Notification(channel=wake shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x60 color=0x00000000 category=alarm actions=2 vis=PUBLIC)
+    VibratorController{mVibratorInfo=VibratorInfo{mId=1, mCapabilities=[ON_CALLBACK, PERFORM_CALLBACK, COMPOSE_EFFECTS, COMPOSE_PWLE_EFFECTS, ALWAYS_ON_CONTROL, AMPLITUDE_CONTROL, FREQUENCY_CONTROL, EXTERNAL_CONTROL, EXTERNAL_AMPLITUDE_CONTROL], mCapabilities flags=11111111111, mSupportedEffects=[CLICK, TICK], mSupportedBraking=[NONE, CLAB], mSupportedPrimitives=[PRIMITIVE_NOOP(0ms), PRIMITIVE_CLICK(100ms), PRIMITIVE_THUD(100ms), PRIMITIVE_SPIN(100ms), PRIMITIVE_QUICK_RISE(100ms), PRIMITIVE_SLOW_RISE(100ms), PRIMITIVE_QUICK_FALL(100ms), PRIMITIVE_TICK(100ms), PRIMITIVE_LOW_TICK(100ms)], mPrimitiveDelayMax=1000, mCompositionSizeMax=256, mPwlePrimitiveDurationMax=16383, mPwleSizeMax=126, mQFactor=11.0, mFrequencyProfile=FrequencyProfile{mFrequencyRange=[140.0, 160.0], mMinFrequency=140.0, mResonantFrequency=150.0, mFrequencyResolution=1.0, mMaxAmplitudes count=21}}, mVibratorInfoLoadSuccessful=true, mIsVibrating=true, mCurrentAmplitude=1.0, mIsUnderExternalControl=false, mVibratorStateListeners count=0}
+  mCurrentVibration:
+    createTime: 01-02 20:58:26.094, startTime: 01-02 20:58:26.096, endTime: null, durationMs: -1, status: running, effect: Mono{mEffect=Composed{segments=[Step{amplitude=0.0, frequencyHz=0.0, duration=0}, Step{amplitude=1.0, frequencyHz=0.0, duration=700}, Step{amplitude=0.0, frequencyHz=0.0, duration=400}, Step{amplitude=1.0, frequencyHz=0.0, duration=700}, Step{amplitude=0.0, frequencyHz=0.0, duration=1200}], repeat=0}}, originalEffect: Mono{mEffect=Composed{segments=[Step{amplitude=0.0, frequencyHz=0.0, duration=0}, Step{amplitude=-1.0, frequencyHz=0.0, duration=700}, Step{amplitude=0.0, frequencyHz=0.0, duration=400}, Step{amplitude=-1.0, frequencyHz=0.0, duration=700}, Step{amplitude=0.0, frequencyHz=0.0, duration=1200}], repeat=0}}, scale: 0.00, callerInfo: CallerInfo{ attrs=VibrationAttributes: Usage=ALARM Audio Usage= USAGE_UNKNOWN Flags=0, uid=10141, displayId=-1, opPkg=today.knowingjesus.safe_travels, reason=null}
+3
+  AudioPlaybackConfiguration piid:215 deviceId:2 type:android.media.MediaPlayer u/pid:10141/10974 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:161 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+Starting service: Intent { act=later cmp=today.knowingjesus.safe_travels/.WakeRing (has extras) }
+--- later
+  * ServiceRecord{84ad715 u0 today.knowingjesus.safe_travels/.FlightWatch}
+      tag=*walarm*:today.knowingjesus.safe_travels/.Wake
+      type=RTC_WAKEUP origWhen=2027-01-02 21:08:35.295 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+    tag=*walarm*:today.knowingjesus.safe_travels/.Wake
+    type=RTC_WAKEUP origWhen=2027-01-02 21:08:35.295 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+01-02 20:58:26.048   512   875 I ActivityManager: Background started FGS: Allowed [callingPackage: today.knowingjesus.safe_travels; callingUid: 10141; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=today.knowingjesus.safe_travels/.WakeRing (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]

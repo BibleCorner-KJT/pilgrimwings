@@ -1,0 +1,6 @@
+    01-02 20:26:30.621: gps provider +registration 10141/today.knowingjesus.safe_travels/871D369D -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:26:30.623: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:42:43.183: gps provider +registration 10141/today.knowingjesus.safe_travels/FA878A34 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:42:43.188: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:47:13.872: gps provider +registration 10141/today.knowingjesus.safe_travels/FA878A34 -> Request[@+2s0ms HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
+    01-02 20:47:13.878: gps provider request = ProviderRequest[@+2s0ms, HIGH_ACCURACY, WorkSource{10141 today.knowingjesus.safe_travels}]
