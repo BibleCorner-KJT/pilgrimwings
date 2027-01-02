@@ -1,0 +1,27 @@
+== test/tickets/crumpled.jpg 1960 1960 1760
+Example Travel
+Travel Itinerary
+Name:  Anna KHOURY
+Booking number
+K7XQ2M
+Flight 1: Berlin - Tegel to Zurich
+Berlin - Tegel (TXL)
+EW 2742  Zurich (ZRH)
+Tegel International Airport
+Low Fare  Sat 14 Sep 2019  Zurich International Airport
+1025 hrs (10:25AM)  Sat 14 Sep 2019
+1150 hrs (11:50AM)
+Flight 2: Zurich to Berlin - Tegel
+Zurich (ZRH)
+EW 2751  Zurich International Airport  Berlin - Tegel (TXL)
+Low Fare  Mon 16 Sep 2019
+Tegel International Airport
+2035 hrs (8:35PM)  Mon 16 Sep 2019
+2155 hrs (9:55PM)
+All times shown are local
+Bag drop closes 1 hour before departure. The gate closes 20 minutes before departure.
+
+== test/tickets/photo.jpg 1500 2400 1760
+
+
+x86_64
