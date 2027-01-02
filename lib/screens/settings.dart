@@ -18,7 +18,7 @@ import '../sync.dart';
 import '../update.dart';
 import '../version.dart';
 import '../widgets.dart';
-import 'city.dart';
+import 'credits.dart';
 import 'devices.dart';
 import 'lock.dart';
 import 'menu.dart';
@@ -337,59 +337,6 @@ class ShapesScreen extends StatelessWidget {
                 Center(child: PlaneIcon(s, size: s.size * 1.6, color: pal.ink)),
             ])),
       ])));
-}
-
-class CreditsScreen extends StatelessWidget {
-  const CreditsScreen({super.key});
-  static const _items = [
-    ('Live planes', 'adsb.lol contributors, under the Open Database License (ODbL). Also adsb.fi (https://adsb.fi), for personal, non-commercial use.'),
-    ('Flight routes', 'Virtual Radar Server standing data, public domain (CC0). Built into the app.'),
-    ('Aircraft photos', 'Planespotters.net and the photographers named under each photo.'),
-    ('Airport weather', 'Aviation Weather Center, US National Weather Service.'),
-    ('Airports and runways', 'OurAirports, public domain.'),
-    ('Airline codes and time zones', 'OpenFlights, under the ODbL. Airline and aircraft names: the Mictronics database through tar1090-db.'),
-    ('World map', 'Coasts, borders and rivers: Natural Earth, public domain.'),
-    ('Orthodox churches', 'The directory of Knowing Jesus Today (knowingjesus.today), from OpenStreetMap: © OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright).'),
-    ('Airport maps', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright), partly through the Overture Maps Foundation. Built into the app.'),
-    ('Way to the airport', '© OpenStreetMap contributors, under the Open Database License. Routes by routing.openstreetmap.de, a free service of FOSSGIS. Street map: OpenFreeMap (openfreemap.org), © OpenMapTiles, data from OpenStreetMap. Towns: GeoNames (geonames.org), under CC BY 4.0, shortened.'),
-    ('Trains and metro', '© OpenStreetMap contributors, under the Open Database License (openstreetmap.org/copyright). Lines, stations and known places, built into the app; no timetables. The buses of Montreal and the hours: Société de transport de Montréal, under CC BY 4.0. Other buses and the trains between cities, shortened from open timetables: gtfs.de, DELFI e.V., CC BY 4.0; OVapi, open data; opentransportdata.swiss; Bus Open Data Service, Open Government Licence 3.0; Île-de-France Mobilités, Licence Mobilités; TCL, SYTRAL Mobilités; RTM, Licence Ouverte; Tisséo, ODbL; Ilévia, Licence Ouverte; Roma Servizi per la Mobilità, CC BY; Comune di Milano, CC BY 4.0; GTT; ANM; AMTS Catania; CRTM and EMT Madrid; EMT València; EMT Málaga; Bizkaibus; AMB Barcelona; Transport Department, data.gov.hk; Toei Bus, ODPT, CC BY 4.0; SNCF, ODbL; Renfe Operadora, CC BY 4.0. Suburban trains of Montreal: © OpenStreetMap contributors. Address search, only when allowed: Nominatim of OpenStreetMap.'),
-    ('Radio', 'Beacons and airport frequencies: OurAirports, public domain.'),
-    ('Games', 'Chess pieces, boards, playing cards, harbours and airfields drawn for PilgrimWings, and every sound made for it. The coasts of the Mediterranean: Natural Earth, public domain, through world-atlas. The Missing Traveller: story and pictures made for PilgrimWings; its maps: Natural Earth.'),
-    ('Official flight data', 'AeroDataBox (aerodatabox.com), only with your own key.'),
-    ('Landmarks and symbols', 'Landmarks and scenery drawn for PilgrimWings. Animals, plants, weather and a few landmarks: Noto Emoji by Google, some recoloured, under its open licence.'),
-    ('Flags', 'flag-icons by Panayiotis Lipiridis and contributors, MIT licence.'),
-    ('Aircraft outlines', 'tar1090 by Matthias Wirth and contributors, GPL version 2 or later, resized; others drawn for PilgrimWings.'),
-    ('Typefaces', 'B612, Hanken Grotesk, Noto Sans and Noto Sans Arabic, under the SIL Open Font License.'),
-    ('Ticket reading', 'PDFs: PDFium (BSD, Google) through pdfrx (MIT). Barcodes: zxing_lib (Apache 2.0). Printed words: Tesseract with Leptonica (Apache 2.0 and BSD). Holy places and their texts: the KJT team'),
-    ('This app', 'Copyright 2026 the KJT team, Knowing Jesus Today (knowingjesus.today). GPL version 2 or later. Not for navigation: positions can be late, missing or wrong.'),
-  ];
-  @override
-  Widget build(BuildContext context) => Page2('Data and licences', [
-        const SizedBox(height: 8),
-        Row(children: [
-          ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset('assets/icon.png', width: 72)),
-          Padding(padding: const EdgeInsets.only(left: 3, bottom: 58), child: Text('™', style: txt(12, c: pal.muted, h: 1))),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('KJT PilgrimWings™\u200E $appVersion', style: txt(20, w: 700)),
-            Text(tr('Made by the KJT team'), style: txt(16, c: pal.muted)),
-          ])),
-        ]),
-        const RealApp(),
-        for (final (t, b) in _items) ...[
-          Heading(t),
-          Text(b, style: txt(15, c: pal.muted)),
-        ],
-        const SizedBox(height: 20),
-        BigButton('City photographs', () => go(const CityCredits()), quiet: true, icon: Icons.photo_library_outlined),
-        const SizedBox(height: 10),
-        BigButton('Full licence texts',
-            () => showLicensePage(context: context, applicationName: 'KJT PilgrimWings', applicationVersion: appVersion),
-            quiet: true),
-      ]);
 }
 
 /// Asks twice, because nothing can bring it back.

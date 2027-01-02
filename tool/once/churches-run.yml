@@ -1,0 +1,13 @@
+name: Data
+on: {push: {branches: [data-now]}}
+permissions: {contents: write}
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: mkdir -p /tmp/o; timeout 3000 python3 run.py > /tmp/o/said.txt 2>&1 || true
+      - run: |
+          cd /tmp/o; git init -q -b data-log; git add -A
+          git -c user.email=ci@local -c user.name=CI commit -qm "$GITHUB_SHA"; git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data-log

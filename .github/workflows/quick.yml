@@ -1,0 +1,23 @@
+name: Quick check
+on: {push: {branches: [quick]}}
+permissions: {contents: write}
+concurrency: {group: quick, cancel-in-progress: true}
+env: {FLUTTER_VERSION: '3.47.9'}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH" FLUTTER_ROOT="$RUNNER_TEMP/flutter"
+          mkdir -p log shots; set +e
+          sudo apt-get install -y -q tesseract-ocr > /dev/null 2>&1
+          tool/prepare.sh > log/prepare.txt 2>&1
+          mkdir -p /tmp/x; cp lib/scan.dart /tmp/x/; cp quick_main.txt /tmp/x/main.dart 2>/dev/null; (cd /tmp/x && dart compile exe main.dart -o clean) > log/exe.txt 2>&1; cp /tmp/x/clean log/ 2>/dev/null
+          flutter analyze --no-fatal-infos --no-fatal-warnings > log/analyze.txt 2>&1; echo "analyze $?" > log/result.txt
+          if grep -q "error •" log/analyze.txt; then echo stop >> log/result.txt; else
+          timeout 400 flutter test --reporter expanded test/core_test.dart > log/test.txt 2>&1; echo "test $?" >> log/result.txt
+          N="$(cat quick.txt 2>/dev/null)"; [ -n "$N" ] && timeout 420 flutter test --update-goldens test/shots_test.dart --name "$N" > log/shots.txt 2>&1; echo "shots $?" >> log/result.txt; fi
+          mkdir -p .github; mkdir out && cp -r log shots out/ && cd out && git init -q -b quick-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "${{ github.sha }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" quick-log

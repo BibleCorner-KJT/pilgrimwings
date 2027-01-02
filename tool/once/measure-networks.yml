@@ -1,0 +1,12 @@
+name: Measure
+on: { push: { branches: [probe] } }
+permissions: { contents: write }
+jobs:
+  m:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          mkdir out; python3 measure.py > out/m.txt 2>&1 || true
+          cd out; git init -q -b probe-log; git add -A; git -c user.email=ci@local -c user.name=CI commit -qm "measure ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-log

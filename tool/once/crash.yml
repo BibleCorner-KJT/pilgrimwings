@@ -1,0 +1,73 @@
+name: Crash
+on: { push: { branches: [crash-now] } }
+permissions: { contents: write }
+env: { FLUTTER_VERSION: '3.47.9' }
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    continue-on-error: true
+    strategy: { fail-fast: false, matrix: { n: [fly1, fly2] } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: "${{ startsWith(matrix.n, 'b') && 'main' || github.sha }}" }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: '17' }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          tool/prepare.sh && flutter build apk --release --target-platform android-x64
+          mkdir out
+          python3 -c 'import PIL' || pip install -q --break-system-packages pillow
+          cat > try.sh <<'S'
+          APP=today.knowingjesus.safe_travels
+          adb install build/app/outputs/flutter-apk/app-release.apk
+          adb root; sleep 3; (timeout 1100 adb logcat > out/logcat.txt) &
+          adb shell am start -W -n $APP/.MainActivity; sleep 14
+          press() { timeout 9 adb get-state > /dev/null 2>&1 || { echo "the virtual phone is gone" >> out/press.txt; exit 1; }; adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re,sys;s=open('u.xml').read();m=re.search(r'(?:content-desc|text)=\"'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I) or re.search(r'(?:content-desc|text)=\"[^\"]*'+re.escape(sys.argv[1])+r'[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s,re.I);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')" "$1"); echo "press $1 at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 3; }
+          top() { for n in 1 2 3; do adb shell input swipe 500 600 500 1900 150; sleep 1; done; }
+          find_it() { for n in 1 2 3 4 5 6 7 8 9; do press "$1"; [ -n "$P" ] && break; adb shell input swipe 500 1700 500 900 400; sleep 1; done; }
+          alive() { echo "$1 $(date +%T) $(timeout 5 adb get-state 2>&1)" >> out/said.txt; timeout 5 adb get-state > /dev/null 2>&1 || { sleep 3; exit 0; }; timeout 20 adb exec-out screencap -p > "out/$1.png"; }
+          # The button of the phone's own question; its title begins with the same word.
+          allow() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb pull -q /sdcard/u.xml u.xml 2> /dev/null; P=$(python3 -c "import re;m=re.search(r'permission_allow_(?:foreground_only_)?button\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')"); echo "allow at $P" >> out/press.txt; [ -n "$P" ] && adb shell input tap $P; sleep 2; }
+          press Close; press Map; alive start
+          # A flight that should have left 25 minutes ago, on the clock of London.
+          T=$(( $(date +%s) - 1500 )); D="$(LC_ALL=C TZ=Europe/London date -d @$T '+%d %b %Y')"; H=$(TZ=Europe/London date -d @$T +%H:%M); A=$(TZ=Asia/Beirut date -d @$((T+16500)) +%H:%M)
+          fix() { for q in 1 2 3 4 5; do adb emu geo fix $1 $2 $3 8 $4 > /dev/null; sleep 2; done; }
+          pic() { adb exec-out screencap -p > out/$1.png; alive $1; }
+          adb shell "am start -a android.intent.action.SEND -t text/plain -n $APP/.MainActivity --es android.intent.extra.TEXT 'Flight ME 202 $D London LHR to Beirut BEY Departure $H Arrival $A'" > /dev/null; sleep 6
+          press "Save this flight"; sleep 3; allow; sleep 2; pic start; press Home; sleep 2; pic home; press Favourites; sleep 2; pic fav
+          press Map; sleep 3; pic map; press Home; sleep 1; find_it "On board"; sleep 3; pic board
+          press "Let the satellites tell"; sleep 2; allow; sleep 2; fix -0.4543 51.4700 25 0; pic gate
+          fix 30.0 34.0 5 0; pic sea
+          fix 9.5 48.2 10900 460; pic air; adb shell input swipe 500 1700 500 500 300; sleep 2; pic air2
+          fix 35.4884 33.8209 27 3; adb shell input swipe 500 500 500 1900 300; sleep 2; pic landed
+          adb shell input keyevent 4; sleep 2; press Favourites; sleep 2; pic fav2; press Home; sleep 1; adb shell input swipe 500 500 500 1900 300; sleep 1; find_it "Luggage and exit"; sleep 4; pic exit
+          press Map; sleep 2; press Trips; sleep 2; pic trips
+          alive end
+          S
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_5
+          emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim"
+          script: timeout 1100 bash try.sh
+      - if: always()
+        run: ls -laR /tmp/android-runner > out/emu.txt 2>&1; F=$(find /tmp/android-runner -name '*.dmp' | head -1); [ -n "$F" ] && strings "$F" | grep -iE "\.so|assert|abort|fatal|gl|vk" | sort -u | head -150 > out/dump.txt; mkdir o; mv out "o/${{ matrix.n }}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "c-${{ matrix.n }}", path: o }
+  keep:
+    needs: android
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: out, merge-multiple: true }
+      - run: |
+          cd out && git init -q -b crash-log && git add -A && git -c user.email=ci@local -c user.name=CI commit -qm "${{ github.sha }}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" crash-log
