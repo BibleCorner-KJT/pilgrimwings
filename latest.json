@@ -1,0 +1,34 @@
+{
+  "icon": "https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/icon.png",
+  "android": {
+    "version": "0.29.0",
+    "url": "https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/KJT-PilgrimWings-android.apk",
+    "sha256": "00dc44d53b72376f18bc958b58443c697793118a21be495359cc927c1777af3f",
+    "notes": "New: Settings, Data and licences now says in two sentences what is free and what is not, in every language, and lists everything that comes from others with its licence. PilgrimWings for Windows, the same as on Linux and the Mac. One small installer that needs no administrator, and new versions with one tap. On older Macs, tickets in photos are read now too. The app is for systems where you may install what you wish: Android, Linux, Mac and Windows. While the pilot comes down, the cockpit now shows the airport and its runways where they really lie, as long and as wide as they are, with the name of the runway ahead. At night they are lit, and four lamps tell whether the height is right. Watch your flight again: in the menu of a trip, your plane flies your way once more on the map, with time, distance and speed. The number of planes worldwide is one line; a tap tells what it means and that more are flying than anybody hears. It is counted more often, and over the oceans too. New: PilgrimWings for the Mac, which says when a new version is ready."
+  },
+  "linux": {
+    "version": "0.29.0",
+    "page": "https://github.com/BibleCorner-KJT/pilgrimwings/tree/releases",
+    "notes": "New: Settings, Data and licences now says in two sentences what is free and what is not, in every language, and lists everything that comes from others with its licence. PilgrimWings for Windows, the same as on Linux and the Mac. One small installer that needs no administrator, and new versions with one tap. On older Macs, tickets in photos are read now too. The app is for systems where you may install what you wish: Android, Linux, Mac and Windows. While the pilot comes down, the cockpit now shows the airport and its runways where they really lie, as long and as wide as they are, with the name of the runway ahead. At night they are lit, and four lamps tell whether the height is right. Watch your flight again: in the menu of a trip, your plane flies your way once more on the map, with time, distance and speed. The number of planes worldwide is one line; a tap tells what it means and that more are flying than anybody hears. It is counted more often, and over the oceans too. New: PilgrimWings for the Mac, which says when a new version is ready.",
+    "x86_64": {
+      "url": "https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/KJT-PilgrimWings-linux.flatpak",
+      "sha256": "7ea22b0a872eb7d996280c848b402083e679ac1ceee0554aac13a0ea77fce389"
+    },
+    "aarch64": {
+      "url": "https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/KJT-PilgrimWings-linux-arm.flatpak",
+      "sha256": "e45113da6571d1f0be5dbd6efdb696a82c6b0934972cadf4f77e3c3587a093d2"
+    }
+  },
+  "mac": {
+    "version": "0.29.0",
+    "url": "https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/KJT-PilgrimWings-mac.dmg",
+    "sha256": "8dfbbeb4a7956fe909514c4565e363bc71b14a3a1ed02e20d73670ecb5c12e9a",
+    "notes": "New: Settings, Data and licences now says in two sentences what is free and what is not, in every language, and lists everything that comes from others with its licence. PilgrimWings for Windows, the same as on Linux and the Mac. One small installer that needs no administrator, and new versions with one tap. On older Macs, tickets in photos are read now too. The app is for systems where you may install what you wish: Android, Linux, Mac and Windows. While the pilot comes down, the cockpit now shows the airport and its runways where they really lie, as long and as wide as they are, with the name of the runway ahead. At night they are lit, and four lamps tell whether the height is right. Watch your flight again: in the menu of a trip, your plane flies your way once more on the map, with time, distance and speed. The number of planes worldwide is one line; a tap tells what it means and that more are flying than anybody hears. It is counted more often, and over the oceans too. New: PilgrimWings for the Mac, which says when a new version is ready."
+  },
+  "windows": {
+    "version": "0.29.0",
+    "url": "https://raw.githubusercontent.com/BibleCorner-KJT/pilgrimwings/releases/KJT-PilgrimWings-windows.exe",
+    "sha256": "3725f1b142ee1961d180abf716c84f7af6f6ab6c699e35cc3ccc2d5029950498",
+    "notes": "New: Settings, Data and licences now says in two sentences what is free and what is not, in every language, and lists everything that comes from others with its licence. PilgrimWings for Windows, the same as on Linux and the Mac. One small installer that needs no administrator, and new versions with one tap. On older Macs, tickets in photos are read now too. The app is for systems where you may install what you wish: Android, Linux, Mac and Windows. While the pilot comes down, the cockpit now shows the airport and its runways where they really lie, as long and as wide as they are, with the name of the runway ahead. At night they are lit, and four lamps tell whether the height is right. Watch your flight again: in the menu of a trip, your plane flies your way once more on the map, with time, distance and speed. The number of planes worldwide is one line; a tap tells what it means and that more are flying than anybody hears. It is counted more often, and over the oceans too. New: PilgrimWings for the Mac, which says when a new version is ready."
+  }
+}
