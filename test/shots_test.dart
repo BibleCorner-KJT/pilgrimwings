@@ -92,6 +92,7 @@ import 'package:safe_travels/screens/facts.dart';
 import 'package:safe_travels/screens/lock.dart';
 import 'package:safe_travels/screens/spot.dart';
 import 'package:safe_travels/screens/way.dart';
+import 'package:safe_travels/screens/credits.dart';
 import 'package:safe_travels/screens/settings.dart';
 import 'package:safe_travels/facts.dart';
 import 'package:safe_travels/screens/sky.dart';
@@ -702,6 +703,8 @@ void main() {
   });
   testWidgets('holy place', (t) => shoot(t, '65-holy', page: HolyScreen(pilgrim.places.firstWhere((h) => h.name.startsWith('Ephesus')))));
   testWidgets('credits', (t) => shoot(t, '47-credits', page: const CreditsScreen()));
+  testWidgets('credits in Arabic', (t) => shoot(t, '47-credits-ar', page: const CreditsScreen(), before: () => store.language = 'ar'));
+  testWidgets('credits in German', (t) => shoot(t, '47-credits-de', page: const CreditsScreen(), before: () => store.language = 'de'));
   testWidgets('menu', (t) => shoot(t, '27-menu', at: 5, size: const Size(390, 1500)));
   testWidgets('look', (t) => shoot(t, '28-look', page: const LookScreen(), size: const Size(390, 1350)));
   testWidgets('a new theme reaches every word on the screen', (t) async {

@@ -70,7 +70,154 @@ GitHub Actions builds the APK and the Flatpaks (PC and ARM) and puts them in the
 
 ## The real app, and copies
 
-The real KJT PilgrimWings comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). The code is free for everybody under the GPL. The name, the KJT name and the icon are not: a changed version needs its own name and icon. See [TRADEMARK.md](TRADEMARK.md).
+The real KJT PilgrimWings comes only from [knowingjesus.today](https://knowingjesus.today) and this repository, and every Android file is signed with the same key ([how to check](TRADEMARK.md#the-real-app)). A changed version needs its own name and icon: see [TRADEMARK.md](TRADEMARK.md).
 
-Copyright (C) 2026 The KJT team, Knowing Jesus Today. Licence: GPL-2.0-or-later. Aircraft outlines are partly from tar1090; animal and weather symbols from Noto Emoji; flags from flag-icons; airport ground maps, train maps and the church directory © OpenStreetMap contributors (ODbL); buses and trains from open timetables. Data credits are in the app under Settings.
-Not for navigation.
+## Licence
+
+The code is free to use. The KJT names and logos are not.
+
+Texts, translations, icons, music, pictures and data from others keep their own licences.
+
+**Live planes**
+
+- adsb.lol contributors — ODbL 1.0
+- adsb.fi — Their own terms: personal, non-commercial use
+
+**Flight routes**
+
+- Virtual Radar Server standing data — CC0 1.0
+- AeroDataBox (aerodatabox.com) — Their own terms, only with your own key
+
+**Airports and runways**
+
+- OurAirports — Public domain
+- OpenFlights — ODbL 1.0
+- Aviation Weather Center, US National Weather Service — Public domain
+
+**Airline and aircraft names**
+
+- Mictronics aircraft database, through tar1090-db — ODC-By 1.0
+
+**Aircraft photos**
+
+- Planespotters.net and the photographers named under each photo — Their own terms: name and link shown, no photo kept
+
+**Maps**
+
+- © OpenStreetMap contributors (openstreetmap.org/copyright) — ODbL 1.0
+- Overture Maps Foundation — ODbL 1.0
+- Natural Earth, partly through world-atlas — Public domain
+- OpenFreeMap — MIT
+- © OpenMapTiles (openmaptiles.org) — CC BY 4.0
+- GeoNames (geonames.org) — CC BY 4.0
+- Routes by FOSSGIS (routing.openstreetmap.de) — ODbL 1.0
+- Address search by Nominatim — ODbL 1.0
+
+**Orthodox churches**
+
+- © OpenStreetMap contributors (openstreetmap.org/copyright) — ODbL 1.0
+
+**Trains and metro**
+
+- © OpenStreetMap contributors (openstreetmap.org/copyright) — ODbL 1.0
+- Germany: gtfs.de, DELFI e.V. — CC BY 4.0
+- Netherlands: OVapi — CC0 1.0
+- Switzerland: opentransportdata.swiss — Open use, source named
+- England: Bus Open Data Service — Open Government Licence 3.0
+- France: SNCF — ODbL 1.0
+- Paris: Île-de-France Mobilités (prim.iledefrance-mobilites.fr/en/licences) — Licence Mobilités
+- Lyon: TCL, SYTRAL Mobilités (data.grandlyon.com) — Licence Mobilités
+- Marseille: RTM — Licence Ouverte 2.0
+- Lille: Ilévia — Licence Ouverte 2.0
+- Toulouse: Tisséo — ODbL 1.0
+- Rome: Roma Servizi per la Mobilità — CC BY 3.0
+- Milan: Comune di Milano — CC BY 4.0
+- Turin: GTT S.p.A. – Gruppo Torinese Trasporti (gtt.to.it) — CC BY 4.0
+- Naples: ANM — IODL 2.0
+- Catania: AMTS — Open timetable, no licence stated
+- Spain: Renfe Operadora — CC BY 4.0
+- Madrid: EMT Madrid. Powered by CRTM (crtm.es) — Open use, source named
+- Valencia: EMT València — CC BY 4.0
+- Málaga: EMT Málaga — CC BY 4.0
+- Bilbao: Bizkaibus. Powered by MITRAMS (transportes.gob.es) — Open use, source named
+- Barcelona: AMB — CC BY 4.0
+- Montreal: Société de transport de Montréal — CC BY 4.0
+- Hong Kong: Transport Department, data.gov.hk — Open use, source named
+- Tokyo: Toei Bus, ODPT — CC BY 4.0
+
+**Scripture**
+
+- English: King James Version — Public domain
+- Español: Reina-Valera 1909 — Public domain
+- Français : Version synodale 1921, Crampon 1923 — Public domain
+- Italiano: Riveduta 1924 — Public domain
+- Deutsch: Lutherbibel 1912 — Public domain
+- العربية: فان دايك — Public domain
+- Ελληνικά: Νεόφυτος Βάμβας 1850 — Public domain
+
+**Pictures and symbols**
+
+- City photographs, Wikimedia Commons — Each under its own free licence, see below
+- Aircraft outlines: tar1090, Matthias Wirth and contributors — GPL-2.0-or-later
+- Animals, plants and weather: Noto Emoji, Google — OFL 1.1
+- Flags: flag-icons, Panayiotis Lipiridis — MIT
+- Buttons: Material Icons, Google — Apache 2.0
+
+**Typefaces**
+
+- B612 — OFL 1.1
+- Hanken Grotesk — OFL 1.1
+- Noto Sans, Noto Sans Arabic — OFL 1.1
+
+**Translations**
+
+- Names of countries: Unicode CLDR — Unicode License v3
+
+**Programs inside the app**
+
+- Flutter and Dart, Google — BSD 3-Clause
+- ffi, file_selector, path_provider, url_launcher — BSD 3-Clause
+- cryptography — Apache 2.0
+- timezone — BSD 2-Clause
+- pdfrx — MIT
+- PDFium, Google — BSD 3-Clause
+- zxing_lib — Apache 2.0
+- Tesseract, Tesseract4Android — Apache 2.0
+- Leptonica — BSD 2-Clause
+- Windows: Microsoft Visual C++ Runtime — Microsoft
+
+Data and pictures were shortened, cut to size or recoloured for this app. Every city photograph is listed with its author and licence in [assets/city/cities.json](assets/city/cities.json), and the full licence texts are in the app under Settings, Data and licences.
+
+<details><summary>Español, Français, Italiano, Deutsch, العربية, Ελληνικά</summary>
+
+El código es de uso libre. Los nombres y logotipos de KJT no lo son.
+
+Los textos, traducciones, iconos, música, imágenes y datos de terceros conservan sus propias licencias.
+
+Le code est libre d’utilisation. Les noms et logos KJT ne le sont pas.
+
+Les textes, traductions, icônes, musiques, images et données de tiers conservent leurs propres licences.
+
+Il codice è di libero utilizzo. I nomi e i loghi KJT non lo sono.
+
+Testi, traduzioni, icone, musica, immagini e dati di altri mantengono le proprie licenze.
+
+Der Code darf frei genutzt werden. Die Namen und Logos von KJT nicht.
+
+Texte, Übersetzungen, Symbole, Musik, Bilder und Daten von anderen behalten ihre eigenen Lizenzen.
+
+<div dir="rtl">
+
+الشيفرة البرمجية حرة الاستخدام. أما أسماء KJT وشعاراتها فليست كذلك.
+
+النصوص والترجمات والأيقونات والموسيقى والصور والبيانات التي تعود لآخرين تبقى خاضعة لتراخيصها الخاصة.
+
+</div>
+
+Ο κώδικας είναι ελεύθερος για χρήση. Τα ονόματα και τα λογότυπα KJT δεν είναι.
+
+Κείμενα, μεταφράσεις, εικονίδια, μουσική, εικόνες και δεδομένα τρίτων διατηρούν τις δικές τους άδειες.
+
+</details>
+
+Copyright (C) 2026 The KJT team, Knowing Jesus Today. GPL-2.0-or-later: [LICENSE](LICENSE), [NOTICE](NOTICE). Not for navigation.

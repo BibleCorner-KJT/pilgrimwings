@@ -51,9 +51,6 @@ class _RealAppState extends State<RealApp> {
                       style: txt(16, w: 700))),
             ])),
       Text(tr('The real KJT PilgrimWings™ comes only from knowingjesus.today and from github.com/BibleCorner-KJT.'), style: txt(15)),
-      const SizedBox(height: 8),
-      Text(tr('The code is free for everybody under the GPL. The name KJT PilgrimWings™, the KJT name and the app icon are not: a changed copy needs a name and an icon of its own.'),
-          style: txt(15, c: pal.muted)),
     ]);
   }
 }
