@@ -1,0 +1,234 @@
+00:00 +0: loading /home/runner/work/pilgrimwings/pilgrimwings/test/core_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: distances and map positions
+00:00 +1: a route over the Pacific does not jump across the map
+00:00 +2: flight numbers go both ways
+00:00 +3: airport search ignores accents and finds codes
+00:00 +4: aircraft get their own outline
+00:00 +5: live data is read, and records without a position are skipped
+00:00 +6: routes: right leg, and nothing when the plane is nowhere near
+00:00 +7: the built-in route list
+00:00 +8: no gaps on a wide screen, anywhere on earth, with few questions
+00:00 +9: the busiest sky is asked for first, and quiet sea waits longer
+00:00 +10: departures say when the flight left, not how far it is
+00:00 +11: sky view: lines up with what the person points at
+00:00 +12: an answer that was kept on the way does not put planes behind
+00:00 +13: planes stay a while where the map has not looked again
+00:00 +14: airline colours stay visible on a dark and a light map
+00:00 +15: groups of planes
+00:00 +16: countries, flags and airport maps
+00:00 +17: gates: found as people type them
+00:00 +18: every airport map can be read, and has gates inside the airport
+00:00 +19: changing planes
+00:00 +20: a late plane: only a real delay is worth a warning
+00:00 +21: on board: the way, the land below and the right window
+00:00 +22: the plane of somebody else: live, then carried on along the way
+00:00 +23: every airport leads to its own page and to a board
+00:00 +24: special planes say why
+00:00 +25: facts: every picture on the map and every step has its words, in every language
+00:00 +26: Pascha, and a church on the Sunday of a trip
+00:00 +27: two fingers zoom a map, also inside a page that scrolls
+00:01 +28: history: finished flights move over, stay after a restart, and are not synced
+00:01 +29: the plane networks are never asked more than they allow
+00:01 +30: one bad moment never stops the planes for long
+00:01 +31: planes glide to their new place and never jump
+00:01 +32: every wing leads forward, and fits its plane
+00:01 +33: the light of the compass
+00:01 +34: capitals have a star, and islands their name
+00:01 +35: one version number everywhere
+00:01 +36: boarding pass: one flight, two flights, and nonsense
+00:01 +37: ticket text: several ways to write it
+00:02 +38: a holiday booking: only cities, an unknown number, and a night flight back
+00:02 +39: tickets in the forms of many airlines and agencies
+00:03 +40: tickets as files: PDF, photo, screenshot, wallet and email
+00:23 +41: a photo is cleaned: light, tilt and dark bars
+00:24 +42: made-up papers with the mistakes that photos bring, read twice
+00:24 +43: two readings of one paper check each other
+00:24 +44: phases of a journey, and which one comes first
+00:24 +45: timeline of a whole journey runs in order
+00:24 +46: passport stamps
+00:24 +47: holy places and journeys
+00:24 +48: how complete an airport map is
+00:24 +49: day and night
+00:24 +50: flights between two cities
+00:24 +51: ticket times
+00:24 +52: a coming flight: saved, watched on its day, its plane guessed only away from home
+00:24 +53: timeline runs in order and says what was seen
+00:24 +54: aircraft to point out
+00:24 +55: one-handed zoom: tap, touch again and slide
+00:24 +56: weather report
+00:24 +57: private data is encrypted, survives a restart and a password
+00:24 +58: private data a PIN: tied to this device, slower after wrong tries, and locked again
+00:26 +59: private data a damaged file is reported and kept
+00:26 +60: private data backup merges and refuses a wrong password
+00:26 +61: private data a backup brings back the packing list, the passport and the doors, or nothing
+00:27 +62: the second network stays as one leaves it, and an old mistake is asked about once
+00:27 +63: a followed plane that falls silent is still in the air until it must have landed
+00:27 +64: a flight under another number is found by its airline and its way
+00:27 +65: the light says whether the place is found
+00:27 +66: in the air there is nothing to prepare, and the picture has the real times
+00:27 +67: a cancelled flight is nowhere, and the new one takes over what was ready
+00:27 +68: headwind now does not make the whole flight an hour late
+00:27 +69: a landing time typed by hand stays, early or late
+00:27 +70: the globe: there and back, the far side is hidden, and close up it is the flat map
+00:27 +71: the ruler measures the shortest way and takes the city under the finger
+00:27 +72: every page is in the menu once, and few lines are at the top
+00:27 +73: one is on one flight, together with those on the same plane
+00:27 +74: two houses side by side both stay, the same place is shown once
+00:27 +75: the seven councils, each at its place
+00:27 +76: a feast is counted from the day one arrives
+00:27 +77: the great rivers are there, in every language
+00:27 +78: the church directory: close ones first, nothing personal in it
+00:27 +79: several devices two devices end up the same, and removals are not undone
+00:27 +80: several devices the website never gets the key or anything readable
+00:28 +81: several devices past flights, travellers and passports come along too
+00:28 +82: several devices many years of flights still fit
+00:28 +83: several devices what an older version only carried along is taken in
+00:28 +84: several devices wrong keys, a spoiled copy and a quiet website change nothing
+00:28 +85: several devices deleting the copy stops every device, and no flight is lost
+00:28 +86: several devices saving at the same moment loses nothing
+00:28 +87: out-and-back flights: the leg follows the direction of travel
+00:28 +88: every airport has a clock that exists
+00:28 +89: landing times are an honest range
+00:28 +90: updates: only a higher number counts
+00:28 +91: a landing needs two signals, and a lost signal is never a landing
+00:28 +92: booking sites: airline names, a reference and several pages
+00:28 +93: every page of the app speaks the language that was chosen
+00:28 +94: doubles and flights that cannot both be true
+00:28 +95: the year of an old trip
+00:28 +96: words that were read from a photo
+00:28 +97: names on a ticket, however it is written
+00:29 +98: directions in the sky
+00:29 +99: feasts of the holy places fall on their days
+00:29 +100: how early at the airport: the flight, then all flights, then the usual
+00:29 +101: the notification of a flight says when, where and how early
+00:29 +102: terminals: names on the map, on the ticket and with the trip
+00:29 +103: my flight is found among the planes, that of yesterday is not
+00:29 +104: one's own plane is found under another number, and the last sure place counts
+00:29 +105: the way that was flown, and the moment to wake somebody
+00:29 +106: a flight plays again as it was
+00:29 +107: a picture file made without the graphics chip
+00:29 +108: Mac and Windows hear of a new version
+00:29 +109: how many fly worldwide is always known, about
+00:29 +110: the flight knows whether it flies
+00:29 +111: the kinds of holy places can be mixed
+00:29 +112: a helicopter has rotors and no wings, a small plane its own wing
+00:29 +113: a saved train journey and a door survive a restart
+00:29 +114: the Catholic places are a guest list with its own switch
+00:29 +115: the holy places in every language
+00:29 +116: a shared trip can be read again, without private things
+00:29 +117: passports are checked in time
+00:29 +118: a flight is stamped as soon as it has landed
+00:29 +119: seats
+00:29 +120: every measurement has its own unit
+00:29 +121: the languages know the same words and keep what is filled in
+00:29 +122: chess knows every move
+00:30 +123: the route service sees the area only
+00:30 +124: towns are found without internet
+00:30 +125: control tower: every airfield can be won, and nothing leaves its place
+tower BEY tall: won 10 of 12, best 6 of 6
+tower BEY wide: won 10 of 12, best 6 of 6
+tower ATH tall: won 12 of 12, best 10 of 8
+tower ATH wide: won 11 of 12, best 10 of 8
+tower CAI tall: won 12 of 12, best 11 of 9
+tower CAI wide: won 11 of 12, best 11 of 9
+tower YUL tall: won 10 of 12, best 12 of 10
+tower YUL wide: won 7 of 12, best 12 of 10
+tower SYD tall: won 9 of 12, best 12 of 10
+tower SYD wide: won 8 of 12, best 12 of 10
+tower LHR tall: won 11 of 12, best 16 of 13
+tower LHR wide: won 10 of 12, best 15 of 13
+tower KEF tall: won 10 of 12, best 14 of 12
+tower KEF wide: won 7 of 12, best 14 of 12
+tower JFK tall: won 10 of 12, best 17 of 15
+tower JFK wide: won 11 of 12, best 17 of 15
+00:31 +126: control tower: runways open, can be blocked, and planes can go around
+00:31 +127: places in airports: a name, a sign and a colour for each, and gates in order
+places {cash: 33, customs: 3, duty: 41, exit: 176, food: 93, help: 5, lounge: 6, park: 20, pass: 5, pray: 5, taxi: 3, train: 5, water: 23, wc: 79, check: 5}
+00:31 +128: every way of Saint Paul can be sailed
+00:31 +129: a ship against the rocks
+00:31 +130: official flight data
+00:31 +131: the real app: one certificate everywhere, and a notice in every file
+00:31 +131 -1: the real app: one certificate everywhere, and a notice in every file [E]
+  PathNotFoundException: Cannot open file, path = '.github/workflows/build.yml' (OS Error: No such file or directory, errno = 2)
+  dart:io                      _File.readAsStringSync
+  test/core_test.dart 2520:22  main.<fn>
+  
+00:31 +131 -1: photographs of cities
+00:31 +132 -1: every Scripture on the Prayers page is there in every language
+00:31 +133 -1: every sound is there, and the mixer plays it to its end
+00:32 +134 -1: a loop has no seam, and ends when it is asked to
+00:32 +135 -1: the year is asked for only when the ticket hides it
+00:32 +136 -1: names on the street map, in letters that can be read
+00:32 +137 -1: the street map never comes closer than promised
+00:32 +138 -1: every plane with a wing has a cockpit, and the hours of light are right
+00:32 +139 -1: the trains find the way, also to the airport
+00:34 +140 -1: a train and a flight of one journey stand together
+00:34 +141 -1: radio beacons and frequencies are there
+00:34 +142 -1: the private mode asks nobody
+00:34 +143 -1: the missing traveller can be found
+00:34 +144 -1: from any place to any other, by bus and metro, at every hour
+ways 72 ms: [48 null:5797-5592|439:5592-5603|null:5603-5798, 62 null:5797-1134|139:1134-2762|null:2762-5798]
+Amsterdam: 209 lines 1887 stops, 23 ms: 50 min walk > Metro 50 > walk
+Barcelona: 168 lines 3075 stops, 27 ms: 52 min walk > Train S2 > walk > Metro L3 > walk
+Berlin: 422 lines 5003 stops, 43 ms: 37 min walk > Bus M41 > walk
+Bilbao: 103 lines 1165 stops, 12 ms: 57 min walk > Metro L1 > Metro L3 > walk
+Catania: 53 lines 1379 stops, 33 ms: 96 min walk > Metro 1 > walk > Bus L-EX > walk
+Cologne: 351 lines 3765 stops, 22 ms: 64 min walk > Bus 159 > walk > Train S12 > walk
+Frankfurt: 388 lines 4405 stops, 37 ms: 45 min walk > Metro U7 > walk > Bus 30 > walk
+Geneva: 110 lines 1112 stops, 19 ms: 53 min walk > Train L7 > walk > Bus 7 > walk
+Hamburg: 392 lines 4236 stops, 42 ms: 43 min walk > Metro U1 > walk > Bus 12 > walk
+Hong Kong: 1342 lines 7973 stops, 219 ms: 54 min walk > Bus 234B > walk > Metro TML > walk
+Lille: 105 lines 1438 stops, 13 ms: 52 min walk > Bus L1 > Bus 18 > walk
+London: 759 lines 12650 stops, 125 ms: 49 min walk > Metro Bakerloo > Train Thameslink > walk
+Lyon: 184 lines 2415 stops, 34 ms: 47 min walk > Metro A > Metro D > walk > Bus C15 > walk
+Madrid: 251 lines 3114 stops, 55 ms: 40 min walk > Metro L3 > Metro L1 > walk
+Malaga: 44 lines 803 stops, 15 ms: 83 min walk > Light train L1 > walk > Bus 15 > walk
+Manchester: 289 lines 6363 stops, 60 ms: 42 min walk > Bus V1 > Bus 143 > walk
+Marseille: 110 lines 1363 stops, 26 ms: 43 min walk > Metro M2 > walk > Bus 17 > walk
+Milan: 169 lines 2480 stops, 27 ms: 51 min walk > Train S6 > walk > Metro M3 > walk
+Montreal: 215 lines 5797 stops, 21 ms: 49 min walk > Metro 2 > Metro 5 > walk
+Munich: 336 lines 3196 stops, 17 ms: 34 min walk > Metro U2 > walk
+Naples: 103 lines 1997 stops, 32 ms: 71 min walk > Metro 1 > Tram 2 > walk
+Newcastle: 207 lines 4969 stops, 73 ms: 43 min walk > Bus 10 > walk > Light train Green > walk
+Nuremberg: 106 lines 987 stops, 13 ms: 57 min walk > Metro U1 > walk
+Paris: 976 lines 11346 stops, 76 ms: 29 min walk > Metro 3 > Metro 14 > walk
+Rome: 318 lines 4314 stops, 66 ms: 52 min walk > Metro A > Metro B > walk
+Rotterdam: 211 lines 2100 stops, 10 ms: 54 min walk > Bus 33 > walk > Metro E > walk
+Stuttgart: 402 lines 3058 stops, 23 ms: 52 min walk > Bus 40 > walk > Light train U7 > walk
+Tokyo: 199 lines 2210 stops, 14 ms: 45 min walk > Metro T > Metro A > walk
+Toulouse: 109 lines 1716 stops, 13 ms: 48 min walk > Bus L1 > walk > Metro B > walk
+Turin: 149 lines 2396 stops, 37 ms: 62 min walk > Bus 62 > walk > Metro M1 > walk
+Valencia: 57 lines 1276 stops, 22 ms: 61 min walk > Metro 2 > walk > Train C-6 > walk
+Zurich: 321 lines 2118 stops, 19 ms: 52 min walk > Bus E > walk > Bus 31 > walk
+00:35 +145 -1: trains from city to city, with the way through both
+Paris (France) - Lyon (France): made 77 ms, found 344 ms, 179 min TGV to Lyon Part Dieu
+Rome (Italy) - Milan (Italy): made 42 ms, found 127 ms, 230 min Frecciarossa to Milano Centrale
+Tokyo (Japan) - Osaka (Japan): made 6 ms, found 89 ms, 156 min Nozomi to Shin-Osaka
+Beijing (China) - Shanghai (China): made 6 ms, found 55 ms, 382 min G (high-speed) to Shanghaihongqiao
+Madrid (Spain) - Barcelona (Spain): made 14 ms, found 190 ms, 245 min AVE to Barcelona-Sants
+London (United Kingdom) - Manchester (United Kingdom): made 69 ms, found 365 ms, 177 min Avanti to Manchester Piccadilly
+Berlin (Germany) - Munich (Germany): made 24 ms, found 153 ms, 311 min ICE 29 to München Hbf
+Amsterdam (Netherlands) - Paris (France): made 35 ms, found 216 ms, 258 min Eurostar to Paris Nord
+Zurich (Switzerland) - Geneva (Switzerland): made 14 ms, found 84 ms, 244 min IC1 to Genève
+Hong Kong (Hong Kong) - Guangzhou (China): made 31 ms, found 177 ms, 60 min G (high-speed) to Guangzhou South
+London (United Kingdom) - Marseille (France): made 59 ms, found 539 ms, 495 min Eurostar to Paris Nord > Across Paris to Paris Gare de Lyon > TGV to Marseille-St-Charles
+Paris (France) - Barcelona (Spain): made 25 ms, found 431 ms, 455 min TGV to Montpellier Sud de France > TGV to Barcelona-Sants
+00:38 +146 -1: nine men's morris
+00:41 +147 -1: chess against the app
+chess level 0: e2e4 e7e5 g1e2 b8c6 d2d4 e5d4 e2d4 e8e7 d4c6 d7c6 c1d2 c8e6 1 ms
+chess level 1: d2d4 b8c6 b1c3 e7e5 g1f3 e5d4 f3d4 d7d5 d4c6 b7c6 e2e4 d5d4 14 ms
+chess level 2: d2d4 g8f6 g1f3 e7e6 c1g5 d7d5 b1c3 f8e7 e2e3 e8g8 f1b5 c8d7 7427 ms
+medium against easy: 53 moves, mate, 3850
+00:50 +148 -1: every sudoku has one answer
+00:50 +149 -1: words are hidden in every language
+00:50 +150 -1: solitaire keeps to its rules
+solitaire: 11 of 40 solved
+00:50 +151 -1: an address search says only what was typed, and the city
+00:50 +152 -1: a way can be watched and followed
+00:50 +153 -1: the likely delay is told without a key
+00:50 +154 -1: (tearDownAll)
+00:51 +154 -1: Some tests failed.
+
+Failing tests:
+  /home/runner/work/pilgrimwings/pilgrimwings/test/core_test.dart: the real app: one certificate everywhere, and a notice in every file

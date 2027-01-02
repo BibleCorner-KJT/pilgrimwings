@@ -1,0 +1,16 @@
+
+::group::✅ sky towards Jerusalem from Montreal
+speed drawn 80 ms
+::endgroup::
+::group::✅ Passing tests
+✅ credits
+✅ credits in Arabic
+✅ credits in German
+✅ tower Montreal
+✅ real
+✅ real in Arabic
+✅ city credits
+✅ metro Montreal
+::endgroup::
+
+🎉 9 tests passed.

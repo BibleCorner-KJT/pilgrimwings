@@ -1,0 +1,9 @@
+Analyzing pilgrimwings...                                       
+
+warning • Unused import: '../shell.dart'. Try removing the import directive • lib/screens/credits.dart:8:8 • unused_import
+   info • The import of 'package:flutter/services.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive • lib/screens/settings.dart:9:8 • unnecessary_import
+warning • Unused import: 'real.dart'. Try removing the import directive • lib/screens/settings.dart:27:8 • unused_import
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/foundation.dart'. Try removing the import directive • lib/store.dart:9:8 • unnecessary_import
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart'. Try removing the import directive • test/shots_test.dart:10:8 • unnecessary_import
+
+5 issues found. (ran in 20.4s)
