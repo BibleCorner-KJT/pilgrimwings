@@ -1,0 +1,26 @@
+
+::group::✅ live services
+Jounieh to Beirut airport by car: (25, 31.357200000000002)
+Jounieh to Beirut airport by bike: (239, 58.494800000000005)
+Jounieh to Beirut airport by foot: (779, 58.4037)
+ATH: 78 planes from adsb.fi, 76 with a type, 57 with a route, to ATH: 12; weather 14.0 some cloud wind 200 22
+YUL: 267 planes from adsb.fi, 262 with a type, 124 with a route, to YUL: 12; weather -4.0 overcast wind 50 9
+LHR: 350 planes from adsb.fi, 347 with a type, 267 with a route, to LHR: 19; weather 2.0 clear wind 300 6
+by callsign: true
+by registration: true
+by radio code: true
+200 0 planes  {"photos":[{"id":"1995918","thumbnail":{"src":"https:\/\/t.plnspttrs.net\/48678\/1995918_94a2f7b962_t.jpg","size":{"width":200,"height":133}},"thumbnail_large":{"src":"https:\/\/t.plnspttrs.net\/48678\/1995918_94a2f7b962_280.jpg","size":{"width":420,"height":280}},"link":"https:\/\/www.planespotters.net\/photo\/1995918\/oe-iva-easyjet-europe-airbus-a320-214-wl?utm_source=api","photographer":"Toni 
+200 56 planes  {"ac":[ {"hex":"4d220c","type":"adsb_icao","flight":"RYR58PU ","r":"9H-QBP","t":"B738","alt_baro":24775,"alt_geom":23575,"gs":382.3,"ias":300,"tas":416,"mach":0.712,"wd":340,"ws":43,"oat":-48,"tat":-26,"track":300.32,"track_rate":0.00,"roll":0.35,"mag_heading":303.22,"true_heading":304.08,"baro_rate":2368,"geom_rate":2400,"squawk":"7624","emergency":"none","category":"A3","nav_qnh":1013.6,"nav_alt
+200 56 planes  {"ac":[ {"hex":"4d220c","type":"adsb_icao","flight":"RYR58PU ","r":"9H-QBP","t":"B738","desc":"BOEING 737-800","alt_baro":24850,"alt_geom":23675,"gs":382.3,"ias":299,"tas":416,"mach":0.712,"wd":340,"ws":43,"oat":-48,"tat":-26,"track":300.32,"track_rate":0.00,"roll":0.35,"mag_heading":303.22,"true_heading":304.08,"baro_rate":2496,"geom_rate":2496,"squawk":"7624","emergency":"none","category":"A3","
+200 1 planes  {"ac":[ {"hex":"4409c0","type":"adsb_icao","flight":"EJU51TC ","r":"OE-IVA","t":"A320","desc":"AIRBUS A-320","alt_baro":36025,"alt_geom":36250,"gs":401.0,"ias":249,"tas":426,"mach":0.756,"wd":293,"ws":26,"oat":-64,"tat":-40,"track":307.30,"track_rate":0.00,"roll":0.00,"mag_heading":301.64,"true_heading":306.43,"baro_rate":-64,"geom_rate":-32,"squawk":"5512","emergency":"none","category":"A3","nav_
+speed planes 0 ms
+speed adsb.lol 429 ms, read 0 ms, 15295, 29 planes
+speed adsb.lol 449 ms, read 0 ms, 15299, 29 planes
+ACA: 70 planes after 6025 ms, from -123 to 119 degrees; asked 3427 of 3427
+speed adsb.lol 151 ms, read 0 ms, 15237, 29 planes
+speed adsb.fi 194 ms, read 0 ms, 18616, 31 planes
+military: 33 planes after 6014 ms, from -150 to 22 degrees; asked 0 of 0
+::endgroup::
+
+🎉 1 test passed.
+live services 0 (for information)

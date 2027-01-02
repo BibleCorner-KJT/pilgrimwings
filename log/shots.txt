@@ -1,0 +1,532 @@
+
+::group::✅ map
+speed drawn 75 ms
+::endgroup::
+::group::✅ Passing tests
+✅ map count
+✅ map light
+✅ flight
+✅ airport
+✅ privacy
+✅ prayer
+✅ airport leaving
+✅ airport yul
+✅ filters
+✅ find
+✅ favourites
+✅ favourites silent
+✅ rivers world
+✅ rivers levant
+✅ rivers levant-near
+✅ rivers europe
+✅ rivers america
+✅ rivers canada
+✅ rivers lakes
+✅ rivers africa
+✅ rivers galilee
+✅ churches far
+✅ churches near
+✅ churches list
+✅ church
+✅ globe space
+✅ globe space-light
+✅ globe space-colour
+✅ globe south
+✅ globe south2
+✅ globe north
+✅ globe europe
+✅ globe levant
+✅ globe near
+✅ globe ruler
+✅ globe wide
+✅ ruler flat
+✅ ruler start
+✅ map options
+✅ holy place shared
+✅ menu more
+✅ menu way
+✅ the ruler takes the taps on the map
+✅ church finder
+✅ locate
+✅ network question
+✅ emergencies
+✅ notice choice
+✅ early at the airport
+✅ settings
+✅ airports
+✅ colourful map
+✅ colourful weather
+✅ world
+✅ africa
+✅ asia dark
+✅ airport map
+✅ airport gates
+✅ places inside an airport
+✅ gate
+✅ gate from the entrance
+✅ gate by trip unknown
+✅ gate by trip terminal
+✅ gate by trip known
+✅ gate by trip landed
+✅ gate by trip landed-unknown
+✅ gate by trip change
+✅ gate by trip change-unknown
+✅ my flight on the map dark
+✅ my flight on the map light
+✅ no flight of mine again
+✅ choose where you are
+✅ only the toilets
+✅ no filter again
+✅ a gate can be taken away, and brought back
+✅ the word at the bottom leaves after five seconds, or by its X
+✅ a wide window scrolls wherever the mouse is
+✅ the star of a trip, with and without a flight number
+✅ search in More finds the games
+✅ from passport control, which the map does not show
+✅ gate on the map
+✅ change
+✅ trips with a change
+✅ on board
+✅ history
+✅ fly ask on board
+✅ fly ask favourites
+✅ fly ask map
+✅ fly ask trip
+✅ fly ask trips
+✅ fly ask home
+✅ fly waiting on board
+✅ fly waiting favourites
+✅ fly waiting map
+✅ fly waiting trip
+✅ fly waiting trips
+✅ fly waiting home
+✅ fly air on board
+✅ fly air favourites
+✅ fly air map
+✅ fly air trip
+✅ fly air trips
+✅ fly air home
+✅ fly landing on board
+✅ fly landing favourites
+✅ fly landing map
+✅ fly landing trip
+✅ fly landing trips
+✅ fly landing home
+✅ fly landed on board
+✅ fly landed favourites
+✅ fly landed map
+✅ fly landed trip
+✅ fly landed trips
+✅ fly landed home
+✅ fly timeline waiting
+✅ fly timeline air
+✅ fly way open
+✅ fly way globe
+✅ fly way later
+✅ fly wake
+✅ fly wake ask
+✅ fly dot
+✅ fly map at the gate
+✅ fly map estimate
+✅ trips cancelled
+✅ home, no trip
+✅ home, tomorrow
+✅ home, at the airport
+✅ home, in the air
+✅ sky by day
+✅ sky by dusk
+✅ sky by night
+✅ sky to Jerusalem
+✅ sky away from Jerusalem
+✅ sky towards Jerusalem from Montreal
+✅ places of the sky view
+✅ the sky is not called empty before an answer came
+✅ sky to the moon
+✅ sky wide
+✅ names on a ticket
+✅ the year is asked for
+✅ timeline
+✅ ticket
+✅ passport
+✅ stamps
+✅ holy stamps
+✅ story
+✅ royal
+✅ midnight
+✅ pilgrim map
+✅ saint paul
+✅ catholic map
+✅ catholic map dark
+✅ catholic way
+✅ catholic list
+✅ catholic place
+✅ catholic look
+✅ pilgrim list
+✅ pilgrim mixed
+✅ pilgrim walk
+✅ pilgrim walk Athos
+✅ pilgrim walk Jerusalem
+✅ pilgrim feasts at home
+✅ receiver page
+✅ door button
+✅ holy place
+✅ credits
+✅ credits in Arabic
+::endgroup::
+
+🎉 170 tests passed.
+
+::group::✅ credits in German
+speed drawn 82 ms
+::endgroup::
+::group::✅ Passing tests
+✅ menu
+✅ look
+✅ a new theme reaches every word on the screen
+✅ trips
+✅ trip
+✅ route
+✅ devices
+✅ planes
+✅ shapes
+✅ computer
+✅ small phone, large text
+✅ which airport
+✅ people
+✅ share
+✅ seats
+✅ doubles
+✅ a picture explained
+✅ facts
+✅ pin
+✅ on board, somebody else
+✅ large map
+✅ a step explained
+✅ chooser
+✅ seats, wide
+✅ seats, usual
+✅ journey, on the way
+✅ games
+✅ games all
+✅ tower list
+✅ compass eight
+✅ compass metal
+✅ compass good
+✅ window lebanon
+✅ window alps
+✅ window athens-dusk
+✅ window paris-night
+✅ window cairo
+✅ window low
+✅ window grey
+✅ wing A20N
+✅ wing B738
+✅ wing B38M
+✅ wing B789
+✅ wing A388
+✅ wing A359
+✅ wing B744
+✅ wing AT76
+✅ wing A320
+✅ wing A333
+✅ wing CRJ9
+✅ heli right
+✅ heli left
+✅ heli night
+✅ heli down
+✅ heli wheel
+✅ heli ahead
+✅ heli ahead-down
+✅ heli ahead-left
+✅ heli ahead-night
+✅ heli wide
+✅ small wing C172
+✅ small wing SR22
+✅ small wing PA34
+✅ small wing BE20
+✅ cockpit day
+✅ cockpit dusk
+✅ cockpit night
+✅ landing far
+✅ landing near
+✅ landing last
+✅ landing night
+✅ landing night-far
+✅ landing low
+✅ landing side
+✅ landing wide
+✅ pit A20N
+✅ pit B738
+✅ pit B789
+✅ pit A359
+✅ pit A388
+✅ pit E190
+✅ pit B763
+✅ pit B733
+✅ pit AT76
+✅ pit C172
+✅ pit B38M
+✅ pit CRJ9
+✅ pit down A20N
+✅ pit down B744
+✅ pit down B789
+✅ pit down E190
+✅ pit down AT75
+✅ pit down B763
+✅ hour noon
+✅ hour before
+✅ hour sunset
+✅ hour behind
+✅ hour after
+✅ hour night
+✅ hour dawn
+✅ cockpit look right
+✅ cockpit look far
+✅ cockpit look left
+✅ cockpit look up
+✅ cockpit look down
+✅ window look left
+✅ window look back
+✅ window look right
+✅ window whole up
+✅ window whole side
+✅ window whole window
+✅ cockpit wide
+✅ the pilot looks around by finger and by keys
+✅ the ship turns with its wheel
+✅ wonders galapagos
+✅ wonders madagascar
+✅ wonders reef
+✅ wonders lebanon
+✅ wonders usa
+✅ wonders ecuador
+✅ wonders canaries
+✅ capitals
+✅ tower danger
+✅ tower Beirut
+✅ tower buttons
+✅ tower Athens
+✅ tower Cairo
+✅ tower Montreal
+✅ tower Sydney
+✅ tower London
+✅ tower Iceland
+✅ tower New York
+✅ tower wide
+✅ a tap opens an airfield, a finger leads a plane, and pause holds it
+✅ tower won
+✅ chess
+✅ road, allowed?
+✅ street map beirut
+✅ street map beirut-far
+✅ street map beirut-ar
+✅ street map athens
+✅ street map athens-local
+✅ street map, close
+✅ road before
+✅ road
+✅ new version
+✅ store map
+✅ store home
+✅ store sail
+✅ store tower
+✅ store gate
+✅ store sky
+✅ store way
+✅ paul
+✅ sail
+✅ sail short
+✅ sail storm
+✅ sail end
+✅ official key
+✅ official
+✅ real
+✅ real in Arabic
+✅ city credits
+✅ home royal
+✅ home one photo
+✅ trips page
+✅ metro cities
+✅ metro Montreal
+✅ metro London
+::endgroup::
+
+🎉 170 tests passed.
+Waiting for another flutter command to release the startup lock...
+
+::group::✅ metro Tokyo
+speed drawn 81 ms
+::endgroup::
+::group::✅ Passing tests
+✅ metro Paris
+✅ way day
+✅ way night
+✅ way home
+✅ way pick
+✅ way pick typed
+✅ way point
+✅ way start
+✅ way buses
+✅ way film bus
+✅ way film bus-light
+✅ way film rem
+✅ way film exo
+✅ way film foot
+✅ way film arrived
+✅ store trains
+✅ window details open in front of a whole screen
+✅ table chess phone
+✅ table morris phone
+✅ table solitaire phone
+✅ table sudoku phone
+✅ table words phone
+✅ table chess fold
+✅ table morris fold
+✅ table solitaire fold
+✅ table sudoku fold
+✅ table words fold
+✅ table chess fold-tall
+✅ table morris fold-tall
+✅ table solitaire fold-tall
+✅ table sudoku fold-tall
+✅ table words fold-tall
+✅ table chess side
+✅ table morris side
+✅ table solitaire side
+✅ table sudoku side
+✅ table words side
+✅ table chess small
+✅ table morris small
+✅ table solitaire small
+✅ table sudoku small
+✅ table words small
+✅ table chess pc
+✅ table morris pc
+✅ table solitaire pc
+✅ table sudoku pc
+✅ table words pc
+✅ table starts
+✅ table chess hint
+✅ journey
+✅ capitals of South America
+✅ vehicles
+✅ metro whole map
+✅ metro ride film
+✅ metro ride change
+✅ metro ride end
+✅ metro ride live
+✅ metro ride plain
+✅ metro ride wide
+✅ metro ride empty
+✅ metro ride light
+✅ metro ride ar
+✅ metro likely delay
+✅ metro page buttons
+✅ metro layer
+✅ radio layer
+✅ trains among trips
+✅ journey with train
+✅ journey into trips
+✅ journey among trips
+✅ add train
+✅ traveller start
+✅ tale cover 0
+✅ tale 0 0
+✅ tale 0 1
+✅ tale 0 2
+✅ tale 0 3
+✅ tale 0 4
+✅ tale cover 1
+✅ tale 1 0
+✅ tale 1 1
+✅ tale 1 2
+✅ tale 1 3
+✅ tale 1 4
+✅ tale cover 2
+✅ tale 2 0
+✅ tale 2 1
+✅ tale 2 2
+✅ tale 2 3
+✅ tale 2 4
+✅ tale cover 3
+✅ tale 3 0
+✅ tale 3 1
+✅ tale 3 2
+✅ tale 3 3
+✅ tale 3 4
+✅ tale cover 4
+✅ tale 4 0
+✅ tale 4 1
+✅ tale 4 2
+✅ tale 4 3
+✅ tale cover 5
+✅ tale 5 0
+✅ tale 5 1
+✅ tale 5 2
+✅ tale wide
+✅ tale solved
+✅ tale arabic
+✅ tale german
+✅ holy in es
+✅ spots in es
+✅ way in es
+✅ sail end in es
+✅ key in es
+✅ games in es
+✅ road in es
+✅ home in es
+✅ more in es
+✅ settings in es
+✅ holy in fr
+✅ spots in fr
+✅ way in fr
+✅ sail end in fr
+✅ key in fr
+✅ games in fr
+✅ road in fr
+✅ home in fr
+✅ more in fr
+✅ settings in fr
+✅ holy in it
+✅ spots in it
+✅ way in it
+✅ sail end in it
+✅ key in it
+✅ games in it
+✅ road in it
+✅ home in it
+✅ more in it
+✅ settings in it
+✅ holy in de
+✅ spots in de
+✅ way in de
+✅ sail end in de
+✅ key in de
+✅ games in de
+✅ road in de
+✅ home in de
+✅ more in de
+✅ settings in de
+✅ holy in ar
+✅ spots in ar
+✅ way in ar
+✅ sail end in ar
+✅ key in ar
+✅ games in ar
+✅ road in ar
+✅ home in ar
+✅ more in ar
+✅ settings in ar
+✅ holy in el
+✅ spots in el
+✅ way in el
+✅ sail end in el
+✅ key in el
+✅ games in el
+✅ road in el
+✅ home in el
+✅ more in el
+✅ settings in el
+::endgroup::
+
+🎉 170 tests passed.
