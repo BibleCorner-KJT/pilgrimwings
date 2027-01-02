@@ -1,0 +1,12 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+arm64
+x86_64 arm64
+-rw-r--r--@ 1 runner  staff  71701818 Jan  2 20:24 pilgrimwings-mac-0.29.0.dmg
+build ok
+      Chip: Apple M1 (Virtual)
+      Memory: 7 GB
+opened ok
+still open
+test ok

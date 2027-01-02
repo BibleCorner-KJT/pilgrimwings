@@ -1,0 +1,58 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  meta 1.18.3 (1.19.0 available)
+  native_toolchain_c 0.19.2 (0.19.7 available)
+  objective_c 9.5.0 (9.6.4 available)
+  pdfium_dart 0.4.3 (0.4.6 available)
+  pdfium_flutter 0.4.3 (0.4.5 available)
+  pdfrx 2.13.1 (3.11.0 available)
+  pdfrx_engine 0.9.3 (0.13.0 available)
+  record_use 0.6.0 (1.1.1 available)
+  test_api 0.7.12 (0.7.16 available)
+  timezone 0.10.1 (0.11.2 available)
+  vector_math 2.4.0 (2.4.4 available)
+Got dependencies!
+15 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /Users/runner/work/pilgrimwings/pilgrimwings/integration_test/mac_test.dart
+Building macOS application...                                   
+✓ Built build/macos/Build/Products/Debug/PilgrimWings.app
+Failed to foreground app; open returned 1
+00:00 +0: printed words
+WORDS "QATAR AIRWAYS\nQR 001 DOH LHR\nDEPARTS 08:15  GATE B7\n"
+00:02 +1: tickets in photos
+TICKET photo.jpg [BAW304 2026-12-28  EGLL LFPG, MEA210 2026-12-28  LFPG OLBA]
+PHOTO ["Example Travel  Travel Itinerary\nName:  Anna KHOURY  Booking number\nK7XQ2M\nFlight 1. Berlin - Tegel to Zurich  ]\n-\nBerlin - Tegel (TXL)  Zurich (ZRH)\nEW 2742  Tegel International Airport  Zurich International Airport\nLow Fare  Sat 14 Sep 2019  Sat 14 Sep 2019\n1025 hrs (10:25AM)  1150 hrs (11-50AM)\nFlight 2. Zurich to Berlin - Tegel\n...\nZurich (ZRH)  Berlin - Tegel (TXL)\nEW 2751  Zurich International Airport  Tegel International Airport\nLow Fare  Mon 16 Sep 2019  Mon 16 Sep 2019k\n2035 hrs (8:35PM)  2155 hrs (9:55PM)\nAll times shown are local\nBag drop closes 1 hour before departure. The gate closes 20 minutes before departure.\n","Example Travel\nTravel Itinerary\nName:  Anna KHOURY\nBooking number\nK7XQ2M\nFlight 1: Berlin - Tegel to Zurich\nBerlin - Tegel (TXL)\nEW 2742  Tegel International Airport  Zurich (ZRH)\nLow Fare  Sat 14 Sep 2019  Zurich International Airport\n1025 hrs (10:25AM)  Sat 14 Sep 2019\nFlight 2: Zurich to Berlin - Tegel  1150 hrs (11:50AM)\nZurich (ZRH)\nEW 2751  Zurich International Airport  Berlin - Tegel (TXL)\nLow Fare  Mon 16 Sep 2019\nTegel International Airport\n2035 hrs (8:35PM)  Mon 16 Sep 2019\n2155 hrs (9:55PM)\nAll times shown are local\nBag drop closes 1 hour before departure. The gate closes 20 minutes before departure.\n"]
+TICKET crumpled.jpg [EWG2742 2019-09-14 10:25 EDDT LSZH, EWG2751 2019-09-16 20:35 LSZH EDDT]
+TICKET screenshot.png [MEA202 2026-12-28  EGLL OLBA]
+TICKET booking.pdf [BAW304 2026-12-28 08:00 EGLL LFPG, MEA210 2026-12-28 12:05 LFPG OLBA]
+00:29 +2: Windows: the lock of this person, and the speaker
+00:29 +2 ~1: the sounds
+00:31 +3 ~1: the app itself
+speed start 0 ms
+speed data 195 ms
+speed airports 200 ms
+speed world 200 ms
+speed screen 838 ms
+speed planes 1238 ms
+speed adsb.fi 371 ms, read 2 ms, 87368, 128 planes
+00:33 +3 ~1: printed words
+speed drawn 1327 ms
+00:33 +3 ~1: the app itself
+speed adsb.lol 433 ms, read 1 ms, 85353, 129 planes
+speed adsb.lol 653 ms, read 3 ms, 243998, 379 planes
+speed adsb.lol 524 ms, read 3 ms, 147632, 226 planes
+speed adsb.lol 163 ms, read 3 ms, 55949, 89 planes
+SHOT 1-start
+SHOT 2-map
+SHOT 3-trips
+SHOT 4-favourites
+SHOT 5-more
+SHOT 6-settings
+FILES [planes.box 422878, planet.box 10958, data.json 1260, device.key 32]
+01:47 +4 ~1: (tearDownAll)
+01:48 +4 ~1: All tests passed!
